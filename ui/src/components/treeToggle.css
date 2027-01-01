@@ -1,0 +1,43 @@
+/*
+ * The chevron of a tree's row (TreeToggle.tsx) and the room it leaves in a row without one. It
+ * turns down while the row is open. The one place its look is defined.
+ */
+@layer kit.parts {
+  .tree-toggle {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--space-5);
+    height: var(--space-5);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .tree-toggle:hover {
+    background: var(--bg-active);
+    color: var(--text);
+  }
+
+  .tree-toggle > .icon {
+    transition: rotate var(--duration-fast) var(--easing);
+  }
+
+  .tree-toggle[aria-expanded="true"] > .icon {
+    rotate: 90deg;
+  }
+
+  .tree-leaf {
+    flex: none;
+    width: var(--space-5);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tree-toggle > .icon {
+      transition: none;
+    }
+  }
+}

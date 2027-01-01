@@ -11,7 +11,7 @@ accessibility:
 rules:
   - do:
       code: '<EmptyState title="Noch keine Dashboards" action={{ label: "Neues Dashboard", … }}>'
-      text: "Sag, was hier stehen würde, und biete den ersten Schritt an."
+      text: "Sage, was hier stehen würde, und biete den ersten Schritt an."
     dont:
       code: '<EmptyState title="Keine Daten">Nichts gefunden.</EmptyState>'
       text: "Worte, die nur die Leere wiederholen."

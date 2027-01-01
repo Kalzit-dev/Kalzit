@@ -1,13 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
+import { Button } from "../../components/Button";
+import { DisclosureSection } from "../../components/Disclosure";
+import { Field, FieldHint, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { Kbd } from "../../components/Kbd";
+import { NumberInput, NumberStepper } from "../../components/NumberStepper";
+import { RowButton } from "../../components/RowButton";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Switch } from "../../components/Switch";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
-import { isComposingKey } from "../../lib/ime";
 import { getPanel, panelName, useExternalPanels } from "../../panels/registry";
 import { Keys } from "../../shortcuts/Keys";
 import { shortcutAria, shortcutProps } from "../../shortcuts/registry";
@@ -105,7 +109,7 @@ export function PanelInspector({
   return (
     <aside className="inspector" aria-labelledby={`${id}-title`}>
       <div className="inspector__top">
-        <p className="inspector__caps">{t("dashboardTools.inspector.selected")}</p>
+        <p className="inspector__selected">{t("dashboardTools.inspector.selected")}</p>
         <IconButton
           icon="close"
           label={t("dashboardTools.inspector.close")}
@@ -125,18 +129,13 @@ export function PanelInspector({
           </p>
         </div>
       </div>
-      <button
-        type="button"
-        className="button button--secondary inspector__open"
-        {...shortcutProps("panel.edit")}
-        onClick={actions.onEdit}
-      >
+      <Button className="inspector__open" {...shortcutProps("panel.edit")} onClick={actions.onEdit}>
         {t("dashboardTools.inspector.openEditor")}
         <Icon name="external" />
         <span aria-hidden="true">
           <Kbd>E</Kbd>
         </span>
-      </button>
+      </Button>
 
       <InspectorSection title={t("dashboardTools.inspector.general")} open>
         <TextField
@@ -145,13 +144,9 @@ export function PanelInspector({
           onValueChange={(text) => actions.onChange((p) => ({ ...p, title: text }))}
           autoComplete="off"
         />
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-description`}>
-            {t("dashboardTools.inspector.description")}
-          </label>
-          <textarea
-            id={`${id}-description`}
-            className="input inspector__textarea"
+        <Field label={t("dashboardTools.inspector.description")} id={`${id}-description`}>
+          <Textarea
+            className="inspector__textarea"
             rows={3}
             maxLength={MAX_DESCRIPTION_CHARS}
             value={panel.description ?? ""}
@@ -161,7 +156,7 @@ export function PanelInspector({
               set("description", text.trim() === "" ? undefined : text);
             }}
           />
-        </div>
+        </Field>
         {linked ? null : (
           <PanelExtras
             panel={panel}
@@ -253,7 +248,7 @@ export function PanelInspector({
 
       <InspectorSection title={t("dashboardTools.inspector.display")} open>
         {linked ? (
-          <p className="field__hint">{t("dashboardTools.inspector.linkedDisplay")}</p>
+          <FieldHint>{t("dashboardTools.inspector.linkedDisplay")}</FieldHint>
         ) : (
           <fieldset className="inspector__row inspector__row--stack">
             <legend className="inspector__label">
@@ -265,17 +260,14 @@ export function PanelInspector({
                 const name = getPanel(type)?.name;
                 const label = name === undefined ? type : t(name);
                 return (
-                  <button
+                  <IconButton
                     key={type}
-                    type="button"
-                    className="inspector__type"
+                    size="small"
+                    icon={panelIcon(type)}
+                    label={label}
                     aria-pressed={panel.type === type}
-                    aria-label={label}
-                    title={label}
                     onClick={() => switchTo(type)}
-                  >
-                    <Icon name={panelIcon(type)} />
-                  </button>
+                  />
                 );
               })}
             </div>
@@ -306,7 +298,7 @@ export function PanelInspector({
         title={t("dashboardTools.inspector.library")}
         summary={linked ? libraryName : t("dashboardTools.inspector.notLinked")}
       >
-        <p className="field__hint">{t("dashboardTools.inspector.libraryHint")}</p>
+        <FieldHint>{t("dashboardTools.inspector.libraryHint")}</FieldHint>
         <PanelExtras
           panel={panel}
           parts={["library"]}
@@ -320,9 +312,8 @@ export function PanelInspector({
       </InspectorSection>
 
       <div className="inspector__actions">
-        <button
-          type="button"
-          className="inspector__action"
+        <RowButton
+          layout="entry"
           aria-keyshortcuts={shortcutAria("panel.duplicate")}
           onClick={actions.onDuplicate}
         >
@@ -331,10 +322,9 @@ export function PanelInspector({
           <span className="inspector__key" aria-hidden="true">
             <Keys id="panel.duplicate" />
           </span>
-        </button>
-        <button
-          type="button"
-          className="inspector__action"
+        </RowButton>
+        <RowButton
+          layout="entry"
           aria-keyshortcuts={shortcutAria("panel.copy")}
           onClick={actions.onCopy}
         >
@@ -343,10 +333,10 @@ export function PanelInspector({
           <span className="inspector__key" aria-hidden="true">
             <Keys id="panel.copy" />
           </span>
-        </button>
-        <button
-          type="button"
-          className="inspector__action inspector__action--danger"
+        </RowButton>
+        <RowButton
+          layout="entry"
+          tone="danger"
           aria-keyshortcuts={shortcutAria("panel.remove")}
           onClick={actions.onRemove}
         >
@@ -355,7 +345,7 @@ export function PanelInspector({
           <span className="inspector__key" aria-hidden="true">
             <Keys id="panel.remove" />
           </span>
-        </button>
+        </RowButton>
       </div>
     </aside>
   );
@@ -419,16 +409,14 @@ function TimeOverride({
             rows={rows}
             variables={variables}
           />
-          <p className="field__hint" id={hintId}>
-            {t("dashboardTools.inspector.timeOverrideHint")}
-          </p>
+          <FieldHint id={hintId}>{t("dashboardTools.inspector.timeOverrideHint")}</FieldHint>
         </div>
       ) : null}
     </>
   );
 }
 
-/** A section of the inspector: a disclosure with its title and, closed, a short summary. */
+/** A section of the inspector: a disclosure with its title and a short summary. */
 function InspectorSection({
   title,
   summary,
@@ -440,44 +428,28 @@ function InspectorSection({
   open?: boolean;
   children: ReactNode;
 }) {
-  const id = useId();
   const [open, setOpen] = useState(initiallyOpen);
   return (
-    <section className="inspector__section" aria-labelledby={`${id}-title`}>
-      <h3 className="inspector__section-heading">
-        <button
-          type="button"
-          className="inspector__toggle"
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={() => setOpen((value) => !value)}
-        >
-          <span className="inspector__chevron" aria-hidden="true">
-            <Icon name="chevron" />
+    <DisclosureSection
+      size="dense"
+      title={title}
+      summaryStays
+      summary={
+        summary === undefined ? undefined : (
+          <span className="truncate" title={summary}>
+            {summary}
           </span>
-          <span id={`${id}-title`}>{title}</span>
-          {summary === undefined ? null : (
-            <>
-              {" "}
-              <span className="inspector__summary truncate" title={summary}>
-                {summary}
-              </span>
-            </>
-          )}
-        </button>
-      </h3>
-      <div id={`${id}-body`} className="inspector__body" hidden={!open}>
-        {children}
-      </div>
-    </section>
+        )
+      }
+      open={open}
+      onToggle={setOpen}
+    >
+      {children}
+    </DisclosureSection>
   );
 }
 
-/**
- * A whole number with its label, optionally with − and + buttons. Typing changes nothing until
- * Enter or leaving the field, so a number typed digit by digit does not move panels around on
- * the way; an empty or wrong entry goes back to the value.
- */
+/** A whole number with its label, optionally with − and + buttons. */
 function NumberRow({
   label,
   hint,
@@ -497,71 +469,28 @@ function NumberRow({
 }) {
   const { t } = useI18n();
   const id = useId();
-  const [text, setText] = useState(String(value));
-  const [shown, setShown] = useState(value);
-  if (value !== shown) {
-    setShown(value);
-    setText(String(value));
-  }
-  const within = (n: number) => Math.min(Math.max(n, min), max ?? Number.POSITIVE_INFINITY);
-  function commit() {
-    const next = Number(text);
-    if (text.trim() === "" || !Number.isInteger(next)) {
-      setText(String(value));
-      return;
-    }
-    const clamped = within(next);
-    setText(String(clamped));
-    if (clamped !== value) onChange(clamped);
-  }
+  const field = {
+    id,
+    value,
+    min,
+    max,
+    onChange,
+    "aria-describedby": hint === undefined ? undefined : `${id}-hint`,
+  };
   return (
     <div className="inspector__row">
       <label className="inspector__label" htmlFor={id}>
         {label}
       </label>
-      <span className="inspector__number">
-        {stepper ? (
-          <button
-            type="button"
-            className="inspector__step"
-            aria-label={t("dashboardTools.inspector.less", { label })}
-            disabled={value <= min}
-            onClick={() => onChange(within(value - 1))}
-          >
-            <Icon name="minus" />
-          </button>
-        ) : null}
-        <input
-          id={id}
-          className="input inspector__input"
-          type="number"
-          inputMode="numeric"
-          min={min}
-          max={max}
-          step={1}
-          value={text}
-          aria-describedby={hint === undefined ? undefined : `${id}-hint`}
-          onChange={(event) => setText(event.currentTarget.value)}
-          onBlur={commit}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !isComposingKey(event)) {
-              event.preventDefault();
-              commit();
-            }
-          }}
+      {stepper ? (
+        <NumberStepper
+          {...field}
+          lessLabel={t("dashboardTools.inspector.less", { label })}
+          moreLabel={t("dashboardTools.inspector.more", { label })}
         />
-        {stepper ? (
-          <button
-            type="button"
-            className="inspector__step"
-            aria-label={t("dashboardTools.inspector.more", { label })}
-            disabled={max !== undefined && value >= max}
-            onClick={() => onChange(within(value + 1))}
-          >
-            <Icon name="plus" />
-          </button>
-        ) : null}
-      </span>
+      ) : (
+        <NumberInput {...field} />
+      )}
       {hint === undefined ? null : (
         <span className="inspector__hint" id={`${id}-hint`}>
           {hint}
@@ -592,23 +521,25 @@ function QuerySummary({
   ].filter((name) => name !== "");
   const refs = panel.targets.map((target) => target.refId).join(", ");
   return (
-    <button type="button" className="inspector__query" onClick={onEdit}>
-      <span className="inspector__query-text">
-        <span className="inspector__query-title">
-          {panel.libraryPanelId !== undefined
-            ? t("dashboardTools.inspector.libraryQueries")
-            : panel.targets.length === 0
-              ? t("dashboardTools.inspector.noQueries")
-              : t(
-                  panel.targets.length === 1
-                    ? "dashboardTools.inspector.queryOne"
-                    : "dashboardTools.inspector.queryMany",
-                  { count: panel.targets.length, sources: names.join(", ") },
-                )}
+    <div className="inspector__query">
+      <RowButton layout="entry" onClick={onEdit}>
+        <span className="inspector__query-text">
+          <span className="inspector__query-title">
+            {panel.libraryPanelId !== undefined
+              ? t("dashboardTools.inspector.libraryQueries")
+              : panel.targets.length === 0
+                ? t("dashboardTools.inspector.noQueries")
+                : t(
+                    panel.targets.length === 1
+                      ? "dashboardTools.inspector.queryOne"
+                      : "dashboardTools.inspector.queryMany",
+                    { count: panel.targets.length, sources: names.join(", ") },
+                  )}
+          </span>
+          {refs === "" ? null : <span className="inspector__query-refs">{refs}</span>}
         </span>
-        {refs === "" ? null : <span className="inspector__query-refs">{refs}</span>}
-      </span>
-      <Icon name="chevron" />
-    </button>
+        <Icon name="chevron" />
+      </RowButton>
+    </div>
   );
 }

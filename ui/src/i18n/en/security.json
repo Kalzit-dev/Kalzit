@@ -133,6 +133,7 @@
   "security.admin.app": "App",
   "security.admin.missing": "Missing",
   "security.admin.missingHint": "sets one up at the next sign-in",
+  "security.admin.missingNamed": "Second factor missing",
   "security.admin.none": "No second factor",
   "security.admin.lockedUntil": "paused until {time}",
   "security.admin.reset": "Reset second factor…",

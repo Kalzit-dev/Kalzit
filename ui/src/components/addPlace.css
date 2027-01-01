@@ -1,0 +1,41 @@
+/* The dashed place where the next one would stand (AddPlace.tsx): quiet until it is pointed at. */
+@layer kit.parts {
+  .add-place {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-height);
+    padding: 0 var(--space-2);
+    border: var(--border-width) dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .add-place--area {
+    justify-content: center;
+    min-height: calc(var(--control-height) * 2);
+    border-color: var(--border);
+    border-radius: var(--radius-lg);
+  }
+
+  .add-place:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  .add-place:disabled {
+    border-color: var(--border);
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    .add-place:disabled {
+      color: GrayText;
+    }
+  }
+}

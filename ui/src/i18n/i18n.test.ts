@@ -133,6 +133,8 @@ describe("catalogs", () => {
       // The calculations' short names in both languages (ParityEditors board, frame 18).
       "Min",
       "Max",
+      // A block of code in running text, as it is called in German too (Prose).
+      "Code",
       "JSON",
       "Format",
       "Text",
@@ -159,6 +161,10 @@ describe("catalogs", () => {
       "Layout",
       "Links",
       "TLS",
+      "STARTTLS",
+      // The names of the two ACME challenges.
+      "HTTP-01",
+      "TLS-ALPN-01",
       // Jira's product and query terms, as Jira itself shows them in German.
       "Jira Cloud",
       "Jira",
@@ -409,7 +415,6 @@ describe("catalogs", () => {
       "admin.roles.deleteNamed": "admin.common.deleteAsk",
       "admin.access.removeNamed": "admin.common.remove",
       "admin.users.renameNamed": "admin.common.rename",
-      "admin.orgs.renameNamed": "admin.common.rename",
       "dashboards.variables.duplicateNamed": "dashboards.editor.duplicate",
       "analyses.row.openNamed": "analyses.row.openShort",
     };

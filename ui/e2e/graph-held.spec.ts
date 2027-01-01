@@ -509,7 +509,10 @@ test.describe("Large graph results on the canvas", () => {
     // The canvas search finds the group's disc; Enter opens it (frame 6).
     await drawing.focus();
     await page.keyboard.press("f");
-    const field = result.getByRole("textbox", { name: t("graphCanvas.search.label"), exact: true });
+    const field = result.getByRole("combobox", {
+      name: t("graphCanvas.search.label"),
+      exact: true,
+    });
     await field.fill("Product");
     await field.press("Enter");
     await expect
@@ -599,6 +602,10 @@ test.describe("Large graph results on the canvas", () => {
     ).toBeVisible({ timeout: STEP_MS });
     await page.keyboard.press("v");
     await expect(page).not.toHaveURL(/viewPanel=/);
+    // The address changes first; until the dashboard is drawn the panel alone still stands there.
+    await expect(page.getByRole("button", { name: t("dashboardTools.view.back") })).toHaveCount(0, {
+      timeout: STEP_MS,
+    });
 
     // Working in it after a while still reaches the same result: nothing was released.
     const back = page.getByRole("article", { name: title, exact: true });
@@ -747,7 +754,7 @@ test.describe("Large graph results on the canvas", () => {
     ]);
 
     // The tables: the groups as a tree, a row opened below; the nodes a page at a time.
-    await panel.getByRole("button", { name: t("graph.view.table"), exact: true }).click();
+    await panel.getByRole("radio", { name: t("graph.view.table"), exact: true }).click();
     const tabs = panel.getByRole("tablist");
     await expect(tabs.getByRole("tab", { name: t("graphCanvas.held.table.groups") })).toBeVisible();
     const tree = panel.getByRole("tabpanel");

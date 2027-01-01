@@ -2,15 +2,17 @@ import { useMutation } from "@tanstack/react-query";
 import { type KeyboardEvent, useId, useState } from "react";
 import { isRecord } from "../../api/client";
 import type { PlanMode, PlanOperator, QueryPlan } from "../../api/generated/shapes";
+import { ConfirmDialog } from "../../components/Dialog";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
-import { ConfirmDialog } from "../dashboards/ui/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
 import { reasonText } from "../datasources/reasons";
 import { fetchPlan } from "./api";
 import { dialectOf } from "./pattern";
+import "../dashboards/ui/shared.css";
 import "./patterns.css";
 import { Button } from "../../components/Button";
 import { Hint } from "../../components/Hint";
+import { RowButton } from "../../components/RowButton";
 
 /** The steps Kalzit has a sentence for, by the operator's name without the engine's suffix. */
 const KNOWN: Record<string, string> = {
@@ -272,21 +274,20 @@ export function PlanView({
                 return (
                   <tr key={r.path}>
                     <td>
-                      <button
-                        type="button"
+                      <RowButton
                         id={`${id}-row-${index}`}
                         className="pattern-plan__step"
                         data-depth={Math.min(r.depth, 8)}
-                        aria-pressed={selected?.path === r.path}
+                        pressed={selected?.path === r.path}
                         onClick={() => setChosen(r.path)}
                         onKeyDown={(event) => onRowKey(event, index)}
                       >
                         <span aria-hidden="true">{r.depth === 0 ? "" : "└─ "}</span>
-                        <span className="pattern-plan__title">
+                        <span>
                           {step === undefined ? r.op.operator : t(stepKey(step, "title"))}
                         </span>{" "}
                         <code className="pattern-plan__operator">{r.op.operator}</code>
-                      </button>
+                      </RowButton>
                     </td>
                     {has("estimatedRows") ? <td>{number(r.op.estimatedRows)}</td> : null}
                     {has("rows") ? <td>{number(r.op.rows)}</td> : null}

@@ -275,14 +275,16 @@ describe("the step catalog (Parity board, frame 14)", () => {
     const seen = { steps: [] as Step[] };
     render(<CompactHarness seen={seen} />);
     const dialog = await openCatalog(user);
-    const search = within(dialog).getByRole("searchbox", { name: "Find a step" });
+    const search = within(dialog).getByRole("combobox", { name: "Find a step" });
     expect(document.activeElement).toBe(search);
     await user.type(search, "zzz");
     expect(within(dialog).getByText("No step for Graph matches “zzz”.")).toBeTruthy();
+    expect(within(dialog).getByRole("status").textContent).toBe("0 steps found");
     await user.clear(search);
     // "in common" is in the description, not the name.
     await user.type(search, "in common");
     expect(catalogNames(dialog)).toEqual(["Shared neighbours"]);
+    expect(within(dialog).getByRole("status").textContent).toBe("1 step found");
     expect(within(dialog).getByText("Match in the description")).toBeTruthy();
     await user.keyboard("{Enter}");
     expect(seen.steps.map((s) => s.type)).toEqual(["sharedNeighbours"]);

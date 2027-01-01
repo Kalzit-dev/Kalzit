@@ -405,6 +405,8 @@ impl World {
         let allowed = json!([self.sources.path().to_string_lossy()]);
         self.server_setting("datasources.sqlite_dirs", allowed).await;
         self.server_setting("sharing.public_enabled", json!(true)).await;
+        self.server_setting("collaboration.pictures_enabled", json!(true)).await;
+        self.server_setting("collaboration.comments_enabled", json!(true)).await;
         self.server_setting("registration.allowed_domains", json!(["example.de"])).await;
 
         let key = SigningKey::from_bytes(&[9; 32]);
@@ -611,6 +613,12 @@ impl World {
         set("memberSession", session);
         set("userId", member.clone());
         set("memberId", member.clone());
+        self.insert(
+            "profile_pictures",
+            json!({ "user_id": member, "origin": "own", "sha256": "0".repeat(64), "source_sha256": "0".repeat(64),
+                    "small": "/9j/", "medium": "/9j/", "large": "/9j/", "updated_at": T0 }),
+        )
+        .await;
         set("memberEmail", mail(word::EMAIL));
         set("teamMember", in_team.clone());
         // As if a group of a provider had led them in: only then does a removal by hand hold.
@@ -694,6 +702,9 @@ impl World {
         let note = json!({ "time": T0 - DAY, "text": format!("{name} Umbau") });
         let annotations = at(&format!("/dashboards/{dash}/annotations"));
         set("annotationId", text(&self.made(who, post.clone(), &annotations, note).await, "id"));
+        let comments = at(&format!("/dashboards/{dash}/comments"));
+        let comment = self.made(who, post.clone(), &comments, json!({ "text": "Notiz" })).await;
+        set("commentId", text(&comment["thread"], "id"));
         let grant = json!({ "subjectType": "user", "subjectId": in_team, "resourceType": "dashboard",
                             "resourceId": dash, "level": "view" });
         set("grantId", text(&self.made(who, post.clone(), &at("/grants"), grant).await, "id"));

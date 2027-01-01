@@ -34,7 +34,7 @@ related:
 
 ## ListSearch
 
-The search field of a list: a magnifier in the field, its label for screen readers only. The page filters the list as the value changes.
+The search field of a list: a magnifier in the field, its label for screen readers only, and a button that empties it while something is typed. The page filters the list as the value changes. `size="small"` is for a search in a bar above a result, beside small controls.
 
 ## LabelledSelect
 

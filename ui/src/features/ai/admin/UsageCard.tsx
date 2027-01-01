@@ -58,7 +58,6 @@ export function UsageCard({
   nameOf: (id: string) => string;
 }) {
   const { dateLocale, t, language } = useI18n();
-  const titleId = useId();
   const periodId = useId();
   const [days, setDays] = useState<number>(7);
   const usage = useAiUsage(scope, days);
@@ -76,25 +75,26 @@ export function UsageCard({
     { requests: 0, tokens: 0 },
   );
   return (
-    <Card aria-labelledby={titleId}>
-      <div className="ai-card__head">
-        <div className="ai-card__title">
-          <h3 id={titleId}>{t("ai.admin.usage.title")}</h3>
-          <p className="settings-hint">{t("ai.admin.usage.lead")}</p>
-        </div>
-        <span className="visually-hidden" id={periodId}>
-          {t("ai.admin.usage.period")}
-        </span>
-        <Segmented
-          labelled={{ "aria-labelledby": periodId }}
-          value={String(days)}
-          options={USAGE_PERIODS.map((value) => ({
-            value: String(value),
-            label: t("ai.admin.usage.days", { days: value }),
-          }))}
-          onChange={(value) => setDays(Number(value))}
-        />
-      </div>
+    <Card
+      title={t("ai.admin.usage.title")}
+      description={t("ai.admin.usage.lead")}
+      headerEnd={
+        <>
+          <span className="visually-hidden" id={periodId}>
+            {t("ai.admin.usage.period")}
+          </span>
+          <Segmented
+            labelled={{ "aria-labelledby": periodId }}
+            value={String(days)}
+            options={USAGE_PERIODS.map((value) => ({
+              value: String(value),
+              label: t("ai.admin.usage.days", { days: value }),
+            }))}
+            onChange={(value) => setDays(Number(value))}
+          />
+        </>
+      }
+    >
       {usage.data === undefined ? (
         <div className="ai-card__body">
           <LoadState error={usage.error} onRetry={() => void usage.refetch()} />

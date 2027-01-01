@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { Icon } from "../../../components/Icon";
@@ -79,7 +79,6 @@ export function ProvidersCard({
   onNotAllowed?: () => void;
 }) {
   const { t, dateLocale } = useI18n();
-  const titleId = useId();
   const providers = useAiProviders(scope);
   const [editing, setEditing] = useState<Editing>(null);
   const timeFormat = dateTimeFormat(dateLocale, { dateStyle: "short", timeStyle: "short" });
@@ -274,17 +273,18 @@ export function ProvidersCard({
   }
 
   return (
-    <Card aria-labelledby={titleId}>
-      <div className="ai-card__head">
-        <div className="ai-card__title">
-          <h3 id={titleId}>{t("ai.admin.providers.title")}</h3>
-          <p className="settings-hint">{t("ai.admin.providers.lead")}</p>
-          {!addAllowed && notAllowedText !== undefined && (providers.data?.length ?? 0) > 0 ? (
-            <p className="settings-hint">{notAllowedText}</p>
-          ) : null}
-        </div>
-        {(providers.data?.length ?? 0) > 0 ? addButton : null}
-      </div>
+    <Card
+      title={t("ai.admin.providers.title")}
+      description={
+        <>
+          {t("ai.admin.providers.lead")}
+          {!addAllowed && notAllowedText !== undefined && (providers.data?.length ?? 0) > 0
+            ? ` ${notAllowedText}`
+            : null}
+        </>
+      }
+      headerEnd={(providers.data?.length ?? 0) > 0 ? addButton : null}
+    >
       {body}
       {editing === null ? null : (
         <ProviderDialog

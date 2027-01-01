@@ -3,7 +3,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
 import { Field, Input, Textarea } from "../../components/Field";
+import { Form } from "../../components/Form";
 import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
@@ -21,7 +23,7 @@ import {
 import { validateModel } from "./featuresApi";
 import type { DashboardModel } from "./model";
 import { FolderPicker } from "./ToolDialogs";
-import { Dialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";
 import "./dashboardTools.css";
 
@@ -110,7 +112,7 @@ export function ImportDialog({
       title={t("dashboardTools.import.title")}
       onClose={onClose}
       size="large"
-      actions={
+      footer={
         <>
           <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
           {checked === null ? (
@@ -135,12 +137,9 @@ export function ImportDialog({
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           setProblem(null);
           if (checked === null) {
             check.mutate();
@@ -224,7 +223,7 @@ export function ImportDialog({
             )}
           </>
         )}
-      </form>
+      </Form>
     </Dialog>
   );
 }

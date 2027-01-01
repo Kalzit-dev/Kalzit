@@ -206,16 +206,32 @@
     }
   }
 
-  /* Narrow: once a kind is chosen the form takes the page; "Change kind" leads back. */
-  @media (max-width: 71.99rem) {
-    .ds-new--chosen > .ds-kinds {
-      display: none;
-    }
+  /*
+   * Once a kind is chosen the form takes the page; what the kind is and "Change kind" stand in a
+   * card over it, on a wide window beside it, where the card ends where the steps above end.
+   */
+  .ds-new.ds-new--chosen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ds-new__kind {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-raised);
   }
 
   @media (min-width: 72rem) {
-    .ds-new__change {
-      display: none;
+    .ds-new.ds-new--chosen {
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--size-drawer));
+    }
+
+    .ds-new__kind {
+      grid-row: 1;
+      grid-column: 2;
     }
   }
 
@@ -232,6 +248,10 @@
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--bg-raised);
+  }
+
+  .ds-new--chosen > .ds-kinds {
+    display: none;
   }
 
   .ds-kinds__head {
@@ -507,63 +527,6 @@
     margin: 0;
   }
 
-  .ds-section {
-    border-top: var(--border-width) solid var(--border);
-  }
-
-  .ds-section__heading {
-    margin: 0;
-    font-size: var(--font-size-md);
-  }
-
-  .ds-section__toggle {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    width: 100%;
-    padding: var(--space-3) var(--space-4);
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-    transition: background-color var(--duration-fast) var(--easing);
-  }
-
-  .ds-section__toggle:hover {
-    background: var(--bg-hover);
-  }
-
-  .ds-section__toggle:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: calc(-1 * var(--focus-ring-offset));
-  }
-
-  .ds-section__chevron {
-    display: inline-grid;
-    color: var(--text-muted);
-    transition: rotate var(--duration-fast) var(--easing);
-  }
-
-  .ds-section__toggle[aria-expanded="true"] .ds-section__chevron {
-    rotate: 90deg;
-  }
-
-  .ds-section__title {
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .ds-section__summary {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-1);
-    min-width: 0;
-    margin-inline-start: auto;
-  }
-
   .ds-chip {
     overflow: hidden;
     max-width: var(--size-field);
@@ -580,16 +543,6 @@
   .ds-chip--mono {
     font-family: var(--font-mono);
     font-variant-ligatures: none;
-  }
-
-  .ds-section__body {
-    display: grid;
-    gap: var(--space-3);
-    padding: 0 var(--space-4) var(--space-4);
-  }
-
-  .ds-section__body[hidden] {
-    display: none;
   }
 
   .ds-connstring {
@@ -662,147 +615,9 @@
     gap: var(--space-2);
   }
 
-  /* The kind's mark: a neutral line glyph in a tile, in the text color. */
-  .kind-mark {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: var(--size-kind-mark);
-    height: var(--size-kind-mark);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--logo-tile);
-    color: var(--logo-glyph);
-  }
-
-  .kind-mark--small {
-    width: var(--size-kind-mark-small);
-    height: var(--size-kind-mark-small);
-    border-radius: var(--radius-sm);
-  }
-
-  /* A plugin kind's letters, where a built-in kind has its logo or glyph. */
-  .kind-mark__letters {
-    font-size: var(--font-size-2xs);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .kind-mark:not(.kind-mark--small) .kind-mark__letters {
-    font-size: var(--font-size-sm);
-  }
-
   .ds-kinds__link .kind-mark {
     grid-column: 2;
     grid-row: 2 / 4;
-  }
-
-  /* A logo on its light tile; a kind for two products shows both marks side by side. */
-  .kind-mark--logo {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-px);
-  }
-
-  .kind-logo {
-    width: auto;
-    height: var(--size-kind-logo);
-    aspect-ratio: 1;
-  }
-
-  /* Two marks get a wider tile, so neither shrinks. */
-  .kind-mark--logo[data-logos="2"] {
-    width: calc(var(--size-kind-mark) * 1.75);
-  }
-
-  .kind-mark--logo.kind-mark--small[data-logos="2"] {
-    width: calc(var(--size-kind-mark-small) * 1.75);
-  }
-
-  .kind-logo[data-logo="postgresql"] {
-    color: var(--brand-postgresql);
-  }
-
-  .kind-logo[data-logo="mysql"] {
-    color: var(--brand-mysql);
-  }
-
-  .kind-logo[data-logo="mariadb"] {
-    color: var(--brand-mariadb);
-  }
-
-  .kind-logo[data-logo="sqlite"] {
-    color: var(--brand-sqlite);
-  }
-
-  .kind-logo[data-logo="prometheus"] {
-    color: var(--brand-prometheus);
-  }
-
-  .kind-logo[data-logo="influxdb"] {
-    color: var(--brand-influxdb);
-  }
-
-  .kind-logo[data-logo="clickhouse"] {
-    color: var(--brand-clickhouse);
-  }
-
-  .kind-logo[data-logo="mongodb"] {
-    color: var(--brand-mongodb);
-  }
-
-  .kind-logo[data-logo="elasticsearch"] {
-    color: var(--brand-elasticsearch);
-  }
-
-  .kind-logo[data-logo="opensearch"] {
-    color: var(--brand-opensearch);
-  }
-
-  .kind-logo[data-logo="neo4j"] {
-    color: var(--brand-neo4j);
-  }
-
-  .kind-logo[data-logo="googlebigquery"] {
-    color: var(--brand-googlebigquery);
-  }
-
-  .kind-logo[data-logo="snowflake"] {
-    color: var(--brand-snowflake);
-  }
-
-  .kind-logo[data-logo="databricks"] {
-    color: var(--brand-databricks);
-  }
-
-  .kind-logo[data-logo="jaeger"] {
-    color: var(--brand-jaeger);
-  }
-
-  .kind-logo[data-logo="redis"] {
-    color: var(--brand-redis);
-  }
-
-  .kind-logo[data-logo="arangodb"] {
-    color: var(--brand-arangodb);
-  }
-
-  .kind-logo[data-logo="couchbase"] {
-    color: var(--brand-couchbase);
-  }
-
-  .kind-logo[data-logo="jira"] {
-    color: var(--brand-jira);
-  }
-
-  /* High contrast: every mark in the text color on the usual tile, as one-color shapes. */
-  :root[data-theme="contrast"] .kind-mark {
-    background: var(--bg-surface);
-    color: var(--text);
-  }
-
-  :root[data-theme="contrast"] .kind-logo {
-    color: var(--text);
   }
 
   .ds-secret {
@@ -850,73 +665,12 @@
 
   /* The list: status tiles, filters, the table and the side panel of the selected source. */
 
-  .ds-tiles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-cards);
-  }
-
-  /* Four in a row once they fit, two by two before: never three and a lonely fourth. */
-  @media (min-width: 56rem) {
-    .ds-tiles {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-
-  .ds-tile {
-    display: grid;
-    align-content: start;
-    gap: var(--space-1);
-    min-width: 0;
-    padding: var(--space-3) var(--space-4);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-  }
-
-  .ds-tile--button {
-    cursor: pointer;
-    transition: background-color var(--duration-fast) var(--easing);
-  }
-
-  .ds-tile--button:hover {
-    background: var(--bg-hover);
-  }
-
-  /* A tile that filters the list: a quiet tint, as other pressed buttons. */
-  .ds-tile--button[aria-pressed="true"] {
-    background: var(--bg-active);
-  }
-
-  .ds-tile--button:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .ds-tile__label,
+  /* The names in a tile's note on one line, whole in the title. */
   .ds-tile__note {
+    display: block;
     overflow: hidden;
-    color: var(--text-muted);
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .ds-tile__label {
-    font-size: var(--font-size-sm);
-  }
-
-  .ds-tile__note {
-    font-size: var(--font-size-xs);
-  }
-
-  .ds-tile__value {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-medium);
-    font-variant-numeric: tabular-nums;
-    line-height: var(--line-height-tight);
   }
 
   /* A status: the word carries it, the dot repeats it in the status color. */
@@ -998,13 +752,9 @@
    * other, and "Alle testen" joins them as the last row (UIP-18).
    */
   @media (width < 48rem) {
-    .ds-toolbar > :is(.list-toolbar__search, .labelled-select, .list-toolbar__end) {
+    .ds-toolbar > .list-toolbar__end {
       flex: 1 1 100%;
       max-width: none;
-    }
-
-    .ds-toolbar .labelled-select__select {
-      flex: 1 1 auto;
     }
 
     .ds-toolbar .list-toolbar__end > .button {
@@ -1457,9 +1207,21 @@
     text-transform: uppercase;
   }
 
+  /* In the card on the page the teams and the people are parts under its title. */
+  .ds-side .ds-drawer__section {
+    font-size: var(--font-size-sm);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
   .ds-access {
     display: grid;
     gap: var(--space-3);
+  }
+
+  /* The people start a part of their own after the teams. */
+  .ds-access > .ds-team-access + .ds-drawer__section {
+    margin-block-start: var(--space-3);
   }
 
   .ds-access__manage {

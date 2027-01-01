@@ -6,6 +6,7 @@ import type {
   QueryResponse,
   TimeRange,
 } from "../../api/generated/shapes";
+import { DisclosureButton } from "../../components/Disclosure";
 import { Icon } from "../../components/Icon";
 import { Skeleton } from "../../components/Skeleton";
 import { useI18n } from "../../i18n/i18n";
@@ -95,18 +96,12 @@ export function SharedBoard({ dashboard, body }: { dashboard: PublicDashboard; b
             <section key={row?.id ?? "top"} className="share-board__section">
               {row === null ? null : (
                 <div className="dash-row">
-                  <button
-                    type="button"
-                    className="dash-row__toggle"
-                    aria-expanded={shown}
-                    onClick={() => setOpen((current) => ({ ...current, [row.id]: !shown }))}
-                  >
-                    <Icon name={shown ? "chevronDown" : "chevron"} className="dash-row__chevron" />
-                    <span className="dash-row__title truncate" title={row.title}>
-                      {row.title}
-                    </span>
-                    <span className="dash-row__count">{section.panels.length}</span>
-                  </button>
+                  <DisclosureButton
+                    title={row.title}
+                    count={section.panels.length}
+                    open={shown}
+                    onToggle={(next) => setOpen((current) => ({ ...current, [row.id]: next }))}
+                  />
                 </div>
               )}
               {shown && section.panels.length > 0 ? (

@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { pickOption } from "../../test/select";
 import { emptyModel, type PanelModel } from "../dashboards/model";
@@ -220,6 +221,30 @@ describe("the conflict on save", () => {
 });
 
 describe("the list of saved analyses", () => {
+  it("keeps the filters behind one button on a phone, which counts and clears them", async () => {
+    stubPhone();
+    const server = setup();
+    addAnalysis(server.areas.analyses, { title: "Customers", datasourceId: PG_ID, query: {} });
+    const { user, location } = renderApp("/explore/saved");
+    await screen.findByRole("table");
+    expect(screen.queryByRole("combobox", { name: "Data source" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    const source = within(sheet).getByRole("combobox", { name: "Data source" });
+    await pickOption(user, source, "Sales DB");
+    await waitFor(() => expect(location().search).toEqual({ source: PG_ID }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Filter: Sales DB" }));
+    const again = screen.getByRole("dialog", { name: "Filter" });
+    await pickOption(user, within(again).getByRole("combobox", { name: "Owner" }), "Me");
+    await waitFor(() => expect(location().search).toEqual({ source: PG_ID, mine: true }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Filter (2)" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    await waitFor(() => expect(location().search).toEqual({}));
+    expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
+  });
+
   it("lists analyses with their source and opens them read-only without the query right", async () => {
     const server = setup();
     addAnalysis(server.areas.analyses, {
@@ -252,6 +277,19 @@ describe("the list of saved analyses", () => {
     expect(within(table).getByText("no query access for you")).toBeTruthy();
     expect(within(table).getByRole("button", { name: "1 dashboard" })).toBeTruthy();
     expect(screen.getByText("2 analyses in All analyses")).toBeTruthy();
+  });
+
+  it("names the place over the list only for a folder", async () => {
+    const server = setup();
+    addFolder(server.areas.dashboards, "f-sales", "Sales");
+    const all = renderApp("/explore/saved");
+    const heading = await screen.findByRole("heading", { level: 2, name: "All analyses" });
+    expect(heading.className).toBe("visually-hidden");
+    expect(screen.getByRole("region", { name: "All analyses" })).toBeTruthy();
+    all.view.unmount();
+    renderApp("/explore/saved?folder=f-sales");
+    const folder = await screen.findByRole("heading", { level: 2, name: "Sales" });
+    expect(folder.className).toBe("section-title");
   });
 
   it("reads on past a page with nothing in it but a cursor, instead of saying it is empty", async () => {
@@ -570,6 +608,24 @@ describe("the list of saved analyses", () => {
       view.unmount();
     }
   });
+
+  it("leads from the versions back to the analysis's page, with and without the query right", async () => {
+    const server = setup();
+    const stored = addAnalysis(server.areas.analyses, {
+      title: "Customers",
+      datasourceId: PG_ID,
+      query: {},
+    });
+    const first = renderApp(`/explore/saved/${stored.id}/versions`);
+    const edit = await screen.findByRole("link", { name: "Back to Customers" });
+    expect(edit.getAttribute("href")).toBe(`/explore/saved/${stored.id}`);
+    first.view.unmount();
+
+    server.areas.analyses.noQuery.add(stored.id);
+    renderApp(`/explore/saved/${stored.id}/versions`);
+    const read = await screen.findByRole("link", { name: "Back to Customers" });
+    expect(read.getAttribute("href")).toBe(`/explore/saved/${stored.id}`);
+  });
 });
 
 describe("a panel from a saved analysis", () => {
@@ -610,7 +666,7 @@ describe("a panel from a saved analysis", () => {
     await user.click(screen.getByRole("button", { name: "All" }));
     const editor = await screen.findByRole("region", { name: "New panel" });
     // How the panel begins: a new query by default.
-    const start = within(editor).getByRole("group", { name: "How should the panel begin?" });
+    const start = within(editor).getByRole("radiogroup", { name: "How should the panel begin?" });
     expect(
       (within(start).getByRole("radio", { name: /New query/ }) as HTMLInputElement).checked,
     ).toBe(true);

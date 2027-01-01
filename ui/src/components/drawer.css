@@ -41,6 +41,15 @@
     border-start-end-radius: var(--radius-lg);
   }
 
+  /* A column where it stands in the page: as high as its place, on the page's ground. */
+  .drawer--docked {
+    position: static;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-lg);
+    box-shadow: none;
+  }
+
   .drawer__header {
     display: flex;
     align-items: center;
@@ -55,7 +64,30 @@
     overflow-wrap: anywhere;
   }
 
+  .drawer__tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .drawer__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-5);
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  /* A quiet action at the start: its word, not its inset, stands on the title's edge. */
+  .drawer__footer > .button--ghost:first-child {
+    margin-inline-start: calc(-1 * (var(--space-3) + var(--border-width)));
+  }
+
+  /* Positioned: what is only read out in it (a group's legend) scrolls with it, not beside it. */
   .drawer__body {
+    position: relative;
     display: grid;
     flex: 1;
     grid-template-columns: minmax(0, 1fr);
@@ -87,6 +119,10 @@
 
     .drawer__body {
       padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    }
+
+    .drawer__footer {
+      padding-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
     }
 
     /* A sheet from below stays below: no room for the system's top bar above its title. */

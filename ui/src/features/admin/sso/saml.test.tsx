@@ -144,6 +144,10 @@ describe("sign-in administration, SAML provider", () => {
     await user.click(within(dialog).getByRole("button", { name: "Check connection" }));
     const entity = await within(dialog).findByLabelText("Provider entity ID");
     await waitFor(() => expect(entity.getAttribute("aria-invalid")).toBe("true"));
+    // The part it stands in has opened for it.
+    const part = within(dialog).getByRole("button", { name: /^Without metadata/ });
+    expect(part.getAttribute("aria-expanded")).toBe("true");
+    expect(entity.closest("[hidden]")).toBeNull();
     expect(server.areas.sso.checksSent).toHaveLength(0);
   });
 

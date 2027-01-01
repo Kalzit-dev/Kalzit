@@ -69,11 +69,14 @@
     font-weight: var(--font-weight-medium);
   }
 
-  /* Relative: the select's visually hidden name stays in this box, not against the page. */
   .settings-nav__pick {
-    position: relative;
     display: none;
     min-width: 0;
+  }
+
+  /* As wide as the row beside the search, not the width of a list's filter. */
+  .settings-nav__select {
+    max-width: none;
   }
 
   .settings-nav__list,
@@ -136,119 +139,16 @@
   /* Forced colours drop tints: the current section takes the system's colours for a choice. */
   @media (forced-colors: active) {
     .settings-nav__link[aria-current="page"] {
+      /* The ring lies on the fill. */
+      --focus-outline: var(--focus-ring-width) solid SelectedItemText;
+
       background: SelectedItem;
       color: SelectedItemText;
       forced-color-adjust: none;
     }
   }
 
-  /* Search: the field with its results right below it. */
-  .settings-search {
-    position: relative;
-    min-width: 0;
-  }
-
-  .settings-search__field {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    min-height: var(--control-height);
-    padding: 0 var(--space-2);
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    color: var(--text-muted);
-  }
-
-  /* Keyboard focus rings the field, magnifier included; the input inside draws no ring. */
-  .settings-search__field:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .settings-search__input:focus-visible {
-    --focus-outline: none;
-
-    outline: var(--focus-outline);
-  }
-
-  .settings-search__input {
-    flex: 1;
-    width: 100%;
-    min-width: 0;
-    min-height: var(--size-tap);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-  }
-
-  /*
-   * Over the section list it opens on the same raised surface as a menu, framed a step stronger:
-   * in the dark themes the list's card and a raised surface are close (final UI run FR-77).
-   */
-  .settings-search__popup {
-    position: absolute;
-    z-index: var(--z-menu);
-    top: calc(100% + var(--space-1));
-    right: 0;
-    left: 0;
-    padding: var(--space-1);
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    box-shadow: var(--shadow-menu);
-  }
-
-  .settings-search__popup[hidden] {
-    display: none;
-  }
-
-  /*
-   * On a phone the results stay inside the window and scroll on their own, so the last ones are
-   * not cut off at its bottom (phone audit D4, M-17).
-   */
-  @media (width < 48rem) {
-    .settings-search__popup {
-      max-height: calc(100dvh - 4 * var(--space-16));
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
-  }
-
-  .settings-search__results {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .settings-search__result {
-    display: grid;
-    gap: var(--space-half);
-    padding: var(--space-2);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-  }
-
-  /*
-   * On a phone every result is a finger's height: a section found by its keywords has one line
-   * only (final UI run FR-77).
-   */
-  @media (width < 48rem) {
-    .settings-search__result {
-      min-height: var(--size-touch-target);
-      align-content: center;
-    }
-  }
-
-  .settings-search__result[aria-selected="true"],
-  .settings-search__result:hover {
-    background: var(--bg-hover);
-  }
-
+  /* Search: what stands in a result and under the results (the look is the kit's Combobox). */
   .settings-search__title {
     font-weight: var(--font-weight-medium);
   }
@@ -297,31 +197,6 @@
     gap: var(--space-5);
   }
 
-  /* The title and lead, and on the right the section's main actions (`SectionActions`). */
-  /* Actions align to the title, as in every other header, never to the end of a long lead. */
-  .settings-section__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--space-3);
-  }
-
-  .settings-section__heading {
-    /* Narrow enough that three actions stay beside the title at the section's width. */
-    flex: 1 1 min(var(--size-field), 60%);
-    min-width: 0;
-  }
-
-  .settings-section__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-
-  .settings-section__actions:empty {
-    display: none;
-  }
-
   /* A few boxes side by side as one setting (the allowed second factors). */
   .settings-checks {
     display: flex;
@@ -333,123 +208,11 @@
     border: 0;
   }
 
-  .settings-section__header h1 {
-    margin: 0;
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .settings-section__lead {
-    margin: var(--space-2) 0 0;
-    color: var(--text-muted);
-  }
-
-  .settings-card {
-    display: flex;
-    flex-direction: column;
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-  }
-
-  .settings-card--padded {
-    padding: var(--space-card);
-  }
-
-  .settings-card__heading {
-    padding: var(--space-3) var(--space-4) 0;
-  }
-
-  .settings-card__heading h3 {
+  /* A heading inside a card or a dialog, below its title. */
+  .settings-title {
     margin: 0;
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-medium);
-  }
-
-  .settings-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3) var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    scroll-margin-block: var(--space-4);
-    transition: background-color var(--duration-normal) var(--easing);
-  }
-
-  .settings-row + .settings-row {
-    border-top: var(--border-width) solid var(--border);
-  }
-
-  /*
-   * A tint on a row (found, focused) follows the card's inner corners; a card of one row keeps
-   * all four, so the corners are set one by one rather than the last rule undoing the first.
-   */
-  .settings-row:first-child {
-    border-start-start-radius: var(--radius-lg-inner);
-    border-start-end-radius: var(--radius-lg-inner);
-  }
-
-  .settings-row:last-child {
-    border-end-start-radius: var(--radius-lg-inner);
-    border-end-end-radius: var(--radius-lg-inner);
-  }
-
-  /* A row reached through the search or a link: a quiet tint for a moment, never a frame. */
-  .settings-row--found {
-    background: var(--bg-found);
-  }
-
-  .settings-row:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: calc(-1 * var(--focus-ring-width));
-  }
-
-  /*
-   * The text takes the room the control leaves, and gives way down to a readable measure before
-   * the control drops below it: label and description on the left, the control on the right.
-   */
-  .settings-row__text {
-    display: grid;
-    flex: 1 1 14rem;
-    gap: var(--space-1);
-    min-width: 0;
-    justify-items: start;
-  }
-
-  .settings-row__title {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .settings-row__description {
-    margin: 0;
-    color: var(--text-muted);
-  }
-
-  .settings-row__note {
-    margin: 0;
-    color: var(--text-muted);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .settings-row__control {
-    display: flex;
-    flex: 0 1 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    max-width: 100%;
-  }
-
-  .settings-badge {
-    margin-top: var(--space-1);
-    padding: var(--space-half) var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--bg-active);
-    color: var(--text-muted);
-    font-size: var(--font-size-2xs);
   }
 
   .settings-value {
@@ -471,33 +234,9 @@
     font-size: var(--font-size-xs);
   }
 
-  /*
-   * One width for every select, the width of a text field, so the controls of a section share
-   * one edge instead of each select standing as wide as its longest option; never wider than the
-   * row. A longer value (a time zone, a provider's model) ends in an ellipsis; the select's
-   * title names it in full, and the open list shows every option whole.
-   */
-  .settings-select {
-    width: var(--size-settings-control);
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* A locked value's control (LockedControl): a fieldset only for turning it off, without a frame. */
+  /* A locked value's control (LockedControl): the fieldset only turns it off, it draws nothing. */
   .settings-locked {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    min-width: 0;
-    max-width: 100%;
-    margin: 0;
-    padding: 0;
-    border: 0;
+    display: contents;
   }
 
   /* Where a locked value is set: muted text with a lock, no color. */
@@ -510,48 +249,16 @@
     font-size: var(--font-size-xs);
   }
 
-  /* Gives way in a narrow row: a 20rem list field shrinks to the row instead of leaving the card. */
-  .settings-field {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    min-inline-size: 0;
-    gap: var(--space-1);
-    justify-items: end;
-  }
-
-  .settings-input {
-    width: var(--size-settings-control);
-    max-width: 100%;
-  }
-
-  .settings-input--number {
-    width: 10rem;
-  }
-
-  /*
-   * A size in its unit (MB): field and unit together as wide as a number field alone, so the
-   * field's start lines up with the fields of the other rows; the field gives the unit its room.
-   */
+  /* A size in its unit (MB): the field gives the unit its room in the width of a number. */
   .settings-unit {
-    display: inline-flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-2);
-    width: 10rem;
-    max-width: 100%;
-  }
-
-  .settings-input--unit {
-    flex: 1 1 auto;
-    width: 0;
   }
 
   .settings-unit__name {
     color: var(--text-muted);
-  }
-
-  .settings-list {
-    width: 20rem;
-    max-width: 100%;
   }
 
   .settings-textarea {
@@ -568,119 +275,22 @@
     max-width: 100%;
   }
 
-  .settings-swatch:disabled {
-    cursor: not-allowed;
-  }
-
-  /*
-   * Accent swatches: each draws its own accent (data-accent); the chosen one shows a check. A
-   * swatch is a control's full height with its circle in the middle, so the circle has a full
-   * pointer target; the circle is larger than a small button, so the swatches set the row's
-   * height and "Eigene…" (a small button) stands centred beside them. The swatches start at the
-   * row's start like every other control, also under their label, and "Eigene…" follows them on
-   * the same line while there is room.
-   */
-  .settings-accent,
-  .settings-swatches {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-start;
-    gap: var(--space-2);
-  }
-
-  /*
-   * The circles keep their distance: the room around each one is part of the gap. The first
-   * circle, not the room around it, starts on the row's edge.
-   */
-  .settings-swatches {
-    gap: var(--space-swatch-gap);
-    margin-inline-start: var(--space-swatch-pull);
-  }
-
-  .settings-swatch {
-    display: grid;
-    width: var(--control-height);
-    height: var(--control-height);
-    margin-inline: var(--space-swatch-squeeze);
-    padding: 0;
-    place-items: center;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--on-accent);
-    cursor: pointer;
-  }
-
-  .settings-swatch::before {
-    content: "";
-    grid-area: 1 / 1;
-    width: var(--size-swatch);
-    height: var(--size-swatch);
+  /* What an accent swatch shows: the accent itself (data-accent); "Like the server" is empty. */
+  .settings-accent-chip {
+    display: block;
     border-radius: var(--radius-pill);
     background: var(--accent);
   }
 
-  .settings-swatch > .icon {
-    grid-area: 1 / 1;
-  }
-
-  .settings-swatch--inherit {
-    color: var(--text);
-  }
-
-  .settings-swatch--inherit::before {
+  .settings-accent-chip--inherit {
     border: var(--border-width) dashed var(--border-strong);
     background: var(--bg-raised);
   }
 
-  .settings-swatch:focus-visible,
-  .settings-custom-color:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  /* The ring keeps its distance to the circle, not to the room around it. */
-  .settings-swatch:focus-visible {
-    outline-offset: calc(var(--focus-ring-offset) - var(--space-swatch-pad));
-  }
-
-  .settings-custom-color {
-    gap: var(--space-2);
-    margin-inline-start: var(--space-swatch-pad);
-  }
-
-  .settings-custom-color[aria-checked="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-medium);
-  }
-
-  /* Hovered, it shows the button's own hover (button.css). */
-  .settings-custom-color[aria-checked="true"]:hover:not(:disabled, [aria-disabled="true"]) {
-    background: revert-layer;
-  }
-
-  .settings-custom-color__chip {
+  /* The own colour, on its button. */
+  .settings-accent-chip--small {
     width: var(--icon-size);
     height: var(--icon-size);
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-  }
-
-  .settings-custom {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-    margin-block: var(--space-3);
-  }
-
-  .settings-color-input {
-    width: var(--size-logo-tile);
-    height: var(--control-height);
-    padding: 0;
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
   }
 
   /* Logo row: the current logo on a tile, then upload and remove. */
@@ -715,22 +325,6 @@
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg);
-  }
-
-  .settings-planned {
-    display: flex;
-    gap: var(--space-3);
-    align-items: flex-start;
-    color: var(--text-muted);
-  }
-
-  .settings-planned > div {
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .settings-planned__link {
-    justify-self: start;
   }
 
   .settings-profile {
@@ -1181,28 +775,10 @@
     }
   }
 
-  /*
-   * A narrow section (a small window with the sidebar open): a row whose control is a field, a
-   * select or a text area puts it under the text, always, rather than only when it happens not to
-   * fit; a switch or a button stays beside its text, as dense as on a wide screen.
-   */
+  /* A narrow section (a small window with the sidebar open): what stood at the end starts the line. */
   @container settings-main (width < 32rem) {
-    .settings-row:has(
-        > .settings-row__control
-          :is(input:not([type="checkbox"], [type="radio"]), .select, textarea)
-      )
-      > .settings-row__text {
-      flex-basis: 100%;
-    }
-
-    .settings-row__control,
     .settings-logo {
       justify-content: flex-start;
-    }
-
-    /* A field's hint and a value follow the control to the left edge. */
-    .settings-field {
-      justify-items: start;
     }
 
     .settings-value {
@@ -1258,5 +834,78 @@
     .settings-nav__pick {
       display: grid;
     }
+  }
+
+  /*
+   * On a phone the list and the section are two pages (board frame 13). The list: the switch and
+   * the search across the width, then a card per group whose rows lead on. The section: a bar
+   * that leads back to the list, right under the shell's top bar, which names the section.
+   */
+  @media (width < 48rem) {
+    .settings-nav--page .settings-nav__top {
+      display: grid;
+    }
+
+    .settings-nav--page .settings-nav__levels .segmented-control {
+      width: 100%;
+    }
+
+    .settings-nav--page .settings-nav__list {
+      display: flex;
+      gap: var(--space-2);
+      overflow: visible;
+    }
+
+    /* A group's name stands at the edge of its card. */
+    .settings-nav--page .settings-nav__heading {
+      padding-inline: 0;
+    }
+
+    .settings-nav--page .settings-nav__list ul {
+      gap: 0;
+      overflow: hidden;
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--bg-raised);
+    }
+
+    .settings-nav--page .settings-nav__list ul > li + li {
+      border-block-start: var(--border-width) solid var(--border);
+    }
+
+    .settings-nav--page .settings-nav__link {
+      justify-content: space-between;
+      gap: var(--space-2);
+      min-height: var(--size-touch-target);
+      border-radius: 0;
+      color: var(--text);
+    }
+
+    .settings-nav--page .settings-nav__link > svg {
+      flex: none;
+      color: var(--text-muted);
+    }
+  }
+
+  /* The kit's back link as the pages of one record have it: its line, then the page. */
+  .settings-back {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-end: var(--space-1);
+  }
+
+  /*
+   * A long organization name is cut, not run out of the page. It stands only on a phone's page,
+   * where it is a target of full height, also in a narrow window without touch.
+   */
+  .settings-back > .back-link {
+    max-width: 100%;
+    min-width: 0;
+    min-height: var(--size-touch-target);
+  }
+
+  /* The action bar in it is fixed: the place itself takes no room beyond the bar's. */
+  .settings-actions-place {
+    display: contents;
   }
 }

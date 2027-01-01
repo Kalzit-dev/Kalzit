@@ -1,13 +1,14 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { optionLabels, pickOption } from "../../test/select";
 import { fakeAdmin } from "../admin/test/fakeAdmin";
 import { profileView } from "../settings/test/fakeNetwork";
 import { FAKE_KINDS, PG_ID, PROM_ID } from "./test/fakeDatasources";
 
-/** The source page's header test; the form's footer offers the same action under the same name. */
+/** The source page's first test button: the form's, or the header's where the form is read-only. */
 function headerTest(): HTMLElement {
   return screen.getAllByRole("button", { name: "Test connection" })[0] as HTMLElement;
 }
@@ -147,9 +148,10 @@ describe("data source list", () => {
     server.areas.datasources.health[PG_ID] = { ok: true, message: "", latencyMs: 12 };
     server.areas.datasources.health[PROM_ID] = { ok: true, message: "", latencyMs: 840 };
     const table = await screen.findByRole("table");
-    const tiles = screen.getByRole("region", { name: "Status overview" });
-    expect(within(tiles).getAllByText("Not tested yet")).toHaveLength(3);
+    // Nothing measured yet: no figures over the list.
+    expect(screen.queryByRole("region", { name: "Status overview" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Test all" }));
+    const tiles = await screen.findByRole("region", { name: "Status overview" });
     await waitFor(() =>
       expect(within(tiles).getByRole("button", { name: /Slow/ }).textContent).toContain(
         "Metrics · 840 ms",
@@ -236,6 +238,42 @@ describe("data source list", () => {
     // The team filter keeps the sources shared with that team.
     await pickOption(user, screen.getByRole("combobox", { name: "Team" }), "Betrieb");
     expect(screen.queryByRole("link", { name: "Metrics" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Sales DB" })).toBeTruthy();
+  });
+
+  it("keeps the filters and the order behind one button on a phone", async () => {
+    stubPhone();
+    const { user } = open("/data-sources");
+    await screen.findByRole("link", { name: "Sales DB" });
+    expect(screen.queryByRole("combobox", { name: "Status" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    expect(within(sheet).getByRole("combobox", { name: "Sort" })).toBeTruthy();
+    await pickOption(user, within(sheet).getByRole("combobox", { name: "Status" }), "Connected");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Filter: Connected" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
+  });
+
+  it("counts the states in one line on a phone, and a count filters the list", async () => {
+    stubPhone();
+    const { server, user } = open("/data-sources");
+    server.areas.datasources.health[PG_ID] = { ok: true, message: "", latencyMs: 12 };
+    server.areas.datasources.health[PROM_ID] = { ok: true, message: "", latencyMs: 840 };
+    await screen.findByRole("link", { name: "Sales DB" });
+    await user.click(screen.getByRole("button", { name: "Test all" }));
+    const line = await screen.findByRole("list", { name: "Status overview" });
+    const slow = await within(line).findByRole("button", { name: "Slow 1" });
+    expect(within(line).getByRole("button", { name: "Connected 1" })).toBeTruthy();
+    expect(within(line).getByRole("button", { name: "Unreachable 0" })).toBeTruthy();
+    await user.click(slow);
+    expect(slow.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("link", { name: "Sales DB" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Metrics" })).toBeTruthy();
+    // The same filter as in the sheet; pressed again it shows everything.
+    expect(screen.getByRole("button", { name: "Filter: Slow" })).toBeTruthy();
+    await user.click(slow);
     expect(screen.getByRole("link", { name: "Sales DB" })).toBeTruthy();
   });
 
@@ -1587,12 +1625,37 @@ describe("editing a data source", () => {
     await user.click(
       (await screen.findAllByRole("button", { name: "Test connection" })).at(-1) as HTMLElement,
     );
+    // The saved source's own test, which the server keeps for the list.
+    expect(await screen.findByText("Connected in 12 ms")).toBeTruthy();
+    expect(server.areas.datasources.healthChecks).toEqual([PG_ID]);
+    expect(server.areas.datasources.tests).toEqual([]);
+    expect(screen.queryByText(/Tested with the settings you entered/)).toBeNull();
+  });
+
+  it("tests a changed secret alone as an unsaved change", async () => {
+    const { server, user } = open(`/data-sources/${PG_ID}`);
+    await user.click(await screen.findByRole("button", { name: "Change" }));
+    await user.type(screen.getByLabelText("Password (optional)"), "new-secret");
+    await user.click(formTest());
     expect(await screen.findByText("Connected in 7 ms")).toBeTruthy();
-    expect(server.areas.datasources.tests.at(-1)).toEqual({
-      kind: "postgres",
-      datasourceId: PG_ID,
-      secrets: {},
+    expect(server.areas.datasources.tests).toEqual([
+      { kind: "postgres", datasourceId: PG_ID, secrets: { password: "new-secret" } },
+    ]);
+    expect(server.areas.datasources.healthChecks).toEqual([]);
+  });
+
+  it("tests what the form holds for who may change a source but not query it", async () => {
+    const server = installFakeServer({
+      signedIn: true,
+      user: asRole("maintainer"),
+      rolePermissions: { maintainer: ["datasources:read", "datasources:write"] },
     });
+    const { user } = renderApp(`/data-sources/${PG_ID}`);
+    await screen.findByRole("textbox", { name: "Name" });
+    await user.click(formTest());
+    expect(await screen.findByText("Connected in 7 ms")).toBeTruthy();
+    expect(server.areas.datasources.tests).toHaveLength(1);
+    expect(server.areas.datasources.healthChecks).toEqual([]);
     expect(screen.queryByText(/Tested with the settings you entered/)).toBeNull();
   });
 
@@ -1670,7 +1733,8 @@ describe("the data source page", () => {
     expect(within(menu).getByRole("menuitem", { name: "Duplicate" })).toBeTruthy();
     expect(within(menu).getByRole("menuitem", { name: "Move to trash" })).toBeTruthy();
     const overview = screen.getByRole("complementary", { name: "Overview" });
-    expect(within(overview).getByText("PostgreSQL")).toBeTruthy();
+    // The header names the kind; the overview does not say it again.
+    expect(within(overview).queryByText("PostgreSQL")).toBeNull();
     expect(within(overview).getByRole("button", { name: "Manage access…" })).toBeTruthy();
   });
 
@@ -1720,8 +1784,8 @@ describe("the data source page", () => {
     const { user, location } = open(`/data-sources/${PG_ID}`);
     const name = await screen.findByRole("textbox", { name: "Name" });
     await user.type(name, " 2");
-    // Testing checks what is stored, so it waits for the change to be saved.
-    expect(headerTest()).toHaveProperty("disabled", true);
+    // One test on the page: the form's, which tries what is entered.
+    expect(screen.getAllByRole("button", { name: "Test connection" })).toHaveLength(1);
     await user.click(screen.getByRole("link", { name: "Cancel" }));
     const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));

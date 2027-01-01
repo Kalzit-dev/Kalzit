@@ -121,6 +121,8 @@
     --font-size-xs: 0.75rem;
     --font-size-sm: 0.8125rem;
     --font-size-md: 0.875rem;
+    /* Running text to read (Prose). */
+    --font-size-prose: 0.9375rem;
     --font-size-lg: 1.0625rem;
     --font-size-xl: 1.25rem;
     --line-height-tight: 1.25;
@@ -191,7 +193,9 @@
     --z-kiosk: 60;
     --z-menu: 100;
     --z-dialog: 200;
-    /* A select's list, open over a dialog. */
+    /* A small box next to its button (Popover.tsx), also over a dialog. */
+    --z-popover-box: 225;
+    /* A select's list, open over a dialog or a small box it stands in. */
     --z-popover: 250;
     /* Hover tooltips: above panels, sticky parts, bars, menus, dialogs and open lists. */
     --z-tooltip: 275;
@@ -245,10 +249,12 @@
     /* A data source kind's mark: in the picker's cards, and next to a name in lists. */
     --size-kind-mark: 2.5rem;
     --size-kind-mark-small: 1.5rem;
+    /* The least height of a drop target for a file beside other content (FileDrop, tile). */
+    --size-file-drop: 10.5rem;
     /* The bar of the boot state under the mark (index.html). */
     --size-boot-bar: 6rem;
     /* A logo in a kind's tile; a family glyph there is a 24 px icon (16 px in the small tile),
-       about as full (kindMarks.tsx, Icon size="xl"). */
+       about as full (SourceMark.tsx, Icon size="xl"). */
     --size-kind-logo: 70%;
     /*
      * Data source logos are content: the marks keep their brand colors (from Simple Icons) on a
@@ -571,6 +577,9 @@
 @layer tokens {
   :root {
     --size-label: 6rem;
+    /* The terms of a list of facts (FactList) and the ring of a step that waits (StepList). */
+    --size-fact-term: 7.5rem;
+    --size-step-ring: 0.75rem;
     --size-card-min: 9rem;
     /* A report's schedule in the list: three weekdays and a time on one line, more days on two. */
     --size-report-schedule-min: 9rem;
@@ -590,6 +599,9 @@
     --size-list-max: 16rem;
     --size-tooltip-max: 20rem;
     --size-text-max: 24rem;
+    /* The measure of running text (Prose), and the mark at its end while it is written. */
+    --size-prose: 46rem;
+    --size-caret: 0.4375rem;
     /* A panel's state message (no data, failed) is never wider than this, on any panel width. */
     --size-panel-message: 28rem;
     /* A notification (Toaster.tsx): every toast this wide, its text at least this wide beside
@@ -611,6 +623,10 @@
     /* A dashboard card's least width on a wide monitor. */
     --size-preview-wide: 22rem;
     --size-result: 24rem;
+    /* A chart and a graph's canvas in running text (ResultFrame); the canvas on a phone. */
+    --size-result-chart: 13.75rem;
+    --size-result-canvas: 18.75rem;
+    --size-result-canvas-phone: 17.5rem;
     /* The least height of a panel shown alone, which otherwise fills the window (board Panels, 7). */
     --size-panel-alone-min: 24rem;
     /* A trace's result outside dashboards: its waterfall and the span beside it (at most the window less 4rem). */
@@ -627,7 +643,10 @@
     --size-ai-request: 18rem;
     --size-ai-tile: 12rem;
     --size-ai-label: 10rem;
-    --size-ai-chip-input: 8rem;
+    /* Tags and filter chips: the least room to type beside the tags (TagInput), and where a
+       filter's text ends in an ellipsis (FilterChip). */
+    --size-tag-input: 8rem;
+    --size-applied-filter: 20rem;
     /* The kit's check box: the system's own size, fixed so its description lines up. */
     --size-checkbox: 0.8125rem;
     /* A check box's description starts under its label's text. */
@@ -656,8 +675,6 @@
     --size-select-chevron-stroke: calc(var(--icon-size) * var(--icon-stroke) / 24);
     /* A cell of the plugins' status strip: six fit in one row beside the settings list. */
     --size-plugins-tile: 9.5rem;
-    /* The search field above the installed plugins. */
-    --size-plugins-search: 18.75rem;
     /* The narrowest label column of the facts in the side pane of Ask. */
     --size-ask-fact-label: 7rem;
   }
@@ -990,10 +1007,15 @@
     /* A short number field, such as an opacity in percent. */
     --size-number-short: 4.5rem;
     --size-drawer: 22rem;
+    /* A page to read (Page width="reading"): its column, and on a very wide window. */
+    --size-reading: 46rem;
+    --size-reading-wide: 56rem;
     /* A popover next to its button (Popover.tsx): room for a heading and a few short lines. */
     --size-popover: 22rem;
     /* A wide popover (Popover size="wide"): a form row or a few choices side by side. */
     --size-popover-wide: 32rem;
+    /* A large popover (Popover size="large"): two columns, such as the time range picker's. */
+    --size-popover-large: 44rem;
     /* The thickness of a progress bar (Progress.tsx). */
     --size-progress: 0.375rem;
     /* The handbook (src/handbook): its contents, the article's line length and "On this page". */
@@ -1043,7 +1065,7 @@
     --size-access-end: 2.5rem;
     --size-access-facet: 0.5rem;
     --size-access-tile: 1.875rem;
-    --size-access-preview: 2.75rem;
+    --size-access-preview: 2.25rem;
     /* The picture in the panel. Its drawing is 2500 by 1200 units, of which the 720 by 900 around
        the crystal always fit into the panel (auth/doppelbrechung.ts, VIEW and CORE): the height
        is the smaller of 1200 / 900 of the panel's height and 1200 / 720 of its width. */
@@ -1182,6 +1204,8 @@
 
     --font-size-display: 2rem;
     --size-picker-card: 7rem;
+    /* A tile of the chart picker: two beside each other in the options at their first width. */
+    --size-picker-tile: 8.75rem;
     --size-bar-gauge: 1.5rem;
   }
 }
@@ -1218,12 +1242,8 @@
 /* The dashboard toolbar and its time range popover. */
 @layer tokens {
   :root {
-    /* Quick ranges and the absolute range side by side. */
-    --size-time-picker: 44rem;
     /* The search field in the top bar. */
     --size-top-search: 18rem;
-    /* The Add popover while editing: three visualization tiles abreast, their names whole. */
-    --size-add-pane: 27rem;
   }
 }
 
@@ -1416,6 +1436,8 @@
     --size-settings-main: 62.5rem;
     /* A setting's select and text field: one width, so the controls of a card share one edge. */
     --size-settings-control: 16rem;
+    /* A setting's number: room for ten digits with their separators. */
+    --size-settings-number: 10rem;
     /*
      * A rule's overview (board Redesign089, frame 11): the least width of an instance's strip of
      * the last 24 hours, so its hours stay apart when the columns beside it are long.
@@ -1423,28 +1445,9 @@
     --size-strip-min: 8rem;
     /* About: the small crystal beside the name and version (board About088, D2: 56 px). */
     --size-about-art: 3.5rem;
-    --size-swatch: 1.625rem;
-    /*
-     * The room around a swatch's circle up to the control height, and the gap that is left, so
-     * the circles stand --space-2 apart in every density. Where the room around two circles is
-     * wider than that (comfortable), the gap is none and each swatch's box is squeezed at its
-     * sides by the rest (a negative margin); the pull takes the first circle to the row's edge.
-     */
-    --space-swatch-pad: calc((var(--control-height) - var(--size-swatch)) / 2);
-    --space-swatch-gap: max(0px, calc(var(--space-2) - 2 * var(--space-swatch-pad)));
-    --space-swatch-squeeze: min(0px, calc(var(--space-2) / 2 - var(--space-swatch-pad)));
-    --space-swatch-pull: calc(-1 * var(--space-swatch-pad) - var(--space-swatch-squeeze));
     --size-logo-tile: 2.5rem;
     --size-preview-height: 11.25rem;
     --size-preview-rail: 4.375rem;
-  }
-
-  /* On touch the swatches' 44 px targets stand side by side instead of overlapping (D6). */
-  @media (pointer: coarse) {
-    :root,
-    [data-density] {
-      --space-swatch-squeeze: 0rem;
-    }
   }
 }
 

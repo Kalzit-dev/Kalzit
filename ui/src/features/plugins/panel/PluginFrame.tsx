@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../../components/Button";
+import { Dialog } from "../../../components/Dialog";
 import { Icon } from "../../../components/Icon";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { type PanelHost, usePanelHost } from "../../../panels/host";
@@ -7,7 +8,6 @@ import { useStyleVars } from "../../../panels/styleVars";
 import type { PanelSeries } from "../../../panels/types";
 import { useElementSize } from "../../../panels/useElementSize";
 import { useThemeVersion } from "../../../panels/useThemeVersion";
-import { Dialog } from "../../dashboards/ui/Dialog";
 import { frameUrl, type PanelPluginInfo } from "./api";
 import {
   actOnEvent,
@@ -30,6 +30,7 @@ import {
   RateLimit,
 } from "./protocol";
 import { panelTheme } from "./theme";
+import "../../dashboards/ui/shared.css";
 import "../../../panels/panels.css";
 import "./panelPlugins.css";
 import { withBase } from "../../../lib/basePath";
@@ -411,7 +412,7 @@ function LinkDialog({
       title={t("panelPlugins.link.title")}
       onClose={onClose}
       describedBy={textId}
-      actions={
+      footer={
         <>
           <Button onClick={onClose} data-autofocus>
             {t("panelPlugins.link.cancel")}

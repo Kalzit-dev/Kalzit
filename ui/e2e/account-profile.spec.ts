@@ -44,7 +44,7 @@ test("Profil und Sprache: name and regional format as setting rows, with undo an
   await expect(name).toHaveValue(member.name);
 
   // An own regional format is marked as changed; Reset goes back to the default.
-  const reset = region.getByRole("button", { name: t("shell.preferences.reset") });
+  const reset = region.getByRole("button", { name: t("common.setting.reset") });
   await expect(reset).toHaveCount(0);
   await selectOption(region.getByLabel(t("shell.preferences.regionalFormat")), {
     label: t("settings.regionalFormat.iso", { example: "2026-12-05 14:30" }),

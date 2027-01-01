@@ -35,7 +35,7 @@ describe("parts of a page below one that still loads", () => {
     {
       path: "/admin/server/audit",
       above: /\/admin\/orgs(\?|$)/,
-      below: { role: "button", name: "Export…" },
+      below: { role: "button", name: "Older" },
     },
   ])("of $path come with what stands above them", async ({ path, above, below }) => {
     installFakeServer(owner);
@@ -62,7 +62,7 @@ describe("parts of a page below one that still loads", () => {
     installFakeServer(owner);
     const members = holdBack(/\/members\?/);
     renderApp("/admin/org/audit");
-    const filters = await screen.findByRole("search", { name: "Filter the audit log" });
+    const filters = await screen.findByRole("group", { name: "Filter the audit log" });
     const person = within(filters).getByLabelText("Person") as HTMLButtonElement;
     expect(person.disabled).toBe(true);
     members.answer();

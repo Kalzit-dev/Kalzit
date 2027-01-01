@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   type ComponentProps,
+  createContext,
   type FocusEvent,
   memo,
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  use,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -17,22 +18,34 @@ import { createPortal } from "react-dom";
 import type { ResultUse } from "../../analysis/AlgoOutcome";
 import { namedInputs, runPanelSteps, useAnalysisCalendar } from "../../analysis/panel";
 import { StepsEditor } from "../../analysis/StepsEditor";
-import { asSteps, type StepKind, stepFrames, withUnknown } from "../../analysis/steps";
+import {
+  asSteps,
+  type StepKind,
+  type StepsRun,
+  stepFrames,
+  withUnknown,
+} from "../../analysis/steps";
 import { ApiError, isRecord } from "../../api/client";
 import type { FieldType, Shape, TimeRange } from "../../api/generated/shapes";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
+import { DisclosureSection } from "../../components/Disclosure";
+import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
+import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { Splitter } from "../../components/Splitter";
 import { Switch } from "../../components/Switch";
+import { Tabs } from "../../components/Tabs";
 import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { useEllipsisTitle } from "../../components/useEllipsisTitle";
 import { ProjectionEditor } from "../../documents/ProjectionEditor";
 import {
   type FrameProjection,
   hasProjectionProblems,
+  parseProjection,
   projectionApplies,
   projectionFor,
   projectionPaths,
@@ -42,7 +55,7 @@ import {
 import { schemaOf } from "../../documents/schema";
 import { useI18n } from "../../i18n/i18n";
 import { openLayerCount } from "../../lib/layers";
-import { tabForKey } from "../../lib/tabKeys";
+import { switchOn } from "../../lib/switches";
 import { useOrgPermissions } from "../../org/useOrg";
 import { FieldConfigEditor } from "../../panels/fieldConfig/FieldConfigEditor";
 import {
@@ -67,6 +80,7 @@ import {
   OptionFilterContext,
   useOptionScope,
 } from "../../panels/optionFilter";
+import { ChartChoice } from "../../panels/picker/ChartChoice";
 import { PanelPicker } from "../../panels/picker/PanelPicker";
 import { pieChartPanel, sliceNamesOf } from "../../panels/piechart";
 import { getPanel, panelName, useExternalPanels } from "../../panels/registry";
@@ -114,7 +128,7 @@ import {
 } from "./usePanelResults";
 import "./panelEditor.css";
 import { isInsideSelectPopup, Select } from "../../components/Select";
-import { usePhone } from "../../styles/breakpoints";
+import { isPhone, usePhone } from "../../styles/breakpoints";
 
 /** What the dashboard reads from the open editor when it is left another way than Discard. */
 export interface EditorSnapshot {
@@ -151,6 +165,8 @@ interface PanelEditorProps {
   userId: string;
   /** A panel being added: the visualization picker opens first and a first query is ready. */
   isNew?: boolean;
+  /** Opens with the chart picker open (`?viz=open`). */
+  pickerOpen?: boolean | undefined;
   /** The panel to start from: the dashboard's, or the one kept from a reload. */
   panel: PanelModel;
   /** The dashboard's panel, when `panel` was kept from a reload; changes count against it. */
@@ -238,15 +254,27 @@ export function LinkedQueriesPiece({
           {t("common.loading")}
         </p>
       }
-      failed={(retry) => (
-        <div className="notice notice--danger" role="alert">
-          <p>{errorText(t, new ApiError("network", 0, "chunk failed to load"))}</p>
-          <button type="button" className="button button--secondary button--small" onClick={retry}>
-            {t("common.retry")}
-          </button>
-        </div>
-      )}
+      failed={(retry) => <ChunkFailed onRetry={retry} />}
     />
+  );
+}
+
+/** A part of the editor whose code did not arrive: the connection error and a way to try again. */
+function ChunkFailed({ onRetry }: { onRetry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <Notice
+      tone="danger"
+      icon={null}
+      role="alert"
+      actions={
+        <Button variant="secondary" size="small" onClick={onRetry}>
+          {t("common.retry")}
+        </Button>
+      }
+    >
+      <p>{errorText(t, new ApiError("network", 0, "chunk failed to load"))}</p>
+    </Notice>
   );
 }
 
@@ -268,20 +296,12 @@ const INTERPLAY_EDITOR = pieceSource<InterplayEditorProps>(() =>
  * made once per mount, so the editor's own state survives the code arriving.
  */
 function InterplayEditorPiece(props: InterplayEditorProps) {
-  const { t } = useI18n();
   const [Loaded] = useState(() => loadedInterplayEditor);
   return Loaded === undefined ? (
     <LazyPiece
       source={INTERPLAY_EDITOR}
       props={props}
-      failed={(retry) => (
-        <div className="notice notice--danger" role="alert">
-          <p>{errorText(t, new ApiError("network", 0, "chunk failed to load"))}</p>
-          <button type="button" className="button button--secondary button--small" onClick={retry}>
-            {t("common.retry")}
-          </button>
-        </div>
-      )}
+      failed={(retry) => <ChunkFailed onRetry={retry} />}
     />
   ) : (
     <Loaded {...props} />
@@ -310,6 +330,7 @@ export function PanelEditor({
   dashboardId,
   userId,
   isNew = false,
+  pickerOpen = false,
   panel: initial,
   original,
   refresh = 0,
@@ -393,6 +414,8 @@ export function PanelEditor({
     [look, targets, steps],
   );
   const latest = useRef(compose);
+  // The same for the buttons of the bar, never a new function: typing a query leaves them alone.
+  const composeNow = useCallback(() => latest.current(), []);
   const isChanged = useCallback(
     () =>
       JSON.stringify(compose()) !==
@@ -802,6 +825,22 @@ export function PanelEditor({
     setSteps((current) => [...current, { id: crypto.randomUUID(), ...step }]);
     setTab("steps");
   }, []);
+  // The step the chart picker offers for a type that does not fit; documents become a table before
+  // every other step, in the query's own projection.
+  const addOfferedStep = useCallback(
+    (step: StepKind) => {
+      const projection =
+        step.type === "toFrame" && step.rows === undefined ? parseProjection(step) : undefined;
+      if (step.type === "toFrame" && projection !== undefined) {
+        const { frame } = step;
+        setSteps((current) => withProjection(current, frame, projection));
+        setTab("queries");
+        return;
+      }
+      addStep(step);
+    },
+    [addStep],
+  );
   // A graph step's result shown on the canvas (board Graph082, frames 5 and 6): a rule for the
   // size or the color by value, or a color per community.
   const useResult = useCallback((use: ResultUse, property: string) => {
@@ -954,6 +993,7 @@ export function PanelEditor({
   useEffect(() => {
     backRef.current = back;
   });
+  const goBack = useCallback(() => backRef.current(), []);
   // Esc goes back, unless something inside took it first (a completion list, a menu, a dialog,
   // the chart's readout): those stop the event or hold an escape layer.
   useEffect(() => {
@@ -1083,7 +1123,7 @@ export function PanelEditor({
       }
       steps={
         linkedId !== undefined ? (
-          <p className="field__hint panel-editor__note">{t("analyses.linked.stepsNote")}</p>
+          <Hint className="panel-editor__note">{t("analyses.linked.stepsNote")}</Hint>
         ) : (
           <StepsTab
             steps={steps}
@@ -1138,8 +1178,17 @@ export function PanelEditor({
       <OptionsPane
         titleId={titleId}
         isNew={isNew}
+        pickerOpen={pickerOpen}
         look={look}
         shapes={shapes}
+        result={stepsRun}
+        range={range}
+        loading={results.isFetching}
+        failed={
+          results.error !== null || (outcomes.length > 0 && outcomes.every((o) => !("result" in o)))
+        }
+        updatedAt={results.dataUpdatedAt}
+        onAddStep={linkedId === undefined ? addOfferedStep : undefined}
         onTraceStep={
           // A trace is drawn by the trace panel alone; the other panels need a step that makes a
           // table or a graph of it. The picker offers that step, it never adds it by itself.
@@ -1189,10 +1238,13 @@ export function PanelEditor({
     <section className="panel-editor" aria-label={editorTitle}>
       <Breadcrumbs crumbs={[...crumbs, { label: editorTitle }]} />
       <div className="panel-editor__bar">
-        <button
-          type="button"
-          className="button button--secondary panel-editor__back"
-          onClick={back}
+        <Button
+          className="panel-editor__back"
+          // On a phone the arrow stands alone.
+          aria-label={
+            fromView === undefined ? t("dashboards.editor.back") : fromView.dashboardTitle
+          }
+          onClick={goBack}
           title={
             fromView === undefined
               ? t("dashboards.editor.backHint", { keys: shortcutText("panelEditor.back") })
@@ -1203,7 +1255,7 @@ export function PanelEditor({
           <span className="panel-editor__back-label">
             {fromView === undefined ? t("dashboards.editor.back") : fromView.dashboardTitle}
           </span>
-        </button>
+        </Button>
         <h1 className="panel-editor__title" id={titleId} ref={headingRef} tabIndex={-1}>
           <span className="panel-editor__label">{editorTitle}</span>
           {/* A new panel without a title is named by "New panel" alone. */}
@@ -1221,7 +1273,7 @@ export function PanelEditor({
                 {t("dashboards.editor.discard")}
               </Button>
               <Button
-                onClick={back}
+                onClick={goBack}
                 disabled={cannotApply}
                 title={t("dashboards.editor.applyHint")}
               >
@@ -1229,7 +1281,7 @@ export function PanelEditor({
               </Button>
               <Button
                 variant="primary"
-                onClick={() => onSave(compose())}
+                onClick={() => onSave(composeNow())}
                 disabled={cannotApply}
                 aria-describedby={blocked ? `${titleId}-blocked` : undefined}
               >
@@ -1245,7 +1297,7 @@ export function PanelEditor({
               )}
               <Button
                 variant="primary"
-                onClick={() => fromView.onSave(compose())}
+                onClick={() => fromView.onSave(composeNow())}
                 disabled={viewSaveDisabled}
                 loading={fromView.saving}
                 title={
@@ -1277,7 +1329,7 @@ export function PanelEditor({
                     key: "continueInEdit",
                     label: t("dashboards.editor.continueInEdit"),
                     description: t("dashboards.editor.continueInEditHint"),
-                    onSelect: () => fromView.onContinueInEdit(compose()),
+                    onSelect: () => fromView.onContinueInEdit(composeNow()),
                     reason: cannotApply ? t("dashboards.editor.problem") : undefined,
                   },
                 ]}
@@ -1300,7 +1352,7 @@ export function PanelEditor({
                   <Button
                     variant="secondary"
                     size="small"
-                    onClick={() => fromView.onCopy?.(compose())}
+                    onClick={() => fromView.onCopy?.(composeNow())}
                   >
                     {t("dashboards.editor.copyChange")}
                   </Button>
@@ -1313,14 +1365,12 @@ export function PanelEditor({
         </div>
       )}
       {blocked ? (
-        <p className="field__error" id={`${titleId}-blocked`}>
+        <FieldError id={`${titleId}-blocked`} announce={false}>
           {t("documents.projection.blocked")}
-        </p>
+        </FieldError>
       ) : null}
       {problem && panelExtrasProblem(look) !== null ? (
-        <p className="field__error" role="alert">
-          {t("dashboards.editor.problem")}
-        </p>
+        <FieldError>{t("dashboards.editor.problem")}</FieldError>
       ) : null}
       <EditorSplits
         userId={userId}
@@ -1373,20 +1423,16 @@ function EditorPreview({
   return (
     <section className="panel-editor__preview" aria-label={t("dashboards.editor.preview")}>
       <div className="panel-editor__preview-bar">
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        <Button
+          variant="ghost"
+          size="small"
           aria-pressed={tableView}
           onClick={() => onTableView(!tableView)}
         >
           {t("dashboards.editor.tableView")}
-        </button>
+        </Button>
       </div>
-      {notice === null ? null : (
-        <p className="field__error" role="alert">
-          {notice}
-        </p>
-      )}
+      {notice === null ? null : <FieldError>{notice}</FieldError>}
       <div className="panel-editor__viz">
         <PanelBody {...props} />
       </div>
@@ -1425,14 +1471,14 @@ function StepsTab({
   return (
     <>
       {reading.length === 0 ? null : (
-        <p className="field__hint panel-editor__note" role="status">
+        <Hint className="panel-editor__note" role="status">
           {t("dashboards.editor.stepsReadHidden", { refIds: reading.join(", ") })}
-        </p>
+        </Hint>
       )}
       {afterSave ? (
-        <p className="field__hint panel-editor__note" role="status">
+        <Hint className="panel-editor__note" role="status">
           {t("dashboards.editor.stepsAfterSave")}
-        </p>
+        </Hint>
       ) : null}
       <StepsEditor
         steps={list}
@@ -1548,9 +1594,11 @@ function EditorSplits({
           <h2 className="options-pane__heading" id={`${idPrefix}-options-heading`}>
             {t("dashboards.editor.options")}
           </h2>
-          <button
-            type="button"
-            className="button button--ghost button--small options-pane__toggle"
+          <Button
+            variant="ghost"
+            size="small"
+            className="options-pane__toggle"
+            icon="sidebar"
             aria-expanded={!collapsed}
             aria-controls={`${idPrefix}-options-body`}
             onClick={() => keep({ ...layout, collapsed: !collapsed })}
@@ -1560,9 +1608,7 @@ function EditorSplits({
             aria-label={
               collapsed ? t("dashboards.editor.showOptions") : t("dashboards.editor.hideOptions")
             }
-          >
-            <Icon name="sidebar" />
-          </button>
+          />
         </div>
         <div
           className="options-pane__body"
@@ -1601,38 +1647,18 @@ function LowerPane({
     queries: t("dashboards.editor.queries"),
     steps: t("analysis.steps.title"),
   };
-  function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-    const next = tabForKey(LOWER_TABS, tab, event.key);
-    if (next === undefined) {
-      return;
-    }
-    event.preventDefault();
-    onTab(next);
-    document.getElementById(`${idPrefix}-${next}-tab`)?.focus();
-  }
   return (
     <div className="lower-pane">
-      <div
-        className="tabs lower-pane__tabs"
-        role="tablist"
-        aria-label={t("dashboards.editor.dataTabs")}
-        onKeyDown={onKeyDown}
-      >
-        {LOWER_TABS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`${idPrefix}-${name}-tab`}
-            className="tabs__tab"
-            aria-selected={tab === name}
-            aria-controls={`${idPrefix}-${name}`}
-            tabIndex={tab === name ? 0 : -1}
-            onClick={() => onTab(name)}
-          >
-            {labels[name]} <span className="tabs__count">{counts[name]}</span>
-          </button>
-        ))}
+      {/* The bar is a box of its own: it stays when a cut row turns into a select. */}
+      <div className="lower-pane__tabs">
+        <Tabs
+          label={t("dashboards.editor.dataTabs")}
+          idBase={idPrefix}
+          panelIdOf={(name) => `${idPrefix}-${name}`}
+          tabs={LOWER_TABS.map((name) => ({ key: name, label: labels[name], count: counts[name] }))}
+          value={tab}
+          onChange={onTab}
+        />
       </div>
       {/* Both stay mounted, so switching tabs keeps the query editors and their undo history. */}
       <div
@@ -1660,20 +1686,24 @@ function LowerPane({
   );
 }
 
+/**
+ * While the chart picker is open the other groups of the options are folded, so it has the pane to
+ * itself; opening one of them closes the picker.
+ */
+const PickerOpenContext = createContext<(() => void) | null>(null);
+
 /** The options pane: title, visualization, the panel's and the fields' options, the rest. */
 /**
  * A collapsible group of the options pane, opened and closed by its heading. P1-1b gives every
  * option its own group and a search across them; the groups here are the coarse ones.
  */
 function OptionGroup({
-  id,
   title,
   summary,
   open: initiallyOpen = true,
   overrides = false,
   children,
 }: {
-  id: string;
   title: string;
   /** Shown next to the title while the group is closed (the chosen visualization). */
   summary?: string | undefined;
@@ -1685,45 +1715,47 @@ function OptionGroup({
   const [opened, setOpen] = useState(initiallyOpen);
   // While the options are searched or filtered, every group that has some stands open.
   const { filtering, titleMatches, inner } = useOptionScope(title);
-  const open = opened || filtering;
+  const closePicker = use(PickerOpenContext);
+  const open = (opened && closePicker === null) || filtering;
   if (inner.overrides && !overrides) {
     return null;
   }
   return (
-    <section
+    <DisclosureSection
+      size="small"
       className="option-group"
-      aria-labelledby={`${id}-heading`}
       data-option={titleMatches ? "" : undefined}
+      title={title}
+      summary={
+        summary === undefined ? undefined : (
+          <span className="truncate" title={summary}>
+            {summary}
+          </span>
+        )
+      }
+      open={open}
+      onToggle={() => {
+        closePicker?.();
+        setOpen((current) => closePicker !== null || !current);
+      }}
     >
-      <h3 className="option-group__heading" id={`${id}-heading`}>
-        <button
-          type="button"
-          className="option-group__toggle"
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={() => setOpen((current) => !current)}
-        >
-          <Icon name="chevron" className="option-group__chevron" />
-          <span className="option-group__title">{title}</span>{" "}
-          {summary === undefined || open ? null : (
-            <span className="option-group__summary truncate" title={summary}>
-              {summary}
-            </span>
-          )}
-        </button>
-      </h3>
-      <div className="option-group__body" id={`${id}-body`} hidden={!open}>
-        <OptionFilterContext value={inner}>{children}</OptionFilterContext>
-      </div>
-    </section>
+      <OptionFilterContext value={inner}>{children}</OptionFilterContext>
+    </DisclosureSection>
   );
 }
 
 function OptionsPane({
   titleId,
   isNew,
+  pickerOpen,
   look,
   shapes,
+  result,
+  range,
+  loading,
+  failed,
+  updatedAt,
+  onAddStep,
   onTraceStep,
   rows,
   variables,
@@ -1740,8 +1772,18 @@ function OptionsPane({
 }: {
   titleId: string;
   isNew: boolean;
+  pickerOpen: boolean;
   look: PanelModel;
   shapes: readonly Shape[];
+  /** What the preview draws, after the steps; the chart picker's pictures are drawn from it. */
+  result: StepsRun;
+  range: TimeRange;
+  loading: boolean;
+  /** Every query of the preview failed. */
+  failed: boolean;
+  updatedAt: number;
+  /** Adds the step a type needs; absent where the steps cannot change here. */
+  onAddStep: ((step: StepKind) => void) | undefined;
   /** Adds the trace step that makes a table or a graph; present while a query answers a trace. */
   onTraceStep: ((type: "spanTable" | "serviceMap") => void) | undefined;
   rows: readonly RowModel[];
@@ -1762,6 +1804,9 @@ function OptionsPane({
   // Drawn again when the plugins' panels arrive.
   const plugins = useExternalPanels();
   const plugin = getPanel(look.type, plugins);
+  const [newPicker] = useState(() => switchOn("chart_picker"));
+  const [picking, setPicking] = useState(newPicker && ((isNew && !isPhone()) || pickerOpen));
+  const closePicker = useCallback(() => setPicking(false), []);
   const [search, setSearch] = useState("");
   const [view, setView] = useState<OptionView>("all");
   // "Changed" compares with the options of a panel left at its defaults, drawn once off screen
@@ -1836,9 +1881,24 @@ function OptionsPane({
           )
         : null}
       {/* The visualization first: open for a new panel, folded to its name for one that has it. */}
-      {filtering && (view !== "all" || !matchesQuery(vizTitle, query)) ? null : (
+      {filtering && (view !== "all" || !matchesQuery(vizTitle, query)) ? null : newPicker ? (
+        <ChartChoice
+          open={picking}
+          onOpen={setPicking}
+          value={look.type}
+          options={look.options}
+          fieldConfig={look.fieldConfig}
+          result={result}
+          shapes={shapes}
+          range={range}
+          loading={loading}
+          failed={failed}
+          updatedAt={updatedAt}
+          onChange={onType}
+          onAddStep={onAddStep}
+        />
+      ) : (
         <OptionGroup
-          id={`${titleId}-viz`}
           title={vizTitle}
           summary={plugin === undefined ? look.type : panelName(t, plugin)}
           open={isNew}
@@ -1846,22 +1906,16 @@ function OptionsPane({
           <PanelPicker value={look.type} shapes={shapes} onChange={onType} />
           {onTraceStep === undefined ? null : (
             <div className="editor-trace-step">
-              <p className="field__hint">{t("dashboards.editor.traceNeedsStep")}</p>
+              <FieldHint>{t("dashboards.editor.traceNeedsStep")}</FieldHint>
               {(["spanTable", "serviceMap"] as const).map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  className="button button--secondary button--small"
-                  onClick={() => onTraceStep(type)}
-                >
-                  <Icon name="plus" />
+                <Button key={type} size="small" icon="plus" onClick={() => onTraceStep(type)}>
                   {t("dashboards.editor.traceAddStep", {
                     shape: t("analysis.shape.change", {
                       from: t("analysis.shape.trace"),
                       to: t(type === "spanTable" ? "analysis.shape.frame" : "analysis.shape.graph"),
                     }),
                   })}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -1874,30 +1928,33 @@ function OptionsPane({
         view={view}
         onView={pickView}
       />
+      {/* biome-ignore lint/a11y/useSemanticElements: the list the views filter, not a form's field set */}
       <div
         className="options-pane__list"
-        role="tabpanel"
         id={`${titleId}-options-list`}
-        aria-labelledby={`${titleId}-options-${view}`}
+        role="group"
+        aria-label={t(OPTION_VIEW_LABELS[view])}
       >
-        <OptionFilterContext value={filter}>
-          <OptionGroups
-            titleId={titleId}
-            look={look}
-            plugin={plugin}
-            rows={rows}
-            variables={variables}
-            libraryName={libraryName}
-            seriesNames={seriesNames}
-            graphLabels={graphLabels}
-            interplayKeys={interplayKeys}
-            fields={fields}
-            tableColumns={tableColumns}
-            sliceNames={sliceNames}
-            onLook={onLook}
-            onMakeLibrary={onMakeLibrary}
-          />
-        </OptionFilterContext>
+        <PickerOpenContext value={picking ? closePicker : null}>
+          <OptionFilterContext value={filter}>
+            <OptionGroups
+              titleId={titleId}
+              look={look}
+              plugin={plugin}
+              rows={rows}
+              variables={variables}
+              libraryName={libraryName}
+              seriesNames={seriesNames}
+              graphLabels={graphLabels}
+              interplayKeys={interplayKeys}
+              fields={fields}
+              tableColumns={tableColumns}
+              sliceNames={sliceNames}
+              onLook={onLook}
+              onMakeLibrary={onMakeLibrary}
+            />
+          </OptionFilterContext>
+        </PickerOpenContext>
         <p className="options-pane__none">
           {view === "overrides" && !plugin?.fieldOptions?.includes("overrides")
             ? t("dashboards.editor.optionsNoOverrides")
@@ -1946,55 +2003,47 @@ function OptionGroups({
   const Editor = plugin?.Editor;
   return (
     <>
-      <OptionGroup id={`${titleId}-panel`} title={t("dashboards.editor.group.panel")}>
-        <OptionField label={t("dashboards.editor.panelTitle")} value={look.title} className="field">
-          <label className="field__label" htmlFor={`${titleId}-title`}>
-            {t("dashboards.editor.panelTitle")}
-          </label>
-          <input
-            id={`${titleId}-title`}
-            className="input"
-            value={look.title}
-            onChange={(event) => {
-              const title = event.currentTarget.value;
-              onLook((p) => ({ ...p, title }));
-            }}
-          />
+      <OptionGroup title={t("dashboards.editor.group.panel")}>
+        <OptionField label={t("dashboards.editor.panelTitle")} value={look.title}>
+          <Field label={t("dashboards.editor.panelTitle")} id={`${titleId}-title`}>
+            <Input
+              value={look.title}
+              onChange={(event) => {
+                const title = event.currentTarget.value;
+                onLook((p) => ({ ...p, title }));
+              }}
+            />
+          </Field>
         </OptionField>
-        <OptionField
-          label={t("dashboards.editor.panelDescription")}
-          value={look.description}
-          className="field"
-        >
-          <label className="field__label" htmlFor={`${titleId}-description`}>
-            {t("dashboards.editor.panelDescription")}
-          </label>
-          <p className="field__hint" id={`${titleId}-description-hint`}>
-            {t("dashboards.editor.panelDescriptionHint")}
-          </p>
-          <textarea
-            id={`${titleId}-description`}
-            className="input panel-editor__description"
-            rows={3}
-            maxLength={MAX_DESCRIPTION_CHARS}
-            aria-describedby={`${titleId}-description-hint`}
-            value={look.description ?? ""}
-            // White space alone is no description: the server refuses it, so it is left out.
-            onChange={(event) => {
-              const text = event.currentTarget.value;
-              onLook((p) => {
-                const next = { ...p };
-                if (text.trim() === "") delete next.description;
-                else next.description = text;
-                return next;
-              });
-            }}
-          />
+        <OptionField label={t("dashboards.editor.panelDescription")} value={look.description}>
+          <Field label={t("dashboards.editor.panelDescription")} id={`${titleId}-description`}>
+            {/* The hint stands before the field, not under it as the Field's own would. */}
+            <FieldHint id={`${titleId}-description-hint`}>
+              {t("dashboards.editor.panelDescriptionHint")}
+            </FieldHint>
+            <Textarea
+              className="panel-editor__description"
+              rows={3}
+              maxLength={MAX_DESCRIPTION_CHARS}
+              aria-describedby={`${titleId}-description-hint`}
+              value={look.description ?? ""}
+              // White space alone is no description: the server refuses it, so it is left out.
+              onChange={(event) => {
+                const text = event.currentTarget.value;
+                onLook((p) => {
+                  const next = { ...p };
+                  if (text.trim() === "") delete next.description;
+                  else next.description = text;
+                  return next;
+                });
+              }}
+            />
+          </Field>
         </OptionField>
         <OptionField
           label={t("dashboards.editor.panelTransparent")}
           value={look.transparent === true}
-          className="field"
+          className="panel-editor__option"
         >
           <label className="panel-editor__switch" htmlFor={`${titleId}-transparent`}>
             <span>{t("dashboards.editor.panelTransparent")}</span>
@@ -2013,13 +2062,13 @@ function OptionGroups({
               }}
             />
           </label>
-          <p className="field__hint" id={`${titleId}-transparent-hint`}>
+          <FieldHint id={`${titleId}-transparent-hint`}>
             {t("dashboards.editor.panelTransparentHint")}
-          </p>
+          </FieldHint>
         </OptionField>
       </OptionGroup>
       {plugin === undefined || Editor === undefined ? null : (
-        <OptionGroup id={`${titleId}-panel-options`} title={t("dashboards.editor.panelOptions")}>
+        <OptionGroup title={t("dashboards.editor.panelOptions")}>
           <Editor
             options={plugin.options(look.options)}
             onChange={(options: unknown) => onLook((p) => ({ ...p, options }))}
@@ -2032,11 +2081,7 @@ function OptionGroups({
       )}
       {plugin === undefined ||
       !(STYLED_GRAPH_PANELS.has(look.type) || plugin.shapes.includes("frame")) ? null : (
-        <OptionGroup
-          id={`${titleId}-interplay`}
-          title={t("panels.interplay.editor.title")}
-          open={look.interplay !== undefined}
-        >
+        <OptionGroup title={t("panels.interplay.editor.title")} open={look.interplay !== undefined}>
           <InterplayEditorPiece
             value={look.interplay}
             graph={STYLED_GRAPH_PANELS.has(look.type)}
@@ -2063,7 +2108,7 @@ function OptionGroups({
         </OptionGroup>
       )}
       {plugin?.fieldOptions === undefined ? null : (
-        <OptionGroup id={`${titleId}-fields`} title={t("panels.fieldOptions")} overrides>
+        <OptionGroup title={t("panels.fieldOptions")} overrides>
           <FieldConfigEditor
             value={look.fieldConfig}
             groups={plugin.fieldOptions}
@@ -2072,10 +2117,10 @@ function OptionGroups({
           />
         </OptionGroup>
       )}
-      <OptionGroup id={`${titleId}-extras`} title={t("dashboards.editor.group.extras")}>
+      <OptionGroup title={t("dashboards.editor.group.extras")}>
         {/* The own range and shift moved to the query options; this note says where, for one
             version (ParityEditors board, decision 9). */}
-        <p className="field__hint">{t("dashboards.queryOptions.moved")}</p>
+        <FieldHint>{t("dashboards.queryOptions.moved")}</FieldHint>
         <PanelExtras
           panel={look}
           parts={EDITOR_EXTRAS}
@@ -2094,7 +2139,12 @@ function OptionGroups({
 const EDITOR_EXTRAS: readonly PanelExtrasPart[] = ["library", "row", "repeat", "links"];
 
 type OptionView = "all" | "changed" | "overrides";
-const OPTION_VIEWS: readonly OptionView[] = ["all", "changed", "overrides"];
+
+const OPTION_VIEW_LABELS = {
+  all: "dashboards.editor.optionsAll",
+  changed: "dashboards.editor.optionsChanged",
+  overrides: "dashboards.editor.optionsOverrides",
+} as const;
 
 /** The options search and the views All, Changed and Overrides (PanelEditor board). */
 function OptionsFilterBar({
@@ -2111,27 +2161,12 @@ function OptionsFilterBar({
   onView: (view: OptionView) => void;
 }) {
   const { t } = useI18n();
-  const labels: Record<OptionView, string> = {
-    all: t("dashboards.editor.optionsAll"),
-    changed: t("dashboards.editor.optionsChanged"),
-    overrides: t("dashboards.editor.optionsOverrides"),
-  };
-  function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-    const next = tabForKey(OPTION_VIEWS, view, event.key);
-    if (next === undefined) {
-      return;
-    }
-    event.preventDefault();
-    onView(next);
-    document.getElementById(`${idPrefix}-${next}`)?.focus();
-  }
   return (
     <div className="options-pane__filter">
       <div className="options-pane__search">
         <Icon name="search" className="options-pane__search-icon" />
-        <input
+        <Input
           type="search"
-          className="input"
           value={search}
           placeholder={t("dashboards.editor.optionsSearch")}
           aria-label={t("dashboards.editor.optionsSearch")}
@@ -2139,27 +2174,18 @@ function OptionsFilterBar({
           onChange={(event) => onSearch(event.currentTarget.value)}
         />
       </div>
-      <div
-        className="options-pane__views"
-        role="tablist"
-        aria-label={t("dashboards.editor.optionsViews")}
-        onKeyDown={onKeyDown}
-      >
-        {OPTION_VIEWS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`${idPrefix}-${name}`}
-            className="options-pane__view"
-            aria-selected={view === name}
-            aria-controls={`${idPrefix}-list`}
-            tabIndex={view === name ? 0 : -1}
-            onClick={() => onView(name)}
-          >
-            {labels[name]}
-          </button>
-        ))}
+      <div>
+        <SegmentedControl
+          size="small"
+          label={t("dashboards.editor.optionsViews")}
+          value={view}
+          options={[
+            { value: "all", label: t("dashboards.editor.optionsAll") },
+            { value: "changed", label: t("dashboards.editor.optionsChanged") },
+            { value: "overrides", label: t("dashboards.editor.optionsOverrides") },
+          ]}
+          onChange={onView}
+        />
       </div>
     </div>
   );
@@ -2236,18 +2262,12 @@ function TargetList({
         />
       ))}
       {mayQuery ? (
-        <button
-          type="button"
-          className="button button--secondary button--small target-add"
-          onClick={onAdd}
-          disabled={!canAdd}
-        >
-          <Icon name="plus" />
+        <Button size="small" className="target-add" icon="plus" onClick={onAdd} disabled={!canAdd}>
           {t("dashboards.editor.addQuery")}
-        </button>
+        </Button>
       ) : null}
-      {noSources ? <p className="field__hint">{t("dashboards.editor.noDatasources")}</p> : null}
-      {mayQuery ? null : <p className="field__hint">{t("dashboards.editor.noQueryRight")}</p>}
+      {noSources ? <FieldHint>{t("dashboards.editor.noDatasources")}</FieldHint> : null}
+      {mayQuery ? null : <FieldHint>{t("dashboards.editor.noQueryRight")}</FieldHint>}
     </div>
   );
 }
@@ -2314,30 +2334,29 @@ const TargetEditor = memo(function TargetEditor({
       <section className="target" aria-label={t("dashboards.inspect.query", { refId })}>
         <div className="target__header">
           <span className="target__ref">{refId}</span>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => onRemove(refId)}
             aria-label={t("dashboards.editor.removeQuery", { refId })}
           >
             {t("dashboards.editor.remove")}
-          </button>
+          </Button>
         </div>
         <pre className="target__stored">{queryText(target.query)}</pre>
-        <p className="field__hint">{t("dashboards.editor.readOnlyQuery")}</p>
+        <FieldHint>{t("dashboards.editor.readOnlyQuery")}</FieldHint>
         <div className="target__footer">
           <span className="target__shortcut" />
           {stats === null ? null : <span className="target__stats">{stats}</span>}
-          <button
-            type="button"
-            className="button button--secondary button--small"
+          <Button
+            size="small"
             onClick={onRun}
             disabled={runBlocked}
             aria-label={t("dashboards.editor.runAll")}
             title={t("dashboards.editor.runAll")}
           >
             {t("dashboards.editor.run")}
-          </button>
+          </Button>
         </div>
       </section>
     );
@@ -2358,16 +2377,17 @@ const TargetEditor = memo(function TargetEditor({
       onBlur={onBlur}
     >
       <div className="target__header">
-        <button
-          type="button"
-          className="button button--ghost button--small target__toggle"
+        <Button
+          variant="ghost"
+          size="small"
+          className="target__toggle"
           aria-expanded={!collapsed}
           aria-controls={`${id}-body`}
           aria-label={t("dashboards.editor.foldQuery", { refId })}
           onClick={() => setCollapsed((current) => !current)}
         >
           <Icon name="chevron" className="target__chevron" />
-        </button>
+        </Button>
         <span className="target__ref">{refId}</span>
         <label className="visually-hidden" htmlFor={id}>
           {t("dashboards.editor.datasource")}
@@ -2397,32 +2417,32 @@ const TargetEditor = memo(function TargetEditor({
         </Select>
         {hidden ? <span className="target__badge">{t("dashboards.editor.hidden")}</span> : null}
         <span className="target__actions">
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => onDuplicate(refId)}
             aria-label={t("dashboards.editor.duplicateQuery", { refId })}
           >
             {t("dashboards.editor.duplicate")}
-          </button>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          </Button>
+          <Button
+            variant="ghost"
+            size="small"
             aria-pressed={hidden}
             onClick={() => onChange(refId, hidden ? { hide: undefined } : { hide: true })}
             aria-label={t("dashboards.editor.hideQuery", { refId })}
             title={t("dashboards.editor.hideHint")}
           >
             {t("dashboards.editor.hide")}
-          </button>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          </Button>
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => onRemove(refId)}
             aria-label={t("dashboards.editor.removeQuery", { refId })}
           >
             {t("dashboards.editor.remove")}
-          </button>
+          </Button>
         </span>
       </div>
       <div className="target__body" id={`${id}-body`} hidden={collapsed}>
@@ -2453,9 +2473,8 @@ const TargetEditor = memo(function TargetEditor({
             />
           </span>
           {stats === null ? null : <span className="target__stats">{stats}</span>}
-          <button
-            type="button"
-            className="button button--secondary button--small"
+          <Button
+            size="small"
             onClick={onRun}
             disabled={runBlocked}
             aria-keyshortcuts={shortcutAria("panelEditor.run")}
@@ -2463,7 +2482,7 @@ const TargetEditor = memo(function TargetEditor({
             title={t("dashboards.editor.runAll")}
           >
             {t("dashboards.editor.run")}
-          </button>
+          </Button>
         </div>
       </div>
     </section>

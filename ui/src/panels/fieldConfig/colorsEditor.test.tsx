@@ -89,7 +89,10 @@ describe("colours editor", () => {
     const hex = within(row).getByRole("textbox", { name: "Hex" });
     await user.clear(hex);
     await user.type(hex, "#12ab");
-    expect(screen.getByText(/Enter a color as # and six \(or three\) hex digits/)).toBeTruthy();
+    const wrong = screen.getByText(/Enter a color as # and six \(or three\) hex digits/);
+    // Said as an error, not as a quiet hint.
+    expect(wrong.closest(".field__error")).not.toBeNull();
+    expect(hex.getAttribute("aria-invalid")).toBe("true");
     expect(last().overrides[0]?.properties.color).toBe("#6aa3d8");
     await user.type(hex, "EF");
     expect(last().overrides[0]?.properties.color).toBe("#12abef");

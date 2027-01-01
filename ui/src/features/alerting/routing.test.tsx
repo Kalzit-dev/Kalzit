@@ -505,7 +505,7 @@ describe("Policies page", () => {
   it("lets the root set everything itself, without inheriting or conditions", async () => {
     const { server, user } = open("/alerting/policies/org-root", "admin");
     expect(await screen.findByDisplayValue("Standard")).toBeTruthy();
-    const group = screen.getByRole("radiogroup", { name: t("alerting.policies.groupBy") });
+    const group = screen.getByRole("radiogroup", { name: t("alerting.policies.groupMode") });
     expect(
       within(group).queryByRole("radio", { name: t("alerting.policies.group.inherit") }),
     ).toBeNull();

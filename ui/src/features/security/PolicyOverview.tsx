@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Hint } from "../../components/Hint";
 import { TableScroll } from "../../components/Table";
 import { useI18n } from "../../i18n/i18n";
 import { LoadState } from "../admin/components/Section";
@@ -17,8 +18,8 @@ export function PolicyOverview() {
   const requirement = (value: Requirement) => t(`security.policy.${value}`);
   return (
     <div className="security-policy-part">
-      <h3 className="settings-row__title">{t("security.policy.perOrg")}</h3>
-      <p className="settings-row__description">{t("security.policy.perOrgLead")}</p>
+      <h3 className="settings-title">{t("security.policy.perOrg")}</h3>
+      <Hint>{t("security.policy.perOrgLead")}</Hint>
       {overview.data === undefined ? (
         <LoadState error={overview.error} onRetry={() => void overview.refetch()} />
       ) : (

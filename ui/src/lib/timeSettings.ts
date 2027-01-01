@@ -136,9 +136,11 @@ export function getTimeZone(): string | null {
   return current.timeZone;
 }
 
-/** The first day of the week as `Date.getDay()` numbers it: the choice, else Monday (ISO 8601). */
-export function weekStartDay(): number {
-  const start = current.weekStart ?? "monday";
+/**
+ * The first day of the week as `Date.getDay()` numbers it: the choice, else Monday (ISO 8601).
+ * Components hand in the `weekStart` of `useI18n()`, so they follow a change.
+ */
+export function weekStartDay(start: WeekStart | null = current.weekStart): number {
   return start === "sunday" ? 0 : start === "saturday" ? 6 : 1;
 }
 

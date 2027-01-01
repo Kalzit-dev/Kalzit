@@ -855,6 +855,12 @@ async fn a_scim_token_whose_creator_lost_admin_is_reported_once() {
     let told: Vec<String> =
         kalzit::mail::org_admins(&t.state.db, &t.org).await.unwrap().into_iter().map(|(id, _)| id).collect();
     assert!(told.contains(&kim_id), "{told:?}");
+    // The role as it was stored before there were comments is still an admin's.
+    sqlx::query("DELETE FROM role_permissions WHERE role_id = $1 AND permission = 'comments:write'")
+        .bind(&role_id)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
     assert!(!told.contains(&lea_id), "{told:?}");
 
     // A token whose creator is locked is reported: a locked account holds nothing any more.
@@ -866,6 +872,13 @@ async fn a_scim_token_whose_creator_lost_admin_is_reported_once() {
     let kim = std::mem::replace(&mut t.owner, saved);
     let r = t.send(Method::POST, &path, Some(json!({})), Some(Who::Cookie(&kim))).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    kalzit::routes::service_accounts::check_scim_creators(&t.state, Some(&t.org)).await.unwrap();
+    let (count,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM audit_events WHERE action = 'scim.token_creator_lost_admin'")
+            .fetch_one(&t.state.db)
+            .await
+            .unwrap();
+    assert_eq!(count, 1, "Kim holds an admin's permissions");
     let r = t
         .send(
             Method::PATCH,

@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { cloneElement, isValidElement, type ReactNode, useEffect, useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { appRoute } from "../../app/baseRoutes";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
+import { Field, FieldError, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
-import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { SaveBar } from "../../components/SaveBar";
 import { Select } from "../../components/Select";
@@ -46,7 +46,7 @@ import {
   WEEKDAYS,
   weekdayName,
 } from "./model";
-import { RecipientsField } from "./RecipientsField";
+import { type RecipientEntry, RecipientsField } from "./RecipientsField";
 import { ReportLoadFailed } from "./ReportLoadFailed";
 import { errorField, errorRecipient, reportErrorText } from "./reasons";
 import {
@@ -163,6 +163,8 @@ const FIELD_ORDER: readonly DraftField[] = [
   "formats",
 ];
 const LANGUAGES: readonly Language[] = ["de", "en"];
+/** How long Save waits for the members when a name entered as a recipient waits for them. */
+const MEMBERS_WAIT_MS = 10_000;
 
 /**
  * The report editor (board Reports.dc.html, frames 2 and 3): content, time range and variables,
@@ -193,6 +195,11 @@ function ReportEditor({
   const draftKey = stored?.id ?? "new";
   const [draft, setDraft] = useState(() => keptDraft(draftKey)?.draft ?? initial);
   const [shown, setShown] = useState<DraftErrors>({});
+  // What was entered as a recipient and is not on the list (yet). Save never goes past it: it
+  // waits while the entry waits for the members, and stops at one that was refused.
+  const [entry, setEntry] = useState<RecipientEntry>(null);
+  const [saveWaits, setSaveWaits] = useState(false);
+  const [membersLate, setMembersLate] = useState(false);
   const { me } = appRoute.useRouteContext();
   const changes = changedParts(initial, draft);
   // Pausing and resuming raise the stored version; a later Save sends the one they answered, so
@@ -283,7 +290,13 @@ function ReportEditor({
   }
 
   function submit() {
-    const errors = validateDraft(draft, maxRecipients);
+    setMembersLate(false);
+    const { recipients, ...others } = validateDraft(draft, maxRecipients);
+    // With an entry in the field, the field says what is wrong with it, not that none is there.
+    const errors: DraftErrors =
+      recipients === undefined || (entry !== null && draft.recipients.length === 0)
+        ? others
+        : { ...others, recipients };
     setShown(errors);
     // In the order of the form, so focus goes to the first field with a problem.
     const first = FIELD_ORDER.find((field) => errors[field] !== undefined);
@@ -291,8 +304,39 @@ function ReportEditor({
       document.getElementById(`${ids}-${first}`)?.focus();
       return;
     }
+    if (entry === "waits") {
+      setSaveWaits(true);
+      return;
+    }
+    if (entry === "refused") {
+      document.getElementById(`${ids}-recipients`)?.focus();
+      return;
+    }
     save.mutate();
   }
+
+  // The entry Save waited for is on the list now, or refused.
+  const entrySettled = useEffectEvent(() => {
+    setSaveWaits(false);
+    submit();
+  });
+  useEffect(() => {
+    if (saveWaits && entry !== "waits") {
+      entrySettled();
+    }
+  }, [saveWaits, entry]);
+  // The members do not come: Save gives up and says so; the entry goes on waiting.
+  useEffect(() => {
+    if (!saveWaits) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setSaveWaits(false);
+      setMembersLate(true);
+      document.getElementById(`${ids}-recipients`)?.focus();
+    }, MEMBERS_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [saveWaits, ids]);
 
   const conflict = save.isError && isApiError(save.error, "version_conflict");
   // A server reason that belongs to a field shows there; the others above the form.
@@ -339,20 +383,15 @@ function ReportEditor({
 
   const nameFields = (
     <>
-      <Field id={`${ids}-name`} label={t("reports.name")} error={fieldError("name")}>
-        <input
-          id={`${ids}-name`}
-          className="input"
+      <Field id={`${ids}-name`} label={t("reports.name")} error={fieldError("name")} announceError>
+        <Input
           value={draft.name}
           maxLength={200}
-          aria-invalid={fieldError("name") === undefined ? undefined : true}
           onChange={(event) => update({ name: event.target.value })}
         />
       </Field>
       <Field id={`${ids}-description`} label={t("reports.description")}>
-        <input
-          id={`${ids}-description`}
-          className="input"
+        <Input
           value={draft.description}
           maxLength={1000}
           onChange={(event) => update({ description: event.target.value })}
@@ -366,11 +405,10 @@ function ReportEditor({
         id={`${ids}-dashboardId`}
         label={t("reports.dashboard")}
         error={fieldError("dashboardId")}
+        announceError
       >
         <Select
-          id={`${ids}-dashboardId`}
           value={draft.dashboardId}
-          aria-invalid={fieldError("dashboardId") === undefined ? undefined : true}
           onChange={(id) =>
             update({ dashboardId: id, panelIds: [], allPanels: true, variables: {} })
           }
@@ -393,10 +431,7 @@ function ReportEditor({
         <LoadFailedNotice text={t("reports.dashboardsFailed")} failure={listFailure} />
       )}
       {dashboardFailure === null ? null : isMissing(dashboardFailure.error) ? (
-        <p className="field__error" role="alert">
-          <Icon name="alert" />
-          <span>{t("reports.reason.dashboard_unknown")}</span>
-        </p>
+        <FieldError>{t("reports.reason.dashboard_unknown")}</FieldError>
       ) : (
         <LoadFailedNotice text={t("reports.panelsFailed")} failure={dashboardFailure} />
       )}
@@ -450,7 +485,9 @@ function ReportEditor({
                   </li>
                 ))}
               </ul>
-              <FieldError id={`${ids}-panelIds-error`} text={fieldError("panelIds")} />
+              {fieldError("panelIds") === undefined ? null : (
+                <FieldError id={`${ids}-panelIds-error`}>{fieldError("panelIds")}</FieldError>
+              )}
             </fieldset>
           )}
         </>
@@ -464,13 +501,9 @@ function ReportEditor({
         label={t("reports.range")}
         hint={t("reports.range.hint")}
         error={fieldError("timeRange")}
+        announceError
       >
-        <Select
-          id={`${ids}-timeRange`}
-          value={draft.range}
-          aria-invalid={fieldError("timeRange") === undefined ? undefined : true}
-          onChange={(range) => update({ range })}
-        >
+        <Select value={draft.range} onChange={(range) => update({ range })}>
           <option value="">{ownRange}</option>
           {rangeOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -509,13 +542,13 @@ function ReportEditor({
       />
       {draft.kind === "weekly" ? (
         // biome-ignore lint/a11y/useSemanticElements: a row of toggle buttons, not a form's field set
-        <div className="alert-filters" role="group" aria-label={t("reports.schedule.days")}>
+        <div className="report-days" role="group" aria-label={t("reports.schedule.days")}>
           {WEEKDAYS.map((day) => (
-            <button
+            <Button
               key={day}
-              type="button"
-              className="alert-filter"
-              aria-pressed={draft.weekdays.includes(day)}
+              variant="ghost"
+              size="small"
+              pressed={draft.weekdays.includes(day)}
               title={weekdayName(dateLocale, day, "long")}
               onClick={() =>
                 update({
@@ -526,7 +559,7 @@ function ReportEditor({
               }
             >
               {weekdayName(dateLocale, day, "short")}
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}
@@ -537,13 +570,12 @@ function ReportEditor({
             label={t("reports.schedule.cron")}
             hint={t("reports.schedule.cronHint")}
             error={fieldError("schedule")}
+            announceError
           >
-            <input
-              id={`${ids}-schedule`}
-              className="input input--mono"
+            <Input
+              mono
               value={draft.cron}
               spellCheck={false}
-              aria-invalid={fieldError("schedule") === undefined ? undefined : true}
               onChange={(event) => update({ cron: event.target.value })}
             />
           </Field>
@@ -552,25 +584,25 @@ function ReportEditor({
             id={`${ids}-schedule`}
             label={t("reports.schedule.time")}
             error={fieldError("schedule")}
+            announceError
           >
-            <input
-              id={`${ids}-schedule`}
+            <Input
               type="time"
-              className="input"
               value={draft.time}
-              aria-invalid={fieldError("schedule") === undefined ? undefined : true}
               onChange={(event) => update({ time: event.target.value })}
             />
           </Field>
         )}
         {draft.kind === "monthly" ? (
-          <Field id={`${ids}-day`} label={t("reports.schedule.day")} error={fieldError("day")}>
-            <input
-              id={`${ids}-day`}
-              className="input"
+          <Field
+            id={`${ids}-day`}
+            label={t("reports.schedule.day")}
+            error={fieldError("day")}
+            announceError
+          >
+            <Input
               inputMode="numeric"
               value={draft.day}
-              aria-invalid={fieldError("day") === undefined ? undefined : true}
               onChange={(event) => update({ day: event.target.value })}
             />
           </Field>
@@ -579,12 +611,9 @@ function ReportEditor({
           id={`${ids}-timeZone`}
           label={t("reports.schedule.zone")}
           error={fieldError("timeZone")}
+          announceError
         >
-          <Select
-            id={`${ids}-timeZone`}
-            value={draft.timeZone}
-            onChange={(timeZone) => update({ timeZone })}
-          >
+          <Select value={draft.timeZone} onChange={(timeZone) => update({ timeZone })}>
             {zones.includes(draft.timeZone) ? null : (
               <option value={draft.timeZone}>{draft.timeZone}</option>
             )}
@@ -617,9 +646,20 @@ function ReportEditor({
           // no longer says which one, and the next save asks again.
           if (serverField === "recipients") save.reset();
         }}
-        error={fieldError("recipients")}
+        onEntry={setEntry}
+        onTyping={() => {
+          setEntry(null);
+          setSaveWaits(false);
+          setMembersLate(false);
+        }}
+        error={
+          membersLate && entry === "waits"
+            ? t("reports.recipients.membersLate")
+            : fieldError("recipients")
+        }
         errorIndex={serverField === "recipients" ? errorRecipient(save.error) : undefined}
         status={status}
+        saving={save.isPending}
         disabled={readOnly}
       />
       {gone === 0 ? null : (
@@ -655,11 +695,21 @@ function ReportEditor({
         }))}
         onChange={(format) => update({ format })}
       />
-      <FieldError id={`${ids}-formats`} text={fieldError("formats")} />
+      {fieldError("formats") === undefined ? null : (
+        <FieldError id={`${ids}-formats`}>{fieldError("formats")}</FieldError>
+      )}
       {canCsv ? null : <p className="alert-hint">{t("reports.reason.csv_needs_export")}</p>}
       <p className="alert-hint">
         {t(csvChosen ? "reports.format.csvNote" : "reports.format.pdfNote")}
       </p>
+      {csvChosen ? (
+        <Checkbox
+          label={t("reports.format.csvOneFile")}
+          description={t("reports.format.csvOneFileNote")}
+          checked={draft.csvOneFile}
+          onChange={(event) => update({ csvOneFile: event.target.checked })}
+        />
+      ) : null}
       <div className="alert-grid2">
         <Field
           id={`${ids}-language`}
@@ -667,7 +717,6 @@ function ReportEditor({
           hint={t("reports.language.hint")}
         >
           <Select
-            id={`${ids}-language`}
             value={draft.language}
             onChange={(value) => update({ language: value === "de" ? "de" : "en" })}
           >
@@ -843,8 +892,8 @@ function ReportEditor({
           changes={changes.map((part) => t(PART_LABELS[part]))}
           always={stored === undefined}
           saveLabel={stored === undefined ? t("reports.editor.create") : undefined}
-          saving={save.isPending}
-          onSave={() => !save.isPending && submit()}
+          saving={save.isPending || saveWaits}
+          onSave={() => !save.isPending && !saveWaits && submit()}
           onDiscard={
             stored === undefined
               ? undefined
@@ -903,49 +952,6 @@ function ReportEditor({
   );
 }
 
-function FieldError({ id, text }: { id: string; text: string | undefined }) {
-  if (text === undefined) return null;
-  return (
-    <p className="field__error" id={id} role="alert">
-      <Icon name="alert" />
-      <span>{text}</span>
-    </p>
-  );
-}
-
-function Field({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: string | undefined;
-  children: ReactNode;
-}) {
-  // The error and the hint describe the control, so a screen reader reads them with it.
-  const describedBy =
-    [error === undefined ? null : `${id}-error`, hint === undefined ? null : `${id}-hint`]
-      .filter((part) => part !== null)
-      .join(" ") || undefined;
-  const control = isValidElement<Record<string, unknown>>(children)
-    ? cloneElement(children, { "aria-describedby": describedBy })
-    : children;
-  return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {control}
-      <FieldError id={`${id}-error`} text={error} />
-      {hint === undefined ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
-    </div>
-  );
-}
-
 /** A variable's fixed value: its choices where it has some, free text otherwise. */
 function VariableField({
   id,
@@ -971,7 +977,7 @@ function VariableField({
   if (choices.length > 0) {
     return (
       <Field id={id} label={label}>
-        <Select id={id} value={value} onChange={onChange}>
+        <Select value={value} onChange={onChange}>
           <option value="">{t("reports.variables.saved")}</option>
           {offersAll ? <option value={ALL_VALUE}>{allText}</option> : null}
           {choices.some((choice) => choice.value === value) ||
@@ -994,9 +1000,7 @@ function VariableField({
       label={label}
       {...(variable.multi === true ? { hint: t("reports.variables.multi") } : {})}
     >
-      <input
-        id={id}
-        className="input"
+      <Input
         value={
           offersAll && value.split(",").some((part) => part.trim() === ALL_VALUE) ? allText : value
         }

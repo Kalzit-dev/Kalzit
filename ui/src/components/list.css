@@ -10,6 +10,8 @@
 @layer kit.parts {
   .list {
     display: grid;
+    /* No wider than its place: a line of facts that is cut does not widen the rows. */
+    grid-template-columns: minmax(0, 1fr);
     padding: 0;
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
@@ -111,6 +113,44 @@
     font-size: var(--font-size-sm);
   }
 
+  /*
+   * Facts with a dot between them (`facts`): each keeps its words together and brings the dot
+   * before it. The run starts one dot to the left of the clipped edge, so the dot of a line's
+   * first fact is never seen.
+   */
+  .list__facts {
+    display: block;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .list__facts-run {
+    display: block;
+    margin-inline-start: calc(-1 * var(--space-4));
+  }
+
+  .list__fact {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    padding-inline-start: var(--space-4);
+  }
+
+  .list__fact--strong {
+    color: var(--text);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .list__dot {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    width: var(--space-4);
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+    text-align: center;
+  }
+
   .list__detail {
     display: grid;
     flex: 1 1 var(--size-row-detail-min);
@@ -123,5 +163,127 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  /* A record that opens what else it holds: the whole row answers, up to the list's edge. */
+  .list__row.list__row--unfolds {
+    display: block;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .list__summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--size-row);
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .list__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .list__row--unfolds:has(> .list__fold > .list__summary:hover) {
+    background: var(--bg-hover);
+  }
+
+  .list__summary:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  .list__summary > .list__meta {
+    flex: none;
+  }
+
+  .list__chevron {
+    flex: none;
+    color: var(--text-muted);
+    transition: rotate var(--duration-fast) var(--easing);
+  }
+
+  .list__fold[open] > .list__summary > .list__chevron {
+    rotate: 90deg;
+  }
+
+  /* Each line at most as wide as the row; a long one is cut by what the record puts here. */
+  .list__more {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 var(--space-4) var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  /*
+   * A record as a compact entry on a phone: the title, one line of facts, cut at its end, and
+   * the actions beside them. The link in the title is drawn over the whole row.
+   */
+  @media (width < 48rem) {
+    .list__row--entry {
+      position: relative;
+      isolation: isolate;
+      flex-wrap: nowrap;
+      min-height: var(--size-touch-target);
+    }
+
+    .list__row--entry .list__main {
+      flex: 1 1 0;
+    }
+
+    .list__row--entry .list__main > .list__meta:not(.list__facts),
+    .list__row--entry .list__facts-run {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /*
+     * Text of the one line, dots included, so its end is cut with an ellipsis like any other and
+     * no dot lies under it.
+     */
+    .list__row--entry .list__facts-run {
+      margin-inline-start: 0;
+    }
+
+    .list__row--entry .list__fact {
+      display: inline;
+      padding-inline-start: 0;
+    }
+
+    .list__row--entry .list__dot {
+      position: static;
+    }
+
+    .list__row--entry .list__title > :is(a, button)::after {
+      position: absolute;
+      inset: 0;
+      /* Over a badge in the row, under the links and controls below. */
+      z-index: var(--z-sticky-column);
+      content: "";
+    }
+
+    .list__row--entry:has(.list__title > :is(a, button):active) {
+      background: var(--bg-active);
+    }
+
+    /* What the row holds besides (a link in the facts, a control beside them) lies over that. */
+    .list__row--entry .list__main :is(a, button, label, summary),
+    .list__row--entry > :not(.list__main):has(a, button, input, select, textarea, label, summary) {
+      position: relative;
+      z-index: var(--z-sticky);
+    }
+
+    .list__row--entry .list__title > :is(a, button) {
+      position: static;
+    }
+
+    .list__row--entry .list__actions {
+      flex: none;
+      flex-wrap: nowrap;
+    }
   }
 }

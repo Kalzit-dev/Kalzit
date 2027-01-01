@@ -21,7 +21,7 @@ pull request brings its page. For `ui/src/components/ColorInput.tsx`:
 4. The props come from the types and their comments. A prop without a comment fails
    `tests/props.test.ts`: write the comment in the kit.
 
-A component that is not released yet carries `since: "0.9.1"`; the note "not released yet" goes
+A component that is not released yet carries `since: "0.9.2"`; the note "not released yet" goes
 by itself with the release notes of that version. A line under `## Kit` in the release fragment
 (`docs/releases/unreleased/README.md`) shows on the page Changes.
 

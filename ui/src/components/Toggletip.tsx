@@ -17,6 +17,8 @@ export interface ToggletipProps {
   icon?: IconName;
   /** Which edge of the button the text lines up with: its start (default) or its end. */
   align?: "start" | "end";
+  /** The id of the text, where something else is described by it too (EditorFrame's field). */
+  id?: string | undefined;
 }
 
 /**
@@ -30,8 +32,15 @@ export interface ToggletipProps {
  * Screen readers get the text as the button's description at all times, from a hidden copy; the
  * floating box is only for the eyes.
  */
-export function Toggletip({ label, children, icon = "info", align = "start" }: ToggletipProps) {
-  const id = useId();
+export function Toggletip({
+  label,
+  children,
+  icon = "info",
+  align = "start",
+  id: givenId,
+}: ToggletipProps) {
+  const ownId = useId();
+  const id = givenId ?? ownId;
   const [open, setOpen] = useState(false);
   const { anchorRef, shown, handlers, dismiss } = useTip();
 

@@ -79,6 +79,7 @@
     .settings-switch {
       --switch-line: CanvasText;
       --switch-knob: CanvasText;
+      --focus-outline: var(--focus-ring-width) solid CanvasText;
       forced-color-adjust: none;
       background-color: Canvas;
     }

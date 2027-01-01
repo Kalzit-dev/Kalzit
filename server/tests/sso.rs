@@ -86,6 +86,12 @@ struct IdpState {
     jwks_reads: usize,
     /// A token endpoint the discovery names instead of the provider's own.
     token_endpoint: Option<String>,
+    /// The picture at `/picture`, and whether a request for it carried something of the sign-in.
+    picture: Vec<u8>,
+    picture_leaks: usize,
+    pictures_sent: usize,
+    /// Where `/moved` leads.
+    moved: String,
 }
 
 type Idp = Arc<Mutex<IdpState>>;
@@ -148,6 +154,23 @@ async fn userinfo(State(idp): State<Idp>, headers: HeaderMap) -> (StatusCode, ax
 
 #[expect(clippy::disallowed_methods, reason = "a fake identity provider, not an API route")]
 async fn fake_idp() -> Idp {
+    async fn picture(State(idp): State<Idp>, headers: HeaderMap) -> Vec<u8> {
+        let mut idp = idp.lock().unwrap();
+        idp.pictures_sent += 1;
+        idp.picture_leaks +=
+            [header::AUTHORIZATION, header::COOKIE].iter().filter(|h| headers.contains_key(*h)).count();
+        idp.picture.clone()
+    }
+    /// Sends a byte a second, so no single read takes long.
+    async fn slow() -> Body {
+        Body::from_stream(futures_util::stream::unfold(0, |n| async move {
+            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+            (n < 30).then_some((Ok::<_, std::convert::Infallible>("x"), n + 1))
+        }))
+    }
+    async fn moved(State(idp): State<Idp>) -> (StatusCode, [(header::HeaderName, String); 1]) {
+        (StatusCode::FOUND, [(header::LOCATION, idp.lock().unwrap().moved.clone())])
+    }
     let key = Arc::new(Key::new("k1"));
     let idp: Idp = Arc::new(Mutex::new(IdpState { keys: vec![key.clone()], signer: Some(key), ..IdpState::default() }));
     let app = Router::new()
@@ -155,6 +178,9 @@ async fn fake_idp() -> Idp {
         .route("/jwks", get(jwks))
         .route("/token", post(token))
         .route("/userinfo", get(userinfo))
+        .route("/picture", get(picture))
+        .route("/moved", get(moved))
+        .route("/slow", get(slow))
         .with_state(idp.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     idp.lock().unwrap().issuer = format!("http://{}", listener.local_addr().unwrap());
@@ -2423,5 +2449,155 @@ async fn holds_follow_each_provider_and_the_default_organization() {
     // A group leads him in now: the groups changed, he comes back.
     signed_in(&app, &idp, &Who { groups: &["alle"], ..ole }).await;
     assert_eq!(role_in(&app, &org, &ole_id).await.as_deref(), Some("viewer"));
+    app.finish().await;
+}
+
+fn square(color: [u8; 3]) -> Vec<u8> {
+    use image::ImageEncoder;
+    let picture = image::RgbImage::from_pixel(80, 80, image::Rgb(color));
+    let mut out = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut out)
+        .write_image(&picture, 80, 80, image::ExtendedColorType::Rgb8)
+        .unwrap();
+    out
+}
+
+/// Waits until the background work of a sign-in left the person's own picture as `want` says.
+async fn picture_until(app: &TestApp, session: &str, want: impl Fn(&Value) -> bool) -> Value {
+    for _ in 0..400 {
+        let own = app.get("/api/me/picture", session).await.body;
+        if want(&own) {
+            return own;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+    }
+    panic!("the picture did not change: {}", app.get("/api/me/picture", session).await.body);
+}
+
+/// The provider's picture: off until an admin turns it on, behind the person's own, gone when
+/// removed until the provider has another one, and never a reason for a sign-in to fail.
+#[tokio::test]
+async fn a_picture_comes_from_the_provider() {
+    let app = test_app().await;
+    let idp = fake_idp().await;
+    let (admin, _, org) = app.setup().await;
+    let issuer = idp.lock().unwrap().issuer.clone();
+    let provider = add_provider(&app, &issuer, &admin).await;
+    map_into(&app, &provider, &org, &admin).await;
+    let picture = format!("{issuer}/picture");
+    idp.lock().unwrap().picture = square([200, 0, 0]);
+    let who = Who { sub: "lea", email: "lea@example.de", verified: true, groups: &["alle"] };
+    let enter = async |claim: Value| {
+        let (r, _) = sign_in(&app, &idp, &who, |c| c["picture"] = claim).await;
+        format!("kalzit_session={}", r.cookie("kalzit_session").unwrap_or_else(|| panic!("{}", outcome_of(&r))))
+    };
+    let switch = async |key: &str| {
+        let r = app
+            .send(
+                Method::PATCH,
+                &format!("/api/admin/settings/{key}"),
+                Some(json!({ "value": true, "version": 0 })),
+                Some(&admin),
+            )
+            .await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    };
+    switch("collaboration.pictures_enabled").await;
+    enter(json!(picture)).await;
+    switch("collaboration.pictures_from_sign_in").await;
+    let lea = enter(json!(picture)).await;
+    let first = picture_until(&app, &lea, |o| o["origin"] == "provider").await;
+    assert_eq!(idp.lock().unwrap().picture_leaks, 0);
+
+    // Addresses nobody should be led to: the sign-in goes on, and the picture stays.
+    for bad in ["http://169.254.169.254/latest", "https://127.0.0.1:9/a.png"] {
+        enter(json!(bad)).await;
+    }
+    assert_eq!(app.get("/api/me/picture", &lea).await.body["origin"], "provider");
+    // The provider has none any more, or says something that is none: it goes, and comes back.
+    for none in [json!(7), json!("x"), json!("")] {
+        let lea = enter(none).await;
+        picture_until(&app, &lea, |o| o["origin"].is_null()).await;
+        let lea = enter(json!(picture)).await;
+        picture_until(&app, &lea, |o| o["origin"] == "provider").await;
+    }
+    let lea = enter(json!(picture)).await;
+
+    let send = app
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri("/api/me/picture")
+                .header(header::HOST, "kalzit.test")
+                .header(header::COOKIE, &lea)
+                .body(Body::from(square([0, 200, 0])))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(send.status(), StatusCode::OK);
+    assert_eq!(app.get("/api/me/picture", &lea).await.body["origin"], "own");
+    // Without the own one the provider's shows again; removed as well, the same one stays away.
+    let r = app.send(Method::DELETE, "/api/me/picture", None, Some(&lea)).await;
+    assert_eq!(r.body["origin"], "provider", "{}", r.body);
+    let r = app.send(Method::DELETE, "/api/me/picture", None, Some(&lea)).await;
+    assert!(r.body["picture"].is_null(), "{}", r.body);
+    let sent = idp.lock().unwrap().pictures_sent;
+    enter(json!(picture)).await;
+    while idp.lock().unwrap().pictures_sent == sent {
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+    }
+    idp.lock().unwrap().picture = square([0, 0, 200]);
+    let lea = enter(json!(picture)).await;
+    let next = picture_until(&app, &lea, |o| o["origin"] == "provider").await;
+    assert_ne!(next["picture"], first["picture"]);
+    let taken = app.audit_actions().await.iter().filter(|a| *a == "user.picture_from_sign_in").count();
+    assert_eq!(taken, 5, "the first, one after each time without, and the new one");
+    app.finish().await;
+}
+
+/// Where the server goes for a picture: to the provider's own address as for a sign-in, elsewhere
+/// only over HTTPS to public addresses, whatever a redirect says.
+#[tokio::test]
+async fn a_picture_is_asked_only_where_it_may_be() {
+    let app = test_app().await;
+    let idp = fake_idp().await;
+    let other = fake_idp().await;
+    idp.lock().unwrap().picture = vec![1; 64];
+    other.lock().unwrap().picture = vec![2; 64];
+    let issuer = url::Url::parse(&idp.lock().unwrap().issuer.clone()).unwrap();
+    let elsewhere = format!("{}/picture", other.lock().unwrap().issuer);
+    let client = app.state.sso.client(&app.state);
+    let ask = async |raw: &str, issuer: Option<&url::Url>, max| {
+        client.picture(url::Url::parse(raw).unwrap(), issuer, max).await
+    };
+    let own = format!("{issuer}picture");
+    assert_eq!(ask(&own, Some(&issuer), 64).await.unwrap(), vec![1; 64]);
+    assert!(ask(&own, Some(&issuer), 63).await.is_err(), "larger than allowed");
+    assert!(ask(&own, None, 64).await.is_err(), "a loopback address that is not the provider's");
+    assert!(ask(&elsewhere, Some(&issuer), 64).await.is_err());
+    for private in [
+        "https://127.0.0.1:9/",
+        "https://10.0.0.1/",
+        "https://[::1]/",
+        "https://localhost/",
+        "https://169.254.169.254/",
+    ] {
+        assert!(matches!(ask(private, Some(&issuer), 64).await, Err(kalzit::http::HttpError::Blocked(_))), "{private}");
+    }
+    // One limit for everything, and one for the size whatever uploads may have.
+    let started = std::time::Instant::now();
+    assert!(matches!(ask(&format!("{issuer}slow"), Some(&issuer), 64).await, Err(kalzit::http::HttpError::Timeout)));
+    assert!(started.elapsed() < std::time::Duration::from_secs(10), "{:?}", started.elapsed());
+    idp.lock().unwrap().picture = vec![1; 5 * 1024 * 1024 + 1];
+    assert!(ask(&own, Some(&issuer), 20 * 1024 * 1024).await.is_err());
+    idp.lock().unwrap().picture = vec![1; 64];
+    let moved = format!("{issuer}moved");
+    idp.lock().unwrap().moved = elsewhere;
+    assert!(matches!(ask(&moved, Some(&issuer), 64).await, Err(kalzit::http::HttpError::Refused(_))));
+    idp.lock().unwrap().moved = own;
+    assert_eq!(ask(&moved, Some(&issuer), 64).await.unwrap(), vec![1; 64]);
     app.finish().await;
 }

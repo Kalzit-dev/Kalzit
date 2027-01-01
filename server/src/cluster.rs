@@ -353,6 +353,56 @@ pub fn node_id(data_dir: &std::path::Path) -> Result<String> {
     Ok(id)
 }
 
+/// Something the other servers hear at once and that is not written down (`Cluster::signal`):
+/// whoever misses it finds out on their own a little later. A server that does not know a signal
+/// (an older version) only reads its changes once more.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Signal {
+    /// Who is present on a dashboard changed (`presence`); found out at the next heartbeat.
+    Presence(String),
+    /// A person's sessions ended, or whether they are shown changed: their live connections
+    /// are checked now (`live::check_person`), not only at the next check.
+    Person(String),
+    /// A comment thread changed (`comments::changed`).
+    Comments(crate::comments::Changed),
+}
+
+impl Signal {
+    fn encode(&self, origin: &str) -> String {
+        let (kind, id) = match self {
+            Signal::Presence(id) => ("presence", id.clone()),
+            Signal::Person(id) => ("person", id.clone()),
+            Signal::Comments(c) => ("comments", format!("{} {}", c.dashboard_id, c.thread_id)),
+        };
+        format!("{origin} {kind} {id}")
+    }
+
+    /// `None` for this server's own signals and for ones it does not know.
+    fn decode(payload: &str, own: &str) -> Option<Self> {
+        let mut parts = payload.splitn(3, ' ');
+        let (origin, kind, id) = (parts.next()?, parts.next()?, parts.next()?.to_string());
+        match kind {
+            _ if origin == own => None,
+            "presence" => Some(Signal::Presence(id)),
+            "person" => Some(Signal::Person(id)),
+            "comments" => {
+                let (dashboard_id, thread_id) = id.split_once(' ')?;
+                let (dashboard_id, thread_id) = (dashboard_id.to_string(), thread_id.to_string());
+                Some(Signal::Comments(crate::comments::Changed { dashboard_id, thread_id }))
+            }
+            _ => None,
+        }
+    }
+
+    fn apply(self, state: &AppState) {
+        match self {
+            Signal::Presence(dashboard) => state.presence.changed_elsewhere(&dashboard),
+            Signal::Person(user) => state.live.wake_person(&user),
+            Signal::Comments(changed) => state.comments.changed_here(changed),
+        }
+    }
+}
+
 /// The counter in `cluster_versions` a change raises (`record`).
 fn area(change: &Change) -> &'static str {
     match change {
@@ -433,6 +483,21 @@ impl Cluster {
     }
 
     /// This server's id, new at every start.
+    /// The database's time in milliseconds, the one clock all servers share (PostgreSQL).
+    pub(crate) async fn db_now(&self, db: &AnyPool) -> Result<i64, sqlx::Error> {
+        db_now(db, true).await
+    }
+
+    /// Tells the other servers something at once, without a row: nothing keeps it, and a server
+    /// that does not listen at the moment misses it.
+    pub async fn signal(&self, db: &AnyPool, signal: &Signal) -> Result<(), sqlx::Error> {
+        if !self.coordinated() {
+            return Ok(());
+        }
+        sqlx::query("SELECT pg_notify($1, $2)").bind(CHANNEL).bind(signal.encode(&self.id)).execute(db).await?;
+        Ok(())
+    }
+
     pub fn id(&self) -> &str {
         &self.id
     }
@@ -635,6 +700,7 @@ pub async fn start(state: &AppState) -> Result<()> {
     spawn_reader(state.clone(), since);
     spawn_reconciler(state.clone());
     spawn_listener(state.clone());
+    crate::presence::start(state);
     // Plugins another server installed whose packages this one has not unpacked yet.
     request_plugin_sync(state);
     // The challenge answers of an order that runs now, written before this start: their events
@@ -673,6 +739,7 @@ pub async fn stop(state: &AppState) {
             .bind(&cluster.id)
             .execute(&state.db)
             .await?;
+        sqlx::query("DELETE FROM presence WHERE instance_id = $1").bind(&cluster.id).execute(&state.db).await?;
         Ok::<_, sqlx::Error>(())
     };
     match tokio::time::timeout(Duration::from_secs(3), stop).await {
@@ -849,6 +916,8 @@ async fn maintain(state: &AppState) -> Result<(), sqlx::Error> {
         .execute(db)
         .await?;
     sqlx::query("DELETE FROM acme_challenges WHERE created_at < $1").bind(now - EVENT_KEEP_MS).execute(db).await?;
+    // Of a server that is gone, when no other shares its people any more.
+    sqlx::query("DELETE FROM presence WHERE seen_at < $1").bind(now - 60_000).execute(db).await?;
     sqlx::query(
         "DELETE FROM plugin_packages WHERE dir NOT IN (SELECT dir FROM plugins) \
          AND dir NOT IN (SELECT pending_dir FROM plugins WHERE pending_dir IS NOT NULL) AND created_at < $1",
@@ -925,6 +994,14 @@ fn spawn_listener(state: AppState) {
     });
 }
 
+/// Signals leave no row to read later, so whatever they may have said while nobody listened is
+/// looked at now.
+fn signals_missed(state: &AppState) {
+    state.live.wake_org(None);
+    state.presence.missed();
+    state.comments.missed();
+}
+
 async fn listen(state: &AppState) {
     let stopping = state.background.stopping();
     let cluster = state.cluster.clone();
@@ -967,6 +1044,7 @@ async fn listen(state: &AppState) {
                     (false, None) => {}
                 }
                 cluster.note_listener(&mut listener).await;
+                signals_missed(state);
                 cluster.listening.store(true, Ordering::SeqCst);
                 // What happened while nobody listened.
                 cluster.wake.notify_one();
@@ -979,7 +1057,12 @@ async fn listen(state: &AppState) {
                         note = listener.try_recv() => note,
                     };
                     match note {
-                        Ok(Some(_)) => cluster.wake.notify_one(),
+                        Ok(Some(note)) if note.payload().is_empty() => cluster.wake.notify_one(),
+                        Ok(Some(note)) => {
+                            if let Some(signal) = Signal::decode(note.payload(), &cluster.id) {
+                                signal.apply(state);
+                            }
+                        }
                         // The driver found the connection closed (end of stream, broken pipe)
                         // and has already connected and listened again. Closed again right
                         // after that: handled as a failed try below, with its wait.
@@ -992,6 +1075,7 @@ async fn listen(state: &AppState) {
                             since = Instant::now();
                             tracing::info!("the notification connection to the database was closed; connected again");
                             cluster.note_listener(&mut listener).await;
+                            signals_missed(state);
                             cluster.wake.notify_one();
                         }
                         Err(e) => break e,
@@ -1328,7 +1412,11 @@ fn rights_accounting(unread: i64, delta: i64, rows_seen: i64) -> (bool, i64) {
 async fn apply(state: &AppState, change: Change) {
     tracing::debug!(?change, "a change of another server");
     match change {
-        Change::Settings(org) => crate::settings::cache(state).invalidate(org.as_deref()),
+        Change::Settings(org) => {
+            crate::settings::cache(state).invalidate(org.as_deref());
+            // Which setting is not said; presence or a sign-in rule may be among them.
+            state.live.wake_org(org.as_deref());
+        }
         Change::Rights(org) => state.datasources.query_cache().rights_changed_here(org.as_deref()),
         Change::CacheCleared => state.datasources.query_cache().clear(),
         Change::Datasource(id) => state.datasources.forget_here(&id),

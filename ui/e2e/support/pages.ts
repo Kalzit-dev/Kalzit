@@ -16,6 +16,11 @@ export interface MainPage {
   prepare?: (page: Page) => Promise<void>;
   /** Brings the page into the state to check and waits until it shows its content. */
   ready: (page: Page, world: World, language: Language) => Promise<void>;
+  /**
+   * The state stands on another page on a phone than on a desktop, so it does not outlive a
+   * window drawn wider: a check of several widths opens it anew at each.
+   */
+  perWidth?: boolean;
 }
 
 /** Opens a main page and brings it into the state to check. */
@@ -41,7 +46,13 @@ const heading =
 /** A settings section with its rows loaded. */
 async function settingsRows(page: Page): Promise<void> {
   await expect(page.locator("#settings-section-title")).toBeVisible();
-  await expect(page.locator(".settings-row").first()).toBeVisible();
+  await expect(page.locator(".setting-row").first()).toBeVisible();
+}
+
+/** A settings section whose values stand only in the file. */
+async function fileValues(page: Page): Promise<void> {
+  await expect(page.locator("#settings-section-title")).toBeVisible();
+  await expect(page.locator(".file-values__row").first()).toBeVisible();
 }
 
 /** A settings section that shows a heading of its own once its content arrived. */
@@ -385,13 +396,13 @@ export const MAIN_PAGES: readonly MainPage[] = [
     ready: sectionWith("plugins.org.title"),
   },
   { name: "general settings", path: () => "/admin/server/general", ready: settingsRows },
-  { name: "network settings", path: () => "/admin/server/network", ready: settingsRows },
+  { name: "network settings", path: () => "/admin/server/network", ready: fileValues },
   {
     name: "outbound connections",
     path: () => "/admin/server/outbound",
     ready: sectionWith("serverAdmin.outbound.profiles"),
   },
-  { name: "security settings", path: () => "/admin/server/security", ready: settingsRows },
+  { name: "security settings", path: () => "/admin/server/security", ready: fileValues },
   { name: "sharing settings", path: () => "/admin/server/sharing", ready: settingsRows },
   {
     name: "organization sharing",
@@ -446,8 +457,20 @@ export const MAIN_PAGES: readonly MainPage[] = [
   {
     name: "settings search",
     path: () => "/admin/server/datasources",
+    perWidth: true,
     ready: async (page, _world, language) => {
       await settingsRows(page);
+      // On a phone the search stands on the list's page, a step back from the section.
+      const back = page.locator(".settings-back a");
+      if (await back.isVisible()) {
+        await back.click();
+        // One frame after the list has drawn, the focus goes to the section one came from and
+        // brings it into view, unless it is somewhere else by then: typed before that, the search
+        // would stand at another place on the page.
+        await expect(
+          page.locator('.settings-nav__link[data-section="/admin/server/datasources"]'),
+        ).toBeFocused();
+      }
       await page
         .getByRole("combobox", { name: t("settings.search.label", {}, language) })
         .fill("sqlite");

@@ -6,6 +6,13 @@
     gap: var(--space-2);
   }
 
+  /* The page's part (an AI request, its answer) over a note about the query. */
+  .query-editor__assist {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
   .query-editor__options {
     display: flex;
     flex-wrap: wrap;
@@ -17,7 +24,12 @@
     min-width: var(--size-field);
   }
 
-  .query-editor__help {
+  /* A choice that fills its field, as the inputs beside it do. */
+  .query-editor__fill {
+    width: 100%;
+  }
+
+  .query-editor__folded {
     font-size: var(--font-size-sm);
   }
 
@@ -237,39 +249,24 @@
     color: var(--text-muted);
   }
 
+  /*
+   * In the frame of an editor (EditorShell, the kit's EditorFrame) the text goes from edge to
+   * edge: the frame draws the box and the line of the focus.
+   */
+  .query-editor__text .code-editor--cm .cm-editor {
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+  }
+
+  .query-editor__text .code-editor .code-editor__input {
+    border-color: transparent;
+  }
+
   /* A graph source's two forms of query (Graph083 board, decision 1): "Muster" and the text. */
   .graph-modes {
     display: grid;
     gap: var(--space-2);
-  }
-
-  .graph-modes__switch {
-    display: inline-flex;
-    justify-self: start;
-    overflow: hidden;
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-sm);
-  }
-
-  .graph-modes__item {
-    min-height: var(--size-target-min);
-    padding: var(--space-half) var(--space-3);
-    border: 0;
-    background: none;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-
-  .graph-modes__item:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph-modes__item[aria-pressed="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-medium);
   }
 
   .graph-modes__note {

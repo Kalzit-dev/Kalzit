@@ -1,15 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "../../components/Button";
-import { Icon } from "../../components/Icon";
+import { Field } from "../../components/Field";
+import { TagInput } from "../../components/TagInput";
+import { draftValues, type TagInputDraft } from "../../components/tagInputDraft";
 import { useI18n } from "../../i18n/i18n";
-import { isComposingKey } from "../../lib/ime";
 import { useOrgPermissions } from "../../org/useOrg";
 import { listPickableMembers, MAX_PAGE_SIZE } from "../admin/api";
 import { REPORTS_KEY, type ReportsStatus } from "./api";
 import { type DraftRecipient, initials, looksLikeEmail } from "./model";
-import "../alerting/alerting.css";
 import "./reports.css";
+
+/** What ends an address besides Enter; the comma comes last, a name may have one ("Hopper, Grace"). */
+const SEPARATORS = [";", ","] as const;
+
+/**
+ * What was entered and still stands in the input: it waits for the members, or it was refused.
+ * `null` when nothing was entered that is not on the list.
+ */
+export type RecipientEntry = "waits" | "refused" | null;
+
+/** Tells the recipients of one report apart. */
+const keyOf = (recipient: DraftRecipient) => recipient.userId ?? recipient.key ?? recipient.email;
 
 /** Every member of the organization, for the picker; read page by page. */
 async function allMembers(orgId: string, signal: AbortSignal) {
@@ -25,8 +37,8 @@ async function allMembers(orgId: string, signal: AbortSignal) {
 
 /**
  * The recipients of a report (board Reports.dc.html, frames 2 and 3): members and outside
- * addresses as chips with a remove button each, and one field that takes a person's name or an
- * address. The server decides who may receive the report; its refusal shows here, at the chip it
+ * addresses as tags in one field that takes a person's name or an address, or a pasted list of
+ * them. The server decides who may receive the report; its refusal shows here, at the tag it
  * names.
  */
 export function RecipientsField({
@@ -34,20 +46,29 @@ export function RecipientsField({
   orgId,
   recipients,
   onChange,
+  onEntry,
+  onTyping,
   error,
   errorIndex,
   status,
+  saving,
   disabled,
 }: {
   id: string;
   orgId: string;
   recipients: readonly DraftRecipient[];
   onChange: (recipients: DraftRecipient[]) => void;
+  /** What became of the last entry. */
+  onEntry: (entry: RecipientEntry) => void;
+  /** Something else is typed: nothing entered stands in the input any more. */
+  onTyping: () => void;
   /** The field's error: the browser's own check or the server's refusal. */
   error: string | undefined;
   /** The recipient the server's refusal names. */
   errorIndex: number | undefined;
   status: ReportsStatus | undefined;
+  /** The report is being saved: nothing is added or removed meanwhile. */
+  saving: boolean;
   disabled: boolean;
 }) {
   const { t } = useI18n();
@@ -59,17 +80,16 @@ export function RecipientsField({
     enabled: canList && orgId !== "" && !disabled,
     staleTime: 60_000,
   });
-  const [text, setText] = useState("");
+  const [text, setText] = useState<TagInputDraft>("");
   const [own, setOwn] = useState<string | undefined>(undefined);
+  // What was to be added before the members were here; it stands in the input since.
+  const waiting = useRef<readonly string[] | null>(null);
   const chosen = new Set(recipients.map((recipient) => recipient.userId ?? recipient.email));
-  const open = (members.data ?? []).filter((member) => !chosen.has(member.userId));
-  const shownError = own ?? error;
-
-  function add(recipient: DraftRecipient) {
-    onChange([...recipients, recipient]);
-    setText("");
-    setOwn(undefined);
-  }
+  const everyone = members.data ?? [];
+  const open = everyone.filter((member) => !chosen.has(member.userId));
+  // Until the members are here, a comma may stand in one of their names.
+  const namesKnown = !canList || !members.isPending;
+  const membersFailed = members.isError && members.data === undefined;
 
   function memberFor(value: string) {
     const needle = value.trim().toLowerCase();
@@ -78,108 +98,149 @@ export function RecipientsField({
     );
   }
 
-  function submit() {
-    const value = text.trim();
-    if (value === "") return;
-    const member = memberFor(value);
-    if (member !== undefined) {
-      add(member);
-    } else if (chosen.has(value.toLowerCase())) {
-      setOwn(t("reports.reason.recipient_duplicate"));
-    } else if (!looksLikeEmail(value)) {
-      setOwn(t("reports.reason.recipient_email_invalid"));
-    } else if (status !== undefined && !status.allowExternalRecipients) {
-      setOwn(t("reports.reason.external_not_allowed"));
-    } else {
-      add({ email: value.toLowerCase() });
+  /** The people and addresses in a text: a member's name stays whole, also one with a comma. */
+  function valuesIn(given: string, separators: readonly string[] = SEPARATORS): string[] {
+    const entry = given.trim();
+    const needle = entry.toLowerCase();
+    const [separator, ...weaker] = separators;
+    if (entry === "") {
+      return [];
+    }
+    if (
+      separator === undefined ||
+      everyone.some((member) => member.name.toLowerCase() === needle)
+    ) {
+      return [entry];
+    }
+    const parts = entry.split(separator);
+    // Perhaps a name whose member is not here yet: it stays whole for the next try.
+    if (separator === "," && !namesKnown && !parts.every((part) => looksLikeEmail(part.trim()))) {
+      return [entry];
+    }
+    return parts.flatMap((part) => valuesIn(part, weaker));
+  }
+
+  /**
+   * Adds what may be added in one change; the rest stays in the input with the first reason. Until
+   * the members are here, a text may be one of them: it waits in the input without a reason.
+   * `waits` says that they are not, also when they are only about to be read again.
+   */
+  function add(texts: readonly string[], waits = !namesKnown) {
+    const added: DraftRecipient[] = [];
+    const refused: string[] = [];
+    let held = false;
+    let reason: string | undefined;
+    const taken = new Set(chosen);
+    for (const value of texts.flatMap((entry) => valuesIn(entry))) {
+      const member = memberFor(value);
+      const address = value.toLowerCase();
+      const outside = status === undefined || status.allowExternalRecipients;
+      const problem =
+        member !== undefined
+          ? taken.has(member.userId)
+            ? t("reports.reason.recipient_duplicate")
+            : undefined
+          : taken.has(address)
+            ? t("reports.reason.recipient_duplicate")
+            : looksLikeEmail(value) && outside
+              ? undefined
+              : membersFailed
+                ? // Perhaps a member: nobody knows without the list.
+                  t("reports.recipients.membersFailed")
+                : looksLikeEmail(value)
+                  ? t("reports.reason.external_not_allowed")
+                  : t("reports.reason.recipient_email_invalid");
+      if (problem !== undefined) {
+        refused.push(value);
+        if (waits && !taken.has(address)) {
+          held = true;
+        } else {
+          reason ??= problem;
+        }
+      } else {
+        added.push(member ?? { email: address });
+        taken.add(member?.userId ?? address);
+      }
+    }
+    if (added.length > 0) {
+      onChange([...recipients, ...added]);
+    }
+    waiting.current = held ? refused : null;
+    setText(refused);
+    setOwn(reason);
+    onEntry(held ? "waits" : refused.length > 0 ? "refused" : null);
+  }
+
+  /** Enter or the button: after a failure the members are read again first. */
+  function enter(texts: readonly string[]) {
+    add(texts, !namesKnown || membersFailed);
+    if (membersFailed && waiting.current !== null) {
+      void members.refetch();
     }
   }
 
+  const membersCame = useEffectEvent(() => {
+    const held = waiting.current;
+    if (held !== null) {
+      add(held);
+    }
+  });
+  useEffect(() => {
+    if (namesKnown) {
+      membersCame();
+    }
+  }, [namesKnown]);
+
   return (
-    <div className="report-recipients">
-      {recipients.length === 0 ? null : (
-        <ul className="report-chips" aria-label={t("reports.col.recipients")}>
-          {recipients.map((recipient, index) => {
-            const name = recipient.name ?? recipient.email;
-            return (
-              <li
-                key={recipient.userId ?? recipient.key ?? recipient.email}
-                className={
-                  index === errorIndex ? "report-chip report-chip--refused" : "report-chip"
-                }
-              >
-                <span className="report-chip__mark" aria-hidden="true">
-                  {recipient.userId === undefined ? "@" : initials(name)}
-                </span>
-                <span className="report-chip__name" title={recipient.email || undefined}>
-                  {name}
-                </span>
-                {index === errorIndex ? (
-                  <span className="visually-hidden">{t("reports.recipients.refused")}</span>
-                ) : null}
-                <button
-                  type="button"
-                  className="alert-chip__remove target-pad"
-                  aria-label={t("reports.recipients.remove", { name })}
-                  onClick={() => {
-                    onChange(recipients.filter((_, i) => i !== index));
-                    setOwn(undefined);
-                  }}
-                >
-                  <Icon name="close" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <div className="report-recipients__add">
-        <label className="visually-hidden" htmlFor={id}>
-          {t("reports.recipients.add")}
-        </label>
-        <input
-          id={id}
-          className="input"
-          list={`${id}-members`}
-          value={text}
-          placeholder={t("reports.recipients.add")}
-          autoComplete="off"
-          aria-invalid={shownError === undefined ? undefined : true}
-          aria-describedby={shownError === undefined ? undefined : `${id}-error`}
-          onChange={(event) => {
-            const value = event.target.value;
-            setOwn(undefined);
-            // Picked from the list: a member's whole address arrives at once.
-            const member = open.find((item) => item.email === value);
-            if (member !== undefined && value.length - text.length > 1) {
-              add(member);
-            } else {
+    <Field id={id} label={t("reports.recipients.add")} error={own ?? error} announceError>
+      <div className="report-recipients">
+        <div className="report-recipients__field">
+          <TagInput
+            label={t("reports.col.recipients")}
+            tags={recipients.map((recipient, index) => {
+              const name = recipient.name ?? recipient.email;
+              return {
+                key: keyOf(recipient),
+                text: name,
+                title: recipient.email || undefined,
+                lead: recipient.userId === undefined ? "@" : initials(name),
+                refused: index === errorIndex ? t("reports.recipients.refused") : undefined,
+                removeLabel: t("reports.recipients.remove", { name }),
+              };
+            })}
+            value={text}
+            onValueChange={(value) => {
               setText(value);
-            }
-          }}
-          onKeyDown={(event) => {
-            if (isComposingKey(event)) return;
-            if (event.key === "Enter") {
-              event.preventDefault();
-              submit();
-            }
-          }}
-        />
-        <datalist id={`${id}-members`}>
-          {open.map((member) => (
-            <option key={member.userId} value={member.email}>
-              {member.name}
-            </option>
-          ))}
-        </datalist>
-        <Button onClick={submit}>{t("reports.recipients.addButton")}</Button>
+              setOwn(undefined);
+              // No longer what was entered.
+              waiting.current = null;
+              onTyping();
+            }}
+            onAdd={enter}
+            onRemove={(key) => {
+              onChange(recipients.filter((recipient) => keyOf(recipient) !== key));
+              // The one it was twice may be gone now; any other reason still stands.
+              if (own === t("reports.reason.recipient_duplicate")) {
+                setOwn(undefined);
+                onTyping();
+              }
+            }}
+            busy={saving ? t("common.setting.saving") : undefined}
+            // A name with a comma in it can only be typed where a comma does not end it.
+            separators={SEPARATORS.filter(
+              (separator) =>
+                (separator === ";" || namesKnown) &&
+                !everyone.some(({ name }) => name.includes(separator)),
+            )}
+            suggestions={open
+              .filter(({ email }) => email !== "")
+              .map(({ email, name }) => ({ value: email, label: name }))}
+          />
+        </div>
+        <Button disabled={saving} onClick={() => enter(draftValues(text))}>
+          {t("reports.recipients.addButton")}
+        </Button>
       </div>
-      {shownError === undefined ? null : (
-        <p className="field__error" id={`${id}-error`} role="alert">
-          <Icon name="alert" />
-          <span>{shownError}</span>
-        </p>
-      )}
-    </div>
+    </Field>
   );
 }

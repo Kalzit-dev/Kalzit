@@ -86,4 +86,27 @@ describe("Tag", () => {
     expect(tag.getAttribute("aria-describedby")).toBe("filter-hint");
     expect(tag.getAttribute("aria-pressed")).toBe("true");
   });
+
+  it("keeps the focus on a remove button that is off for now, which removes nothing", async () => {
+    const onRemove = vi.fn();
+    const tag = (removeDisabled: boolean) => (
+      <Tag
+        onRemove={onRemove}
+        removeLabel="Entfernen"
+        removeTitle="Quelle entfernen"
+        removeDisabled={removeDisabled}
+      >
+        Quelle
+      </Tag>
+    );
+    const { rerender } = render(tag(false));
+    await userEvent.tab();
+    rerender(tag(true));
+    const button = screen.getByRole("button", { name: "Entfernen" });
+    expect(document.activeElement).toBe(button);
+    expect(button.title).toBe("Quelle entfernen");
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(button);
+    expect(onRemove).not.toHaveBeenCalled();
+  });
 });

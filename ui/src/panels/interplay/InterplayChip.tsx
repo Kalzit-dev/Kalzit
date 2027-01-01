@@ -1,4 +1,4 @@
-import { Icon } from "../../components/Icon";
+import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import { useEscapeLayer } from "../../lib/layers";
 import { useInterplayStore, useSharedSelection } from "./store";
@@ -20,23 +20,19 @@ export function InterplayChip() {
   return (
     <div className="interplay-chip__region" role="status">
       {selection === null ? null : (
-        <div className="interplay-chip">
+        <Tag
+          className="interplay-chip"
+          removeLabel={t("panels.interplay.clearFrom", { title: selection.title })}
+          removeTitle={t("panels.interplay.clear")}
+          onRemove={() => store?.clear()}
+        >
           <span className="interplay-chip__text">
             {t("panels.interplay.chip", {
               title: selection.title,
               what: t(`panels.interplay.what.${selection.what}.${form}`, { count }),
             })}
           </span>
-          <button
-            type="button"
-            className="interplay-chip__clear"
-            aria-label={t("panels.interplay.clearFrom", { title: selection.title })}
-            title={t("panels.interplay.clear")}
-            onClick={() => store?.clear()}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
+        </Tag>
       )}
     </div>
   );

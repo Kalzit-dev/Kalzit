@@ -5,12 +5,13 @@ import { isApiError } from "../../../api/client";
 import { trimWhitespace } from "../../../auth/validation";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { Field, Input } from "../../../components/Field";
-import { Hint } from "../../../components/Hint";
+import { Field } from "../../../components/Field";
+import { Form } from "../../../components/Form";
 import { List, Row } from "../../../components/List";
+import { LabelledSelect, ListSearch, ListToolbar } from "../../../components/ListToolbar";
 import { Notice as KitNotice } from "../../../components/Notice";
-import { Select } from "../../../components/Select";
 import { TextField } from "../../../components/TextField";
+import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { useI18n } from "../../../i18n/i18n";
 import { useConfirmedCalls } from "../../security/ConfirmFactorDialog";
 import {
@@ -23,7 +24,6 @@ import {
   MAX_PAGE_SIZE,
   ORG_FILTERS,
   ORG_SORTS,
-  type OrgFilter,
   type OrgSort,
   renameOrg,
   resetOrgSignInRules,
@@ -55,7 +55,7 @@ export function OrgsPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const q = useDeferredValue(search.trim());
-  const [filter, setFilter] = useState<OrgFilter>("all");
+  const [filter, setFilter] = useState<(typeof ORG_FILTERS)[number]>("all");
   const [sort, setSort] = useState<OrgSort>("created");
   const list = usePagedList(
     [...adminKeys.orgs, q, filter, sort],
@@ -95,6 +95,30 @@ export function OrgsPage() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeys.server });
 
+  /** What a row's "…" holds; the organization's own page has the rest. */
+  function rowEntries(org: AdminOrg): ToolbarMenuEntry[] {
+    return [
+      { key: "rename", label: t("admin.common.rename"), onSelect: () => setRenaming(org) },
+      { key: "quotas", label: t("admin.orgs.quotas"), onSelect: () => setQuotas(org) },
+      { key: "groups", label: t("admin.orgs.teamGroups"), onSelect: () => setTeamGroups(org) },
+      {
+        key: "rules",
+        label: t("admin.orgs.resetRules"),
+        onSelect: () => {
+          resetRules.reset();
+          setResetting(org);
+        },
+      },
+      { kind: "separator", key: "end" },
+      {
+        key: "delete",
+        label: t("admin.orgs.delete"),
+        danger: true,
+        onSelect: () => setDeleting(org),
+      },
+    ];
+  }
+
   return (
     <Section
       title="admin.orgs.title"
@@ -107,40 +131,59 @@ export function OrgsPage() {
       }
     >
       <Notice notice={notice.notice} onDismiss={notice.clear} />
-      <div className="admin-filters admin-filters--three">
-        <Field label={t("admin.orgs.search")}>
-          <Input
-            type="search"
-            value={search}
-            autoComplete="off"
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </Field>
-        <Field label={t("admin.orgs.filter")}>
-          <Select
-            value={filter}
-            onChange={(next) => setFilter(ORG_FILTERS.find((option) => option === next) ?? "all")}
-          >
-            {ORG_FILTERS.map((option) => (
-              <option key={option} value={option}>
-                {t(`admin.orgs.filter.${option}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t("admin.orgs.sort")}>
-          <Select
-            value={sort}
-            onChange={(next) => setSort(ORG_SORTS.find((option) => option === next) ?? "created")}
-          >
-            {ORG_SORTS.map((option) => (
-              <option key={option} value={option}>
-                {t(`admin.orgs.sort.${option}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
+      <ListToolbar
+        filters={{
+          count: filter === "all" ? 0 : 1,
+          chosen: t(`admin.orgs.filter.${filter}`),
+          onReset: () => setFilter("all"),
+          controls: (
+            <>
+              <LabelledSelect
+                label={t("admin.orgs.filter")}
+                value={filter}
+                onChange={(next) =>
+                  setFilter(ORG_FILTERS.find((option) => option === next) ?? "all")
+                }
+              >
+                {ORG_FILTERS.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`admin.orgs.filter.${option}`)}
+                  </option>
+                ))}
+              </LabelledSelect>
+              <LabelledSelect
+                label={t("admin.orgs.sort")}
+                value={sort}
+                onChange={(next) =>
+                  setSort(ORG_SORTS.find((option) => option === next) ?? "created")
+                }
+              >
+                {ORG_SORTS.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`admin.orgs.sort.${option}`)}
+                  </option>
+                ))}
+              </LabelledSelect>
+            </>
+          ),
+        }}
+        result={
+          list.firstPage === undefined
+            ? null
+            : t(list.firstPage.total === 1 ? "admin.orgs.summaryOne" : "admin.orgs.summary", {
+                total: list.firstPage.total,
+                trash: list.firstPage.inTrash,
+              })
+        }
+      >
+        <ListSearch
+          label={t("admin.orgs.search")}
+          placeholder={t("admin.orgs.searchShort")}
+          value={search}
+          onChange={setSearch}
+          autoComplete="off"
+        />
+      </ListToolbar>
       {list.items !== undefined && orgs.length === 0 ? (
         <p className="admin-empty">{t("admin.orgs.noMatch")}</p>
       ) : null}
@@ -151,13 +194,14 @@ export function OrgsPage() {
           {orgs.map((org, index) => (
             <Row
               key={org.id}
+              entry
               {...keys.rowProps(index)}
               title={
                 <Link to="/admin/server/organizations/$orgId" params={{ orgId: org.id }}>
                   {org.name}
                 </Link>
               }
-              meta={[
+              facts={[
                 org.deletedAt === null
                   ? org.yourRole === null
                     ? t("admin.orgs.viaReach")
@@ -169,16 +213,16 @@ export function OrgsPage() {
                 t("admin.orgs.membersQuota", {
                   usage: quotaText(org.memberCount, org.memberLimit),
                 }),
-                t("admin.orgs.content", {
-                  dashboards: org.dashboards,
-                  datasources: org.datasources,
-                }),
                 org.lastActiveAt === null
                   ? t("admin.orgs.neverActive")
                   : t("admin.orgs.lastActive", {
                       date: formatDateTime(org.lastActiveAt, dateLocale, timeZone),
                     }),
-              ].join(" · ")}
+                t("admin.orgs.content", {
+                  dashboards: org.dashboards,
+                  datasources: org.datasources,
+                }),
+              ]}
               actions={
                 org.deletedAt !== null ? (
                   <Button
@@ -193,42 +237,11 @@ export function OrgsPage() {
                     {t("admin.orgs.restore")}
                   </Button>
                 ) : (
-                  <>
-                    <Button
-                      aria-label={t("admin.orgs.renameNamed", { name: org.name })}
-                      onClick={() => setRenaming(org)}
-                    >
-                      {t("admin.common.rename")}
-                    </Button>
-                    <Button
-                      aria-label={t("admin.orgs.resetRulesNamed", { name: org.name })}
-                      onClick={() => {
-                        resetRules.reset();
-                        setResetting(org);
-                      }}
-                    >
-                      {t("admin.orgs.resetRules")}
-                    </Button>
-                    <Button
-                      aria-label={t("admin.orgs.teamGroupsNamed", { name: org.name })}
-                      onClick={() => setTeamGroups(org)}
-                    >
-                      {t("admin.orgs.teamGroups")}
-                    </Button>
-                    <Button
-                      aria-label={t("admin.orgs.quotasNamed", { name: org.name })}
-                      onClick={() => setQuotas(org)}
-                    >
-                      {t("admin.orgs.quotas")}
-                    </Button>
-                    <Button
-                      variant="danger"
-                      aria-label={t("admin.orgs.deleteNamed", { name: org.name })}
-                      onClick={() => setDeleting(org)}
-                    >
-                      {t("admin.orgs.delete")}
-                    </Button>
-                  </>
+                  <ToolbarMenu
+                    label={t("admin.users.moreFor", { name: org.name })}
+                    icon="more"
+                    entries={rowEntries(org)}
+                  />
                 )
               }
             />
@@ -236,14 +249,6 @@ export function OrgsPage() {
         </List>
       )}
       {list.hasMore ? <Button onClick={list.loadMore}>{t("admin.common.showMore")}</Button> : null}
-      {list.firstPage === undefined ? null : (
-        <p className="admin-row__meta">
-          {t(list.firstPage.total === 1 ? "admin.orgs.summaryOne" : "admin.orgs.summary", {
-            total: list.firstPage.total,
-            trash: list.firstPage.inTrash,
-          })}
-        </p>
-      )}
       {quotas === null ? null : (
         <Dialog
           open
@@ -462,7 +467,7 @@ function CreateOrgDialog({
         </>
       }
     >
-      <form id={formId} className="form" noValidate onSubmit={submit}>
+      <Form id={formId} onSubmit={submit}>
         <TextField
           ref={nameRef}
           label={t("admin.orgs.name")}
@@ -474,10 +479,13 @@ function CreateOrgDialog({
           }}
           error={nameError}
         />
-        <div className="field">
-          <label className="field__label" htmlFor={ownerId}>
-            {t("admin.orgs.owner")}
-          </label>
+        <Field
+          id={ownerId}
+          label={t("admin.orgs.owner")}
+          hint={t("admin.orgs.ownerHint")}
+          // Nobody to choose: a word stands in place of the select, and the label names that.
+          readOnlyValue={noOwner}
+        >
           {noOwner ? (
             <p className="admin-error">{t("admin.orgs.noOwner")}</p>
           ) : (
@@ -489,14 +497,13 @@ function CreateOrgDialog({
               options={options}
             />
           )}
-          <Hint>{t("admin.orgs.ownerHint")}</Hint>
-        </div>
+        </Field>
         {formError === null ? null : (
           <KitNotice tone="danger" role="alert">
             {formError}
           </KitNotice>
         )}
-      </form>
+      </Form>
     </Dialog>
   );
 }

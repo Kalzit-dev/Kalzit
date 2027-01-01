@@ -115,6 +115,17 @@ describe("the dashboards page", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Favorites" })).toBeTruthy();
   });
 
+  it("shows a second heading for a view or a folder, not for all dashboards", async () => {
+    setup();
+    const { user } = renderApp("/dashboards");
+    // Still there to jump to and to name the list, but not a third line that says the same.
+    const all = await screen.findByRole("heading", { level: 2, name: "All dashboards" });
+    expect(all.className).toBe("visually-hidden");
+    await user.click(await screen.findByRole("treeitem", { name: /^Operations( \d+)?$/ }));
+    const folder = await screen.findByRole("heading", { level: 2, name: /^Operations/ });
+    expect(folder.className).toBe("section-title");
+  });
+
   it("holds both imports in one Import menu next to New dashboard", async () => {
     setup();
     const { user, location } = renderApp("/dashboards?folder=f-ops");
@@ -226,18 +237,18 @@ describe("the dashboards page", () => {
     ];
     const { user } = renderApp("/dashboards");
     await screen.findByRole("link", { name: "Orders live" });
-    const display = screen.getByRole("group", { name: "Display" });
-    expect(within(display).getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe(
+    const display = screen.getByRole("radiogroup", { name: "Display" });
+    expect(within(display).getByRole("radio", { name: "List" }).getAttribute("aria-checked")).toBe(
       "true",
     );
     // The list stops at the content width, cards take the whole width (Page).
     const page = document.querySelector(".page") as HTMLElement;
     expect(page.classList.contains("page--full")).toBe(false);
-    await user.click(within(display).getByRole("button", { name: "Cards" }));
+    await user.click(within(display).getByRole("radio", { name: "Cards" }));
     expect(page.classList.contains("page--full")).toBe(true);
-    expect(
-      within(display).getByRole("button", { name: "Cards" }).getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(within(display).getByRole("radio", { name: "Cards" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
     await waitFor(() => expect(document.querySelectorAll(".dashboard-tile")).toHaveLength(4));
     const tiles = document.querySelector(".dashboard-tiles") as HTMLElement;
     expect(within(tiles).getByRole("link", { name: "Server load" })).toBeTruthy();
@@ -250,8 +261,8 @@ describe("the dashboards page", () => {
 
     cleanup();
     renderApp("/dashboards");
-    const again = await screen.findByRole("group", { name: "Display" });
-    expect(within(again).getByRole("button", { name: "Cards" }).getAttribute("aria-pressed")).toBe(
+    const again = await screen.findByRole("radiogroup", { name: "Display" });
+    expect(within(again).getByRole("radio", { name: "Cards" }).getAttribute("aria-checked")).toBe(
       "true",
     );
     expect(document.querySelector(".page")?.classList.contains("page--full")).toBe(true);
@@ -543,7 +554,7 @@ describe("the dashboards page on a phone", () => {
     await waitFor(() => expect(location().search).toEqual({ tag: "kpi", q: "load" }));
     // Order and display are there too; they are no filters.
     await pickOption(user, within(sheet).getByRole("combobox", { name: "Sort" }), "Name");
-    expect(within(sheet).getByRole("group", { name: "Display" })).toBeTruthy();
+    expect(within(sheet).getByRole("radiogroup", { name: "Display" })).toBeTruthy();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Filter" })).toBeNull();
     await waitFor(() => expect(listedTitles()).toEqual(["Server load"]));

@@ -11,10 +11,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../components/Button";
+import { DialogSearchField, DialogSearchHead } from "../components/DialogSearchHead";
 import { NativeSelect } from "../components/Field";
 import { focusables } from "../components/focus";
-import { Icon } from "../components/Icon";
-import { IconButton } from "../components/IconButton";
 import { type Language, useI18n } from "../i18n/i18n";
 import { useEscapeLayer } from "../lib/layers";
 import { Keys } from "../shortcuts/Keys";
@@ -31,7 +30,6 @@ import {
   shortcutText,
 } from "../shortcuts/registry";
 import { setOverlay } from "./overlay";
-import "../components/iconButton.css";
 import "./shellUx.css";
 
 type Translate = ReturnType<typeof useI18n>["t"];
@@ -386,45 +384,32 @@ export function ShortcutsHelp({ onClose }: { onClose: () => void }) {
         className="shortcuts-help"
         onKeyDown={onDialogKey}
       >
-        <header className="shortcuts-help__head">
-          <div className="shortcuts-help__top">
-            <h2 id={titleId} className="shortcuts-help__title">
-              {t("shortcuts.title")}
-            </h2>
-            <IconButton icon="close" label={t("shortcuts.close")} onClick={onClose} />
-          </div>
-          <div className="shortcuts-help__search">
-            <Icon name="search" />
-            <input
-              ref={searchRef}
-              type="search"
-              className="shortcuts-help__input"
-              aria-label={t("shortcuts.search")}
-              placeholder={t("shortcuts.search")}
-              autoComplete="off"
-              spellCheck={false}
-              value={query}
-              onChange={(event) => setQuery(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowDown") {
-                  event.preventDefault();
-                  listRef.current?.focus();
-                }
-              }}
-            />
-            {query === "" ? null : (
-              <span className="shortcuts-help__count" aria-hidden="true">
-                {countText}
-              </span>
-            )}
-          </div>
+        <DialogSearchHead
+          title={t("shortcuts.title")}
+          titleId={titleId}
+          closeLabel={t("shortcuts.close")}
+          onClose={onClose}
+        >
+          <DialogSearchField
+            ref={searchRef}
+            label={t("shortcuts.search")}
+            value={query}
+            onValueChange={setQuery}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                listRef.current?.focus();
+              }
+            }}
+            count={query === "" ? undefined : countText}
+          />
           <p id={summaryId} className="visually-hidden">
             {summary}
           </p>
           <span className="visually-hidden" role="status">
             {announced}
           </span>
-        </header>
+        </DialogSearchHead>
         <div className="shortcuts-help__body">
           <nav className="shortcuts-help__nav" aria-label={t("shortcuts.areas")}>
             <ul ref={navRef} className="shortcuts-help__areas" onKeyDown={onNavKey}>

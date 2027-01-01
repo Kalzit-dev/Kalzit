@@ -126,8 +126,8 @@ describe("forced setup", () => {
     const steps = await screen.findByRole("list", { name: "Step 1 of 3" });
     expect(steps.closest(".access__above")).toBeTruthy();
     expect(steps.closest("main")).toBe(screen.getByRole("main"));
-    const app = screen.getByRole("radio", { name: /Authenticator app/ });
-    expect(app.getAttribute("aria-checked")).toBe("true");
+    const app = screen.getByRole<HTMLInputElement>("radio", { name: /Authenticator app/ });
+    expect(app.checked).toBe(true);
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(

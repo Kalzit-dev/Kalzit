@@ -41,6 +41,11 @@ const NEW: &[New] = &[
         since: "0.9.2",
         before: "does not know the table `start_views` (an addition, `migrations/additions`) and leaves it as it is",
     },
+    New {
+        form: "sso/saml.rs Asserted.picture",
+        since: "0.9.2",
+        before: "signs in without the picture: the form is not strict, and a row lives for the minutes of one sign-in",
+    },
     New { form: "shapes.rs Shape", since: "0.9.2", before: "only in the settings of `StoredView`" },
     New { form: "start/document.rs StoredBlock", since: "0.9.2", before: "as `StoredView`" },
     New { form: "start/document.rs StartGrid", since: "0.9.2", before: "as `StoredView`" },

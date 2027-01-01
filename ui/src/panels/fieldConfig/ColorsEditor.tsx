@@ -20,7 +20,7 @@ import { Swatch } from "./Legend";
 import { RAMP_CLASSES, RAMPS } from "./seriesColor";
 import { toneLabel } from "./toneLabel";
 import "../viz.css";
-import { Input } from "../../components/Field";
+import { Field, FieldHint, FieldLabel, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
 
@@ -122,24 +122,22 @@ export function ColorsEditor({
         />
       ) : null}
       {scheme === "palette" && defaults.color === undefined ? (
-        <div className="colors-editor__preview">
-          <span className="field__label">{t("panels.colors.paletteOrder")}</span>
+        <Field label={t("panels.colors.paletteOrder")} readOnlyValue>
           <span className="colors-editor__swatches" aria-hidden="true">
             {TONES.filter((tone) => tone.startsWith("chart-")).map((tone) => (
               <Swatch key={tone} className={`colors-editor__chip tone--${tone}`} />
             ))}
           </span>
-        </div>
+        </Field>
       ) : null}
       {ramp === undefined ? null : (
-        <div className="colors-editor__preview">
-          <span className="field__label">{t("panels.colors.rampOrder")}</span>
+        <Field label={t("panels.colors.rampOrder")} readOnlyValue>
           <span className="colors-editor__swatches" aria-hidden="true">
             {RAMP_CLASSES.filter((name) => name.startsWith(`ramp-${ramp}-`)).map((name) => (
               <Swatch key={name} className={`colors-editor__chip ${name}`} />
             ))}
           </span>
-        </div>
+        </Field>
       )}
       {scheme === "thresholds" ? (
         <Hint>
@@ -153,8 +151,8 @@ export function ColorsEditor({
       ) : (
         <div className="colors-editor__series">
           <p className="colors-editor__head">
-            <span className="field__label">{t("panels.colors.series")}</span>
-            <span className="field__hint">{t("panels.colors.seriesColumns")}</span>
+            <FieldLabel as="span">{t("panels.colors.series")}</FieldLabel>
+            <FieldHint as="span">{t("panels.colors.seriesColumns")}</FieldHint>
           </p>
           <ul className="colors-editor__list">
             {rows.map((name) => (

@@ -13,6 +13,7 @@ import { GUIDE_SOURCES } from "../help/HelpPage";
 import { getPanel } from "../panels/registry";
 import { finishConsoleGuard, startConsoleGuard, stopConsoleGuard } from "./console";
 import { installFakeServer } from "./fakeServer";
+import { ownFile } from "./ownFiles";
 
 /**
  * Pages that load lazily (`lazyRouteComponent`) are loaded once when this helper is imported, so
@@ -35,11 +36,22 @@ async function preloadLazyPages(): Promise<string[]> {
 /** The ids of the lazy pages loaded before any test of a file runs. */
 export const PRELOADED_PAGES = await preloadLazyPages();
 
-// The help route's guide pages are chunks of their own too (src/help/HelpPage.tsx), loaded once
-// here for the same reason: under CI load even a module import waits on the test server.
-await Promise.all(
-  Object.values(GUIDE_SOURCES).flatMap((pages) => Object.values(pages).map((load) => load())),
-);
+/**
+ * The help route's guide pages are files of the bundle (src/help/HelpPage.tsx), loaded once here
+ * for the same reason; the page keeps their text, so no test has to serve them.
+ */
+async function preloadGuides(): Promise<void> {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (input) => ownFile(String(input).split("?")[0] ?? "");
+  try {
+    await Promise.all(
+      Object.values(GUIDE_SOURCES).flatMap((pages) => Object.values(pages).map((load) => load())),
+    );
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+await preloadGuides();
 
 // The pieces of pages that load on first use (src/components/LazyPiece.tsx: dialogs, badges, a
 // section's body), for the same reason; a loaded piece is drawn at once. Through `lazy` alone

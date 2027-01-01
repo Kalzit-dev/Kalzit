@@ -44,7 +44,7 @@ and Jira are trademarks of Atlassian; Kalzit shows the mark only next to the nam
 source.
 
 "Prepared" kinds arrive with later changes; their logos are mapped in
-`ui/src/features/datasources/kindMarks.tsx` already.
+`ui/src/components/SourceMark.tsx` already.
 
 ## Kinds without a logo
 
@@ -65,6 +65,6 @@ These keep Kalzit's neutral line glyph for their family of data:
 1. Copy the unaltered SVG from the Simple Icons version above (or, where Simple Icons has none, the
    vendor's official press-kit file, unaltered) into this folder.
 2. Add a row above: file, kind, color, source and the owner's guideline link.
-3. Map it in `KIND_LOGOS` (`kindMarks.tsx`), add its `--brand-*` color to `tokens.css` and its
-   color rule to `datasources.css`. Logos are content: no brand color in selection, focus or
+3. Map it in `KIND_LOGOS` (`SourceMark.tsx`), add its `--brand-*` color to `tokens.css` and its
+   color rule to `sourceMark.css`. Logos are content: no brand color in selection, focus or
    current-state styling.

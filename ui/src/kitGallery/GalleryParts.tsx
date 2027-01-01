@@ -3,7 +3,7 @@ import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
 import { DialogText, FormDialog } from "../components/Dialog";
-import { Field, FieldError, FieldGroup, FieldHint, Input } from "../components/Field";
+import { Field, FieldError, FieldGroup, FieldHint, FieldLabel, Input } from "../components/Field";
 import { FloatingTooltip } from "../components/FloatingTooltip";
 import { Hint } from "../components/Hint";
 import { Icon } from "../components/Icon";
@@ -20,6 +20,7 @@ import {
 } from "../components/Menu";
 import { Page, PageActions } from "../components/Page";
 import { Popover } from "../components/Popover";
+import { RowButton } from "../components/RowButton";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Splitter } from "../components/Splitter";
 import { TabLinks, TabPanel, Tabs } from "../components/Tabs";
@@ -36,7 +37,7 @@ import "./kitGallery.css";
  * Groups of their own, so the pictures of the first groups stay as they are.
  */
 
-function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+export function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section id={id} className="kit-gallery__group" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className="kit-gallery__title">
@@ -47,7 +48,7 @@ function Group({ id, title, children }: { id: string; title: string; children: R
   );
 }
 
-function Case({ name, children }: { name: string; children: ReactNode }) {
+export function Case({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="kit-gallery__case">
       <p className="kit-gallery__caption">{name}</p>
@@ -179,7 +180,7 @@ export function Parts() {
           {g("kitGallery.kalzitChecksTheAddress")}
         </Toggletip>
       </Case>
-      <Case name="Popover: wide, at the start, without a visible title; FormDialog">
+      <Case name="Popover: wide, at the start, without a visible title, a sheet on a phone; FormDialog">
         <Button
           ref={anchor}
           variant="secondary"
@@ -198,6 +199,7 @@ export function Parts() {
           align="start"
           size="wide"
           hideTitle
+          sheet
         >
           <Hint>{g("kitGallery.aWideBoxFor")}</Hint>
         </Popover>
@@ -230,6 +232,13 @@ export function Parts() {
           <FieldHint>{g("kitGallery.aHintUnderA")}</FieldHint>
           <FieldError announce={false}>{g("kitGallery.theAddressIsNot")}</FieldError>
         </div>
+      </Case>
+      <Case name="FieldLabel names a fieldset with a layout of its own">
+        <fieldset className="kit-gallery__checks">
+          <FieldLabel>{g("kitGallery.notifyBy")}</FieldLabel>
+          <Checkbox label={g("kitGallery.mail")} checked={false} onChange={() => undefined} />
+          <Checkbox label={g("kitGallery.chat")} checked={false} onChange={() => undefined} />
+        </fieldset>
       </Case>
     </Group>
   );
@@ -342,6 +351,79 @@ export function Layout() {
             </a>
             <MenuItem icon="signOut" label={g("kitGallery.signOut")} onSelect={() => undefined} />
           </Menu>
+        </div>
+      </Case>
+    </Group>
+  );
+}
+
+/** Entries of a list in a popover, and menu items with content of their own. */
+export function Entries() {
+  const g = useGalleryText();
+  return (
+    <Group id="kit-entries" title={g("kitGallery.listEntries")}>
+      <Case name="RowButton: entry with a fact, chosen, long name, disabled">
+        <div className="kit-gallery__menu-room">
+          <RowButton layout="entry" detail="3">
+            {g("kitGallery.production")}
+          </RowButton>
+          <RowButton layout="entry" detail="12" pressed>
+            {g("kitGallery.staging")}
+          </RowButton>
+          <RowButton layout="entry" detail="1.204">
+            {g("kitGallery.aLongNameThat")}
+          </RowButton>
+          <RowButton layout="entry" detail="0" disabled>
+            {g("kitGallery.archived")}
+          </RowButton>
+        </div>
+      </Case>
+      <Case name="MenuItem: content of its own, chosen, current">
+        <div className="kit-gallery__menu-room">
+          <Menu className="menu--inline" label={g("kitGallery.look")}>
+            <MenuItem kind="radio" checked tabStop onSelect={() => undefined}>
+              <span>{g("kitGallery.light")}</span>
+            </MenuItem>
+            <MenuItem kind="radio" checked={false} onSelect={() => undefined}>
+              <span>{g("kitGallery.dark")}</span>
+            </MenuItem>
+            <MenuItem current="step" onSelect={() => undefined}>
+              <span>{g("kitGallery.profile")}</span>
+            </MenuItem>
+          </Menu>
+        </div>
+      </Case>
+    </Group>
+  );
+}
+
+/** A name without a break in it, as a column or a typed pattern may be. */
+const LONG_WORD = "customer_lifetime_value_in_euros_including_tax";
+
+/**
+ * A hint and an error in a place too narrow for them: cut to one line with the whole text as a
+ * tooltip, or one long word that breaks.
+ */
+export function CutLines() {
+  const g = useGalleryText();
+  const hint = g("kitGallery.aLongNameThat");
+  const error = g("kitGallery.aLongError");
+  return (
+    <Group id="kit-cut" title={g("kitGallery.cutLines")}>
+      <Case name="FieldHint and FieldError cut with an ellipsis (truncate, title)">
+        <div className="kit-gallery__narrow">
+          <FieldHint title={hint} truncate>
+            {hint}
+          </FieldHint>
+          <FieldError title={error} truncate announce={false}>
+            {error}
+          </FieldError>
+        </div>
+      </Case>
+      <Case name="FieldHint and FieldError with one long word: it breaks">
+        <div className="kit-gallery__narrow">
+          <FieldHint>{LONG_WORD}</FieldHint>
+          <FieldError announce={false}>{LONG_WORD}</FieldError>
         </div>
       </Case>
     </Group>

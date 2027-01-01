@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { pickOption } from "../../test/select";
+import { openOptions, pickOption } from "../../test/select";
 import { fakeProvisioned } from "../provisioning/test/fakeProvisioning";
 import { openAdmin, sent } from "./test/openAdmin";
 
@@ -29,6 +29,15 @@ describe("organization detail (RG-2)", () => {
     const { user } = await openAdmin("/admin/server/organizations/o1", { isServerAdmin: true });
     await user.click(await screen.findByRole("tab", { name: "Members" }));
     expect(screen.getByRole("tab", { name: "Members" }).getAttribute("aria-selected")).toBe("true");
+    // Its lists are chosen with a select there, never with tabs inside a tab, and without counts.
+    const list = await screen.findByRole("combobox", { name: "List" });
+    expect(openOptions(list).map((option) => option.dataset.value)).toEqual([
+      "members",
+      "invitations",
+    ]);
+    await user.click(screen.getByRole("option", { name: "Invitations" }));
+    expect(await screen.findByText("No open invitations")).toBeTruthy();
+    await pickOption(user, screen.getByRole("combobox", { name: "List" }), "members");
     expect(await screen.findByText("Grace Hopper")).toBeTruthy();
     // The detail keeps one h1: the tab's own page adds none.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);

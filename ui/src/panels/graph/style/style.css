@@ -162,37 +162,6 @@
     list-style: none;
   }
 
-  .graph-style-legend__item {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
-  }
-
-  .graph-style-legend__item--button {
-    cursor: pointer;
-  }
-
-  .graph-style-legend__item--button:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph-style-legend__item--button:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .graph-style-legend__swatch {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-half);
-  }
-
   /* The editor: list of rules, the open rule. */
   .graph-style-editor {
     display: flex;
@@ -279,26 +248,8 @@
   }
 
   .graph-style-rule__text {
-    flex: 1;
     min-width: 0;
-    padding: var(--space-half) var(--space-1);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
     font-size: var(--font-size-sm);
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .graph-style-rule__text:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph-style-rule__text:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   .graph-style-rule--open .graph-style-rule__text {
@@ -384,7 +335,6 @@
     min-width: 0;
   }
 
-  .graph-style-palette,
   .graph-style-choices,
   .graph-style-icons {
     margin: 0;
@@ -393,51 +343,10 @@
     min-width: 0;
   }
 
-  .graph-style-palette__colors {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-
-  .graph-style-palette__color {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: var(--size-target-min);
-    min-height: var(--size-target-min);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-  }
-
-  .graph-style-palette__color:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph-style-palette__color:has(:checked) {
-    background: var(--bg-active);
-  }
-
-  .graph-style-palette__color:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .graph-style-palette__check {
-    position: absolute;
-    width: var(--icon-size);
-    height: var(--icon-size);
-    color: var(--bg-raised);
-  }
-
-  .graph-style-range {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .graph-style-range input {
-    flex: 1;
+  /* The node stands in the middle of the swatch. */
+  .graph-style-palette__swatch {
+    display: grid;
+    place-items: center;
   }
 
   .graph-style-values {
@@ -492,26 +401,24 @@
 
   .graph-style-icons__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--size-target-min), 1fr));
+    /* As wide as a small icon button. */
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(
+          max(
+            calc(var(--icon-size) + 2 * var(--space-2) + 2 * var(--border-width)),
+            var(--size-tap)
+          ),
+          1fr
+        )
+      );
+    justify-items: center;
     gap: var(--space-half);
     max-height: var(--size-menu-max);
     overflow-y: auto;
   }
 
-  .graph-style-icons__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--size-target-min);
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  .graph-style-icons__icon svg {
+  .graph-style-icons__drawing {
     width: var(--icon-size);
     height: var(--icon-size);
     fill: none;
@@ -519,20 +426,6 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-width: 2;
-  }
-
-  .graph-style-icons__icon:hover {
-    background: var(--bg-hover);
-  }
-
-  /* The chosen icon: a quiet neutral tint, no accent. */
-  .graph-style-icons__icon[aria-pressed="true"] {
-    background: var(--bg-active);
-  }
-
-  .graph-style-icons__icon:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* A cell of a table made from a graph. */

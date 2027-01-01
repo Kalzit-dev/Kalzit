@@ -35,6 +35,24 @@ describe("List and Row", () => {
     expect(rows[0]?.querySelector(".list__actions button")?.textContent).toBe("Abmelden");
   });
 
+  it("opens what else a record holds with the row itself", async () => {
+    const user = userEvent.setup();
+    render(
+      <List label="Protokoll">
+        <Row title="Team angelegt" meta="Ada" detail="Heute" more="team t1" />
+        <Row title="Angemeldet" />
+      </List>,
+    );
+    const [first, second] = screen.getAllByRole("listitem");
+    const fold = first?.querySelector("details");
+    expect(fold?.open).toBe(false);
+    expect(fold?.querySelector("summary")?.textContent).toBe("Team angelegtAdaHeute");
+    await user.click(screen.getByText("Ada"));
+    expect(fold?.open).toBe(true);
+    expect(fold?.querySelector(".list__more")?.textContent).toBe("team t1");
+    expect(second?.querySelector("details")).toBeNull();
+  });
+
   it("puts one row in the tab order and moves with the arrow keys, Home and End", async () => {
     const user = userEvent.setup();
     render(<Sessions names={["A", "B", "C"]} />);
@@ -80,5 +98,69 @@ describe("List and Row", () => {
     expect(screen.getByRole("heading", { level: 4, name: "Passkeys" })).toBeTruthy();
     expect(screen.getByRole("list").className).toBe("list list--flush");
     expect(screen.getByText("Weitere Angaben")).toBeTruthy();
+  });
+
+  it("is a compact entry whose title link and actions stay separate controls", () => {
+    render(
+      <List>
+        <Row
+          entry
+          title={<a href="/teams/t1">Analyse</a>}
+          meta="12 Mitglieder · Team-Admin: Grace Hopper"
+          actions={<Button>Entfernen</Button>}
+        />
+        <Row entry title="Betrieb" meta={<Badge>Neu</Badge>} />
+      </List>,
+    );
+    const [entry, other] = screen.getAllByRole("listitem");
+    expect(entry?.className).toBe("list__row list__row--entry");
+    expect(screen.getByRole("link", { name: "Analyse" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Entfernen" })).toBeTruthy();
+    expect(screen.getByText("12 Mitglieder · Team-Admin: Grace Hopper").className).toBe(
+      "list__meta",
+    );
+    expect(other?.querySelector(".list__meta .badge")).not.toBeNull();
+  });
+
+  it("keeps each of its facts whole, the dot with the one after it", () => {
+    render(
+      <List>
+        <Row
+          title="Ada"
+          facts={[
+            { text: "Kein zweiter Faktor", strong: true },
+            "ada@example.com",
+            { text: "heute", node: <time dateTime="2026-12-30">heute</time> },
+          ]}
+        />
+      </List>,
+    );
+    const row = screen.getByRole("listitem");
+    expect(row.querySelector(".list__meta")?.textContent).toBe(
+      "Kein zweiter Faktor · ada@example.com · heute",
+    );
+    const facts = [...row.querySelectorAll(".list__fact")];
+    expect(facts.map((fact) => fact.textContent)).toEqual([
+      "Kein zweiter Faktor",
+      " · ada@example.com",
+      " · heute",
+    ]);
+    expect(facts.map((fact) => fact.classList.contains("list__fact--strong"))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(row.querySelector("time")).not.toBeNull();
+  });
+
+  it("draws two facts that say the same", () => {
+    render(
+      <List>
+        <Row title="Rolle geändert" facts={["Ada", "Ada"]} />
+      </List>,
+    );
+    // React's warning about equal keys would fail the test (src/test/console.ts).
+    const facts = screen.getByRole("listitem").querySelector(".list__meta");
+    expect(facts?.textContent).toBe("Ada · Ada");
   });
 });

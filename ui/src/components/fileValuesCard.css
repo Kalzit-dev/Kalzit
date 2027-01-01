@@ -1,0 +1,102 @@
+/*
+ * Values that only the file or the environment sets (FileValuesCard.tsx, board
+ * SettingsRedesign2, frame 6): the name on the left, the value and its key at the end; in a
+ * narrow card one below the other.
+ */
+@layer kit.composed {
+  .file-values {
+    container: file-values / inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    margin: 0;
+  }
+
+  .file-values__row {
+    display: grid;
+    /* The value takes what it needs up to two fifths; the text has the rest, as in the rows above. */
+    grid-template-columns: minmax(0, 1fr) fit-content(40%);
+    grid-template-areas:
+      "label value"
+      "help source";
+    gap: var(--space-half) var(--space-4);
+    align-items: baseline;
+    padding: var(--space-3) var(--space-4);
+    border-block-start: var(--border-width) solid var(--border);
+    scroll-margin-block: var(--space-4);
+    overflow-wrap: anywhere;
+    transition: background-color var(--duration-normal) var(--easing);
+  }
+
+  /* The tint of a found row follows the card's inner corners. */
+  .file-values__row:last-child {
+    border-end-start-radius: var(--radius-lg-inner);
+    border-end-end-radius: var(--radius-lg-inner);
+  }
+
+  .file-values__row--found {
+    background: var(--bg-found);
+  }
+
+  .file-values__row:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  .file-values__label {
+    grid-area: label;
+    font-weight: var(--font-weight-medium);
+  }
+
+  .file-values__help {
+    grid-area: help;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .file-values__value,
+  .file-values__source {
+    grid-area: value;
+    margin: 0;
+    text-align: end;
+  }
+
+  .file-values__source {
+    grid-area: source;
+  }
+
+  .file-values__value--mono {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+    font-variant-ligatures: none;
+  }
+
+  .file-values__value--unset,
+  .file-values__default,
+  .file-values__source {
+    color: var(--text-muted);
+  }
+
+  .file-values__default {
+    margin-inline-start: var(--space-1);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-xs);
+  }
+
+  .file-values__source {
+    font-size: var(--font-size-xs);
+  }
+
+  @container file-values (width < 32rem) {
+    .file-values__row {
+      grid-template-areas: "label" "help" "value" "source";
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .file-values__value,
+    .file-values__source {
+      text-align: start;
+    }
+  }
+}

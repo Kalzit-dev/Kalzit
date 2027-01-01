@@ -2,6 +2,7 @@ import type { Page, Route } from "@playwright/test";
 import type { Registration } from "../../src/auth/registrationApi";
 import type { PluginDetail } from "../../src/features/plugins/api";
 import type { AppInfo, AppSetting } from "../../src/features/plugins/apps/api";
+import type { SecondFactorSummary } from "../../src/features/security/api";
 import type { BackupRun, BackupsView } from "../../src/features/settings/backupsApi";
 import type { MailView } from "../../src/features/settings/mailApi";
 import { checkoutTrace, searchFrame, TRACE_ID } from "../../src/panels/trace/test/fixture";
@@ -89,7 +90,7 @@ async function traceSearch(page: Page, language: Language): Promise<void> {
   await page
     .getByRole("combobox", { name: t("traces.query.service", {}, language) })
     .fill("frontend");
-  await page.getByRole("button", { name: t("traces.error", {}, language), exact: true }).click();
+  await page.getByRole("radio", { name: t("traces.error", {}, language), exact: true }).click();
   await page
     .getByRole("button", { name: t("traces.query.tag", {}, language), exact: true })
     .click();
@@ -253,6 +254,26 @@ const RUNS: BackupRun[] = [
   run("run-2", 54, { kind: "manual", sizeBytes: 1_204_000_000 }),
   run("run-1", 78, { targetKind: "local", sizeBytes: 296_400_000 }),
 ];
+
+/** Every person's second factor is missing or locked, in turn: the badge beside the name. */
+async function secondFactorsToLookAt(page: Page): Promise<void> {
+  await page.route(/\/api\/admin\/users(\?|$)/, async (route) => {
+    if (route.request().method() !== "GET") {
+      return route.continue();
+    }
+    const response = await route.fetch();
+    const body = (await response.json()) as { items: Record<string, unknown>[] };
+    const items = body.items.map((user, index) => {
+      const secondFactor: SecondFactorSummary =
+        index % 2 === 0
+          ? { methods: [], required: true, lockedUntil: null }
+          : { methods: ["totp"], required: true, lockedUntil: NOW + HOUR };
+      // A fixed time, so the pictures do not show the clock of the run.
+      return { ...user, secondFactor, lastActiveAt: NOW };
+    });
+    return route.fulfill({ response, json: { ...body, items } });
+  });
+}
 
 /** Backups with an S3 target, the schedule on and runs of every kind. */
 async function backupsInUse(page: Page): Promise<void> {
@@ -467,9 +488,9 @@ export const SERVER_ADMIN_PAGES: SweepPage[] = [
     },
   },
   {
-    // The requests from self-registration above the members (frame 5).
+    // The requests from self-registration, a list beside the members (frame 5).
     name: "registration requests",
-    path: () => "/admin/org/members",
+    path: () => "/admin/org/members#requests",
     prepare: pendingRequests,
     ready: async (page, _world, language) => {
       await expect(
@@ -479,7 +500,7 @@ export const SERVER_ADMIN_PAGES: SweepPage[] = [
   },
   {
     name: "decline registration",
-    path: () => "/admin/org/members",
+    path: () => "/admin/org/members#requests",
     prepare: pendingRequests,
     ready: async (page, _world, language) => {
       await page
@@ -488,6 +509,14 @@ export const SERVER_ADMIN_PAGES: SweepPage[] = [
         .first()
         .click();
       await expect(page.getByRole("alertdialog")).toBeVisible();
+    },
+  },
+  {
+    name: "users with a second factor to look at",
+    path: () => "/admin/server/users",
+    prepare: secondFactorsToLookAt,
+    ready: async (page) => {
+      await expect(page.locator(".security-status--missing").first()).toBeVisible();
     },
   },
   {

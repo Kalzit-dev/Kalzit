@@ -52,6 +52,10 @@ createServer((request, response) => {
   }
   response.writeHead(status, {
     "content-type": TYPES[extname(file)] ?? "application/octet-stream",
+    // The build names these files by their content, so a page with many examples loads them once.
+    ...(status === 200 && pathname.startsWith("/_astro/")
+      ? { "cache-control": "public, max-age=31536000, immutable" }
+      : {}),
   });
   createReadStream(file).pipe(response);
 }).listen(port, "127.0.0.1", () => {

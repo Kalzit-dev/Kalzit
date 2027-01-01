@@ -59,7 +59,7 @@ test("“All” of a query variable sends every value, and a pick narrows the pa
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   const bar = page.getByRole("region", { name: t("dashboards.variables.label") });
   const picker = bar.getByRole("button", {
-    name: t("dashboards.variables.picker", {
+    name: t("common.multiSelect.value", {
       label: "Region",
       value: t("dashboards.variables.all"),
     }),
