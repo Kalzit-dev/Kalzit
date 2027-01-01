@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SettingSpec } from "./api";
 import {
   MASK,
+  maskPassword,
   parseConnectionString,
   supportsConnectionString,
   toConnectionString,
@@ -200,6 +201,25 @@ describe("connection strings", () => {
       ok: false,
       error: "format",
     });
+  });
+
+  it("masks only the password, everything else as it was typed", () => {
+    expect(maskPassword("postgres://reader:secret@db.example.test/shop?sslmode=require")).toBe(
+      `postgres://reader:${MASK}@db.example.test/shop?sslmode=require`,
+    );
+    // An unescaped "@" or ":" in the password belongs to it.
+    expect(maskPassword("postgres://reader:se@cr:et@db:5433/shop")).toBe(
+      `postgres://reader:${MASK}@db:5433/shop`,
+    );
+    for (const same of [
+      "postgres://reader@db:5433/shop",
+      "postgres://reader:@db/shop",
+      "postgres://db:5433/shop",
+      `postgres://reader:${MASK}@db/shop`,
+      "no string",
+    ]) {
+      expect(maskPassword(same)).toBe(same);
+    }
   });
 
   it("write the fields back, the password only as the mask", () => {

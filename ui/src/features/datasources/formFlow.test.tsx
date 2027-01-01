@@ -1,0 +1,198 @@
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { installFakeServer } from "../../test/fakeServer";
+import { renderApp } from "../../test/renderApp";
+import { PG_ID, PROM_ID } from "./test/fakeDatasources";
+
+/** What is typed, tested and saved on a data source's form, and what must not get lost there. */
+function open(path: string) {
+  const server = installFakeServer({ signedIn: true });
+  return { server, ...renderApp(path) };
+}
+type Opened = ReturnType<typeof open>;
+
+const PG_PATH = `/api/orgs/o1/datasources/${PG_ID}`;
+const nameField = () =>
+  screen.findByRole("textbox", { name: "Name" }) as Promise<HTMLInputElement>;
+const field = (name: string) => screen.getByRole("textbox", { name }) as HTMLInputElement;
+const save = () => screen.getByRole("button", { name: "Save" });
+const formTest = () => screen.getAllByRole("button", { name: "Test connection" }).at(-1) as HTMLElement;
+const patches = (server: Opened["server"]) =>
+  server.calls.filter((call) => call.method === "PATCH" && call.path.includes(PG_ID));
+
+function stored(server: Opened["server"], id = PG_ID) {
+  const source = server.areas.datasources.datasources.find((each) => each.id === id);
+  if (source === undefined) throw new Error("no source");
+  return source;
+}
+
+async function retype(user: Opened["user"], input: HTMLElement, text: string) {
+  await user.clear(input);
+  await user.type(input, text);
+}
+
+/** Leaves the page by the navigation; the router answers with the page or with the question. */
+async function leaveByNav(user: Opened["user"]) {
+  const nav = screen.getByRole("navigation", { name: "Main navigation" });
+  await user.click(within(nav).getByRole("link", { name: "Dashboards" }));
+}
+
+describe("the form of a stored data source", () => {
+  it("starts anew for another source opened from the page itself", async () => {
+    const { app, server, user } = open(`/data-sources/${PROM_ID}`);
+    await screen.findByDisplayValue("Metrics");
+    const go = (datasourceId: string) =>
+      act(() => app.router.navigate({ to: "/data-sources/$datasourceId", params: { datasourceId } }));
+    await go(PG_ID);
+    await screen.findByDisplayValue("Sales DB");
+    await user.click(formTest());
+    await screen.findByText("Connected in 12 ms");
+    // Its data is at hand from before, so nothing is loaded in between.
+    await go(PROM_ID);
+    expect(await screen.findByRole("heading", { level: 1, name: "Metrics" })).toBeTruthy();
+    expect((await nameField()).value).toBe("Metrics");
+    expect(screen.queryByText("Connected in 12 ms")).toBeNull();
+    const url = stored(server, PROM_ID).settings.url;
+    await retype(user, await nameField(), "Metrics 2");
+    await user.click(save());
+    await screen.findByText("Saved.");
+    expect(stored(server, PROM_ID)).toMatchObject({ name: "Metrics 2", settings: { url } });
+    expect(stored(server).name).toBe("Sales DB");
+  });
+
+  it("keeps what is typed while a save runs, as unsaved", async () => {
+    const { server, user } = open(`/data-sources/${PG_ID}`);
+    const name = await nameField();
+    await retype(user, name, "One");
+    const release = server.holdNext(PG_PATH);
+    await user.click(save());
+    await user.type(name, " two");
+    release();
+    expect(await screen.findByRole("heading", { level: 1, name: "One" })).toBeTruthy();
+    expect((await nameField()).value).toBe("One two");
+    expect(screen.queryByText("Saved.")).toBeNull();
+    await leaveByNav(user);
+    const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    // The next save goes out on the version just stored.
+    await user.click(save());
+    await screen.findByText("Saved.");
+    expect(stored(server).name).toBe("One two");
+    expect(patches(server)).toHaveLength(2);
+  });
+
+  it("keeps what was typed when the question about someone else's change is closed", async () => {
+    const { server, user } = open(`/data-sources/${PG_ID}`);
+    await retype(user, await nameField(), "Mine");
+    stored(server).name = "Theirs";
+    stored(server).updatedAt += 1;
+    await user.click(save());
+    await screen.findByRole("dialog", { name: "Changed in the meantime" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect((await nameField()).value).toBe("Mine");
+    expect(stored(server).name).toBe("Theirs");
+    // Nothing was decided: the next save asks again.
+    await user.click(save());
+    expect(await screen.findByRole("dialog", { name: "Changed in the meantime" })).toBeTruthy();
+  });
+
+  it("still asks before the page is left after a refused save", async () => {
+    const { server, user, location } = open(`/data-sources/${PG_ID}`);
+    await retype(user, await nameField(), "Metrics");
+    server.failNext(PG_PATH, 409, "conflict", "PATCH", "name");
+    await user.click(save());
+    expect(await screen.findByText(/^Another data source already has this name/)).toBeTruthy();
+    await leaveByNav(user);
+    expect(await screen.findByRole("dialog", { name: "Leave without saving?" })).toBeTruthy();
+    expect(location().pathname).toBe(`/data-sources/${PG_ID}`);
+  });
+
+  it("shows no late result of a test of settings that changed since", async () => {
+    const { server, user } = open(`/data-sources/${PG_ID}`);
+    await nameField();
+    await user.click(screen.getByRole("button", { name: /^Limits/ }));
+    const limit = field("Row limit (optional)");
+    await user.type(limit, "10");
+    const release = server.holdNext("/api/orgs/o1/datasources/test");
+    await user.click(formTest());
+    await user.type(limit, "0");
+    release();
+    await waitFor(() => expect(server.areas.datasources.tests).toHaveLength(1));
+    await new Promise((done) => setTimeout(done, 100));
+    expect(screen.queryByText(/Connected in \d+ ms/)).toBeNull();
+    expect(screen.getByText("Not tested yet")).toBeTruthy();
+  });
+
+  it("keeps the saved source's late test out of a form that changed since", async () => {
+    const { server, user } = open(`/data-sources/${PG_ID}`);
+    await nameField();
+    await user.click(screen.getByRole("button", { name: /^Limits/ }));
+    const release = server.holdNext(`${PG_PATH}/health`);
+    await user.click(formTest());
+    await user.type(field("Row limit (optional)"), "10");
+    release();
+    await waitFor(() => expect(server.areas.datasources.healthChecks).toEqual([PG_ID]));
+    await new Promise((done) => setTimeout(done, 100));
+    expect(screen.queryByText("Connected in 12 ms")).toBeNull();
+    expect(screen.getByText("Not tested yet")).toBeTruthy();
+  });
+});
+
+describe("the form of a new data source", () => {
+  it("asks before a filled form is left, and not after the source was added", async () => {
+    const { user, location } = open("/data-sources/new?kind=sqlite");
+    await user.type(await nameField(), "Local");
+    await leaveByNav(user);
+    const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect((await nameField()).value).toBe("Local");
+    await user.type(field("Absolute path of the file"), "/data/a.db");
+    await user.click(screen.getByRole("button", { name: "Add data source" }));
+    await waitFor(() => expect(location().pathname).toMatch(/^\/data-sources\/ds-new/));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("drops a test when another kind is chosen, a running one too", async () => {
+    const { app, server, user } = open("/data-sources/new?kind=sqlite");
+    const choose = (kind: string) =>
+      act(() => app.router.navigate({ to: "/data-sources/new", search: { kind } }));
+    await user.type(await nameField(), "Local");
+    await user.type(field("Absolute path of the file"), "/data/a.db");
+    await user.click(formTest());
+    await screen.findByText("Connected in 7 ms");
+    await choose("postgres");
+    await screen.findByRole("textbox", { name: "Host" });
+    await waitFor(() => expect(screen.getByText("Not tested yet")).toBeTruthy());
+    expect(screen.queryByText("Connected in 7 ms")).toBeNull();
+
+    await choose("sqlite");
+    await user.type(await nameField(), "Local");
+    await user.type(field("Absolute path of the file"), "/data/a.db");
+    const release = server.holdNext("/api/orgs/o1/datasources/test");
+    await user.click(formTest());
+    await choose("postgres");
+    release();
+    await waitFor(() => expect(server.areas.datasources.tests).toHaveLength(2));
+    await new Promise((done) => setTimeout(done, 100));
+    expect(screen.queryByText("Connected in 7 ms")).toBeNull();
+  });
+
+  it("reads a connection string typed by hand, and masks its password once the box is left", async () => {
+    const { user } = open("/data-sources/new?kind=postgres");
+    await nameField();
+    await user.click(screen.getByRole("radio", { name: "Connection string" }));
+    const box = field("Connection string");
+    await user.clear(box);
+    const typed = "postgres://reader:secret@db.example.test:5433/warehouse";
+    await user.type(box, typed);
+    expect(box.value).toBe(typed);
+    await user.tab();
+    expect(box.value).toBe("postgres://reader:••••••••@db.example.test:5433/warehouse");
+    await user.click(screen.getByRole("radio", { name: "Fields" }));
+    expect(field("Host").value).toBe("db.example.test");
+    expect(field("Port (optional)").value).toBe("5433");
+    expect(field("Database").value).toBe("warehouse");
+    expect((screen.getByLabelText("Password (optional)") as HTMLInputElement).value).toBe("secret");
+  });
+});

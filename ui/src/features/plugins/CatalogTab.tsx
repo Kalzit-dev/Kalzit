@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type FormEvent, Fragment, type ReactNode, useDeferredValue, useId, useState } from "react";
+import { type FormEvent, Fragment, type ReactNode, useDeferredValue, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { Dialog } from "../../components/Dialog";
@@ -373,24 +373,47 @@ function SettingsCard({
   const { url, refreshHours } = view.settings;
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? url.value;
-  const urlError = change.error !== null && change.variables?.key === "url" ? change.error : null;
+  // Only a refused address is an error of the field; anything else is said in the toast alone.
+  const urlError =
+    change.variables?.key === "url" && isApiError(change.error, "validation") ? change.error : null;
+  // What was entered while another address was being saved: it goes out on the version stored then.
+  const waiting = useRef<string | null>(null);
+
+  function sendUrl(value: string, version: number, undoValue: string) {
+    waiting.current = null;
+    change.mutate(
+      { key: "url", value, version, undoValue },
+      {
+        onSuccess: (setting) => {
+          // Not what was typed since.
+          setDraft((current) => (current?.trim() === value ? null : current));
+          onChanged(view.state !== "off" && value !== "");
+          const next = waiting.current;
+          waiting.current = null;
+          if (next !== null && next !== value) {
+            sendUrl(next, setting.version, value);
+          }
+        },
+        onError: () => {
+          waiting.current = null;
+        },
+      },
+    );
+  }
 
   function saveUrl(event?: FormEvent) {
     event?.preventDefault();
     const value = shown.trim();
+    // Enter sends the address and leaving the field asks again: once is enough.
+    if (change.isPending && change.variables.key === "url") {
+      waiting.current = value;
+      return;
+    }
     if (value === url.value) {
       setDraft(null);
       return;
     }
-    change.mutate(
-      { key: "url", value, version: url.version, undoValue: url.value },
-      {
-        onSuccess: () => {
-          setDraft(null);
-          onChanged(view.state !== "off" && value !== "");
-        },
-      },
-    );
+    sendUrl(value, url.version, url.value);
   }
 
   return (

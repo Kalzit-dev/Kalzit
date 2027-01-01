@@ -1,0 +1,104 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { installFakeServer } from "../../test/fakeServer";
+import { renderApp } from "../../test/renderApp";
+import { pickOption } from "../../test/select";
+
+/** Opens the list with `count` more sources than the two of the fake, the last the newest. */
+function openLong(count: number) {
+  const server = installFakeServer({ signedIn: true });
+  const state = server.areas.datasources;
+  for (let i = 0; i < count; i++) {
+    const at = Date.UTC(2026, 5, 1) + i;
+    state.datasources.push({
+      id: `ds-${i}`,
+      name: `Source ${String(i).padStart(3, "0")}`,
+      kind: "sqlite",
+      settings: { path: `/data/${i}.db` },
+      secrets: {},
+      createdAt: at,
+      updatedAt: at,
+    });
+  }
+  return { server, state, ...renderApp("/data-sources") };
+}
+
+const lists = (server: ReturnType<typeof installFakeServer>) =>
+  server.calls.filter((call) => call.method === "GET" && call.path.includes("/datasources?"));
+
+const names = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => within(row).getAllByRole("link")[0]?.textContent);
+
+describe("a list of more than 50 data sources", () => {
+  it("sorts all of them by name, not only the newest ones", async () => {
+    const { user } = openLong(60);
+    const table = await screen.findByRole("table");
+    // "Metrics" and "Sales DB" come first, then the oldest of the others.
+    expect(names(table).slice(0, 4)).toEqual(["Metrics", "Sales DB", "Source 000", "Source 001"]);
+    expect(names(table)).toHaveLength(50);
+    expect(screen.getByText("62 of 62 sources")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    await waitFor(() => expect(names(table)).toHaveLength(62));
+    expect(names(table).at(-1)).toBe("Source 059");
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+  });
+
+  it("filters and counts all of them", async () => {
+    const { user } = openLong(60);
+    await screen.findByRole("table");
+    expect(screen.getByRole("radio", { name: /^All 62/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /^Metrics 1/ })).toBeTruthy();
+    await user.type(screen.getByRole("searchbox", { name: "Search name or kind" }), "Source 00");
+    expect(screen.getByText("10 of 62 sources")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Source 000" })).toBeTruthy();
+  });
+
+  it("shows the status figures when only an old source was tested", async () => {
+    const { user, state } = openLong(60);
+    const oldest = state.datasources.find((source) => source.id === "ds-0");
+    if (oldest === undefined) throw new Error("no source");
+    oldest.lastTest = { ok: false, warnings: [], testedAt: Date.now() - 60_000, latencyMs: 3 };
+    const tiles = await screen.findByRole("region", { name: "Status overview" });
+    const down = within(tiles).getByRole("button", { name: /Unreachable/ });
+    expect(down.textContent).toContain("1");
+    expect(down.textContent).toContain("Source 000");
+    expect(tiles.textContent).not.toContain("+");
+    await user.click(down);
+    expect(names(screen.getByRole("table"))).toEqual(["Source 000"]);
+  });
+
+  it("puts the last changed first, whenever it was added", async () => {
+    const { user, state } = openLong(60);
+    const oldest = state.datasources.find((source) => source.id === "ds-0");
+    if (oldest === undefined) throw new Error("no source");
+    oldest.updatedAt = Date.UTC(2027, 0, 1);
+    const table = await screen.findByRole("table");
+    await pickOption(user, screen.getByRole("combobox", { name: "Sort" }), "changed");
+    expect(names(table)[0]).toBe("Source 000");
+  });
+
+  it("asks once for up to 200 sources and follows the cursor beyond", async () => {
+    const { server } = openLong(230);
+    await screen.findByText("232 of 232 sources");
+    expect(lists(server).map((call) => call.path.split("?")[1])).toEqual([
+      "limit=200",
+      "limit=200&cursor=200",
+    ]);
+  });
+
+  it("says so once when a further page cannot be loaded, and does not ask again and again", async () => {
+    const { server, user } = openLong(230);
+    await screen.findByText("232 of 232 sources");
+    await user.type(screen.getByRole("searchbox", { name: "Search name or kind" }), "Source 2");
+    const before = lists(server).length;
+    server.failNext("/api/orgs/o1/datasources?limit=200&cursor=200", 503, "busy", "GET");
+    await user.click(screen.getByRole("button", { name: "Actions for “Source 229”" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Make default" }));
+    expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
+    await new Promise((done) => setTimeout(done, 300));
+    expect(lists(server).length - before).toBe(2);
+  });
+});

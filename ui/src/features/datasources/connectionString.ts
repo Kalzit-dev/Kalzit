@@ -207,6 +207,24 @@ export function parseConnectionString(
 export const MASK = "••••••••";
 
 /**
+ * A string that could be read, with the mask in the place of its password and everything else as
+ * it was typed. The login ends at the last "@" of the part before the path, as in reading it.
+ */
+export function maskPassword(text: string): string {
+  const match = /^(\s*[a-z+]+:\/\/)([^/?#]*)(.*)$/iu.exec(text);
+  if (match === null) {
+    return text;
+  }
+  const [, scheme = "", authority = "", rest = ""] = match;
+  const at = authority.lastIndexOf("@");
+  const colon = authority.slice(0, Math.max(at, 0)).indexOf(":");
+  if (colon === -1 || at === colon + 1) {
+    return text;
+  }
+  return `${scheme}${authority.slice(0, colon + 1)}${MASK}${authority.slice(at)}${rest}`;
+}
+
+/**
  * The fields as a string. `password` is the text to put in its place: the mask for a shown
  * string, nothing for one the user edits (the stored password is never read back).
  */

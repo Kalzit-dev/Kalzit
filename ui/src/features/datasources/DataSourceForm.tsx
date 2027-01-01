@@ -22,6 +22,7 @@ import { showErrorToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
+import { useLeaveGuard } from "../../shell/useLeaveGuard";
 import { Dialog } from "../dashboards/ui/Dialog";
 import { errorCodeMessage, errorMessage } from "../dashboards/ui/errors";
 import {
@@ -42,6 +43,7 @@ import {
   connectionFields,
   hasHost,
   MASK,
+  maskPassword,
   parseConnectionString,
   supportsConnectionString,
   toConnectionString,
@@ -242,6 +244,8 @@ function NewDataSource({ orgId }: { orgId: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { kind: chosen, from } = newRoute.useSearch();
+  const [dirty, setDirty] = useState(false);
+  const leave = useLeaveGuard(dirty, t("datasources.edit.leaveText"));
   const pickerId = useId();
   const [search, setSearch] = useState("");
   const kinds = useQuery(kindsQuery(orgId));
@@ -256,7 +260,7 @@ function NewDataSource({ orgId }: { orgId: string }) {
           secrets: {},
         };
   const create = useMutation({
-    mutationFn: async (output: FormOutput) => {
+    mutationFn: async ({ output }: CreateRequest) => {
       const created = await createSource(output);
       // A passing test of exactly what is saved is tested again on the stored source, so the
       // server keeps it as the source's latest test (the list shows it, not "Not tested").
@@ -271,8 +275,12 @@ function NewDataSource({ orgId }: { orgId: string }) {
       ]);
       return created;
     },
-    onSuccess: async (created) => {
+    onSuccess: async (created, { unchanged }) => {
       await queryClient.invalidateQueries({ queryKey: [DATASOURCES_KEY, orgId] });
+      // Something typed after the source was sent is not in it: that still asks.
+      if (unchanged()) {
+        leave.release();
+      }
       await navigate({
         to: "/data-sources/$datasourceId",
         params: { datasourceId: created.id },
@@ -288,6 +296,14 @@ function NewDataSource({ orgId }: { orgId: string }) {
         secrets: setSecrets(output),
       }),
   });
+  // A test and a refusal belong to the kind they were made with, a running one's answer too.
+  const resetTest = test.reset;
+  const resetCreate = create.reset;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the kind is the trigger
+  useEffect(() => {
+    resetTest();
+    resetCreate();
+  }, [chosen, resetTest, resetCreate]);
   function setSecrets(input: FormOutput) {
     return Object.fromEntries(
       Object.entries(input.secrets).filter(
@@ -408,7 +424,8 @@ function NewDataSource({ orgId }: { orgId: string }) {
             error={create.error}
             submitLabel={t("datasources.form.create")}
             title={t("datasources.new.connect", { kind: kind.name })}
-            onSubmit={(output) => create.mutate(output)}
+            onSubmit={(output, unchanged) => create.mutate({ output, unchanged })}
+            onDirtyChange={setDirty}
             offerDefault
             // This page is for members who may add sources, which is what testing takes.
             onTest={(output) => test.mutate(output)}
@@ -439,6 +456,7 @@ function NewDataSource({ orgId }: { orgId: string }) {
           />
         )}
       </div>
+      {leave.dialog}
     </div>
   );
 }
@@ -474,8 +492,13 @@ function Stepper({ current }: { current: number }) {
   );
 }
 
-export interface SaveRequest {
+interface CreateRequest {
   output: FormOutput;
+  /** Whether the form still holds what was sent. */
+  unchanged: () => boolean;
+}
+
+export interface SaveRequest extends CreateRequest {
   /** The `updatedAt` the change is made on. */
   expected: number | undefined;
 }
@@ -484,19 +507,22 @@ export interface Conflict {
   /** The data source as it is stored now. */
   stored: Datasource;
   /** What was refused: a save of the form's output, or the delete. */
-  retry: { kind: "save"; output: FormOutput } | { kind: "delete" };
+  retry: ({ kind: "save" } & CreateRequest) | { kind: "delete" };
 }
 
 /**
  * Someone else changed the source after this form started. Loading the stored source is the
- * default; the refused save or delete can also go through over it.
+ * default; the refused save or delete can also go through over it. Closing the question decides
+ * nothing: what was typed stays, and the next save asks again.
  */
 export function ConflictDialog({
   conflict,
+  onClose,
   onLoadStored,
   onOverwrite,
 }: {
   conflict: Conflict;
+  onClose: () => void;
   onLoadStored: () => void;
   onOverwrite: () => void;
 }) {
@@ -505,7 +531,7 @@ export function ConflictDialog({
   return (
     <Dialog
       title={t("datasources.conflict.title")}
-      onClose={onLoadStored}
+      onClose={onClose}
       actions={
         <>
           <Button onClick={onLoadStored} data-autofocus>
@@ -675,7 +701,8 @@ interface SettingsFormProps {
   busy: boolean;
   error: Error | null;
   submitLabel: string;
-  onSubmit: (output: FormOutput) => void;
+  /** `unchanged` says, also later, whether the form still holds what was sent. */
+  onSubmit: (output: FormOutput, unchanged: () => boolean) => void;
   /** Tests what the form holds, saved or not; without it the form offers no test. */
   onTest?: (output: FormOutput) => void;
   testing?: boolean;
@@ -786,6 +813,12 @@ export function SettingsForm({
     }
     edited.current = true;
   }, [name, values, secrets]);
+  // Counts the edits, so the answer to a save knows whether something was typed meanwhile.
+  const edits = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the fields are the trigger
+  useEffect(() => {
+    edits.current += 1;
+  }, [name, values, secrets, isDefault]);
   // A form that goes away (saved and started again, or left) holds nothing unsaved any more.
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const [focusInvalid, setFocusInvalid] = useState(0);
@@ -983,8 +1016,9 @@ export function SettingsForm({
     if (output === null) {
       return;
     }
-    setDirty(false);
-    onSubmit(output);
+    // Unsaved until the server took it: a refused save still asks before the page is left.
+    const sent = edits.current;
+    onSubmit(output, () => edits.current === sent);
   }
 
   /** Tests what is entered now; the form stays as it is, nothing is saved. */
@@ -1362,7 +1396,10 @@ function ConnectionStringBlock({
 }) {
   const { t } = useI18n();
   const [text, setText] = useState("");
+  const pasted = useRef(false);
   function read(next: string) {
+    const atOnce = pasted.current;
+    pasted.current = false;
     setText(next);
     if (next.trim() === "") {
       onError(undefined);
@@ -1376,9 +1413,15 @@ function ConnectionStringBlock({
     onError(undefined);
     const password = result.password === MASK ? "unchanged" : result.password;
     onParsed(result.values, password);
-    if (password !== undefined && password !== "unchanged") {
+    if (atOnce) {
       // The password moved to its field; the box shows only the mask from now on.
-      setText(toConnectionString(kind.kind, { ...values, ...result.values }, kind.settings, MASK));
+      setText(maskPassword(next));
+    }
+  }
+  /** A string typed by hand is masked once the box is left: until then it is still being typed. */
+  function maskTyped() {
+    if (parseConnectionString(kind.kind, text, kind.settings).ok) {
+      setText(maskPassword(text));
     }
   }
   return (
@@ -1414,6 +1457,10 @@ function ConnectionStringBlock({
           hint={t("datasources.connString.hint")}
           value={text}
           onValueChange={read}
+          onPaste={() => {
+            pasted.current = true;
+          }}
+          onBlur={maskTyped}
           error={error}
           mono
           autoComplete="off"

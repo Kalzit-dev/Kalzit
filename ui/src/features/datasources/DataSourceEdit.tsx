@@ -78,6 +78,7 @@ function EditCrumbs({ orgId }: { orgId: string }) {
  * sections; beside them what the source is and who has access; the trash at the bottom.
  */
 export function EditDataSourcePage() {
+  const { datasourceId } = editRoute.useParams();
   useDocumentTitle("datasources.edit.title");
   const org = useCurrentOrg();
   // A grant on this source can allow editing without the org-wide permission, so the server
@@ -86,9 +87,18 @@ export function EditDataSourcePage() {
   return (
     <>
       {org === undefined ? null : <EditCrumbs orgId={org.id} />}
-      <div className="page">{org === undefined ? null : <EditDataSource orgId={org.id} />}</div>
+      <div className="page">
+        {/* One form per source: another one opened from the search starts with its own settings,
+            tests and unsaved changes. */}
+        {org === undefined ? null : <EditDataSource key={datasourceId} orgId={org.id} />}
+      </div>
     </>
   );
+}
+
+/** Whether a form's output changes nothing a test depends on: its test is the saved source's. */
+function testsSaved(output: FormOutput): boolean {
+  return output.settings === undefined && Object.keys(output.secrets).length === 0;
 }
 
 function EditDataSource({ orgId }: { orgId: string }) {
@@ -111,8 +121,9 @@ function EditDataSource({ orgId }: { orgId: string }) {
       ? 0
       : (queryClient.getQueryState(healthQuery(orgId, datasourceId).queryKey)?.dataUpdatedAt ?? 0),
   );
-  // The last test of what the form holds, saved or not (the header shows the saved source's).
-  const [draft, setDraft] = useState<Health | null>(null);
+  // Something was typed since the saved source was last tested here: its result stays in the
+  // header, but says nothing about what the form holds now.
+  const [editedSince, setEditedSince] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Bumped after a save so the form starts again from what the server stored.
   const [formKey, setFormKey] = useState(0);
@@ -128,11 +139,17 @@ function EditDataSource({ orgId }: { orgId: string }) {
   const [dirty, setDirty] = useState(false);
   const leave = useLeaveGuard(dirty, t("datasources.edit.leaveText"));
 
-  /** Starts the form again from `stored`, dropping what was typed. */
-  function startFrom(stored: Datasource) {
+  /** Takes over what the server stored; what the form holds stays, and is compared with it. */
+  function follow(stored: Datasource) {
     queryClient.setQueryData(datasourceQuery(orgId, datasourceId).queryKey, stored);
     setBase(stored.updatedAt);
+  }
+
+  /** Starts the form again from `stored`, dropping what was typed. */
+  function startFrom(stored: Datasource) {
+    follow(stored);
     setFormKey((key) => key + 1);
+    setEditedSince(false);
   }
 
   const save = useMutation({
@@ -159,11 +176,11 @@ function EditDataSource({ orgId }: { orgId: string }) {
       const retested = tested ? await checkHealth(orgId, datasourceId).catch(() => null) : null;
       return { saved, retested, defaultChanged };
     },
-    onSuccess: ({ saved, retested, defaultChanged }) => {
+    onSuccess: ({ saved, retested, defaultChanged }, { unchanged }) => {
       // The last test was of the old settings, unless the one just run checked the saved ones.
       forgetHealth(queryClient, orgId, datasourceId);
       setHealth(retested);
-      setDraft(null);
+      testForm.reset();
       setTestedAt(retested === null ? 0 : Date.now());
       if (retested !== null) {
         queryClient.setQueryData(healthQuery(orgId, datasourceId).queryKey, retested);
@@ -173,7 +190,12 @@ function EditDataSource({ orgId }: { orgId: string }) {
         queryKey: [DATASOURCES_KEY, orgId],
         exact: !defaultChanged,
       });
-      startFrom(saved);
+      // What was typed while the save ran is in the form only: it stays, as unsaved.
+      if (unchanged()) {
+        startFrom(saved);
+      } else {
+        follow(saved);
+      }
       if (retested !== null) {
         // The stored source now carries the test as `lastTest`.
         void queryClient.invalidateQueries({
@@ -182,25 +204,25 @@ function EditDataSource({ orgId }: { orgId: string }) {
         });
       }
     },
-    onError: (error, { output }) => {
+    onError: (error, { output, unchanged }) => {
       const stored = conflictingDatasource(error);
       if (stored !== null) {
-        setConflict({ stored, retry: { kind: "save", output } });
+        setConflict({ stored, retry: { kind: "save", output, unchanged } });
       }
     },
   });
-  const submit = (output: FormOutput) => save.mutate({ output, expected: base });
+  const submit = (output: FormOutput, unchanged: () => boolean) =>
+    save.mutate({ output, unchanged, expected: base });
   // The test of the saved source; the server keeps its result for the list.
   const test = useMutation({
     mutationFn: () => checkHealth(orgId, datasourceId),
     onMutate: () => {
       setHealth(null);
-      setDraft(null);
+      setEditedSince(false);
       testForm.reset();
     },
     onSuccess: (result) => {
       setHealth(result);
-      setDraft(null);
       setTestedAt(Date.now());
       // The list shows the same result; the server kept it as the source's last test.
       queryClient.setQueryData(healthQuery(orgId, datasourceId).queryKey, result);
@@ -223,19 +245,21 @@ function EditDataSource({ orgId }: { orgId: string }) {
         secrets: output.secrets,
       }),
     onMutate: () => {
-      setDraft(null);
+      setEditedSince(false);
       test.reset();
     },
     onSuccess: (result, output) => {
-      if (output.settings === undefined && Object.keys(output.secrets).length === 0) {
+      if (testsSaved(output)) {
         setHealth(result);
         setTestedAt(Date.now());
         queryClient.setQueryData(healthQuery(orgId, datasourceId).queryKey, result);
-      } else {
-        setDraft(result);
       }
     },
   });
+  // The last test of unsaved changes, read from the test itself: an edit resets it, so the late
+  // answer to a test of older settings never shows below the new ones.
+  const draft =
+    testForm.data !== undefined && !testsSaved(testForm.variables) ? testForm.data : null;
   const remove = useMutation({
     mutationFn: (expected: number | undefined) => deleteDatasource(orgId, datasourceId, expected),
     onError: (error) => {
@@ -322,6 +346,8 @@ function EditDataSource({ orgId }: { orgId: string }) {
           at: testedAt,
         };
   const status = statusOf(entry);
+  // Below the form: the saved source's test only while it is about what the form holds.
+  const formHealth = editedSince ? null : health;
 
   const more: ToolbarMenuEntry[] = [];
   if (permissions.has("datasources:write")) {
@@ -413,7 +439,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
             submitLabel={t("datasources.form.save")}
             title={t("datasources.edit.settings")}
             subtitle={kindSummary(t, kind.kind) ?? undefined}
-            onSubmit={(output) => submit(output)}
+            onSubmit={submit}
             offerDefault={access.write}
             onDirtyChange={setDirty}
             readOnly={!access.write}
@@ -422,19 +448,15 @@ function EditDataSource({ orgId }: { orgId: string }) {
             {...(access.write
               ? {
                   onTest: (output: FormOutput) =>
-                    canTest &&
-                    output.settings === undefined &&
-                    Object.keys(output.secrets).length === 0
-                      ? test.mutate()
-                      : testForm.mutate(output),
+                    canTest && testsSaved(output) ? test.mutate() : testForm.mutate(output),
                 }
               : {})}
             onEdited={() => {
-              setDraft(null);
+              setEditedSince(true);
               testForm.reset();
             }}
             testing={test.isPending || testForm.isPending}
-            certificate={(draft ?? health)?.certificate}
+            certificate={(draft ?? formHealth)?.certificate}
             saved={save.isSuccess}
             status={
               <>
@@ -442,9 +464,9 @@ function EditDataSource({ orgId }: { orgId: string }) {
                   <FieldHint>{t("datasources.health.testingChanges")}</FieldHint>
                 )}
                 <HealthResult
-                  health={draft ?? health}
+                  health={draft ?? formHealth}
                   warnings={draft !== null}
-                  error={testForm.error ?? test.error}
+                  error={testForm.error ?? (editedSince ? null : test.error)}
                   empty={canTest ? <UntestedNote /> : null}
                   play={test.isSuccess || testForm.isSuccess}
                 />
@@ -534,6 +556,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
       {conflict === null ? null : (
         <ConflictDialog
           conflict={conflict}
+          onClose={() => setConflict(null)}
           onLoadStored={() => {
             save.reset();
             startFrom(conflict.stored);
@@ -546,7 +569,11 @@ function EditDataSource({ orgId }: { orgId: string }) {
             if (retry.kind === "save") {
               // Sent again over the stored source: the server checks the change against it, so
               // a target someone else moved still asks for its secrets again.
-              save.mutate({ output: retry.output, expected: stored.updatedAt });
+              save.mutate({
+                output: retry.output,
+                unchanged: retry.unchanged,
+                expected: stored.updatedAt,
+              });
             } else {
               remove.mutate(stored.updatedAt);
             }
