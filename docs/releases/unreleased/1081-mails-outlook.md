@@ -6,6 +6,7 @@
 ## Fixed
 
 - Mails in classic Outlook for Windows: the mail stays 560 pixels wide instead of filling the window, buttons keep their coloured surface, texts use Segoe UI instead of Times New Roman, and spacing and line heights are as in other mail programs.
+- The mail about a report that was not sent gives the reason in the report's language, and names the panel it is about.
 
 ## Checklist for Windows (manual)
 

@@ -334,13 +334,14 @@ impl GroupMessage {
                     .iter()
                     .map(|a| {
                         let (rule, i) = (&a.rule, &a.instance);
-                        let who = if i.labels.is_empty() {
-                            rule.name.clone()
+                        let (over, who) = if i.labels.is_empty() {
+                            (None, rule.name.clone())
                         } else {
-                            format!("{} · {}", rule.name, plain_labels(&i.labels))
+                            (Some(rule.name.clone()), plain_labels(&i.labels))
                         };
                         let text = format!("{} · {}", rule.name, instance_line(rule, i, lang, zone));
                         let mut row = instance_row(who, text, i, lang, zone, self.sent_at);
+                        row.over = over;
                         // The rules of a group have conditions of their own.
                         row.more.push(format!("{}: {}", word("Bedingung", "Condition"), message::limit(rule, lang)));
                         row
@@ -823,7 +824,8 @@ pub(crate) mod tests {
         let at = |needle: &str| c.html.find(needle).unwrap_or_else(|| panic!("{needle}: {}", c.html));
         assert!(at(">Neu seit der letzten Nachricht</h2>") < at(">Behoben</h2>"));
         assert!(at(">Behoben</h2>") < at(">Feuert weiter</h2>"));
-        assert!(c.html.contains(">Lager-API Latenz p95 · instance=lager-api-3</span>"), "{}", c.html);
+        assert!(c.html.contains(">Lager-API Latenz p95<br><span class="), "{}", c.html);
+        assert!(c.html.contains(">instance=lager-api-3</span>"), "{}", c.html);
         assert!(c.html.contains(">Bedingung: max &gt; 1,5</span>") && c.html.contains(">1,62</td>"), "{}", c.html);
         // Two rules: the button shows all alerts; one rule: it opens the rule.
         assert!(c.html.contains("class=\"k-btn\" href=\"https://kalzit.example/alerting\""), "{}", c.html);

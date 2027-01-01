@@ -355,10 +355,12 @@ pub struct Problem {
     pub code: String,
     pub message: String,
     pub params: BTreeMap<String, String>,
+    /// The panel it is about; `message` begins with it.
+    pub panel: Option<String>,
 }
 
 fn problem(code: &str, message: impl Into<String>) -> Problem {
-    Problem { code: code.to_string(), message: message.into(), params: BTreeMap::new() }
+    Problem { code: code.to_string(), message: message.into(), params: BTreeMap::new(), panel: None }
 }
 
 /// The creator as the caller the report runs as, or what is missing. A server admin without a
@@ -697,9 +699,11 @@ fn failure_mail(
 ) -> MailContent {
     let lang = report.language().mail();
     let word = |de: &str, en: &str| if lang == Lang::De { de.to_string() } else { en.to_string() };
-    let said = super::reasons::text(&error.code, &error.params, report.language());
+    let said = super::reasons::run_text(&error.code, &error.params, report.language());
     let reason = said.as_ref().unwrap_or(&error.message);
     let mut facts = vec![(word("Grund", "Reason"), format!("{reason} ({})", error.code))];
+    // The server's own text names the panel itself.
+    facts.extend(error.panel.clone().filter(|_| said.is_some()).map(|panel| ("Panel".to_string(), panel)));
     let next = next_time(report, now);
     let again = next.is_some();
     facts.extend(next.map(|at| (word("Nächster Versuch", "Next attempt"), at)));
@@ -974,7 +978,12 @@ pub async fn make(
     let failed = g.panels.iter().find_map(|p| match &p.content {
         Content::Unavailable { code, message, params } if !super::outcome::placeholder_only(code) => {
             let title = if p.title.is_empty() { p.id.as_str() } else { p.title.as_str() };
-            Some(Problem { code: code.clone(), message: format!("panel {title}: {message}"), params: params.clone() })
+            Some(Problem {
+                code: code.clone(),
+                message: format!("panel {title}: {message}"),
+                params: params.clone(),
+                panel: Some(title.to_string()),
+            })
         }
         _ => None,
     });
@@ -1617,6 +1626,32 @@ mod tests {
         let c = failure_mail(&paused, &p, &brand, None, None, NOW);
         assert!(!c.html.contains("Next attempt") && !c.html.contains("next time"), "{}", c.html);
         assert!(links(&c.html).is_empty(), "{}", c.html);
+    }
+
+    /// A known reason reads in the report's language with its code, and names the panel it is
+    /// about; an unknown one keeps the server's text.
+    #[test]
+    fn the_failure_mail_says_why_in_the_reports_language() {
+        let brand = Brand::kalzit("kalzit.example");
+        let html = |language: &str, p: &Problem| failure_mail(&stored(language), p, &brand, None, None, NOW).html;
+        let lost = problem("mail.no_answer", "the mail server could not be reached or did not answer");
+        let de = html("de", &lost);
+        assert!(de.contains(">Der Mailserver hat nicht rechtzeitig geantwortet. (mail.no_answer)</td>"), "{de}");
+        assert!(!de.contains("the mail server") && !de.contains(">Panel</th>"), "{de}");
+        let en = html("en", &lost);
+        assert!(en.contains(">The mail server did not answer in time. (mail.no_answer)</td>"), "{en}");
+
+        let missing = Problem {
+            panel: Some("Umsatz".into()),
+            ..problem("reports.query_missing", "panel Umsatz: query A gave no answer")
+        };
+        let de = html("de", &missing);
+        assert!(de.contains(">Eine Abfrage hat keine Antwort geliefert. (reports.query_missing)</td>"), "{de}");
+        assert!(de.contains(">Panel</th>") && de.contains(">Umsatz</td>") && !de.contains("gave no answer"), "{de}");
+
+        let unknown = Problem { code: "steps.odd".into(), message: "panel Umsatz: odd".into(), ..missing };
+        let de = html("de", &unknown);
+        assert!(de.contains(">panel Umsatz: odd (steps.odd)</td>") && !de.contains(">Panel</th>"), "{de}");
     }
 
     #[test]

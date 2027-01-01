@@ -375,6 +375,7 @@ pub fn instance_row(who: String, text: String, i: &Instance, lang: Lang, zone: O
     });
     let error = i.error.as_ref().filter(|_| i.event != Event::Resolved).map(|e| error_text(e, lang));
     Row {
+        over: None,
         cells: [
             who,
             state,

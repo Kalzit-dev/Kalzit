@@ -90,9 +90,21 @@ const MONTHS_EN: [&str; 12] = [
     "December",
 ];
 
+/// The months as a narrow column says them.
+const SHORT_MONTHS_DE: [&str; 12] =
+    ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
+const SHORT_MONTHS_EN: [&str; 12] =
+    ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 /// A moment as the mails name it: "5. November 2026, 14:20" or "November 5, 2026, 14:20", in
 /// `zone` (an IANA name), else in UTC with "UTC" after it.
 pub fn moment(ms: i64, zone: Option<&str>, lang: Lang) -> String {
+    let (day, time) = day_and_time(ms, zone, lang, [&MONTHS_DE, &MONTHS_EN]);
+    format!("{day}, {time}")
+}
+
+/// The day and the time of a moment, with the months' names from `months` (German, English).
+fn day_and_time(ms: i64, zone: Option<&str>, lang: Lang, months: [&[&str; 12]; 2]) -> (String, String) {
     use chrono::{Datelike, Timelike};
     let tz: Option<chrono_tz::Tz> = zone.and_then(|z| z.parse().ok());
     let (day, month, year, hour, minute, suffix) = match tz {
@@ -105,20 +117,20 @@ pub fn moment(ms: i64, zone: Option<&str>, lang: Lang) -> String {
             (t.day(), t.month0(), t.year(), t.hour(), t.minute(), " UTC")
         }
     };
-    match lang {
-        Lang::De => format!("{day}. {} {year}, {hour:02}:{minute:02}{suffix}", MONTHS_DE[month as usize]),
-        Lang::En => format!("{} {day}, {year}, {hour:02}:{minute:02}{suffix}", MONTHS_EN[month as usize]),
-    }
+    let [de, en] = months.map(|names| names[month as usize]);
+    let date = match lang {
+        Lang::De => format!("{day}. {de} {year}"),
+        Lang::En => format!("{en} {day}, {year}"),
+    };
+    (date, format!("{hour:02}:{minute:02}{suffix}"))
 }
 
-/// `moment` for a mail sent at `now`: on the same day only the time ("14:20"), else the whole date.
+/// A moment in a narrow column of a mail sent at `now`: on the same day only the time ("14:20"),
+/// else with a short month ("5. Nov. 2026, 14:20") whose day does not break over two lines.
 pub fn moment_near(ms: i64, now: i64, zone: Option<&str>, lang: Lang) -> String {
-    let whole = moment(ms, zone, lang);
-    let day = |text: &str| text.rsplit_once(", ").map(|(day, _)| day.to_string());
-    match whole.rsplit_once(", ") {
-        Some((_, time)) if day(&whole) == day(&moment(now, zone, lang)) => time.to_string(),
-        _ => whole,
-    }
+    let short = |ms| day_and_time(ms, zone, lang, [&SHORT_MONTHS_DE, &SHORT_MONTHS_EN]);
+    let (day, time) = short(ms);
+    if day == short(now).0 { time } else { format!("{}, {time}", day.replace(' ', "\u{a0}")) }
 }
 
 /// How long a link works, next to its end: "60 Minuten", "1 Minute", "24 hours".
@@ -378,7 +390,7 @@ const TONES: [(Tone, &str, [&str; 4]); 4] = [
 
 /// The columns of a `Table`: what it is about, its state, its value, and since when.
 pub const TABLE_COLUMNS: usize = 4;
-const COLUMN_WIDTHS: [&str; TABLE_COLUMNS] = ["36%", "20%", "18%", "26%"];
+const COLUMN_WIDTHS: [&str; TABLE_COLUMNS] = ["42%", "17%", "16%", "25%"];
 
 /// A table of instances in an alert mail.
 #[derive(Clone, Debug)]
@@ -391,6 +403,8 @@ pub struct Table {
 
 #[derive(Clone, Debug)]
 pub struct Row {
+    /// What the first cell belongs to, on a line of its own above it: the rule of an instance.
+    pub over: Option<String>,
     pub cells: [String; TABLE_COLUMNS],
     /// Quiet lines under the first cell: the condition, an error, why an instance is resolved.
     pub more: Vec<String>,
@@ -638,6 +652,12 @@ impl Mail {
              .k-org{{display:none !important}}\n\
              .k-box{{width:100% !important}}\n\
              .k-btn{{display:block !important;text-align:center !important}}\n\
+             .k-heads{{display:none !important}}\n\
+             .k-row{{display:block;padding:8px 0;border-bottom:1px solid {LINE}}}\n\
+             .k-name,.k-cell{{width:auto !important;padding:0 !important;border:0 !important}}\n\
+             .k-name{{display:block !important}}\n\
+             .k-cell{{display:inline-block !important;padding-right:14px !important}}\n\
+             .k-say{{display:inline !important}}\n\
              }}\n\
              </style>\n</head>\n",
             lang = self.lang.code(),
@@ -824,6 +844,9 @@ fn state_chip(tone: Tone, word: &str) -> String {
 }
 
 impl Table {
+    /// Four columns. On a phone the names take the whole width and state, value and time stand in
+    /// a line below them, each with its column's word (`k-say`), which every other reader hides;
+    /// Outlook does not read the rules for phones and keeps the columns.
     fn html(&self) -> String {
         let (small, mono) = (type_of(13, 20), format!("font-family:{MONO}"));
         let mut h = String::new();
@@ -836,7 +859,7 @@ impl Table {
         }
         h.push_str(
             "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" \
-             style=\"width:100%;table-layout:fixed;border-collapse:collapse\">\n<tr>",
+             style=\"width:100%;table-layout:fixed;border-collapse:collapse\">\n<tr class=\"k-heads\">",
         );
         let pad = |i: usize| if i + 1 == TABLE_COLUMNS { "0" } else { "8px" };
         for (i, column) in self.columns.iter().enumerate() {
@@ -851,7 +874,7 @@ impl Table {
         }
         h.push_str("</tr>\n");
         for row in &self.rows {
-            h.push_str("<tr>");
+            h.push_str("<tr class=\"k-row k-line\">");
             for (i, cell) in row.cells.iter().enumerate() {
                 // Names of labels and instances in the fixed font, what is said about them below.
                 let content = if i == 0 {
@@ -860,13 +883,21 @@ impl Table {
                         .iter()
                         .map(|m| format!("<br><span class=\"k-muted\" style=\"color:{MUTED}\">{}</span>", escape(m)))
                         .collect();
-                    format!("<span class=\"k-mono\" style=\"{mono}\">{}</span>{more}", escape(cell))
-                } else {
+                    let over = row.over.as_ref().map_or(String::new(), |over| format!("{}<br>", escape(over)));
+                    format!("{over}<span class=\"k-mono\" style=\"{mono}\">{}</span>{more}", escape(cell))
+                } else if i == 1 {
                     escape(cell)
+                } else {
+                    format!(
+                        "<span class=\"k-say k-muted\" style=\"display:none;mso-hide:all;color:{MUTED}\">{} </span>{}",
+                        escape(&self.columns[i]),
+                        escape(cell)
+                    )
                 };
                 h.push_str(&format!(
-                    "<td class=\"k-text k-line\" style=\"padding:8px {} 8px 0;vertical-align:top;{small};{BREAK};\
+                    "<td class=\"k-text k-line {}\" style=\"padding:8px {} 8px 0;vertical-align:top;{small};{BREAK};\
                      color:{TEXT};border-bottom:1px solid {LINE}\">{content}</td>",
+                    if i == 0 { "k-name" } else { "k-cell" },
                     pad(i)
                 ));
             }
@@ -2064,6 +2095,7 @@ mod tests {
     /// A mail with every part the frame knows.
     fn full_mail(brand: &Brand) -> Content {
         let row = Row {
+            over: Some("Antwortzeit <Shop>".into()),
             cells: ["host=a".into(), "feuert".into(), "1,84".into(), "14:05".into()],
             more: vec!["Bedingung: max > 1,5".into()],
             text: "host=a: feuert".into(),
@@ -2205,7 +2237,34 @@ mod tests {
         let zone = Some("Europe/Berlin");
         assert_eq!(moment_near(at, at + 3_600_000, zone, Lang::De), "14:20");
         assert_eq!(moment_near(at, at + 3_600_000, None, Lang::En), "13:20 UTC");
-        assert_eq!(moment_near(at, at + 86_400_000, zone, Lang::De), "5. November 2026, 14:20");
+        assert_eq!(moment_near(at, at + 86_400_000, zone, Lang::De), "5.\u{a0}Nov.\u{a0}2026, 14:20");
+        assert_eq!(moment_near(at, at + 86_400_000, zone, Lang::En), "Nov\u{a0}5,\u{a0}2026, 14:20");
+    }
+
+    /// The names have a column wide enough for usual ones, the rule stands above its instance, and
+    /// on a phone the row stacks instead of cutting words; Outlook sees none of that.
+    #[test]
+    fn rows_of_instances_give_names_room_and_stack_on_a_phone() {
+        let c = full_mail(&brand());
+        let name = tags(&c.html, "td").into_iter().find(|t| t.contains("k-name")).unwrap();
+        assert!(c.html.contains(&format!("{name}>Antwortzeit &lt;Shop&gt;<br><span class=\"k-mono\"")), "{}", c.html);
+        let (_, phone) = c.html.split_once("@media (max-width:480px){").unwrap();
+        let (phone, body) = phone.split_once("</style>").unwrap();
+        for rule in [
+            ".k-heads{display:none !important}",
+            ".k-name{display:block !important}",
+            ".k-cell{display:inline-block !important",
+            ".k-say{display:inline !important}",
+        ] {
+            assert!(phone.contains(rule), "{rule}: {phone}");
+        }
+        // The words for the phone are hidden everywhere else, in Outlook by its own property.
+        let says = tags(body, "span").into_iter().filter(|t| t.contains("k-say")).collect::<Vec<_>>();
+        assert_eq!(says.len(), 2, "value and time; the state speaks for itself");
+        assert!(says.iter().all(|t| t.contains("display:none;mso-hide:all")), "{says:?}");
+        assert!(body.contains(">Seit </span>14:05</td>"), "{body}");
+        let widths: u32 = COLUMN_WIDTHS.iter().map(|w| w.trim_end_matches('%').parse::<u32>().unwrap()).sum();
+        assert_eq!(widths, 100);
     }
 
     #[test]
