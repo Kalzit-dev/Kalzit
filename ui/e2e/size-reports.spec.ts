@@ -1,31 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 import { Api, unique } from "./support/api";
+import { busyAtWill } from "./support/busyAtWill";
 import { expect, signInOwner, test } from "./support/test";
 
 /**
  * Charts follow the size of their box, and the render that does so never makes the dashboard's
  * toolbar ask for the sizes of its controls again in the same frame (docs/quality/ui/
  * resize-observer.md, RO-1): the browser then says "ResizeObserver loop completed with undelivered
- * notifications", which the console guard turns into a failure.
+ * notifications", which the console guard turns into a failure. The same holds for the panel
+ * editor's column, whose height follows its content on a phone.
  */
-
-/** A busy page, at will: while `window.kzBusy` is set, React's own turns wait. */
-function busyAtWill(): void {
-  const page = window as unknown as { kzBusy: boolean; kzTurn: () => void };
-  const waiting: (() => void)[] = [];
-  page.kzBusy = false;
-  page.kzTurn = () => {
-    page.kzBusy = false;
-    for (const run of waiting.splice(0)) run();
-  };
-  const post = MessagePort.prototype.postMessage;
-  // React's scheduler wakes itself with an empty message; every other message passes.
-  MessagePort.prototype.postMessage = function (this: MessagePort, ...message: unknown[]) {
-    const send = () => Reflect.apply(post, this, message);
-    if (page.kzBusy && message.length === 1 && message[0] === null) waiting.push(send);
-    else send();
-  } as typeof post;
-}
 
 async function smallDashboard(sourceId: string): Promise<string> {
   const owner = await Api.owner();
@@ -126,6 +110,53 @@ for (const width of [1440, 1024]) {
     await expect(chosen).toContainText("Sales region");
   });
 }
+
+test("the query editor that arrives with a variable's values sets off no loop on a phone", async ({
+  page,
+  world,
+}) => {
+  // Below each other, the preview and the queries are as high as what they hold, and the query
+  // editor is higher than the plain field that stands in for it while it loads.
+  await page.setViewportSize({ width: 360, height: 900 });
+  let arrive = () => {};
+  const held = new Promise<void>((done) => {
+    arrive = done;
+  });
+  await page.addInitScript(busyAtWill);
+  const late = [/\/assets\/CodeMirrorEditor-[^/]*\.js/, /\/variables\/region\/options/];
+  for (const address of late) {
+    await page.route(address, async (route) => {
+      await held;
+      await route.continue();
+    });
+  }
+  await signInOwner(page);
+  await page.goto(`/dashboards/${world.dashboardId}/panels/p1/edit`);
+  const plain = page.locator(".editor-splits__lower textarea").first();
+  await expect(plain).toBeVisible();
+  // Everything else is there: the preview itself waits for the region.
+  await expect(page.getByRole("combobox", { name: "Data source" })).toContainText(world.sourceName);
+  await expect(page.getByRole("combobox", { name: "Region" })).toBeVisible();
+
+  // Both arrive, but what React does with them waits for its next turn.
+  await page.evaluate(() => {
+    (window as unknown as { kzBusy: boolean }).kzBusy = true;
+  });
+  const loaded = late.map((address) => page.waitForResponse(address));
+  arrive();
+  for (const response of await Promise.all(loaded)) await response.finished();
+  await page.waitForTimeout(300);
+  await expect(plain).toBeVisible();
+  // In that moment the column changes its height.
+  await page.locator(".editor-splits__lower").evaluate(async (element) => {
+    (element as HTMLElement).style.marginBottom = "12px";
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+  await page.evaluate(() => (window as unknown as { kzTurn: () => void }).kzTurn());
+
+  await expect(page.locator(".editor-splits__lower .cm-editor").first()).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Region" })).toContainText("Nord");
+});
 
 test("charts follow their box in the same frame, and in full view", async ({ page, world }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
