@@ -998,7 +998,9 @@ export function Gallery() {
   const g = useGalleryText();
   return (
     <main className="kit-gallery">
-      <h1 className="kit-gallery__heading">{g("kitGallery.kitGallery")}</h1>
+      <h1 ref={wholePixels} className="kit-gallery__heading">
+        {g("kitGallery.kitGallery")}
+      </h1>
       <Buttons />
       <IconButtons />
       <Fields />

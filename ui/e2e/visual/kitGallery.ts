@@ -73,11 +73,51 @@ export const EXTRA_THEMES = [
   { name: "night", scheme: "dark" },
 ] as const;
 
-/** Brings a group to the top of the window, a whole pixel, as the pictures of open parts show it. */
-async function toTop(page: Page, group: Group): Promise<void> {
-  await sectionOf(page, group).evaluate((section) => {
-    window.scrollTo(0, Math.round(section.getBoundingClientRect().top + window.scrollY));
+/** Scrolls a part of the page to the top of the window, a whole pixel. */
+async function partToTop(part: Locator): Promise<void> {
+  await part.evaluate((box) => {
+    window.scrollTo(0, Math.round(box.getBoundingClientRect().top + window.scrollY));
   });
+}
+
+/** Brings a group to the top of the window, as the pictures of open parts show it. */
+export async function toTop(page: Page, group: Group): Promise<void> {
+  await partToTop(sectionOf(page, group));
+}
+
+/** Brings a group to the lower edge of the window, for what opens upwards there. */
+async function toEnd(page: Page, group: Group): Promise<void> {
+  await sectionOf(page, group).evaluate((section) => {
+    // As far from the edge as the page's own end leaves it.
+    const gap = Number.parseFloat(getComputedStyle(section.parentElement as Element).paddingLeft);
+    const end = Math.ceil(section.getBoundingClientRect().bottom + window.scrollY);
+    window.scrollTo(0, end + gap - window.innerHeight);
+  });
+}
+
+/**
+ * Room below the last group, so that every group reaches the top of the window: near the end of
+ * the page, its place in the window would follow the length of all the others.
+ */
+export async function giveRoom(page: Page): Promise<void> {
+  await page.locator(".kit-gallery").evaluate((gallery) => {
+    (gallery as HTMLElement).style.paddingBlockEnd = "100vh";
+  });
+}
+
+/**
+ * Leaves only one group to see, with what it opened: a picture of the window shows none of its
+ * neighbours, so a case added to one of them changes nothing in it. Nothing moves, and the focus
+ * and the pointer stay.
+ */
+export async function onlyGroup(page: Page, group: Group): Promise<void> {
+  await page.evaluate((id) => {
+    for (const part of document.querySelectorAll<HTMLElement>(
+      ".kit-gallery__heading, .kit-gallery__group",
+    )) {
+      part.style.opacity = part.id === id ? "" : "0";
+    }
+  }, `kit-${group}`);
 }
 
 /** Keyboard focus on an element, so `:focus-visible` shows (a script's focus alone may not). */
@@ -90,7 +130,8 @@ async function focusByKey(page: Page, target: Locator): Promise<void> {
 /**
  * A state taken after the page is at rest: the group it is in, the picture's name, and the steps
  * that bring the page to it. Hover, keyboard focus and what opens on a click, which the page at
- * rest cannot show; each is a picture of the window with the group at its top.
+ * rest cannot show; each is a picture of the window with the group at its top (or its end) and
+ * nothing of the other groups.
  */
 export interface Step {
   group: Group;
@@ -452,7 +493,12 @@ export const STEPS: readonly Step[] = [
     name: "popup open",
     run: async (page) => {
       const field = inGroup(page, "combobox").getByRole("combobox", { name: "Search the regions" });
-      await field.scrollIntoViewIfNeeded();
+      // Its own case at the top: the group is higher than the window.
+      await partToTop(
+        inGroup(page, "combobox").locator(".kit-gallery__case", {
+          has: page.getByRole("combobox", { name: "Search the regions" }),
+        }),
+      );
       await field.fill("t");
       await page.getByRole("listbox", { name: "Found regions" }).first().waitFor();
     },
@@ -534,7 +580,7 @@ export const STEPS: readonly Step[] = [
     group: "popovers",
     name: "large open",
     run: async (page) => {
-      await toTop(page, "popovers");
+      await toEnd(page, "popovers");
       await inGroup(page, "popovers")
         .getByRole("button", { name: "Open the large popover" })
         .click();
@@ -545,7 +591,7 @@ export const STEPS: readonly Step[] = [
     group: "popovers",
     name: "opened by hover",
     run: async (page) => {
-      await toTop(page, "popovers");
+      await toEnd(page, "popovers");
       await inGroup(page, "popovers")
         .getByRole("button", { name: "Rest the pointer here" })
         .hover();
