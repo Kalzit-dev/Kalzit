@@ -20,11 +20,13 @@ import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../components/ListToolbar";
+import { Notice } from "../../components/Notice";
 import { Page, PageActions } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
+import { isMissing } from "../../lib/loadFailure";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
@@ -219,13 +221,29 @@ function DataSourceList({
   if (list.isPending) {
     return <p className="loading">{t("common.loading")}</p>;
   }
-  if (list.isError) {
+  // What was read once stays when reading it again fails: someone may be working in it. Only
+  // without a list, or when the server closed it to the person, the error takes its place.
+  if (list.isError && (list.data === undefined || isMissing(list.error))) {
     return <FormAlert>{errorMessage(t, list.error)}</FormAlert>;
   }
+  const stale = list.isError ? (
+    <Notice
+      tone="danger"
+      role="alert"
+      actions={
+        <Button size="small" disabled={list.isFetching} onClick={() => void list.refetch()}>
+          {t("common.retry")}
+        </Button>
+      }
+    >
+      {t("datasources.list.stale")}
+    </Notice>
+  ) : null;
   if (items.length === 0) {
     return (
       <>
         <PageActions>{toolbar}</PageActions>
+        {stale}
         {trash ? (
           <EmptyState icon="trash" title={t("datasources.trash.empty")}>
             {t("datasources.trash.emptyText")}
@@ -262,6 +280,7 @@ function DataSourceList({
   if (trash) {
     return (
       <div className="ds-list">
+        {stale}
         <FormAlert>{restore.isError ? errorMessage(t, restore.error) : null}</FormAlert>
         <PageActions>{toolbar}</PageActions>
         <TrashTable
@@ -304,6 +323,7 @@ function DataSourceList({
   return (
     <div className="ds-list">
       <PageActions>{toolbar}</PageActions>
+      {stale}
       <SourceOverview
         orgId={orgId}
         items={items}

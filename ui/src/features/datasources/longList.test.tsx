@@ -95,11 +95,23 @@ describe("a list of more than 50 data sources", () => {
     await user.type(screen.getByRole("searchbox", { name: "Search name or kind" }), "Source 2");
     const before = lists(server).length;
     server.failNext("/api/orgs/o1/datasources?limit=200&cursor=200", 503, "busy", "GET");
+    const table = screen.getByRole("table");
+    await user.click(within(table).getByRole("checkbox", { name: "Select “Source 229”" }));
     await user.click(screen.getByRole("button", { name: "Actions for “Source 229”" }));
     await user.click(await screen.findByRole("menuitem", { name: "Make default" }));
-    expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
+    expect(await screen.findByText(/^The data sources could not be read again\./)).toBeTruthy();
     await new Promise((done) => setTimeout(done, 300));
     expect(lists(server).length - before).toBe(2);
+    // The rows, the filter and the selection stay; trying again clears the notice.
+    expect(screen.getByText("30 of 232 sources")).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Search name or kind" })).toHaveProperty(
+      "value",
+      "Source 2",
+    );
+    expect(screen.getByText("1 selected of 30")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByText(/could not be read again/)).toBeNull());
+    expect(screen.getByText("1 selected of 30")).toBeTruthy();
   });
 
   /** Draws all 112 sources and selects them. */

@@ -48,6 +48,15 @@ import {
   supportsConnectionString,
   toConnectionString,
 } from "./connectionString";
+import {
+  carriedKey,
+  type FormFields,
+  initialValue,
+  mergeTyped,
+  type SecretState,
+  startFields,
+  type Typed,
+} from "./formFields";
 import { KindMark, kindSummary } from "./kindMarks";
 import { NetworkProfileField } from "./NetworkProfileField";
 import { errorReason, reasonText } from "./reasons";
@@ -287,12 +296,15 @@ function NewDataSource({ orgId }: { orgId: string }) {
       ]);
       return created;
     },
-    onSuccess: async (created, { unchanged }) => {
+    onSuccess: async (created, { typed }) => {
       await queryClient.invalidateQueries({ queryKey: [DATASOURCES_KEY, orgId] });
-      // Something typed after the source was sent is not in it: that still asks.
-      if (unchanged()) {
-        leave.release();
+      // Something typed after the source was sent is not in it: its own page opens with it, as
+      // unsaved changes. Kept in memory only, for it may hold a password.
+      const later = typed();
+      if (later !== null) {
+        queryClient.setQueryData(carriedKey(orgId, created.id), later);
       }
+      leave.release();
       await navigate({
         to: "/data-sources/$datasourceId",
         params: { datasourceId: created.id },
@@ -351,7 +363,12 @@ function NewDataSource({ orgId }: { orgId: string }) {
       <PageActions>
         <Stepper current={step} />
       </PageActions>
-      <section className="ds-kinds" aria-labelledby={`${pickerId}-title`}>
+      {/* While the source is being added its kind is settled. */}
+      <section
+        className="ds-kinds"
+        aria-labelledby={`${pickerId}-title`}
+        inert={create.isPending}
+      >
         <div className="ds-kinds__head">
           {/* The count stays out of the heading, so the heading is named "Kind" alone. */}
           <div className="ds-kinds__title">
@@ -409,7 +426,11 @@ function NewDataSource({ orgId }: { orgId: string }) {
         })}
       </section>
       {kind === undefined ? null : (
-        <aside className="ds-new__kind" aria-label={t("datasources.new.pickKind")}>
+        <aside
+          className="ds-new__kind"
+          aria-label={t("datasources.new.pickKind")}
+          inert={create.isPending}
+        >
           <p className="ds-side__title">{kind.name}</p>
           <p className="ds-card__sub">{kindLine(t, kind)}</p>
           <div>
@@ -436,7 +457,7 @@ function NewDataSource({ orgId }: { orgId: string }) {
             error={create.error}
             submitLabel={t("datasources.form.create")}
             title={t("datasources.new.connect", { kind: kind.name })}
-            onSubmit={(output, unchanged) => create.mutate({ output, unchanged })}
+            onSubmit={(output, typed) => create.mutate({ output, typed })}
             onDirtyChange={setDirty}
             offerDefault
             // This page is for members who may add sources, which is what testing takes.
@@ -506,8 +527,8 @@ function Stepper({ current }: { current: number }) {
 
 interface CreateRequest {
   output: FormOutput;
-  /** Whether the form still holds what was sent. */
-  unchanged: () => boolean;
+  /** What was typed since it was sent; null while the form still holds just that. */
+  typed: () => Typed | null;
 }
 
 export interface SaveRequest extends CreateRequest {
@@ -704,8 +725,6 @@ export function sameTarget(tested: FormOutput | undefined, saved: FormOutput): b
   );
 }
 
-type SecretState = { mode: "keep" } | { mode: "remove" } | { mode: "set"; value: string };
-
 interface SettingsFormProps {
   kind: DatasourceKind;
   /** The stored data source when editing; undefined when adding. */
@@ -713,8 +732,8 @@ interface SettingsFormProps {
   busy: boolean;
   error: Error | null;
   submitLabel: string;
-  /** `unchanged` says, also later, whether the form still holds what was sent. */
-  onSubmit: (output: FormOutput, unchanged: () => boolean) => void;
+  /** `typed` says, also later, what was typed since the output was sent. */
+  onSubmit: (output: FormOutput, typed: () => Typed | null) => void;
   /** Tests what the form holds, saved or not; without it the form offers no test. */
   onTest?: (output: FormOutput) => void;
   testing?: boolean;
@@ -733,6 +752,8 @@ interface SettingsFormProps {
   cancel?: ReactNode;
   /** A source to start a new one from (Duplicate): its name and settings, never its secrets. */
   prefill?: Datasource | undefined;
+  /** What was typed while the source was being added: the form starts with it, as unsaved. */
+  carried?: Typed | undefined;
   /** Told whenever the form gets or loses unsaved changes (the page's leave guard). */
   onDirtyChange?: (dirty: boolean) => void;
   /** Told after every edit of a field, so a test result of what was entered before can go. */
@@ -744,19 +765,6 @@ interface SettingsFormProps {
    * Zertifikat vertrauen…", and a confirmation puts it into the form for the next save.
    */
   certificate?: CertificateOffer | undefined;
-}
-
-/**
- * What a field starts with: the stored value, else the kind's default, so an untouched form never
- * sends something weaker than the server would use (TLS modes, encryption).
- */
-function initialValue(spec: SettingSpec, initial: Datasource | undefined): string | boolean {
-  const stored = initial?.settings[spec.name];
-  const value = stored === undefined || stored === null ? spec.default : stored;
-  if (spec.type === "bool") {
-    return value === true;
-  }
-  return value === undefined || value === null ? "" : String(value);
 }
 
 /** A whole number of at least 0, as the `number` setting type requires. */
@@ -783,6 +791,7 @@ export function SettingsForm({
   status,
   cancel,
   prefill,
+  carried,
   onDirtyChange,
   onEdited,
   offerDefault = false,
@@ -792,25 +801,43 @@ export function SettingsForm({
   const plain = kind.settings.filter((spec) => !spec.secret);
   const secret = kind.settings.filter((spec) => spec.secret);
   // What the fields start with: the stored source, or the one a new source is copied from.
-  const seed = initial ?? prefill;
-  const [name, setName] = useState(seed?.name ?? "");
-  // Not copied by Duplicate: an organization has one default.
-  const [isDefault, setIsDefault] = useState(initial?.isDefault === true);
+  const [start] = useState(() => {
+    const fields = startFields(kind.settings, initial, prefill);
+    return carried === undefined ? fields : mergeTyped(fields, carried);
+  });
+  const [name, setName] = useState(start.name);
+  const [isDefault, setIsDefault] = useState(start.isDefault);
   // Sent only once changed here, so a save never undoes a default set elsewhere meanwhile.
-  const [defaultTouched, setDefaultTouched] = useState(false);
-  const [values, setValues] = useState<Record<string, string | boolean>>(() =>
-    Object.fromEntries(plain.map((spec) => [spec.name, initialValue(spec, seed)])),
+  const [defaultTouched, setDefaultTouched] = useState(
+    carried !== undefined && carried.now.isDefault !== carried.sent.isDefault,
   );
-  const [secrets, setSecrets] = useState<Record<string, SecretState>>(() =>
-    Object.fromEntries(
-      secret.map((spec) => [
-        spec.name,
-        initial?.secrets[spec.name]?.set === true ? { mode: "keep" } : { mode: "set", value: "" },
-      ]),
-    ),
+  const [values, setValues] = useState(start.values);
+  const [secrets, setSecrets] = useState(start.secrets);
+  const [connString, setConnString] = useState(start.unread);
+  const [useString, setUseString] = useState(start.unread !== "");
+  const [connStringError, setConnStringError] = useState<string | undefined>(() =>
+    connStringProblem(t, kind, start.unread),
   );
+  // A string that cannot be read is something typed as well; one that can is in the fields.
+  const unread = useString && connStringError !== undefined ? connString : "";
+  const now: FormFields = { name, isDefault, values, secrets, unread };
+  const [sent, setSent] = useState<FormFields | null>(null);
+  // A save went through while something more was typed: the form stays, now on the stored source.
+  // Fields not touched since the save take its values, so a change someone else made is not put
+  // back by the next save; what was typed since stays.
+  const [baseline, setBaseline] = useState(initial);
+  if (initial !== baseline) {
+    setBaseline(initial);
+    const before = sent ?? startFields(kind.settings, baseline, prefill);
+    const next = mergeTyped(startFields(kind.settings, initial, prefill), { now, sent: before });
+    setName(next.name);
+    setIsDefault(next.isDefault);
+    setDefaultTouched(defaultTouched && isDefault !== before.isDefault);
+    setValues(next.values);
+    setSecrets(next.secrets);
+  }
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(carried !== undefined);
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
@@ -824,13 +851,12 @@ export function SettingsForm({
       onEditedNow.current?.();
     }
     edited.current = true;
-  }, [name, values, secrets]);
-  // Counts the edits, so the answer to a save knows whether something was typed meanwhile.
-  const edits = useRef(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the fields are the trigger
+  }, [name, values, secrets, unread]);
+  // The fields as they are now, for the answer to a save.
+  const latest = useRef(now);
   useEffect(() => {
-    edits.current += 1;
-  }, [name, values, secrets, isDefault]);
+    latest.current = { name, isDefault, values, secrets, unread };
+  }, [name, isDefault, values, secrets, unread]);
   // A form that goes away (saved and started again, or left) holds nothing unsaved any more.
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const [focusInvalid, setFocusInvalid] = useState(0);
@@ -857,8 +883,6 @@ export function SettingsForm({
   const [openSections, setOpenSections] = useState<Partial<Record<Section, boolean>>>(() =>
     Object.fromEntries(groups.map(({ section, specs }) => [section, openAtFirst(section, specs)])),
   );
-  const [useString, setUseString] = useState(false);
-  const [connStringError, setConnStringError] = useState<string | undefined>(undefined);
   const secretSet = (field: string) => {
     const state = secrets[field];
     return state?.mode === "set"
@@ -1029,8 +1053,8 @@ export function SettingsForm({
       return;
     }
     // Unsaved until the server took it: a refused save still asks before the page is left.
-    const sent = edits.current;
-    onSubmit(output, () => edits.current === sent);
+    setSent(now);
+    onSubmit(output, () => (sameJson(latest.current, now) ? null : { now: latest.current, sent: now }));
   }
 
   /** Tests what is entered now; the form stays as it is, nothing is saved. */
@@ -1137,6 +1161,9 @@ export function SettingsForm({
               <ConnectionStringBlock
                 kind={kind}
                 values={values}
+                text={connString}
+                onText={setConnString}
+                onTyped={() => setDirty(true)}
                 stringMode={useString}
                 onMode={(next) => setUseString(next)}
                 disabled={targetLocked}
@@ -1377,6 +1404,17 @@ function FormSection({
   );
 }
 
+/** Why a connection string cannot be read, in the UI's language; undefined when it can. */
+function connStringProblem(t: Translate, kind: DatasourceKind, text: string): string | undefined {
+  if (text.trim() === "") {
+    return undefined;
+  }
+  const result = parseConnectionString(kind.kind, text, kind.settings);
+  return result.ok
+    ? undefined
+    : t(`datasources.connString.error.${result.error}`, { detail: result.detail ?? "" });
+}
+
 /**
  * "Fields | Connection string" for the kinds whose settings a string expresses. In fields mode
  * the string is shown read-only below the fields (the password masked); in string mode a pasted
@@ -1385,6 +1423,9 @@ function FormSection({
 function ConnectionStringBlock({
   kind,
   values,
+  text,
+  onText,
+  onTyped,
   stringMode,
   onMode,
   disabled,
@@ -1394,6 +1435,10 @@ function ConnectionStringBlock({
 }: {
   kind: DatasourceKind;
   values: Readonly<Record<string, string | boolean>>;
+  text: string;
+  onText: (text: string) => void;
+  /** Told when the person changes the text, readable or not. */
+  onTyped: () => void;
   stringMode: boolean;
   onMode: (stringMode: boolean) => void;
   disabled: boolean;
@@ -1407,34 +1452,29 @@ function ConnectionStringBlock({
   ) => void;
 }) {
   const { t } = useI18n();
-  const [text, setText] = useState("");
   const pasted = useRef(false);
   function read(next: string) {
     const atOnce = pasted.current;
     pasted.current = false;
-    setText(next);
-    if (next.trim() === "") {
-      onError(undefined);
-      return;
-    }
+    onTyped();
+    // Once the password moved to its field, the box shows only the mask.
+    onText(atOnce ? masked(next) : next);
+    onError(connStringProblem(t, kind, next));
     const result = parseConnectionString(kind.kind, next, kind.settings);
     if (!result.ok) {
-      onError(t(`datasources.connString.error.${result.error}`, { detail: result.detail ?? "" }));
       return;
     }
-    onError(undefined);
     const password = result.password === MASK ? "unchanged" : result.password;
     onParsed(result.values, password);
-    if (atOnce) {
-      // The password moved to its field; the box shows only the mask from now on.
-      setText(maskPassword(next));
-    }
+  }
+  /** Masked when the password was read, or when it has to be entered again anyway. */
+  function masked(next: string): string {
+    const result = parseConnectionString(kind.kind, next, kind.settings);
+    return result.ok || result.error === "password" ? maskPassword(next) : next;
   }
   /** A string typed by hand is masked once the box is left: until then it is still being typed. */
   function maskTyped() {
-    if (parseConnectionString(kind.kind, text, kind.settings).ok) {
-      setText(maskPassword(text));
-    }
+    onText(masked(text));
   }
   return (
     <div className="ds-connstring">
@@ -1451,12 +1491,12 @@ function ConnectionStringBlock({
           onChange={(mode) => {
             if (mode === "fields") {
               // The fields hold the last string that could be read; the box is emptied.
-              setText("");
+              onText("");
               onError(undefined);
               onMode(false);
             } else {
               // Starts from the fields, without the password: it is never read back.
-              setText(toConnectionString(kind.kind, values, kind.settings, undefined));
+              onText(toConnectionString(kind.kind, values, kind.settings, undefined));
               onError(undefined);
               onMode(true);
             }

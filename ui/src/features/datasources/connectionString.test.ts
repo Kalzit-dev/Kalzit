@@ -137,6 +137,31 @@ describe("connection strings", () => {
     });
   });
 
+  it("refuse an unescaped /, ? or # in the login, without naming a part of it", () => {
+    for (const [kind, text, specs] of [
+      ["postgres", "postgres://reader:pa/ss@db.intern/shop", POSTGRES],
+      ["postgres", "postgres://reader:12/ss@db.intern/shop", POSTGRES],
+      ["postgres", "postgres://reader:pa?ss@db.intern/shop", POSTGRES],
+      ["postgres", "postgres://reader:pa#ss@db.intern/shop", POSTGRES],
+      ["postgres", "postgres://reader:p@a/ss@db.intern/shop", POSTGRES],
+      ["postgres", "postgres://reader:p@a/ss@db.intern", POSTGRES],
+      ["mongodb", "mongodb://reader:pa/ss@a.intern,b.intern/o", MONGO],
+    ] as const) {
+      expect(parseConnectionString(kind, text, specs), text).toEqual({
+        ok: false,
+        error: "password",
+      });
+      const masked = maskPassword(text);
+      expect(masked).not.toMatch(/pa|ss|12|p@a/);
+      expect(masked).toContain(text.slice(text.lastIndexOf("@")));
+      // Still refused, so the source is not added without its password.
+      expect(parseConnectionString(kind, masked, specs)).toEqual({ ok: false, error: "password" });
+    }
+    expect(
+      parseConnectionString("postgres", "postgres://reader:pa%2Fss@db.intern/shop", POSTGRES),
+    ).toMatchObject({ ok: true, password: "pa/ss" });
+  });
+
   it("split each parameter at its first = and name broken escapes", () => {
     expect(parseConnectionString("mongodb", "mongodb://h/o?replicaSet=a=b", MONGO)).toMatchObject({
       ok: true,

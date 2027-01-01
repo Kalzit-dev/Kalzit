@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FakeServer } from "../../test/fakeServer";
+import { pickOption } from "../../test/select";
 import { openAdmin } from "../admin/test/openAdmin";
 import { CATALOG_AT, catalogItem } from "./test/fakeCatalog";
 import { fakePlugin } from "./test/fakePlugins";
@@ -84,6 +85,41 @@ describe("Plugins, catalog", () => {
       { value: "https://two.intern/index.json", version: 1 },
     ]);
     await waitFor(() => expect(field.value).toBe("https://two.intern/index.json"));
+  });
+
+  it("sends the address entered meanwhile after an Undo or another setting's save too", async () => {
+    const { user, server } = await openCatalog();
+    const field = await address();
+    await user.type(field, "https://one.intern/index.json{Enter}");
+    await screen.findByText("The catalog address is saved.");
+    let release = server.holdNext(ADDRESS);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await user.clear(field);
+    await user.type(field, "https://two.intern/index.json{Enter}");
+    release();
+    await waitFor(() =>
+      expect(server.areas.pluginCatalog.url).toBe("https://two.intern/index.json"),
+    );
+
+    release = server.holdNext(ADDRESS);
+    await user.clear(field);
+    await user.type(field, "https://three.intern/index.json{Enter}");
+    await pickOption(user, screen.getByRole("combobox", { name: "Refresh interval" }), "6");
+    await waitFor(() => expect(server.areas.pluginCatalog.refreshHours).toBe(6));
+    await user.clear(field);
+    await user.type(field, "https://four.intern/index.json{Enter}");
+    release();
+    await waitFor(() =>
+      expect(server.areas.pluginCatalog.url).toBe("https://four.intern/index.json"),
+    );
+    expect(calls(server, "PATCH", ADDRESS).map((call) => call.body)).toEqual([
+      { value: "https://one.intern/index.json", version: 0 },
+      { value: "", version: 1 },
+      { value: "https://two.intern/index.json", version: 2 },
+      { value: "https://three.intern/index.json", version: 3 },
+      { value: "https://four.intern/index.json", version: 4 },
+    ]);
+    await waitFor(() => expect(field.value).toBe("https://four.intern/index.json"));
   });
 
   it("does not call an address invalid when its save failed for another reason", async () => {

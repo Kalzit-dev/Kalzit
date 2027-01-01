@@ -126,6 +126,52 @@ describe("the form of a stored data source", () => {
     expect(screen.getByText("Not tested yet")).toBeTruthy();
   });
 
+  it("ignores a test that answers after a save, for it was of the settings before", async () => {
+    const { server, user, app } = open(`/data-sources/${PG_ID}`);
+    await nameField();
+    const release = server.holdNext(`${PG_PATH}/health`);
+    await user.click(formTest());
+    await user.click(screen.getByRole("button", { name: /^Limits/ }));
+    await user.type(field("Row limit (optional)"), "10");
+    await user.click(save());
+    await screen.findByText("Saved.");
+    release();
+    await waitFor(() => expect(server.areas.datasources.healthChecks).toEqual([PG_ID]));
+    await new Promise((done) => setTimeout(done, 100));
+    // Neither the header, nor the form, nor what the list reads.
+    expect(screen.queryByText(/Connected/)).toBeNull();
+    expect(app.queryClient.getQueryData(["datasource-health", "o1", PG_ID])).toBeUndefined();
+  });
+
+  it("puts no one else's change back after saving over it while typing on", async () => {
+    const { server, user } = open(`/data-sources/${PG_ID}`);
+    await retype(user, await nameField(), "Mine");
+    stored(server).settings = { ...stored(server).settings, maxRows: 77 };
+    stored(server).updatedAt += 1;
+    await user.click(save());
+    const over = await screen.findByRole("button", { name: "Save mine over it" });
+    const release = server.holdNext(PG_PATH);
+    await user.click(over);
+    await user.type(await nameField(), " too");
+    release();
+    expect(await screen.findByRole("heading", { level: 1, name: "Mine" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Limits/ }));
+    expect(field("Row limit (optional)").value).toBe("77");
+    await user.click(save());
+    await screen.findByText("Saved.");
+    expect(stored(server)).toMatchObject({ name: "Mine too", settings: { maxRows: 77 } });
+  });
+
+  it("counts a connection string that cannot be read as typed", async () => {
+    const { user } = open(`/data-sources/${PG_ID}`);
+    await nameField();
+    await user.click(screen.getByRole("radio", { name: "Connection string" }));
+    await user.clear(field("Connection string"));
+    await user.type(field("Connection string"), "nonsense");
+    await leaveByNav(user);
+    expect(await screen.findByRole("dialog", { name: "Leave without saving?" })).toBeTruthy();
+  });
+
   it("keeps the saved source's late test out of a form that changed since", async () => {
     const { server, user } = open(`/data-sources/${PG_ID}`);
     await nameField();
@@ -153,6 +199,49 @@ describe("the form of a new data source", () => {
     await user.click(screen.getByRole("button", { name: "Add data source" }));
     await waitFor(() => expect(location().pathname).toMatch(/^\/data-sources\/ds-new/));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens the added source with what was typed while it was being added", async () => {
+    const { server, user, location } = open("/data-sources/new?kind=sqlite");
+    await user.type(await nameField(), "Local");
+    await user.type(field("Absolute path of the file"), "/data/a.db");
+    const release = server.holdNext("/api/orgs/o1/datasources");
+    await user.click(screen.getByRole("button", { name: "Add data source" }));
+    // The kind is settled while the source is being added.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("link", { name: "PostgreSQL", hidden: true }).closest("[inert]"),
+      ).not.toBeNull(),
+    );
+    await user.type(await nameField(), " two");
+    release();
+    await waitFor(() => expect(location().pathname).toMatch(/^\/data-sources\/ds-new/));
+    expect(await screen.findByRole("heading", { level: 1, name: "Local" })).toBeTruthy();
+    expect((await nameField()).value).toBe("Local two");
+    await leaveByNav(user);
+    const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await user.click(save());
+    await screen.findByText("Saved.");
+    const added = server.areas.datasources.datasources.filter((each) => /^Local/.test(each.name));
+    expect(added.map((each) => [each.name, each.settings.path])).toEqual([
+      ["Local two", "/data/a.db"],
+    ]);
+  });
+
+  it("asks for a password with an unescaped / again, and shows no part of it", async () => {
+    const { server, user } = open("/data-sources/new?kind=postgres");
+    await user.type(await nameField(), "Shop");
+    await user.click(screen.getByRole("radio", { name: "Connection string" }));
+    const box = field("Connection string");
+    await user.clear(box);
+    await user.click(box);
+    await user.paste("postgres://reader:se/cret@db.intern/shop");
+    expect(screen.getByText(/holds a character that must be escaped/)).toBeTruthy();
+    expect(box.value).toBe("postgres://reader:••••••••/••••••••@db.intern/shop");
+    expect(document.body.textContent).not.toMatch(/cret/);
+    await user.click(screen.getByRole("button", { name: "Add data source" }));
+    expect(server.areas.datasources.datasources.some((each) => each.name === "Shop")).toBe(false);
   });
 
   it("asks before another kind drops what was typed, and only then", async () => {

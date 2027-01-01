@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { FieldHint } from "../../components/Field";
@@ -48,6 +48,7 @@ import {
   sameTarget,
   UntestedNote,
 } from "./DataSourceForm";
+import { carriedKey, type Typed } from "./formFields";
 import { KindMark, kindSummary } from "./kindMarks";
 import { StatusLabel } from "./StatusLabel";
 import { forgetHealth, type HealthEntry, healthQuery, statusOf } from "./sourceStatus";
@@ -127,27 +128,47 @@ function EditDataSource({ orgId }: { orgId: string }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Bumped after a save so the form starts again from what the server stored.
   const [formKey, setFormKey] = useState(0);
-  // The `updatedAt` of the source the form started from. Saves and deletes send it, so a change
+  // The source the form started from. Saves and deletes send its `updatedAt`, so a change
   // someone else saved in the meantime is never overwritten without being shown. A background
   // refetch does not move it: the form still shows what it started from.
-  const [base, setBase] = useState<number | undefined>(undefined);
-  if (base === undefined && source.data?.updatedAt !== undefined) {
-    setBase(source.data.updatedAt);
+  const [base, setBase] = useState<Datasource | undefined>(undefined);
+  if (base === undefined && source.data !== undefined) {
+    setBase(source.data);
   }
+  // Counts what was stored from here: the answer to a test of an older state says nothing now.
+  const version = useRef(0);
+  // Typed on the add page while this source was being added.
+  const [carried, setCarried] = useState(() =>
+    queryClient.getQueryData<Typed>(carriedKey(orgId, datasourceId)),
+  );
+  useEffect(() => {
+    queryClient.removeQueries({ queryKey: carriedKey(orgId, datasourceId), exact: true });
+  }, [queryClient, orgId, datasourceId]);
   // A save or delete the server refused because the source changed since the form started.
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [dirty, setDirty] = useState(false);
   const leave = useLeaveGuard(dirty, t("datasources.edit.leaveText"));
 
-  /** Takes over what the server stored; what the form holds stays, and is compared with it. */
+  /** Takes over what the server stored; what was typed since in the form stays. */
   function follow(stored: Datasource) {
     queryClient.setQueryData(datasourceQuery(orgId, datasourceId).queryKey, stored);
-    setBase(stored.updatedAt);
+    setBase(stored);
+  }
+
+  /** The settings are others now: no test of the old ones counts, a running one's neither. */
+  function dropTests() {
+    version.current += 1;
+    forgetHealth(queryClient, orgId, datasourceId);
+    setHealth(null);
+    setTestedAt(0);
+    test.reset();
+    testForm.reset();
   }
 
   /** Starts the form again from `stored`, dropping what was typed. */
   function startFrom(stored: Datasource) {
     follow(stored);
+    setCarried(undefined);
     setFormKey((key) => key + 1);
     setEditedSince(false);
   }
@@ -156,7 +177,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
     mutationFn: async ({ output, expected }: SaveRequest) => {
       // A passing test of exactly what is saved now counts as the source's latest test: the
       // stored source is tested again, so the server keeps the result for the list and the page.
-      const tested = testForm.data?.ok === true && sameTarget(testForm.variables, output);
+      const tested = testForm.data?.ok === true && sameTarget(testForm.variables.output, output);
       let saved = await updateDatasource(orgId, datasourceId, {
         name: output.name,
         secrets: output.secrets,
@@ -176,13 +197,12 @@ function EditDataSource({ orgId }: { orgId: string }) {
       const retested = tested ? await checkHealth(orgId, datasourceId).catch(() => null) : null;
       return { saved, retested, defaultChanged };
     },
-    onSuccess: ({ saved, retested, defaultChanged }, { unchanged }) => {
+    onSuccess: ({ saved, retested, defaultChanged }, { typed }) => {
       // The last test was of the old settings, unless the one just run checked the saved ones.
-      forgetHealth(queryClient, orgId, datasourceId);
-      setHealth(retested);
-      testForm.reset();
-      setTestedAt(retested === null ? 0 : Date.now());
+      dropTests();
       if (retested !== null) {
+        setHealth(retested);
+        setTestedAt(Date.now());
         queryClient.setQueryData(healthQuery(orgId, datasourceId).queryKey, retested);
       }
       // A new default changes the source that was the default before, too: every list again.
@@ -191,7 +211,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
         exact: !defaultChanged,
       });
       // What was typed while the save ran is in the form only: it stays, as unsaved.
-      if (unchanged()) {
+      if (typed() === null) {
         startFrom(saved);
       } else {
         follow(saved);
@@ -204,24 +224,27 @@ function EditDataSource({ orgId }: { orgId: string }) {
         });
       }
     },
-    onError: (error, { output, unchanged }) => {
+    onError: (error, { output, typed }) => {
       const stored = conflictingDatasource(error);
       if (stored !== null) {
-        setConflict({ stored, retry: { kind: "save", output, unchanged } });
+        setConflict({ stored, retry: { kind: "save", output, typed } });
       }
     },
   });
-  const submit = (output: FormOutput, unchanged: () => boolean) =>
-    save.mutate({ output, unchanged, expected: base });
+  const submit = (output: FormOutput, typed: () => Typed | null) =>
+    save.mutate({ output, typed, expected: base?.updatedAt });
   // The test of the saved source; the server keeps its result for the list.
   const test = useMutation({
-    mutationFn: () => checkHealth(orgId, datasourceId),
+    mutationFn: (_version: number) => checkHealth(orgId, datasourceId),
     onMutate: () => {
       setHealth(null);
       setEditedSince(false);
       testForm.reset();
     },
-    onSuccess: (result) => {
+    onSuccess: (result, tested) => {
+      if (tested !== version.current) {
+        return;
+      }
       setHealth(result);
       setTestedAt(Date.now());
       // The list shows the same result; the server kept it as the source's last test.
@@ -231,13 +254,17 @@ function EditDataSource({ orgId }: { orgId: string }) {
         exact: true,
       });
     },
-    onError: () => setTestedAt(Date.now()),
+    onError: (_, tested) => {
+      if (tested === version.current) {
+        setTestedAt(Date.now());
+      }
+    },
   });
   // A test of what the form holds: nothing is saved, and a result for unsaved changes stays out of
   // the header and the list. While nothing is changed the form's button tests the saved source
   // (`test`), except for who may change it but not query it, whom that test refuses.
   const testForm = useMutation({
-    mutationFn: (output: FormOutput) =>
+    mutationFn: ({ output }: { output: FormOutput; version: number }) =>
       testDatasource(orgId, {
         kind: source.data?.kind ?? "",
         datasourceId,
@@ -248,8 +275,8 @@ function EditDataSource({ orgId }: { orgId: string }) {
       setEditedSince(false);
       test.reset();
     },
-    onSuccess: (result, output) => {
-      if (testsSaved(output)) {
+    onSuccess: (result, { output, version: tested }) => {
+      if (testsSaved(output) && tested === version.current) {
         setHealth(result);
         setTestedAt(Date.now());
         queryClient.setQueryData(healthQuery(orgId, datasourceId).queryKey, result);
@@ -259,7 +286,9 @@ function EditDataSource({ orgId }: { orgId: string }) {
   // The last test of unsaved changes, read from the test itself: an edit resets it, so the late
   // answer to a test of older settings never shows below the new ones.
   const draft =
-    testForm.data !== undefined && !testsSaved(testForm.variables) ? testForm.data : null;
+    testForm.data !== undefined && !testsSaved(testForm.variables.output)
+      ? testForm.data
+      : null;
   const remove = useMutation({
     mutationFn: (expected: number | undefined) => deleteDatasource(orgId, datasourceId, expected),
     onError: (error) => {
@@ -407,7 +436,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
               disabled={test.isPending || dirty}
               title={dirty ? t("datasources.edit.saveFirst") : undefined}
               aria-busy={test.isPending || undefined}
-              onClick={() => test.mutate()}
+              onClick={() => test.mutate(version.current)}
             >
               <Icon name="refresh" />
               {test.isPending ? t("datasources.health.testing") : t("datasources.health.test")}
@@ -433,7 +462,8 @@ function EditDataSource({ orgId }: { orgId: string }) {
           <SettingsForm
             key={formKey}
             kind={kind}
-            initial={source.data}
+            initial={base ?? source.data}
+            carried={carried}
             busy={save.isPending}
             error={conflictingDatasource(save.error) === null ? save.error : null}
             submitLabel={t("datasources.form.save")}
@@ -448,7 +478,9 @@ function EditDataSource({ orgId }: { orgId: string }) {
             {...(access.write
               ? {
                   onTest: (output: FormOutput) =>
-                    canTest && testsSaved(output) ? test.mutate() : testForm.mutate(output),
+                    canTest && testsSaved(output)
+                      ? test.mutate(version.current)
+                      : testForm.mutate({ output, version: version.current }),
                 }
               : {})}
             onEdited={() => {
@@ -546,7 +578,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
             remove.reset();
             setConfirmDelete(false);
           }}
-          onConfirm={() => remove.mutate(base)}
+          onConfirm={() => remove.mutate(base?.updatedAt)}
           busy={remove.isPending}
           error={remove.isError ? errorMessage(t, remove.error) : undefined}
         >
@@ -559,19 +591,19 @@ function EditDataSource({ orgId }: { orgId: string }) {
           onClose={() => setConflict(null)}
           onLoadStored={() => {
             save.reset();
+            dropTests();
             startFrom(conflict.stored);
             setConflict(null);
           }}
           onOverwrite={() => {
             const { stored, retry } = conflict;
             setConflict(null);
-            setBase(stored.updatedAt);
             if (retry.kind === "save") {
               // Sent again over the stored source: the server checks the change against it, so
               // a target someone else moved still asks for its secrets again.
               save.mutate({
                 output: retry.output,
-                unchanged: retry.unchanged,
+                typed: retry.typed,
                 expected: stored.updatedAt,
               });
             } else {

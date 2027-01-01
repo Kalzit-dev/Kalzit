@@ -12,3 +12,6 @@
 - Plugin catalog: Enter and then Tab in the address saves it once, without a conflict nobody caused; only a refused address is called invalid.
 - Data sources: more than 100 selected sources can be moved to the trash at once, and Undo brings all of them back; if some cannot be moved, Kalzit says how many were, and the others stay selected.
 - Add data source: "Change kind" asks before it drops what you typed.
+- Data sources: when the list cannot be read again, the rows, filters and selection stay, with a notice and "Try again".
+- Data source form: what you type while a source is being added is on its page afterwards, as unsaved changes; a test that answers after a save no longer counts for the new settings; saving over someone else's change no longer puts their other changes back with the next save.
+- Connection strings with an unescaped /, ? or # are refused with a hint.

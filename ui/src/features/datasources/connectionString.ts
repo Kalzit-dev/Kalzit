@@ -43,6 +43,7 @@ export function supportsConnectionString(kind: string): boolean {
 }
 
 export type ParseError =
+  | "password"
   | "format"
   | "scheme"
   | "host"
@@ -65,6 +66,12 @@ export type ParseResult =
 
 /** scheme://authority/path?query, the authority taken apart below. */
 const PATTERN = /^([a-z+]+):\/\/([^/?#]*)(?:\/([^?#]*))?(?:\?([^#]*))?$/iu;
+
+/**
+ * An "@" behind the host part: a login holds an unescaped "/", "?" or "#", which ended the host
+ * part too early. What looks like a host there is a piece of the login, so nothing of it is read.
+ */
+const LOGIN_CUT = /^[a-z+]+:\/\/[^/?#]*[/?#].*@/isu;
 
 /** One host with an optional port: a name, an IPv4 address or a bracketed IPv6 address. */
 const HOST_PORT = /^(\[[0-9a-f:.]+\]|[^\s:[\],@]+)(?::(\d+))?$/iu;
@@ -94,6 +101,10 @@ export function parseConnectionString(
   const scheme = SCHEMES[kind];
   if (scheme === undefined) {
     return { ok: false, error: "scheme" };
+  }
+  if (LOGIN_CUT.test(text.trim())) {
+    // Without a detail: it would show a part of the password.
+    return { ok: false, error: "password" };
   }
   const match = PATTERN.exec(text.trim());
   if (match === null) {
@@ -207,10 +218,19 @@ export function parseConnectionString(
 export const MASK = "••••••••";
 
 /**
- * A string that could be read, with the mask in the place of its password and everything else as
- * it was typed. The login ends at the last "@" of the part before the path, as in reading it.
+ * A string with the mask in the place of its password and everything else as it was typed. The
+ * login ends at the last "@" of the part before the path, as in reading it. A password with an
+ * unescaped "/", "?" or "#" keeps that one character between two masks, so the string stays
+ * refused until the password is entered again.
  */
 export function maskPassword(text: string): string {
+  const cut = LOGIN_CUT.test(text.trim())
+    ? /^(\s*[a-z+]+:\/\/[^:/?#]*:)([^/?#]*)([/?#])(.*)(@.*)$/isu.exec(text)
+    : null;
+  if (cut !== null) {
+    const [, start = "", , character = "", , end = ""] = cut;
+    return `${start}${MASK}${character}${MASK}${end}`;
+  }
   const match = /^(\s*[a-z+]+:\/\/)([^/?#]*)(.*)$/iu.exec(text);
   if (match === null) {
     return text;
