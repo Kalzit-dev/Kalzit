@@ -3,6 +3,7 @@ import type { SpanKind, SpanStatus, TraceSet } from "../api/generated/shapes";
 import { Checkbox } from "../components/Checkbox";
 import { Field, FieldHint, Input } from "../components/Field";
 import { Hint } from "../components/Hint";
+import { useNumberText } from "../components/useNumberText";
 import { useI18n } from "../i18n/i18n";
 import { PROPERTY_OPS, type PropertyFilter, type PropertyOp } from "./graphSteps";
 import { Checks, Choice, keptValue, optional, optionalList, Text, valueFor } from "./StepsEditor";
@@ -75,19 +76,10 @@ function OptionalNumber({
   onChange: (value: number | undefined) => void;
 }) {
   const id = useId();
+  const { note, input } = useNumberText({ value, onChange, min: 0 });
   return (
-    <Field id={id} label={label}>
-      <Input
-        type="number"
-        min={0}
-        defaultValue={value ?? ""}
-        onChange={(event) => {
-          const raw = event.currentTarget.value.trim();
-          const n = Number(raw);
-          if (raw === "") onChange(undefined);
-          else if (Number.isFinite(n) && n >= 0) onChange(n);
-        }}
-      />
+    <Field id={id} label={label} hint={note}>
+      <Input {...input} step="any" />
     </Field>
   );
 }

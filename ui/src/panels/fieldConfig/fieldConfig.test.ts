@@ -230,6 +230,17 @@ describe("thresholds and mappings", () => {
     expect(findMapping("(binary, 2 B)", mappings)?.text).toBe("Short");
   });
 
+  it("writes a time under a date unit, and leaves it alone under any other", () => {
+    const at = Date.UTC(2026, 2, 1, 10);
+    const text = (type: "time" | "date", unit?: string) =>
+      displayText(displayValue(at, type, unit === undefined ? {} : { unit }, "en", undefined, "UTC"));
+    expect(text("time", "dateIso")).toBe("2026-03-01T10:00:00.000Z");
+    expect(text("date", "dateIso")).toBe("2026-03-01");
+    expect(text("time", "fromNow")).toBe(fromNow(at, "en"));
+    expect(text("time", "dateTime")).toBe(text("time"));
+    expect(text("time", "bytes")).toBe(text("time"));
+  });
+
   it("formats a value through mappings, unit, decimals and thresholds", () => {
     const options = {
       unit: "percent",

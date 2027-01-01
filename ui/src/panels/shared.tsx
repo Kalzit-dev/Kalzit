@@ -9,6 +9,7 @@ import "../features/dashboards/ui/shared.css";
 import { Field, Input } from "../components/Field";
 import { Hint } from "../components/Hint";
 import { Select } from "../components/Select";
+import { useNumberText } from "../components/useNumberText";
 
 const EMPTY_REASONS = {
   noData: "dashboards.panels.empty.noData",
@@ -82,8 +83,8 @@ export function SelectField<T extends string>({
 }
 
 /**
- * A number input that may be empty (undefined). Invalid or out-of-range text is kept while
- * typing and only reported as a value when it parses within the bounds.
+ * A number input, empty for undefined unless `required`. What is typed counts at once, within the
+ * limits; see `useNumberText`.
  */
 export function NumberField({
   label,
@@ -94,50 +95,48 @@ export function NumberField({
   step,
   hint,
   placeholder,
+  required = false,
+  waits,
 }: {
   label: string;
   value: number | undefined;
   onChange: (value: number | undefined) => void;
   min?: number;
   max?: number;
+  /** 1 takes whole numbers only. */
   step?: number | "any";
   hint?: string;
   placeholder?: string;
+  /** The option always has a number: left empty, the one before comes back. */
+  required?: boolean;
+  /** Numbers that change another option too: they count only once the field is left. */
+  waits?: (value: number) => boolean;
 }) {
   const id = useId();
   const shown = useOptionShown(label, value);
+  const { note, input } = useNumberText({
+    value,
+    onChange,
+    min,
+    max,
+    whole: step === 1,
+    required,
+    waits,
+  });
   if (!shown) {
     return null;
   }
   return (
     <div className="option-field" data-option="">
-      <Field label={label} id={id}>
-        {hint === undefined ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
+      <Field label={label} id={id} hint={note}>
+        {hint === undefined ? null : <Hint id={`${id}-about`}>{hint}</Hint>}
         <Input
+          {...input}
           id={id}
-          type="number"
           inputMode="decimal"
-          min={min}
-          max={max}
           step={step ?? "any"}
           placeholder={placeholder}
-          defaultValue={value ?? ""}
-          aria-describedby={hint === undefined ? undefined : `${id}-hint`}
-          onChange={(event) => {
-            const text = event.currentTarget.value.trim();
-            if (text === "") {
-              onChange(undefined);
-              return;
-            }
-            const number = Number(text);
-            if (
-              Number.isFinite(number) &&
-              (min === undefined || number >= min) &&
-              (max === undefined || number <= max)
-            ) {
-              onChange(number);
-            }
-          }}
+          aria-describedby={hint === undefined ? undefined : `${id}-about`}
         />
       </Field>
     </div>

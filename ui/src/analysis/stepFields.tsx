@@ -3,6 +3,7 @@ import { Checkbox } from "../components/Checkbox";
 import { FieldLabel, Field as FormField, Input } from "../components/Field";
 import { Select } from "../components/Select";
 import { TextField } from "../components/TextField";
+import { useNumberText } from "../components/useNumberText";
 import "../features/dashboards/ui/shared.css";
 import "./analysis.css";
 
@@ -47,20 +48,19 @@ export function NumberField({
   /** Takes fractions (a damping, a tolerance), not only whole numbers. */
   decimals?: boolean;
 }) {
+  const { note, input } = useNumberText({
+    value,
+    min,
+    max,
+    whole: !decimals,
+    required: true,
+    onChange: (next) => {
+      if (next !== undefined) onChange(next);
+    },
+  });
   return (
-    <FormField label={label} hint={hint}>
-      <Input
-        type="number"
-        min={min}
-        max={max}
-        step={decimals ? "any" : undefined}
-        value={value}
-        onChange={(event) => {
-          const raw = Number(event.currentTarget.value);
-          const n = decimals ? raw : Math.round(raw);
-          if (Number.isFinite(n)) onChange(Math.min(Math.max(n, min), max));
-        }}
-      />
+    <FormField label={label} hint={note ?? hint}>
+      <Input {...input} step={decimals ? "any" : undefined} />
     </FormField>
   );
 }

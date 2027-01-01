@@ -4,7 +4,7 @@ import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { pickOption } from "../test/select";
 import { addStep, offeredSteps } from "../test/stepCatalog";
-import { StepsEditor } from "./StepsEditor";
+import { readPercentiles, StepsEditor } from "./StepsEditor";
 import { type NamedFrame, runSteps, type Step } from "./steps";
 
 const FRAMES: NamedFrame[] = [
@@ -50,7 +50,33 @@ const calc = (id: string, name: string, expression: string): Step => ({
   expression,
 });
 
+describe("typed percentiles", () => {
+  it("reads a comma as the language writes it", () => {
+    expect(readPercentiles("90,99", "en")).toEqual([90, 99]);
+    expect(readPercentiles("90, 99.5", "en")).toEqual([90, 99.5]);
+    expect(readPercentiles("90,5", "de")).toEqual([90.5]);
+    expect(readPercentiles("90, 99", "de")).toEqual([90, 99]);
+    expect(readPercentiles("50; 99,5 101 x", "de")).toEqual([50, 99.5]);
+  });
+});
+
 describe("steps editor", () => {
+  it("takes a number typed after the old one was deleted", async () => {
+    const limit: Step = { id: "l", type: "limit", frame: "A", count: 10, from: "first" };
+    const { user, seen } = setup([limit]);
+    const count = screen.getByRole<HTMLInputElement>("spinbutton");
+    await user.click(count);
+    await user.keyboard("{End}{Backspace}{Backspace}");
+    expect(count.value).toBe("");
+    await user.keyboard("25");
+    expect(count.value).toBe("25");
+    expect(seen.steps[0]).toMatchObject({ count: 25 });
+    await user.tab();
+    await user.clear(count);
+    await user.tab();
+    expect(count.value).toBe("25");
+  });
+
   it("adds a calculated field and previews the result after it", async () => {
     const { user, seen } = setup();
     expect(screen.getByText("No steps yet.")).toBeTruthy();

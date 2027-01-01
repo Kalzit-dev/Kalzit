@@ -2039,6 +2039,19 @@ function ExpressionField({
   );
 }
 
+/**
+ * The percentiles in a typed list. Spaces, semicolons and commas separate them; where the
+ * language writes decimals with a comma ("99,5"), one between two digits belongs to the number.
+ */
+export function readPercentiles(text: string, language: string): number[] {
+  const comma = new Intl.NumberFormat(language).format(0.5).includes(",");
+  return (comma ? text.replace(/(\d),(?=\d)/g, "$1.") : text)
+    .split(/[\s;,]+/)
+    .filter((part) => part !== "")
+    .map(Number)
+    .filter((p, i, all) => Number.isFinite(p) && p >= 0 && p <= 100 && all.indexOf(p) === i);
+}
+
 function PercentilesField({
   value,
   onChange,
@@ -2046,7 +2059,7 @@ function PercentilesField({
   value: readonly number[];
   onChange: (value: number[]) => void;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const id = useId();
   const [text, setText] = useState(value.join(", "));
   return (
@@ -2056,16 +2069,7 @@ function PercentilesField({
         onChange={(event) => {
           const next = event.currentTarget.value;
           setText(next);
-          // "90, 99" and "90 99,5" both read: spaces or semicolons separate, a comma inside a
-          // number is the German decimal mark.
-          const parsed = next
-            .split(/[\s;]+/)
-            .map((p) => p.replace(/,$/, "").replace(",", "."))
-            .filter((p) => p !== "")
-            .map(Number)
-            .filter(
-              (p, i, all) => Number.isFinite(p) && p >= 0 && p <= 100 && all.indexOf(p) === i,
-            );
+          const parsed = readPercentiles(next, language);
           if (parsed.length > 0) onChange(parsed.slice(0, 10));
         }}
       />
