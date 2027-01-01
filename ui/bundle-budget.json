@@ -58,6 +58,7 @@
   "catalogs": {
     "i18n-de-access": 5700,
     "i18n-de-admin": 18400,
+    "i18n-de-admin.settings": 12000,
     "i18n-de-ai": 9700,
     "i18n-de-alerting": 19700,
     "i18n-de-analyses": 4500,
@@ -104,6 +105,7 @@
     "i18n-de-usage": 1500,
     "i18n-en-access": 5100,
     "i18n-en-admin": 16700,
+    "i18n-en-admin.settings": 10500,
     "i18n-en-ai": 8600,
     "i18n-en-alerting": 18500,
     "i18n-en-analyses": 4000,

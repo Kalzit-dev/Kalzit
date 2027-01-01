@@ -6,7 +6,7 @@ import { Field, FieldError, FieldHint, Textarea } from "../../../components/Fiel
 import { SettingRow, SettingRows } from "../../../components/SettingRow";
 import { useI18n } from "../../../i18n/i18n";
 import type { Setting } from "../../admin/api";
-import { settingText } from "../../admin/catalog";
+import { settingText } from "../../admin/settingTexts";
 import { type Changes, lockHint, settingState } from "../../settings/rows";
 import "../../admin/admin.css";
 import "./ai-admin.css";
