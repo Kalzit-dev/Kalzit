@@ -89,16 +89,18 @@ describe("the own picture", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save picture" }));
     expect(await screen.findByText("Picture saved.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
-    expect(within(card).getByText(/uploaded 10 pictures in an hour.*cannot come back/)).toBeTruthy();
+    expect(
+      within(card).getByText(/uploaded 10 pictures in an hour.*cannot come back/),
+    ).toBeTruthy();
   });
 
   it("says before removing that it is final while no upload is left", async () => {
     vi.spyOn(client, "fetchOwnFile").mockResolvedValue(new Blob());
-    const remove = vi
-      .spyOn(api, "removePicture")
-      .mockResolvedValue({ ...NONE, uploadsLeft: 0 });
+    const remove = vi.spyOn(api, "removePicture").mockResolvedValue({ ...NONE, uploadsLeft: 0 });
     const { user, card } = await openCard({ ...MINE, uploadsLeft: 0 });
-    expect(await within(card).findByText(/If you remove yours now, it cannot come back/)).toBeTruthy();
+    expect(
+      await within(card).findByText(/If you remove yours now, it cannot come back/),
+    ).toBeTruthy();
     await user.click(within(card).getByRole("button", { name: "Remove" }));
     expect(await screen.findByText("Picture removed.")).toBeTruthy();
     expect(remove).toHaveBeenCalledTimes(1);
