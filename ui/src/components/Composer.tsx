@@ -1,4 +1,12 @@
-import { type KeyboardEvent, type ReactNode, type Ref, useId, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { useI18n } from "../i18n/i18n";
 import { isComposingKey } from "../lib/ime";
 import { usePhone } from "../styles/breakpoints";
@@ -117,6 +125,13 @@ export function Composer({
     (busy ? t("common.composer.busy") : empty ? t("common.composer.empty") : undefined);
   const stops = busy && onStop !== undefined;
   const completes = suggestions?.combobox.open === true;
+  const listRef = useRef<HTMLDivElement>(null);
+  const found = suggestions?.combobox.groups.reduce((sum, group) => sum + group.options.length, 0);
+  // The list stands below the box: where the field is at the end of what scrolls, it comes into view.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a list of another length is another height
+  useEffect(() => {
+    if (completes) listRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [completes, found]);
 
   function submit() {
     if (blocked === undefined) {
@@ -212,7 +227,7 @@ export function Composer({
       </div>
       {suggestions === undefined ? null : (
         <>
-          <div className="composer__suggestions" hidden={!completes}>
+          <div ref={listRef} className="composer__suggestions" hidden={!completes}>
             <p className="composer__suggestions-title">{suggestions.title}</p>
             {completes ? suggestions.children : null}
           </div>

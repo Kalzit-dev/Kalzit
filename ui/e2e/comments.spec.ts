@@ -142,6 +142,12 @@ test("a person is found after an @ and mentioned by key", async ({ page }) => {
   await expect(field).toBeFocused();
   await field.press("Enter");
   await expect(side.getByRole("article").getByText(`@${viewer.name}`)).toBeVisible();
+
+  // In an answer at the end of a low window the list comes into view by itself.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await side.getByRole("button", { name: t("comments.answer"), exact: true }).click();
+  await side.getByRole("article").getByRole("textbox").pressSequentially("And @Vera");
+  await expect(list.getByRole("option").last()).toBeInViewport({ ratio: 1 });
 });
 
 test("a link opens its thread, and a phone shows it as a sheet", async ({ page }) => {
