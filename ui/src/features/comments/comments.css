@@ -68,7 +68,7 @@
 
   /* It takes the focus only from a link, never by Tab: the tint below shows it, without a ring. */
   .comment-thread:focus-visible {
-    outline: none;
+    --focus-outline: none;
   }
 
   /* The thread whose panel and time the dashboard shows: a quiet tint, no colour. */
