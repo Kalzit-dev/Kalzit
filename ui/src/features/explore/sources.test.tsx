@@ -51,6 +51,22 @@ describe("Explore right after a source was added", () => {
     const asked = server.calls.filter(({ path }) => path.endsWith("/schema"));
     expect(asked.filter(({ path }) => !path.includes(ES_ID))).toEqual([]);
   });
+
+  it("keeps what was typed when the last source is gone and the list is read again", async () => {
+    installFakeServer({
+      signedIn: true,
+      user: {
+        ...TEST_USER,
+        isServerAdmin: false,
+        orgs: [{ id: "o1", name: "Org", role: "editor" }],
+      },
+    });
+    window.localStorage.setItem("kalzit.explore.datasource", "gone");
+    const { app } = renderApp("/explore");
+    const source = await screen.findByRole("combobox", { name: "Data source" });
+    await act(() => app.queryClient.invalidateQueries({ queryKey: [DATASOURCES_KEY, "o1"] }));
+    expect(source.isConnected).toBe(true);
+  });
 });
 
 describe("Explore with an Elasticsearch source", () => {
