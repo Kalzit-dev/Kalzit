@@ -556,6 +556,7 @@ async fn disable(
         .fetch_all(&mut *tx)
         .await?;
     crate::db::commit(tx).await?;
+    crate::live::check_person(state, &account.user_id).await;
     touched.extend(orgs.into_iter().map(|(org,)| org));
     counts.deactivated += 1;
     Ok(())

@@ -26,6 +26,7 @@ export const PERMISSION_TEXT: Record<Permission, MessageKey> = {
   "analyses:write": "admin.permission.analyses.write",
   "data:export": "admin.permission.data.export",
   "annotations:write": "admin.permission.annotations.write",
+  "comments:write": "admin.permission.comments.write",
   "alerts:read": "admin.permission.alerts.read",
   "alerts:write": "admin.permission.alerts.write",
   "alerts:contacts": "admin.permission.alerts.contacts",
@@ -82,6 +83,7 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
       "analyses:write",
       "data:export",
       "annotations:write",
+      "comments:write",
     ],
   },
   {
@@ -121,6 +123,18 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     ],
   },
 ];
+
+/**
+ * Permissions of something that is not there yet: a role keeps them, nobody is asked about them.
+ * `comments:write` is shown once dashboards have comments.
+ */
+export const HIDDEN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>(["comments:write"]);
+
+/** How many permissions of a role there are to see: without the hidden ones. */
+export function shownPermissionCount(permissions: readonly string[]): number {
+  return permissions.filter((permission) => !HIDDEN_PERMISSIONS.has(permission as Permission))
+    .length;
+}
 
 export function isKnownPermission(value: string): value is Permission {
   return Object.hasOwn(PERMISSION_TEXT, value);
@@ -264,6 +278,7 @@ export const AUDIT_AREAS: Record<string, MessageKey> = {
   "exploration.": "admin.auditArea.exploration",
   "datasource.": "admin.auditArea.datasource",
   "annotation.": "admin.auditArea.annotation",
+  "comment.": "admin.auditArea.comment",
   "library_panel.": "admin.auditArea.library_panel",
   "playlist.": "admin.auditArea.playlist",
   "sso.": "admin.auditArea.sso",
@@ -288,6 +303,7 @@ const VIEWER: Permission[] = [
   "dashboards:read",
   "folders:read",
   "analyses:read",
+  "comments:write",
   "alerts:read",
   "teams:read",
 ];
@@ -363,6 +379,12 @@ export function holdsAll(
   permissions: readonly string[] | undefined,
 ): boolean {
   return (
-    permissions?.every((permission) => isKnownPermission(permission) && has(permission)) === true
+    permissions?.every(
+      (permission) =>
+        isKnownPermission(permission) &&
+        // As on the server (`authz::covers`): commenting goes with reading, for giving
+        // and taking roles. A custom role gains only what the person has (`RoleEditorPage`).
+        (has(permission) || (permission === "comments:write" && has("dashboards:read"))),
+    ) === true
   );
 }

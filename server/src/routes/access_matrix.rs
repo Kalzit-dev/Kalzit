@@ -307,6 +307,14 @@ fn own_account() -> Vec<Row> {
         r("GET /map/tiles/{z}/{x}/{y}", S, 404),
         r("GET /me", S, 200),
         r("PATCH /me", S, 200).body(r#"{"name":"Neuer Name"}"#),
+        r("GET /me/picture", S, 200),
+        // Not a picture: refused after every check of the caller.
+        r("PUT /me/picture", S, 422).body("kein Bild"),
+        r("DELETE /me/picture", S, 200),
+        // Whom the caller may not see is left out of the answer (server/tests/profiles.rs).
+        r("GET /people", S, 200).query("ids=<userId>"),
+        // Members of the same organization and server admins; nobody else learns that there is one.
+        r("GET /users/{userId}/picture", S, 200).but(Caller::Stranger, 404),
         r("POST /me/password", S, 422).body(r#"{"current":"falsch-falsch-1","new":"Lang genug 2026!"}"#),
         r("GET /me/sessions", S, 200),
         // Someone else's session does not exist for the caller.
@@ -405,6 +413,7 @@ fn people() -> Vec<Row> {
             .but(Caller::Only, 403)
             .people_only(),
         r("DELETE /orgs/{orgId}/members/{userId}", "users:write", 204).but(Caller::Only, 403).people_only(),
+        r("DELETE /orgs/{orgId}/members/{userId}/picture", "users:write", 204).people_only(),
         r("GET /orgs/{orgId}/members-removed", "users:write", 200),
         r("POST /orgs/{orgId}/members-removed/{userId}", "users:write", 201)
             .at("userId", "removedMember")
@@ -590,6 +599,41 @@ fn folders_and_dashboards() -> Vec<Row> {
             "dashboards:read=404 annotations:write|dashboards:write",
             204,
         ),
+        r("GET /orgs/{orgId}/dashboards/{dashboardId}/comments", DASHBOARD, 200).people_only(),
+        r("POST /orgs/{orgId}/dashboards/{dashboardId}/comments", "dashboards:read=404 comments:write", 201)
+            .body(r#"{"text":"Neu"}"#)
+            .people_only(),
+        r("GET /orgs/{orgId}/dashboards/{dashboardId}/comments/{commentId}", DASHBOARD, 200).people_only(),
+        // An empty text, refused after the rights; only who wrote a comment changes it
+        // (server/tests/access/comments.rs).
+        r(
+            "PATCH /orgs/{orgId}/dashboards/{dashboardId}/comments/{commentId}",
+            "dashboards:read=404 comments:write",
+            422,
+        )
+        .body(r#"{"text":""}"#)
+        .people_only(),
+        // Someone else's; one's own needs only the read access.
+        r(
+            "DELETE /orgs/{orgId}/dashboards/{dashboardId}/comments/{commentId}",
+            "dashboards:read=404 dashboards:write",
+            200,
+        )
+        .people_only(),
+        r(
+            "POST /orgs/{orgId}/dashboards/{dashboardId}/comments/{commentId}/resolve",
+            "dashboards:read=404 comments:write",
+            200,
+        )
+        .people_only(),
+        r(
+            "POST /orgs/{orgId}/dashboards/{dashboardId}/comments/{commentId}/reopen",
+            "dashboards:read=404 comments:write",
+            200,
+        )
+        .people_only(),
+        r("GET /orgs/{orgId}/dashboards/{dashboardId}/mentionable", "dashboards:read=404 comments:write", 200)
+            .people_only(),
         r("POST /orgs/{orgId}/dashboards/{dashboardId}/annotation-queries/{queryId}/query", DASHBOARD, 200).body(RANGE),
         r("GET /orgs/{orgId}/dashboards/{dashboardId}/star", DASHBOARD, 200),
         r("PUT /orgs/{orgId}/dashboards/{dashboardId}/star", DASHBOARD, 204),
@@ -1012,6 +1056,7 @@ fn server() -> Vec<Row> {
         r("POST /admin/users", A, 201).body(r#"{"name":"Neu","email":"neu@example.de","password":"Lang genug 2026!"}"#),
         r("GET /admin/users/{userId}", A, 200),
         r("PATCH /admin/users/{userId}", A, 200).body(r#"{"name":"Umbenannt"}"#),
+        r("DELETE /admin/users/{userId}/picture", A, 204),
         r("GET /admin/users/{userId}/deletion", A, 200),
         r("DELETE /admin/users/{userId}", A, 204).body(r#"{"email":"<memberEmail>"}"#),
         r("POST /admin/users/{userId}/email", A, 409).body(r#"{"email":"anders@example.de"}"#),

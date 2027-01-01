@@ -307,7 +307,13 @@ function PreviewBody({
                   </li>
                 </ul>
                 {withCsv ? (
-                  <p className="report-preview-page__muted">{t("reports.previewPage.csvAtRun")}</p>
+                  <p className="report-preview-page__muted">
+                    {t(
+                      input.csvOneFile === true
+                        ? "reports.previewPage.csvOneAtRun"
+                        : "reports.previewPage.csvAtRun",
+                    )}
+                  </p>
                 ) : null}
                 {ready === null ? (
                   <div

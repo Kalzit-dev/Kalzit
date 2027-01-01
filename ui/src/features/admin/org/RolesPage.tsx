@@ -12,7 +12,7 @@ import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarM
 import { useI18n } from "../../../i18n/i18n";
 import { isLocked, ManagedBadge, useManagedOf } from "../../provisioning/Managed";
 import { adminKeys, deleteRole, getRoleHolders, MAX_CUSTOM_ROLES, type Role } from "../api";
-import { holdsAll, roleLabel } from "../catalog";
+import { holdsAll, roleLabel, shownPermissionCount } from "../catalog";
 import { Notice, useNotice } from "../components/Notice";
 import { useRowKeys } from "../components/rows";
 import { LoadState, Section } from "../components/Section";
@@ -123,11 +123,11 @@ export function RolesPage() {
               }
               meta={role.builtin ? t("admin.roles.builtinText") : role.description}
               detail={t(
-                role.permissions.length === 1
+                shownPermissionCount(role.permissions) === 1
                   ? "admin.roles.permissionOne"
                   : "admin.roles.permissionMany",
                 {
-                  count: role.permissions.length,
+                  count: shownPermissionCount(role.permissions),
                 },
               )}
               actions={

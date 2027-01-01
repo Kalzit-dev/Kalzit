@@ -1019,6 +1019,21 @@
     background: var(--bg);
   }
 
+  /*
+   * A tablet or a narrow window beside the sidebar: the bar has no room for a search field's whole
+   * width and the trail, so the search takes its least width without the keys and the trail keeps
+   * the rest, enough to read it.
+   */
+  @media (48rem <= width < 64rem) {
+    .top-bar__search {
+      width: calc(var(--size-top-search) / 2);
+    }
+
+    .top-bar__search-key {
+      display: none;
+    }
+  }
+
   @media (width < 48rem) {
     .top-bar__search {
       flex: none;

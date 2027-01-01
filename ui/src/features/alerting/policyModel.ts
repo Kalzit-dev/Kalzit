@@ -580,12 +580,15 @@ export function validatePolicy(
   return errors;
 }
 
-/** "30 s", "5 min", "4 h", "2 d": the short form of the tree's times column. */
+/**
+ * "30 s", "5 min", "4 h", "2 d": the short form of the tree's times column. The space never breaks,
+ * so a line does not end between the number and its unit.
+ */
 export function shortDuration(secs: number): string {
-  if (secs >= 86_400 && secs % 86_400 === 0) return `${secs / 86_400} d`;
-  if (secs >= 3600 && secs % 3600 === 0) return `${secs / 3600} h`;
-  if (secs >= 60 && secs % 60 === 0) return `${secs / 60} min`;
-  return `${secs} s`;
+  if (secs >= 86_400 && secs % 86_400 === 0) return `${secs / 86_400}\u00a0d`;
+  if (secs >= 3600 && secs % 3600 === 0) return `${secs / 3600}\u00a0h`;
+  if (secs >= 60 && secs % 60 === 0) return `${secs / 60}\u00a0min`;
+  return `${secs}\u00a0s`;
 }
 
 /** Choices of the time fields, from the board's examples and the plan's ranges. */

@@ -472,6 +472,9 @@ pub async fn logout(
             crate::audit::record(&mut tx, &event).await?;
         }
         crate::db::commit(tx).await?;
+        if let Some((user_id,)) = &user {
+            crate::live::check_person(&state, user_id).await;
+        }
     }
     // Signing out during the second step of a sign-in ends that too.
     let pending = crate::auth::second_factor::read_pending_cookie(&headers, info.https);

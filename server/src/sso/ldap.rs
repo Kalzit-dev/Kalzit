@@ -704,6 +704,17 @@ impl Directory {
         Ok(dedup_groups(groups))
     }
 
+    /// The person's picture at the entry `dn`: `thumbnailPhoto` (Active Directory) or `jpegPhoto`.
+    pub async fn photo(&mut self, dn: &str) -> Result<Option<Vec<u8>>, LdapFail> {
+        let names = ["thumbnailPhoto", "jpegPhoto"];
+        let found = self.search(dn, Scope::Base, "(objectClass=*)", &names.map(String::from), 1).await?;
+        let Some(entry) = found.into_iter().next() else { return Ok(None) };
+        Ok(names.iter().find_map(|name| {
+            let (_, values) = entry.bin_attrs.iter().find(|(k, _)| k.eq_ignore_ascii_case(name))?;
+            values.first().cloned()
+        }))
+    }
+
     pub async fn close(mut self) {
         let _ = tokio::time::timeout(Duration::from_secs(2), self.ldap.unbind()).await;
     }

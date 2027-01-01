@@ -1074,3 +1074,6 @@ async fn many_feeds_of_one_user_do_not_hold_up_another_users_feed() {
     drop(mine);
     t.finish().await;
 }
+
+#[path = "live_presence_tests.rs"]
+mod presence;

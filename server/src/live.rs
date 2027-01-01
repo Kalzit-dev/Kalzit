@@ -14,6 +14,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::panic::AssertUnwindSafe;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock, Weak};
 use std::task::Poll;
 use std::time::Duration;
@@ -37,14 +38,18 @@ use crate::error::ApiError;
 use crate::locks::{MutexExt, RwLockExt};
 use crate::shapes::{ErrorBody, LiveMode, QueryItem, TimeRange};
 
+/// The setting for the open connections on one server, all people together.
+pub const MAX_CONNECTIONS: &str = "collaboration.live_connections";
+pub const DEFAULT_CONNECTIONS: usize = 1_000;
+
 /// The bounds of live updates. Tests make the intervals short.
 #[derive(Clone, Debug)]
 pub struct Limits {
     /// Open connections of one user.
     pub connections_per_user: usize,
-    /// Open connections on the server.
-    pub connections: usize,
     pub subscriptions_per_connection: usize,
+    /// Dashboards one connection is present on at once, and whose comments it follows.
+    pub joins_per_connection: usize,
     /// Feeds running on the server, and distinct feeds one user follows.
     pub feeds: usize,
     pub feeds_per_user: usize,
@@ -87,8 +92,8 @@ impl Default for Limits {
     fn default() -> Self {
         Self {
             connections_per_user: 8,
-            connections: 1_000,
             subscriptions_per_connection: 50,
+            joins_per_connection: 4,
             feeds: 500,
             feeds_per_user: 100,
             held_bytes: 256 * 1024 * 1024,
@@ -112,6 +117,33 @@ impl Default for Limits {
     }
 }
 
+/// Sessions of a person ended, or whether they are shown changed (after the commit): their live
+/// connections, here and on the other servers, are checked now instead of at their next check.
+pub async fn check_person(state: &AppState, user_id: &str) {
+    state.live.wake_person(user_id);
+    if let Err(e) = state.cluster.signal(&state.db, &crate::cluster::Signal::Person(user_id.to_string())).await {
+        tracing::debug!("telling the other servers to check a person's connections: {e}");
+    }
+}
+
+/// Settings that decide who may be connected or present: a change counts at once.
+const WAKING: [&str; 6] = [
+    crate::presence::ENABLED,
+    crate::presence::ORG_ENABLED,
+    crate::comments::ENABLED,
+    crate::comments::ORG_ENABLED,
+    crate::auth::second_factor::POLICY_KEY,
+    "signin.local_password",
+];
+
+/// A setting was changed here (after the commit). The other servers check their connections when
+/// they hear of the change (`cluster`).
+pub fn setting_changed(state: &AppState, org_id: Option<&str>, key: &str) {
+    if WAKING.contains(&key) {
+        state.live.wake_org(org_id);
+    }
+}
+
 /// How long a stopping server waits for live connections to say goodbye.
 pub const SHUTDOWN_WAIT: Duration = Duration::from_secs(2);
 
@@ -131,10 +163,23 @@ struct Feeds {
     holds: HashMap<String, HashMap<String, usize>>,
 }
 
+/// Whose a connection is, and what makes it check its access again at once.
+struct Wake {
+    user_id: String,
+    org_id: String,
+    notify: Arc<Notify>,
+}
+
 /// The live connections and feeds of one server, in `AppState`.
 pub struct Live {
     pub limits: RwLock<Limits>,
     conns: Mutex<Conns>,
+    /// By open connection (`wake_person`, `wake_org`).
+    wakes: Mutex<HashMap<u64, Wake>>,
+    next_id: AtomicU64,
+    /// Checks out of turn that run at once, so a change that concerns many connections does not
+    /// keep the database busy.
+    pub checks: Semaphore,
     /// Notified when a connection ends, for `shutdown`.
     left: Notify,
     feeds: Mutex<Feeds>,
@@ -153,6 +198,9 @@ impl Default for Live {
         Self {
             limits: RwLock::default(),
             conns: Mutex::default(),
+            wakes: Mutex::default(),
+            next_id: AtomicU64::new(0),
+            checks: Semaphore::new(8),
             left: Notify::new(),
             feeds: Mutex::default(),
             held: Arc::default(),
@@ -176,6 +224,9 @@ struct Budget {
 pub struct Slot {
     live: Arc<Live>,
     user_id: String,
+    id: u64,
+    /// Notified when the connection is to check its access again now.
+    pub wake: Arc<Notify>,
 }
 
 impl Drop for Slot {
@@ -189,6 +240,7 @@ impl Drop for Slot {
         }
         conns.total -= 1;
         drop(conns);
+        self.live.wakes.lock_or_recover().remove(&self.id);
         self.live.left.notify_waiters();
     }
 }
@@ -222,9 +274,9 @@ impl Live {
         self.limits.read_or_recover().clone()
     }
 
-    /// A place for one more connection of `user_id`, within the limits; refused while the server
-    /// stops.
-    pub fn admit(self: &Arc<Self>, user_id: &str) -> Result<Slot, ApiError> {
+    /// A place for one more connection of `user_id` in `org_id`, within the limits (`connections`:
+    /// of all people, `MAX_CONNECTIONS`); refused while the server stops.
+    pub fn admit(self: &Arc<Self>, user_id: &str, org_id: &str, connections: usize) -> Result<Slot, ApiError> {
         if *self.stop.borrow() {
             return Err(shutting_down());
         }
@@ -241,12 +293,29 @@ impl Live {
             .because("live.too_many")
             .param("max", max));
         }
-        if conns.total >= limits.connections {
-            return Err(ApiError::busy().because("live.server_busy").param("max", limits.connections));
+        if conns.total >= connections {
+            return Err(ApiError::busy().because("live.server_busy").param("max", connections));
         }
         *conns.per_user.entry(user_id.to_string()).or_default() += 1;
         conns.total += 1;
-        Ok(Slot { live: self.clone(), user_id: user_id.to_string() })
+        drop(conns);
+        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        let wake = Arc::new(Notify::new());
+        let mine = Wake { user_id: user_id.to_string(), org_id: org_id.to_string(), notify: wake.clone() };
+        self.wakes.lock_or_recover().insert(id, mine);
+        Ok(Slot { live: self.clone(), user_id: user_id.to_string(), id, wake })
+    }
+
+    /// The connections of a person on this server check their access again now.
+    pub fn wake_person(&self, user_id: &str) {
+        self.wakes.lock_or_recover().values().filter(|w| w.user_id == user_id).for_each(|w| w.notify.notify_one());
+    }
+
+    /// Rights changed in an organization (`None`: on the whole server): its connections on this
+    /// server check their access again now.
+    pub fn wake_org(&self, org_id: Option<&str>) {
+        let wakes = self.wakes.lock_or_recover();
+        wakes.values().filter(|w| org_id.is_none_or(|o| w.org_id == o)).for_each(|w| w.notify.notify_one());
     }
 
     /// Open connections.
@@ -890,19 +959,19 @@ mod tests {
     #[test]
     fn connections_are_limited_per_user_and_server() {
         let live = Arc::new(Live::default());
-        *live.limits.write().unwrap() = Limits { connections_per_user: 2, connections: 3, ..Limits::default() };
-        let a1 = live.admit("a").unwrap();
-        let _a2 = live.admit("a").unwrap();
-        let e = live.admit("a").err().unwrap();
+        *live.limits.write().unwrap() = Limits { connections_per_user: 2, ..Limits::default() };
+        let a1 = live.admit("a", "o", 3).unwrap();
+        let _a2 = live.admit("a", "o", 3).unwrap();
+        let e = live.admit("a", "o", 3).err().unwrap();
         assert_eq!((e.code, e.reason.as_ref().unwrap().code.as_str()), ("rate_limited", "live.too_many"));
-        let _b1 = live.admit("b").unwrap();
-        let e = live.admit("c").err().unwrap();
+        let _b1 = live.admit("b", "o", 3).unwrap();
+        let e = live.admit("c", "o", 3).err().unwrap();
         assert_eq!((e.code, e.reason.as_ref().unwrap().code.as_str()), ("busy", "live.server_busy"));
         drop(a1);
         assert_eq!(live.connections(), 2);
-        let _c1 = live.admit("c").unwrap();
+        let _c1 = live.admit("c", "o", 3).unwrap();
         live.begin_shutdown();
-        let e = live.admit("d").err().unwrap();
+        let e = live.admit("d", "o", 3).err().unwrap();
         assert_eq!(e.reason.unwrap().code, "live.shutting_down");
     }
 
