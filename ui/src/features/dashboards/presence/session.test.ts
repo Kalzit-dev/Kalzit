@@ -177,28 +177,36 @@ describe("PresenceSession", () => {
     const joined = () =>
       last().receive({ type: "joined", id: joins().at(-1)?.id as string, idleAfterMs: 60_000 });
 
+    /** Every join of the session; without one the connection closes, and the next opens a new one. */
+    const allJoins = () => {
+      if (last().readyState === 0) {
+        last().open();
+      }
+      return sockets.flatMap((socket) => socket.sent.filter((m) => m.type === "join"));
+    };
+
     it("joins again when the dashboard was read or the window is back, not by itself", () => {
       present([person("me"), person("a")]);
       endJoin();
       expect(session.snapshot.state).toBe("off");
       vi.advanceTimersByTime(FIRST_PAUSE_MS);
-      expect(joins()).toHaveLength(1);
+      expect(allJoins()).toHaveLength(1);
       session.tryAgain();
       vi.advanceTimersByTime(0);
-      expect(joins()).toHaveLength(2);
+      expect(allJoins()).toHaveLength(2);
       joined();
       present([person("me"), person("b")]);
       expect(names()).toEqual(["b"]);
       session.tryAgain();
       vi.advanceTimersByTime(FIRST_PAUSE_MS);
-      expect(joins()).toHaveLength(2);
+      expect(allJoins()).toHaveLength(2);
 
       endJoin();
       vi.advanceTimersByTime(2 * FIRST_PAUSE_MS);
       setVisibility("hidden");
       setVisibility("visible");
       vi.advanceTimersByTime(0);
-      expect(joins()).toHaveLength(3);
+      expect(allJoins()).toHaveLength(3);
     });
 
     it("waits twice as long each time, and starts over once a join has held", () => {
@@ -206,21 +214,21 @@ describe("PresenceSession", () => {
       session.tryAgain();
       session.tryAgain();
       vi.advanceTimersByTime(FIRST_PAUSE_MS - 1);
-      expect(joins()).toHaveLength(1);
+      expect(allJoins()).toHaveLength(1);
       vi.advanceTimersByTime(1);
-      expect(joins()).toHaveLength(2);
+      expect(allJoins()).toHaveLength(2);
       endJoin();
       session.tryAgain();
       vi.advanceTimersByTime(2 * FIRST_PAUSE_MS - 1);
-      expect(joins()).toHaveLength(2);
+      expect(allJoins()).toHaveLength(2);
       vi.advanceTimersByTime(1);
-      expect(joins()).toHaveLength(3);
+      expect(allJoins()).toHaveLength(3);
       joined();
       vi.advanceTimersByTime(HELD_MS);
       endJoin();
       session.tryAgain();
       vi.advanceTimersByTime(FIRST_PAUSE_MS);
-      expect(joins()).toHaveLength(4);
+      expect(allJoins()).toHaveLength(4);
     });
 
     it("does not join any more once the page is left", () => {
@@ -228,7 +236,7 @@ describe("PresenceSession", () => {
       session.tryAgain();
       session.end();
       vi.advanceTimersByTime(FIRST_PAUSE_MS);
-      expect(joins()).toHaveLength(1);
+      expect(allJoins()).toHaveLength(1);
     });
   });
 
