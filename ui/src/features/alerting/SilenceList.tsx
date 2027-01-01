@@ -126,7 +126,7 @@ export function SilenceList(props: SilenceListProps) {
         </EmptyState>
       ) : (
         <TableScroll title={t("alerting.tab.silences")}>
-          <Table stack className="silence-list__table">
+          <Table stack shared className="silence-list__table">
             <TableHead>
               <TableRow>
                 <TableHeader>{t("alerting.silences.column.status")}</TableHeader>

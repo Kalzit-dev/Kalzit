@@ -176,7 +176,7 @@ export function ReportsPage() {
   );
 
   return (
-    <ReportsFrame {...frame}>
+    <ReportsFrame {...frame} width="full">
       <ReportList
         load={{
           pending: reports.isPending && readable,

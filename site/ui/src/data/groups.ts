@@ -109,6 +109,7 @@ export const GROUPS: readonly Group[] = [
       "SortButton",
       "TreeToggle",
       "List",
+      "ListArea",
       "RowButton",
       "ListToolbar",
       "FigureTile",

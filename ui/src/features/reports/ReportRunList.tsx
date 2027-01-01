@@ -104,7 +104,7 @@ export function ReportRunList({ reportId }: { reportId: string }) {
     return <Skeleton lines={4} />;
   }
   return (
-    <ReportPageFrame stored={report.data}>
+    <ReportPageFrame stored={report.data} width="full">
       <Runs stored={report.data} />
       {leave}
     </ReportPageFrame>
@@ -328,15 +328,15 @@ function Runs({ stored }: { stored: Report }) {
         </List>
       ) : (
         <TableScroll title={t("reports.tab.runs")}>
-          <Table stack className="report-runs__table">
+          <Table stack shared className="report-runs__table">
             <TableHead>
               <TableRow>
                 <TableHeader>{t("reports.runs.time")}</TableHeader>
                 <TableHeader>{t("reports.runs.trigger")}</TableHeader>
                 <TableHeader>{t("reports.runs.result")}</TableHeader>
                 <TableHeader>{t("reports.runs.delivered")}</TableHeader>
-                <TableHeader>{t("reports.runs.duration")}</TableHeader>
-                <TableHeader>{t("reports.runs.size")}</TableHeader>
+                <TableHeader numeric>{t("reports.runs.duration")}</TableHeader>
+                <TableHeader numeric>{t("reports.runs.size")}</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -371,10 +371,10 @@ function Runs({ stored }: { stored: Report }) {
                           ? "–"
                           : t("reports.runs.sent", { sent: run.sent, all: run.recipients })}
                       </TableCell>
-                      <TableCell label={t("reports.runs.duration")}>
+                      <TableCell numeric label={t("reports.runs.duration")}>
                         {took === null ? "–" : seconds.format(took)}
                       </TableCell>
-                      <TableCell label={t("reports.runs.size")}>
+                      <TableCell numeric label={t("reports.runs.size")}>
                         {run.attachmentBytes === null
                           ? "–"
                           : formatLimitBytes(run.attachmentBytes, language)}

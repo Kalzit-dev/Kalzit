@@ -43,6 +43,7 @@ export function LibraryPanelsPage() {
     <Page
       title={t("libraryPanels.title")}
       lead={t("libraryPanels.lead")}
+      width="full"
       back={
         <BackLink link={{ to: "/dashboards", search: {} }}>{t("dashboards.backToList")}</BackLink>
       }
@@ -117,7 +118,7 @@ function LibraryList({ orgId }: { orgId: string }) {
           title={t("libraryPanels.empty")}
           actions={
             searched === "" ? (
-              <Link to="/dashboards" className={buttonClass()}>
+              <Link to="/dashboards" activeOptions={{ exact: true }} className={buttonClass()}>
                 {t("libraryPanels.openDashboards")}
               </Link>
             ) : undefined
@@ -126,7 +127,7 @@ function LibraryList({ orgId }: { orgId: string }) {
           {t("libraryPanels.emptyText")}
         </EmptyState>
       ) : null}
-      <ul className="tool-cards">
+      <ul className="tool-cards tool-cards--tiles">
         {items.map((panel) => (
           <li key={panel.id} className="tool-card">
             <div className="tool-card__main">

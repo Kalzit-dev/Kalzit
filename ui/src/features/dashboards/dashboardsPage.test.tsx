@@ -241,9 +241,9 @@ describe("the dashboards page", () => {
     expect(within(display).getByRole("radio", { name: "List" }).getAttribute("aria-checked")).toBe(
       "true",
     );
-    // The list stops at the content width, cards take the whole width (Page).
+    // List and cards take the whole width (board FullWidth).
     const page = document.querySelector(".page") as HTMLElement;
-    expect(page.classList.contains("page--full")).toBe(false);
+    expect(page.classList.contains("page--full")).toBe(true);
     await user.click(within(display).getByRole("radio", { name: "Cards" }));
     expect(page.classList.contains("page--full")).toBe(true);
     expect(within(display).getByRole("radio", { name: "Cards" }).getAttribute("aria-checked")).toBe(

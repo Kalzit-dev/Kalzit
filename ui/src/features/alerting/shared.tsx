@@ -303,14 +303,14 @@ export function AlertingLayout({
   ];
   if (permissions.loaded && !readable) {
     return (
-      <Page title={t("alerting.title")}>
+      <Page title={t("alerting.title")} width="full">
         <Breadcrumbs crumbs={crumbs} />
         <AlertingForbidden />
       </Page>
     );
   }
   return (
-    <Page title={t("alerting.title")} lead={lead}>
+    <Page title={t("alerting.title")} lead={lead} width="full">
       <Breadcrumbs crumbs={crumbs} />
       {actions}
       <TabLinks

@@ -7,10 +7,12 @@ import {
   GROUPS,
   type Group,
   kitProject,
+  onlyGroup,
   restName,
   STEPS,
   sectionOf,
   stepName,
+  toTop,
 } from "./kitGallery";
 import { readSeed, type Seed } from "./seed";
 import { loaded, reverseSheets, settle, stageContext, stagePage } from "./stage";
@@ -109,12 +111,10 @@ for (const theme of REST_THEMES) {
   }
 }
 
-/**
- * A group from the top of the page, so the browser scrolls it to the same place each time: far
- * down a long page a dotted line is drawn a shade lighter or darker by its place in the window.
- */
+/** A group alone, at the top of the window. */
 async function expectGroup(page: Page, group: Group, name: string[]): Promise<void> {
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await onlyGroup(page, group);
+  await toTop(page, group);
   await expectPicture(sectionOf(page, group), name);
 }
 
@@ -130,10 +130,11 @@ for (const step of STEPS) {
         tab = next;
       }
       await openGallery(tab, theme);
+      await onlyGroup(tab, step.group);
       await step.run(tab);
       // Not settle(): that moves the pointer away, and the state may be the pointer on a part.
       await loaded(tab);
-      // The window as it is: the group at its top and what the state opened in it.
+      // The window as it is: the group and what the state opened in it.
       await expectPicture(tab, shotName(width, stepName(step), theme));
     }
     await consoleGuard.drain();

@@ -308,6 +308,11 @@
     list-style: none;
   }
 
+  /* Library panels are tiles of one width, as many as fit; playlists stay a list. */
+  .tool-cards--tiles {
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--size-tile-min), 100%), 1fr));
+  }
+
   .tool-card {
     display: flex;
     flex-wrap: wrap;

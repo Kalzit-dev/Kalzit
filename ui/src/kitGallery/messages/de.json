@@ -170,6 +170,7 @@
   "kitGallery.showAToast": "Hinweis anzeigen",
   "kitGallery.showAnError": "Fehler anzeigen",
   "kitGallery.noDashboardsYet": "Noch keine Dashboards",
+  "kitGallery.noTraces": "Keine Traces",
   "kitGallery.newDashboard": "Neues Dashboard",
   "kitGallery.dashboardsCollectPanelsThat": "Dashboards sammeln Panels, die deine Daten zeigen.",
   "kitGallery.dataAndLists": "Daten und Listen",
@@ -502,5 +503,10 @@
   "kitGallery.openedByHover": "Vom Zeiger geöffnet",
   "kitGallery.theFocusStays": "Der Fokus bleibt, wo er ist, bis du die Schaltfläche drückst.",
   "kitGallery.openTheRow": "Zeile aufklappen",
-  "kitGallery.closeTheRow": "Zeile zuklappen"
+  "kitGallery.closeTheRow": "Zeile zuklappen",
+  "kitGallery.wideLists": "Listen über die ganze Breite",
+  "kitGallery.stepSources": "Verbinde zuerst, woher die Daten kommen.",
+  "kitGallery.stepPanels": "Zeige die Daten als Diagramm, Tabelle oder Graph.",
+  "kitGallery.stepMembers": "Teile das Dashboard mit deinem Team.",
+  "kitGallery.firstDashboard": "Lege dein erstes Dashboard an"
 }

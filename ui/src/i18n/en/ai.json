@@ -340,6 +340,8 @@
   "ai.chat.historyLeadNone": "Visible to you only. Chats are not kept.",
   "ai.chat.search": "Search chats",
   "ai.chat.column.chat": "Chat",
+  "ai.chat.column.updated": "Changed",
+  "ai.chat.column.sources": "Data sources",
   "ai.chat.column.deletedIn": "Deleted in",
   "ai.chat.column.select": "Selection",
   "ai.chat.column.actions": "Actions",

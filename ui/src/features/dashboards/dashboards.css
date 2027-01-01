@@ -272,20 +272,10 @@
     }
   }
 
-  /*
-   * With cards the page takes the whole width (DashboardsPage). Only the cards use it: heading,
-   * toolbar, notices and empty states keep the width they have above the list, so nothing moves
-   * when the display changes and "List" and "Cards" stay under the pointer. Up to the content
-   * width the page is as wide as with the list, and this changes nothing.
-   */
-  @container dashboards-layout (min-width: 72rem) {
-    .dashboards-browser .browser__main > :not(.dashboard-tiles, .dashboard-tiles ~ .button) {
-      max-width: calc(var(--content-max-width) - var(--size-column) - var(--space-6));
-    }
-
-    /* "Load more" belongs to the cards above it: in their middle, not stretched over them all. */
-    .dashboards-browser .dashboard-tiles ~ .button {
-      justify-self: center;
+  /* "Load more" stands at the left edge, under what it adds to. */
+  @media (width >= 48rem) {
+    .dashboards-browser .browser__main > .button {
+      justify-self: start;
     }
   }
 
@@ -475,13 +465,13 @@
     white-space: nowrap;
   }
 
+  /*
+   * Where the columns share the width, the actions take what is left: with a width of their own
+   * the star would get a part of it, by their content, and every name move when "…" comes in.
+   */
   .dashboard-table__star,
-  .dashboard-table__actions {
+  .dashboard-table-frame:not([data-list-room]) .dashboard-table__actions {
     width: calc(var(--size-target-min) + var(--space-4));
-  }
-
-  .dashboard-table__actions {
-    text-align: end;
   }
 
   /*
@@ -613,22 +603,11 @@
   /* Tiles: a schematic sketch of the panel layout, then name, folder and time. */
   .dashboard-tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--size-preview), 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--size-tile-min), 100%), 1fr));
     gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  /*
-   * On a wide monitor the least card width is larger, so a card keeps about the size it has beside
-   * the list's width instead of shrinking as more fit in the row. From here on four of these fit,
-   * as many as of the smaller ones: the step itself changes no row.
-   */
-  @container dashboards-layout (min-width: 108rem) {
-    .dashboard-tiles {
-      grid-template-columns: repeat(auto-fill, minmax(var(--size-preview-wide), 1fr));
-    }
   }
 
   .dashboard-tile {

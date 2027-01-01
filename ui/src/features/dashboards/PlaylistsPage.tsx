@@ -47,6 +47,7 @@ export function PlaylistsPage() {
     <Page
       title={t("playlists.title")}
       lead={t("playlists.lead")}
+      width="full"
       back={
         <BackLink link={{ to: "/dashboards", search: {} }}>{t("dashboards.backToList")}</BackLink>
       }

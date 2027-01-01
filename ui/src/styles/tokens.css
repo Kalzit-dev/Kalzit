@@ -625,8 +625,8 @@
     --size-textarea-min: 7rem;
     --size-legend-max: 4.5rem;
     --size-preview: 18rem;
-    /* A dashboard card's least width on a wide monitor. */
-    --size-preview-wide: 22rem;
+    /* The least width of a tile in a page of tiles: as many of one width as fit (280 px). */
+    --size-tile-min: 17.5rem;
     --size-result: 24rem;
     /* A chart and a graph's canvas in running text (ResultFrame); the canvas on a phone. */
     --size-result-chart: 13.75rem;

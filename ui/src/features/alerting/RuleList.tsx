@@ -10,6 +10,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { List, Row } from "../../components/List";
+import { useListRoom } from "../../components/ListArea";
 import { FilterSheet, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Notice } from "../../components/Notice";
 import { Skeleton } from "../../components/Skeleton";
@@ -36,7 +37,14 @@ import {
   type Silence,
 } from "./api";
 import { alertingErrorText, evalErrorText } from "./reasons";
-import { durationText, formatNumber, labelPairs, STATE_ORDER, silenceEnd } from "./ruleModel";
+import {
+  durationText,
+  formatNumber,
+  labelPairs,
+  STATE_ORDER,
+  scheduleText,
+  silenceEnd,
+} from "./ruleModel";
 import { listSentence } from "./sentence";
 import { LabelChips, StateLabel, stateKey, useAgo, useAlertTime, useShortEnd } from "./shared";
 import "./ruleList.css";
@@ -91,6 +99,8 @@ interface RowTexts {
   lasting: string | null;
   checked: string | null;
   silencedUntil: number | null;
+  /** When the rule was last changed. */
+  changed: string;
   /** The end of the silence, short and in full. */
   silenceEnd: string;
   silenceEndFull: string;
@@ -126,6 +136,7 @@ function useRowTexts({ sources, points, silences }: RuleListProps): (rule: Rule)
           ? durationText(t, Math.max(60, Math.round((Date.now() - since.since) / 60_000) * 60))
           : null,
       checked: rule.lastEvaluatedAt === null ? null : ago(rule.lastEvaluatedAt),
+      changed: time(rule.updatedAt),
       silencedUntil: until,
       silenceEnd: until === null ? "" : end(until),
       silenceEndFull: until === null ? "" : time(until),
@@ -159,6 +170,7 @@ export function RuleList(props: RuleListProps) {
       return next;
     });
   const texts = useRowTexts(props);
+  const named = namesSources(props);
   const rowOf = (rule: Rule): RowProps => ({
     ...texts(rule),
     rule,
@@ -255,16 +267,23 @@ export function RuleList(props: RuleListProps) {
       ) : (
         <TableScroll title={t("alerting.tab.rules")}>
           <ContextMenu {...props.rowMenu.props} />
-          <Table stack className="rule-list__table" {...props.rowMenu.trigger}>
+          <Table stack shared className="rule-list__table" {...props.rowMenu.trigger}>
             <TableHead>
               <TableRow>
-                <TableHeader>
+                <TableHeader share="fit">
                   <span className="visually-hidden">{t("alerting.rules.column.expand")}</span>
                 </TableHeader>
                 <TableHeader>{t("alerting.rules.column.state")}</TableHeader>
-                <TableHeader>{t("alerting.rules.column.rule")}</TableHeader>
+                <TableHeader share="name">{t("alerting.rules.column.rule")}</TableHeader>
+                {/* Only when at least one source is known to this person. */}
+                {named ? (
+                  <TableHeader step={2}>{t("alerting.rules.column.source")}</TableHeader>
+                ) : null}
+                <TableHeader step={2}>{t("alerting.rules.column.interval")}</TableHeader>
                 <TableHeader>{t("alerting.list.col.since")}</TableHeader>
                 <TableHeader>{t("alerting.list.col.checked")}</TableHeader>
+                <TableHeader step={3}>{t("alerting.list.col.changed")}</TableHeader>
+                <TableHeader step={3}>{t("alerting.list.col.changedBy")}</TableHeader>
                 <TableHeader actions>
                   <span className="visually-hidden">{t("alerting.rules.column.actions")}</span>
                 </TableHeader>
@@ -277,6 +296,7 @@ export function RuleList(props: RuleListProps) {
                   {...rowOf(rule)}
                   orgId={props.orgId}
                   canWrite={props.canWrite}
+                  named={named}
                   expanded={open.has(rule.id)}
                   onToggle={toggle}
                 />
@@ -320,6 +340,11 @@ export function stateSince(
   };
 }
 
+/** Whether this person may see the name of the source of at least one rule. */
+function namesSources({ shown, sources }: Pick<RuleListProps, "shown" | "sources">): boolean {
+  return shown.some((rule) => sources.has(rule.datasourceId));
+}
+
 /** One rule. In a long list only the rows whose rule or words changed are drawn again. */
 const RuleRow = memo(function RuleRow({
   rule,
@@ -330,16 +355,21 @@ const RuleRow = memo(function RuleRow({
   record,
   entries,
   menuOpen,
+  named,
   ...texts
 }: RowProps & {
   orgId: string;
   canWrite: boolean;
+  /** Whether the source has a column of its own where there is room. */
+  named: boolean;
   expanded: boolean;
   onToggle: (id: string) => void;
 }) {
   const { t, language } = useI18n();
-  const { source, since, firesAt, lasting, checked } = texts;
+  const { source, since, firesAt, lasting, checked, changed } = texts;
   const sentence = listSentence(t, language, rule);
+  const room = useListRoom();
+  const columns = 6 + (room >= 2 ? (named ? 2 : 1) : 0) + (room >= 3 ? 2 : 0);
   const instancesId = `rule-instances-${rule.id}`;
   return (
     <Fragment>
@@ -368,7 +398,7 @@ const RuleRow = memo(function RuleRow({
           </span>
           <CutText
             className="rule-list__sub"
-            text={source === undefined ? sentence : `${sentence} · ${source}`}
+            text={source === undefined || room >= 2 ? sentence : `${sentence} · ${source}`}
           />
           <RouteLine rule={rule} to={texts.to} />
           {rule.lastError === null || rule.paused ? null : (
@@ -377,6 +407,8 @@ const RuleRow = memo(function RuleRow({
             </span>
           )}
         </TableCell>
+        {named ? <TableCell step={2}>{source}</TableCell> : null}
+        <TableCell step={2}>{scheduleText(t, rule.intervalSecs, rule.forSecs)}</TableCell>
         <TableCell label={t("alerting.list.col.since")}>
           {rule.paused ? (
             <span className="rule-list__sub">
@@ -413,6 +445,8 @@ const RuleRow = memo(function RuleRow({
             </span>
           )}
         </TableCell>
+        <TableCell step={3}>{changed}</TableCell>
+        <TableCell step={3}>{rule.updatedByName ?? "–"}</TableCell>
         <TableCell actions>
           <ToolbarMenu
             label={t("alerting.rules.menu.label", { name: rule.name })}
@@ -423,7 +457,7 @@ const RuleRow = memo(function RuleRow({
       </TableRow>
       {expanded ? (
         <TableRow>
-          <TableCell colSpan={6} id={instancesId}>
+          <TableCell colSpan={columns} id={instancesId}>
             <Instances orgId={orgId} rule={rule} canWrite={canWrite} language={language} />
           </TableCell>
         </TableRow>
