@@ -54,6 +54,7 @@ import { StatusLabel } from "./StatusLabel";
 import { forgetHealth, type HealthEntry, healthQuery, statusOf } from "./sourceStatus";
 import "./datasources.css";
 import { Checkbox } from "../../components/Checkbox";
+import { isMissing } from "../../lib/loadFailure";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 
 const editRoute = getRouteApi("/_app/data-sources/$datasourceId");
@@ -153,6 +154,8 @@ function EditDataSource({ orgId }: { orgId: string }) {
   function follow(stored: Datasource) {
     queryClient.setQueryData(datasourceQuery(orgId, datasourceId).queryKey, stored);
     setBase(stored);
+    // What came from the add page is in the form by now, and is not put in again.
+    setCarried(undefined);
   }
 
   /** The settings are others now: no test of the old ones counts, a running one's neither. */
@@ -168,7 +171,6 @@ function EditDataSource({ orgId }: { orgId: string }) {
   /** Starts the form again from `stored`, dropping what was typed. */
   function startFrom(stored: Datasource) {
     follow(stored);
-    setCarried(undefined);
     setFormKey((key) => key + 1);
     setEditedSince(false);
   }
@@ -329,7 +331,9 @@ function EditDataSource({ orgId }: { orgId: string }) {
   if (source.isPending || kinds.isPending) {
     return <p className="loading">{t("common.loading")}</p>;
   }
-  if (source.isError || kinds.isError) {
+  // What was read once stays when reading it again fails: the form may hold something typed. Only
+  // the server's word that the source is gone or closed to the person takes it away.
+  if (source.data === undefined || kinds.data === undefined || isMissing(source.error)) {
     return <FormAlert>{errorMessage(t, source.error ?? kinds.error)}</FormAlert>;
   }
   const kind = kinds.data.find((k) => k.kind === source.data.kind);

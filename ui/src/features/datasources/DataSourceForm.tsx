@@ -810,6 +810,11 @@ export function SettingsForm({
   const [values, setValues] = useState(start.values);
   const [secrets, setSecrets] = useState(start.secrets);
   const [connString, setConnString] = useState(start.unread);
+  // The fields and the password before the connection string was edited.
+  const [beforeString, setBeforeString] = useState({
+    values: start.values,
+    password: start.secrets.password,
+  });
   const [useString, setUseString] = useState(start.unread !== "");
   const [connStringError, setConnStringError] = useState<string | undefined>(() =>
     connStringProblem(t, kind, start.unread),
@@ -831,6 +836,7 @@ export function SettingsForm({
     setDefaultTouched(defaultTouched && isDefault !== before.isDefault);
     setValues(next.values);
     setSecrets(next.secrets);
+    setBeforeString({ values: next.values, password: next.secrets.password });
   }
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(carried !== undefined);
@@ -1163,12 +1169,29 @@ export function SettingsForm({
                 onText={setConnString}
                 onTyped={() => setDirty(true)}
                 stringMode={useString}
-                onMode={(next) => setUseString(next)}
+                onMode={(next) => {
+                  setUseString(next);
+                  if (next) {
+                    setBeforeString({ values, password: secrets.password });
+                  }
+                }}
                 disabled={targetLocked}
                 error={fieldError("connectionString")}
                 onError={(text) => {
                   setConnStringError(text);
                   setErrors(({ connectionString: _, ...rest }) => rest);
+                }}
+                onCutLogin={() => {
+                  // What was read while typing took pieces of the login for the host.
+                  const { values: kept, password } = beforeString;
+                  const fields = connectionFields(kind.kind).filter((name) => name in kept);
+                  setValues((current) => ({
+                    ...current,
+                    ...Object.fromEntries(fields.map((name) => [name, kept[name] ?? ""])),
+                  }));
+                  if (password !== undefined) {
+                    setSecrets((current) => ({ ...current, password }));
+                  }
                 }}
                 onParsed={(parsed, password) => {
                   setValues((current) => ({ ...current, ...parsed }));
@@ -1429,6 +1452,7 @@ function ConnectionStringBlock({
   disabled,
   error,
   onError,
+  onCutLogin,
   onParsed,
 }: {
   kind: DatasourceKind;
@@ -1443,6 +1467,8 @@ function ConnectionStringBlock({
   /** A string that cannot be read; the form refuses to save while one is shown. */
   error: string | undefined;
   onError: (error: string | undefined) => void;
+  /** The login holds an unescaped character: nothing the string says can be trusted. */
+  onCutLogin: () => void;
   /** `unchanged`: the string still holds the mask, so the password stays as it is. */
   onParsed: (
     values: Record<string, string | boolean>,
@@ -1460,6 +1486,9 @@ function ConnectionStringBlock({
     onError(connStringProblem(t, kind, next));
     const result = parseConnectionString(kind.kind, next, kind.settings);
     if (!result.ok) {
+      if (result.error === "password") {
+        onCutLogin();
+      }
       return;
     }
     const password = result.password === MASK ? "unchanged" : result.password;

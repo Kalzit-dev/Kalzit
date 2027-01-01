@@ -172,6 +172,34 @@ describe("the form of a stored data source", () => {
     expect(await screen.findByRole("dialog", { name: "Leave without saving?" })).toBeTruthy();
   });
 
+  it("puts the connection fields back when the typed login holds an unescaped character", async () => {
+    const { server, user } = open(`/data-sources/${PG_ID}`);
+    await nameField();
+    const before = { ...stored(server).settings };
+    await user.click(screen.getByRole("radio", { name: "Connection string" }));
+    await user.clear(field("Connection string"));
+    await user.type(field("Connection string"), "postgres://someone:12/ss@other.intern/elsewhere");
+    expect(screen.getByText(/character in the login must be escaped/)).toBeTruthy();
+    await user.click(screen.getByRole("radio", { name: "Fields" }));
+    expect(field("Host").value).toBe(before.host);
+    await retype(user, await nameField(), "Renamed");
+    await user.click(save());
+    await screen.findByText("Saved.");
+    // Neither a piece of the login nor the password "12" was sent.
+    expect(stored(server)).toMatchObject({ name: "Renamed", settings: before });
+    expect(patches(server).at(-1)?.body).toMatchObject({ name: "Renamed", secrets: {} });
+    expect(patches(server).at(-1)?.body).not.toHaveProperty("settings");
+  });
+
+  it("keeps the form and what was typed when reading the source again fails", async () => {
+    const { server, user, app } = open(`/data-sources/${PG_ID}`);
+    await retype(user, await nameField(), "Mine");
+    server.failNext(PG_PATH, 503, "busy", "GET");
+    await act(() => app.queryClient.invalidateQueries());
+    await new Promise((done) => setTimeout(done, 100));
+    expect((await nameField()).value).toBe("Mine");
+  });
+
   it("keeps the saved source's late test out of a form that changed since", async () => {
     const { server, user } = open(`/data-sources/${PG_ID}`);
     await nameField();
@@ -227,6 +255,32 @@ describe("the form of a new data source", () => {
     expect(added.map((each) => [each.name, each.settings.path])).toEqual([
       ["Local two", "/data/a.db"],
     ]);
+  });
+
+  it("puts what came from the add page in only once", async () => {
+    const { server, user, app, location } = open("/data-sources/new?kind=sqlite");
+    await user.type(await nameField(), "Local");
+    await user.type(field("Absolute path of the file"), "/data/a.db");
+    let release = server.holdNext("/api/orgs/o1/datasources");
+    await user.click(screen.getByRole("button", { name: "Add data source" }));
+    await user.type(await nameField(), " two");
+    release();
+    await waitFor(() => expect(location().pathname).toMatch(/^\/data-sources\/ds-new/));
+    await screen.findByRole("heading", { level: 1, name: "Local" });
+    const path = `/api/orgs/o1/datasources/${location().pathname.split("/").at(-1)}`;
+    release = server.holdNext(path);
+    await user.click(save());
+    await user.type(await nameField(), " three");
+    release();
+    await screen.findByRole("heading", { level: 1, name: "Local two" });
+    // Access is taken away and given back: the form starts again, from what is stored.
+    server.failNext(path, 403, "forbidden", "GET");
+    await act(() => app.queryClient.invalidateQueries());
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull());
+    await act(() => app.queryClient.invalidateQueries());
+    expect((await nameField()).value).toBe("Local two");
+    await leaveByNav(user);
+    await waitFor(() => expect(location().pathname).toBe("/dashboards"));
   });
 
   it("asks for a password with an unescaped / again, and shows no part of it", async () => {

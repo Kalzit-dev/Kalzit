@@ -162,6 +162,43 @@ describe("connection strings", () => {
     ).toMatchObject({ ok: true, password: "pa/ss" });
   });
 
+  it("take an @ in a parameter's value for what it is, not for a cut login", () => {
+    expect(
+      parseConnectionString(
+        "mongodb",
+        "mongodb://u:pw@h.intern:10255/?replicaSet=@globaldb@&tls=true",
+        MONGO,
+      ),
+    ).toMatchObject({
+      ok: true,
+      values: { hosts: "h.intern:10255", user: "u", replicaSet: "@globaldb@" },
+      password: "pw",
+    });
+    expect(
+      parseConnectionString("mongodb", "mongodb://u:pw@h.intern/?appName=@acct@", MONGO),
+    ).toEqual({ ok: false, error: "param", detail: "appname" });
+    expect(maskPassword("mongodb://u:pw@h.intern/?replicaSet=@acct@")).toBe(
+      `mongodb://u:${MASK}@h.intern/?replicaSet=@acct@`,
+    );
+    // Here the "@" ends a login whose password holds the "/" and the "?".
+    for (const text of ["mongodb://u:12/?a=b@h.intern/o", "mongodb://u:p@a?ss@h.intern/o"]) {
+      expect(parseConnectionString("mongodb", text, MONGO)).toEqual({
+        ok: false,
+        error: "password",
+      });
+    }
+  });
+
+  it("mask the whole login when it cannot be taken apart", () => {
+    const masked = maskPassword("postgres://rea/der:secret@db.intern/shop");
+    expect(masked).toBe(`postgres://${MASK}@db.intern/shop`);
+    // Refused until the login is entered again: the mask is no user name.
+    expect(parseConnectionString("postgres", masked, POSTGRES)).toEqual({
+      ok: false,
+      error: "password",
+    });
+  });
+
   it("split each parameter at its first = and name broken escapes", () => {
     expect(parseConnectionString("mongodb", "mongodb://h/o?replicaSet=a=b", MONGO)).toMatchObject({
       ok: true,

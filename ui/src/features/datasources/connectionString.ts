@@ -67,11 +67,24 @@ export type ParseResult =
 /** scheme://authority/path?query, the authority taken apart below. */
 const PATTERN = /^([a-z+]+):\/\/([^/?#]*)(?:\/([^?#]*))?(?:\?([^#]*))?$/iu;
 
+/** An "@" behind the host part. */
+const LATE_AT = /^[a-z+]+:\/\/([^/?#]*)([/?#].*@.*)$/isu;
+/** A path and parameters with an "@" in their values only (Cosmos DB's `appName=@account@`). */
+const AT_IN_VALUES = /^\/[^@?#]*\?[^=&@#]+=[^&#]*(?:&[^=&@#]+=[^&#]*)*$/u;
+
 /**
- * An "@" behind the host part: a login holds an unescaped "/", "?" or "#", which ended the host
- * part too early. What looks like a host there is a piece of the login, so nothing of it is read.
+ * Whether the login holds an unescaped "/", "?" or "#", which ended the host part too early: an
+ * "@" follows it. What looks like a host there is a piece of the login, so nothing of it is read.
+ * An "@" in a parameter's value is fine, unless what precedes may be a cut login (`user:pass`).
  */
-const LOGIN_CUT = /^[a-z+]+:\/\/[^/?#]*[/?#].*@/isu;
+function loginCut(text: string): boolean {
+  const [, authority = "", rest = ""] = LATE_AT.exec(text.trim()) ?? [];
+  if (rest === "") {
+    return false;
+  }
+  const complete = authority.includes("@") || !authority.includes(":");
+  return !(complete && AT_IN_VALUES.test(rest));
+}
 
 /** One host with an optional port: a name, an IPv4 address or a bracketed IPv6 address. */
 const HOST_PORT = /^(\[[0-9a-f:.]+\]|[^\s:[\],@]+)(?::(\d+))?$/iu;
@@ -102,7 +115,7 @@ export function parseConnectionString(
   if (scheme === undefined) {
     return { ok: false, error: "scheme" };
   }
-  if (LOGIN_CUT.test(text.trim())) {
+  if (loginCut(text) || text.includes(`://${MASK}@`)) {
     // Without a detail: it would show a part of the password.
     return { ok: false, error: "password" };
   }
@@ -220,14 +233,16 @@ export const MASK = "••••••••";
 /**
  * A string with the mask in the place of its password and everything else as it was typed. The
  * login ends at the last "@" of the part before the path, as in reading it. A password with an
- * unescaped "/", "?" or "#" keeps that one character between two masks, so the string stays
- * refused until the password is entered again.
+ * unescaped "/", "?" or "#" keeps that one character between two masks; when the login cannot be
+ * told apart (such a character in the user name) all of it is masked. Both stay refused until the
+ * login is entered again.
  */
 export function maskPassword(text: string): string {
-  const cut = LOGIN_CUT.test(text.trim())
-    ? /^(\s*[a-z+]+:\/\/[^:/?#]*:)([^/?#]*)([/?#])(.*)(@.*)$/isu.exec(text)
-    : null;
-  if (cut !== null) {
+  if (loginCut(text)) {
+    const cut = /^(\s*[a-z+]+:\/\/[^:/?#]*:)([^/?#]*)([/?#])(.*)(@.*)$/isu.exec(text);
+    if (cut === null) {
+      return text.replace(/^(\s*[a-z+]+:\/\/).*@/isu, `$1${MASK}@`);
+    }
     const [, start = "", , character = "", , end = ""] = cut;
     return `${start}${MASK}${character}${MASK}${end}`;
   }

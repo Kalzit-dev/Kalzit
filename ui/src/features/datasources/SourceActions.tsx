@@ -68,33 +68,36 @@ export function useTrash(orgId: string) {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: [DATASOURCES_KEY, orgId] });
 
-  function offerUndo(ids: readonly string[], message: string) {
-    showToast({ message, undo: () => void restore(ids) });
+  /** Says that `sources` are in the trash, one of them by name, with Undo. */
+  function offerUndo(sources: readonly DatasourceSummary[]) {
+    const [first] = sources;
+    showToast({
+      message:
+        first !== undefined && sources.length === 1
+          ? t("datasources.bulk.trashedOne", { name: first.name })
+          : t("datasources.bulk.trashed", { count: sources.length }),
+      undo: () => void restore(sources),
+    });
   }
 
-  async function restore(ids: readonly string[]) {
-    const { done, error } = await inParts(orgId, "restore", ids);
-    if (done.length > 0) {
-      await refresh();
-    }
+  async function restore(sources: readonly DatasourceSummary[]) {
+    const { done, error } = await inParts(
+      orgId,
+      "restore",
+      sources.map((source) => source.id),
+    );
+    // Also when nothing was restored: a refusal means the list is not what it was.
+    await refresh();
     if (error === null) {
       showToast({ message: t("datasources.bulk.restored", { count: done.length }) });
       return;
     }
     showErrorToast(errorMessage(t, error));
-    if (done.length === 0) {
-      return;
-    }
-    // The others can still be brought back; the message says how many.
-    const rest = ids.slice(done.length);
-    offerUndo(rest, t("datasources.bulk.trashed", { count: rest.length }));
+    // The others can still be brought back.
+    offerUndo(sources.slice(done.length));
   }
 
   return async (sources: readonly DatasourceSummary[]): Promise<readonly string[]> => {
-    const first = sources[0];
-    if (first === undefined) {
-      return [];
-    }
     const { done, error } = await inParts(
       orgId,
       "delete",
@@ -115,12 +118,7 @@ export function useTrash(orgId: string) {
       forgetHealth(queryClient, orgId, id);
     }
     await refresh();
-    offerUndo(
-      done,
-      done.length === 1
-        ? t("datasources.bulk.trashedOne", { name: first.name })
-        : t("datasources.bulk.trashed", { count: done.length }),
-    );
+    offerUndo(sources.slice(0, done.length));
     return done;
   };
 }

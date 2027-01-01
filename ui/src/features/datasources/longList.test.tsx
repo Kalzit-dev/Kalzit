@@ -114,16 +114,16 @@ describe("a list of more than 50 data sources", () => {
     expect(screen.getByText("1 selected of 30")).toBeTruthy();
   });
 
-  /** Draws all 112 sources and selects them. */
-  async function selectAll() {
-    const opened = openLong(110);
+  /** Draws all sources, `total` of them, and selects them. */
+  async function selectAll(total = 112) {
+    const opened = openLong(total - 2);
     const { user } = opened;
     const table = await screen.findByRole("table");
     await user.click(screen.getByRole("button", { name: "Show more" }));
     await user.click(screen.getByRole("button", { name: "Show more" }));
     await user.click(within(table).getByRole("checkbox", { name: "Select all shown sources" }));
     const bar = screen.getByRole("region", { name: "Selection" });
-    expect(within(bar).getByText("112 selected of 112")).toBeTruthy();
+    expect(within(bar).getByText(`${total} selected of ${total}`)).toBeTruthy();
     return { ...opened, bar };
   }
   const parts = (state: { bulk: Record<string, unknown>[] }) =>
@@ -145,6 +145,25 @@ describe("a list of more than 50 data sources", () => {
     ]);
     expect(await screen.findByText("112 of 112 sources")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Selection" })).toBeNull();
+  });
+
+  it("offers Undo again for what could not be restored, also when that is everything", async () => {
+    const { server, user, state, bar } = await selectAll(101);
+    await user.click(within(bar).getByRole("button", { name: "Move to trash" }));
+    await screen.findByText("101 data sources are in the trash.");
+    server.failNext("/api/orgs/o1/datasources/bulk", 503, "busy", "POST");
+    const before = lists(server).length;
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(lists(server).length).toBeGreaterThan(before));
+    expect(await screen.findByText("101 data sources are in the trash.")).toBeTruthy();
+    // Someone else restored the last one meanwhile: the server refuses that part.
+    const last = state.datasources.find(({ id }) => id === (state.bulk[1]?.ids as string[])[0]);
+    if (last === undefined) throw new Error("no source");
+    delete last.deletedAt;
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    // One is left, and named.
+    expect(await screen.findByText(`“${last.name}” is in the trash.`)).toBeTruthy();
+    expect(parts(state).slice(2)).toEqual([["restore", 100]]);
   });
 
   it("says how many were moved when a part fails, and keeps the rest selected", async () => {
