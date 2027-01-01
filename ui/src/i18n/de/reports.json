@@ -171,6 +171,8 @@
   "reports.reason.missed": "Zur geplanten Zeit lief kein Server.",
   "reports.reason.queue_late": "Der Lauf hat zu lange in der Warteschlange gewartet.",
   "reports.recipients.gone": "Nicht mehr in der Organisation, entfällt beim Speichern: {count}",
+  "reports.recipients.membersFailed": "Die Personen der Organisation konnten nicht geladen werden. Versuche es mit „Hinzufügen“ noch einmal.",
+  "reports.recipients.membersLate": "Die Personen der Organisation laden noch. Speichere gleich noch einmal oder nimm den Namen aus dem Feld.",
   "reports.reason.panel_unknown": "Ein gewähltes Panel gibt es im Dashboard nicht mehr.",
   "reports.reason.time_unit_unsupported": "Geschäftsjahre und -quartale sind in Berichten nicht möglich.",
   "reports.reason.time_range_reversed": "Der Zeitraum endet vor seinem Anfang.",
