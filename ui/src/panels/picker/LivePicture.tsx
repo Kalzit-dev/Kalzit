@@ -41,6 +41,8 @@ export function LivePicture({
   /** The fixed drawing. */
   children: ReactNode;
 }) {
+  // As in ChartPicker: what the effect reads is kept by hand.
+  "use no memo";
   const box = useRef<HTMLSpanElement>(null);
   const inView = useInView(box);
   const [picture, setPicture] = useState<ReactNode>(null);

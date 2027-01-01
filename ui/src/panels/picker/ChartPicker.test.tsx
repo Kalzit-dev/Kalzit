@@ -167,4 +167,13 @@ describe("the open chart picker", () => {
     expect(search.value).toBe("");
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it("draws the pictures whose code loads with the first graph", async () => {
+    const { container } = show({ value: "network", result: RESULTS.graph });
+    await vi.waitFor(() => {
+      const box = radio("Network").closest("label")?.querySelector("[data-live]");
+      expect(box?.querySelectorAll("circle").length).toBeGreaterThan(2);
+    });
+    expect(container.querySelector("[data-live]")).not.toBeNull();
+  });
 });

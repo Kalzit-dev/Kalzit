@@ -76,8 +76,8 @@ export interface PickerEntry {
    */
   mini?: Mini;
   /**
-   * The live picture of a shape few results have: its code loads with the first such result, so
-   * the picker opens without it for all others.
+   * The same for a type few results fit (graphs, traces, places): its code loads with the first
+   * such result, so the picker opens without it for all others.
    */
   loadMini?: () => Promise<Mini>;
 }
