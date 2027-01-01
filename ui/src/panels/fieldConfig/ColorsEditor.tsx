@@ -23,6 +23,7 @@ import "../viz.css";
 import { Field, FieldHint, FieldLabel, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
+import { useNumberText } from "../../components/useNumberText";
 
 /** At most this many series get a row of their own; more are styled with overrides. */
 export const MAX_SERIES_ROWS = 20;
@@ -196,6 +197,17 @@ function SeriesRow({
   const choice = color === undefined ? "auto" : free ? "custom" : color;
   const swatchClass =
     color === undefined ? "colors-editor__auto" : free ? "series-free" : `tone--${color}`;
+  const {
+    note,
+    said,
+    input: opacity,
+  } = useNumberText({
+    value: properties.opacity ?? undefined,
+    min: 0,
+    max: 100,
+    whole: true,
+    onChange: (next) => onSet("opacity", next),
+  });
   // A series' row is one option, found by the series' name.
   const shown = useOptionShown(name, properties);
   if (!shown) {
@@ -255,23 +267,23 @@ function SeriesRow({
           {t("panels.colors.opacity", { name })}
         </label>
         <Input
+          {...opacity}
           id={`${id}-opacity`}
           className="colors-editor__number"
-          type="number"
           inputMode="numeric"
-          min={0}
-          max={100}
           step={1}
           placeholder="100"
-          value={properties.opacity ?? ""}
-          onChange={(event) => {
-            const text = event.currentTarget.value;
-            const value = Number(text);
-            if (text === "") onSet("opacity", undefined);
-            else if (Number.isInteger(value) && value >= 0 && value <= 100) onSet("opacity", value);
-          }}
+          aria-describedby={note === undefined ? undefined : `${id}-limits`}
         />
         <span aria-hidden="true">%</span>
+      </span>
+      {note === undefined ? null : (
+        <Hint id={`${id}-limits`} className="colors-editor__free">
+          {note}
+        </Hint>
+      )}
+      <span className="visually-hidden" aria-live="polite">
+        {said}
       </span>
       {free ? (
         <div className="colors-editor__free">

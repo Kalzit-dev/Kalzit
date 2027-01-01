@@ -80,6 +80,16 @@ describe("colours editor", () => {
     expect(last().overrides).toEqual([]);
   });
 
+  it("says the limits of a series' opacity", async () => {
+    const { user, last } = setup();
+    await openSection(user, "Colors");
+    const opacity = screen.getByRole("spinbutton", { name: "Opacity of Vortag in percent" });
+    await user.type(opacity, "150");
+    const note = screen.getByText("Allowed: 0 to 100");
+    expect(opacity.getAttribute("aria-describedby")).toBe(note.id);
+    expect(last().overrides[0]?.properties.opacity).toBe(100);
+  });
+
   it("takes a free colour only once it is a full hex colour", async () => {
     const { user, last } = setup();
     await openSection(user, "Colors");

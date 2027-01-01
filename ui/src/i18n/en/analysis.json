@@ -62,6 +62,7 @@
   "analysis.field.fields": "Fields",
   "analysis.field.stats": "Measures",
   "analysis.field.percentiles": "Percentiles, such as 90, 99",
+  "analysis.field.percentilesUnread": "Not read: {parts}. Percentiles are numbers from 0 to 100.",
   "analysis.stat.count": "Count",
   "analysis.stat.sum": "Sum",
   "analysis.stat.mean": "Mean",
