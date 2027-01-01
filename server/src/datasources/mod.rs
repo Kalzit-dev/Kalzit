@@ -71,7 +71,7 @@ pub mod warehouse;
 pub mod zabbix;
 
 use std::any::Any;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::future::Future;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -179,6 +179,20 @@ pub trait DataSourcePlugin: Send + Sync {
     /// value, since only the kind knows how a variable gets into its queries.
     fn only_a_value(&self, _query: &Value, _variable: &str) -> bool {
         false
+    }
+    /// Whether the source itself can say what `only_a_value` could not prove for `query`
+    /// (`only_values`).
+    fn only_values_asks(&self, _query: &Value) -> bool {
+        false
+    }
+    /// Whether `query` takes each of `variables` only as a value, asked at the source.
+    async fn only_values(
+        &self,
+        _conn: &Connection,
+        _query: &Value,
+        _variables: &[String],
+    ) -> Result<bool, SourceError> {
+        Ok(false)
     }
     /// How the values of one field path are spread over the whole result of `req`, computed in
     /// the source (`distribution::run`). Kinds that cannot answer `distribution.unsupported`; the
@@ -3952,6 +3966,29 @@ pub async fn filter_parameter(
         kind.plugin.filter_parameter(&*state.datasources.connection(state, ds).await?, query, name, values).await
     };
     tokio::time::timeout(timeout, ask).await.unwrap_or(Err(SourceError::Timeout(timeout.as_secs())))
+}
+
+/// Whether `query` takes each of `variables`, which have another value than the dashboard opens
+/// with, only as a value. Only what the query does not show is asked at the source, as
+/// `filter_parameter`; without an answer it is not shown.
+pub async fn only_values(
+    state: &AppState,
+    user_id: &str,
+    ds: &Datasource,
+    kind: &Kind,
+    query: &Value,
+    variables: &BTreeSet<String>,
+) -> bool {
+    let open: Vec<String> = variables.iter().filter(|v| !kind.plugin.only_a_value(query, v)).cloned().collect();
+    if open.is_empty() || !kind.plugin.only_values_asks(query) {
+        return open.is_empty();
+    }
+    let Ok((slots, timeout)) = turn(state, user_id, ds).await else { return false };
+    let ask = async {
+        let _slots = slots;
+        kind.plugin.only_values(&*state.datasources.connection(state, ds).await?, query, &open).await
+    };
+    matches!(tokio::time::timeout(timeout, ask).await, Ok(Ok(true)))
 }
 
 /// One of the query slots of `user_id`, and how long a question to `ds` may take.

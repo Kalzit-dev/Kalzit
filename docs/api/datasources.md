@@ -2989,7 +2989,7 @@ With a selection the list holds its values (as numbers with `"values": "number"`
 or REST++ parameter; without one the query runs with the dashboard's own value, also in public
 links, reports and version 0.9.1. Only `=` and `in` without `null` fit
 (`selection.parameter_values`). The parameter must stand for values, not for a label, type or
-property (`cypher.filter_parameter`), and in GSQL be declared as a `SET`, `BAG` or `LIST` of a
+property (`cypher.filter_parameter`, `cypher.filter_names`, `cypher.filter_not_a_value`), and in GSQL be declared as a `SET`, `BAG` or `LIST` of a
 type that fits (`tigergraph.filter_parameter`). A variable that is no such constant, or that
 another filter already has, is `selection.parameter`. A graph pattern takes no selection.
 
@@ -3549,7 +3549,9 @@ at the end of the queue.
 | `mongodb.filter_not_plain` | `key` | selection: a stage of the pipeline makes, renames or groups the field |
 | `mongodb.filter_key` | `key` | selection: a key with `$` or an empty part |
 | `mongodb.filter_unmapped` | `key` | selection: no document of the collection has the released field |
-| `cypher.filter_parameter` | `name` | selection: the query reads no parameter of this name as values |
+| `cypher.filter_parameter` | `name` | selection: the query reads no parameter of this name |
+| `cypher.filter_names` | `name` | selection: the query reads names (`labels`, `type`, `keys`, `properties`), and a parameter is handed on or compared with something else than a property |
+| `cypher.filter_not_a_value` | `name` | selection: a parameter of the query may be more than a value (`CALL`, a dynamic label, type or property key, `CASE`, a function that may read by name) |
 | `tigergraph.filter_parameter` | `name` | selection: the query declares no `SET`, `BAG` or `LIST` of this name that fits |
 | `selection.parameter` | `name` | the parameter is no constant with a list, or another filter has it |
 | `selection.parameter_values` | | the parameter takes only `=` and `in` without `null`, of its kind of values |

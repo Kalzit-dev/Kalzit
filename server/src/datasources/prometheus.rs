@@ -728,7 +728,12 @@ pub(crate) fn only_a_value(expr: &str, variable: &str) -> bool {
         if c == '$'
             && let Some((name, end)) = read_name(expr, i)
         {
-            let alone = || !expr[..i].ends_with(in_a_name) && !expr[end..].starts_with(in_a_name) && braces == 0;
+            // Next to another variable it is part of what the two make together.
+            let alone = || {
+                !expr[..i].ends_with(|c: char| in_a_name(c) || matches!(c, '}' | '$'))
+                    && !expr[end..].starts_with(|c: char| in_a_name(c) || c == '$')
+                    && braces == 0
+            };
             if name == variable && !(if quote.is_some() { compared } else { alone() }) {
                 return false;
             }
@@ -1436,6 +1441,7 @@ mod tests {
             r#"up{job="$xy"}"#,
             "topk($x, verkauf) offset $x",
             "verkauf_$xy",
+            r#"verkauf_${j}{job="${j}$x"} > $x"#,
         ] {
             assert!(only_a_value(expr, "x"), "{expr}");
         }
@@ -1446,6 +1452,10 @@ mod tests {
             "verkauf_$x",
             "sum(rate(${x}_total[5m]))",
             "job:$x",
+            "verkauf_${j}$x",
+            "verkauf_${j}${x}",
+            "$x$j",
+            "${x}${j}",
             "${x}:rate5m",
             r#"{"\u005f_name__"="$x"}"#,
             r#"label_replace(up{job="$x"}, "job", "$1", "$x", "(.*)")"#,
