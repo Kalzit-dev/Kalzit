@@ -14,11 +14,6 @@
     min-width: 0;
   }
 
-  /* Empty it stays in the tree for screen readers and takes no gap under the buttons. */
-  .own-picture__text > .form-alert:empty {
-    position: absolute;
-  }
-
   .own-picture__actions {
     display: flex;
     flex-wrap: wrap;
