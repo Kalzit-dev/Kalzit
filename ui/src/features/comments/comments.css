@@ -66,9 +66,9 @@
     border-block-start: var(--border-width) solid var(--border);
   }
 
-  /* Its edges are the drawer's: a ring outside them would be cut. */
+  /* It takes the focus only from a link, never by Tab: the tint below shows it, without a ring. */
   .comment-thread:focus-visible {
-    outline-offset: calc(-1 * var(--focus-ring-width));
+    outline: none;
   }
 
   /* The thread whose panel and time the dashboard shows: a quiet tint, no colour. */
@@ -119,6 +119,11 @@
   .comment-thread__resolved,
   .comment-thread > .comment-writer {
     margin-inline-start: calc(var(--avatar-size) + var(--space-2));
+  }
+
+  /* Clear of the text above, its ring included. */
+  .comment-thread > .comment-writer {
+    margin-block-start: var(--space-1);
   }
 
   .comment__author {
