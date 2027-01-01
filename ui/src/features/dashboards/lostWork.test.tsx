@@ -1,0 +1,266 @@
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { renderApp } from "../../test/renderApp";
+import { PG_ID } from "../datasources/test/fakeDatasources";
+import { writeDraft } from "./draftStore";
+import { emptyModel, type PanelModel } from "./model";
+import { addDashboard, latest, type StoredDashboard } from "./test/fakeDashboards";
+
+/**
+ * Unsaved work on a dashboard is not lost (bug hunt 0.9.2, DASH-1, 2, 3, 5, 12 and 26): a newer
+ * version, a failed read, a slow or refused save and Undo after a save leave it on the page. The
+ * same in a browser: e2e/dashboard-lost-work.spec.ts.
+ */
+
+const PATH = "/api/orgs/o1/dashboards/d-main";
+const OWNER = { userId: TEST_USER.id, orgId: "o1" };
+
+const panel = (id: string, title: string, x: number): PanelModel => ({
+  id,
+  type: "table",
+  title,
+  grid: { x, y: 0, w: 12, h: 8 },
+  targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT * FROM orders" } }],
+  transformations: [],
+  options: {},
+  fieldConfig: {},
+});
+
+function setup() {
+  const server = installFakeServer({
+    signedIn: true,
+    user: { ...TEST_USER, isServerAdmin: false, orgs: [{ id: "o1", name: "Org", role: "editor" }] },
+  });
+  const stored = addDashboard(server.areas.dashboards, "d-main", {
+    ...emptyModel("Main"),
+    panels: [panel("p1", "Orders", 0), panel("p2", "Stock", 12)],
+  });
+  return { server, stored };
+}
+
+type Rendered = ReturnType<typeof renderApp>;
+
+function saveElsewhere(stored: StoredDashboard) {
+  const last = latest(stored);
+  stored.versions.push({
+    ...last,
+    version: last.version + 1,
+    model: { ...last.model, title: "Main by Anna" },
+  });
+}
+
+/** As after a lost connection: everything on the page is read again. */
+const readAgain = (app: Rendered["app"]) => act(() => app.queryClient.invalidateQueries());
+
+async function openEditing() {
+  const rendered = renderApp("/dashboards/d-main?edit=true");
+  await screen.findByRole("article", { name: "Orders" });
+  await screen.findByRole("button", { name: "Save dashboard" });
+  return rendered;
+}
+
+async function deleteStock(user: Rendered["user"]) {
+  const card = screen.getByRole("article", { name: "Stock" });
+  within(card).getByRole("button", { name: "Panel menu of “Stock”" }).focus();
+  await user.keyboard("{Delete}");
+  await waitFor(() => expect(screen.queryByRole("article", { name: "Stock" })).toBeNull());
+}
+
+async function submitSave(user: Rendered["user"]) {
+  await user.click(screen.getByRole("button", { name: "Save dashboard" }));
+  const dialog = screen.getByRole("dialog", { name: "Save dashboard" });
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
+  return dialog;
+}
+
+const newerNotice = () => screen.queryByText(/There is a newer saved version/);
+
+describe("a newer version read while editing", () => {
+  it("leaves the unsaved change on the page, says so, and saving asks", async () => {
+    const { stored } = setup();
+    const { app, user } = await openEditing();
+    await deleteStock(user);
+    saveElsewhere(stored);
+    await readAgain(app);
+    expect(newerNotice()).not.toBeNull();
+    expect(screen.queryByRole("article", { name: "Stock" })).toBeNull();
+
+    await submitSave(user);
+    const conflict = await screen.findByRole("dialog", {
+      name: "Someone else saved this dashboard",
+    });
+    expect(within(conflict).getByText("Panel “Stock” removed")).toBeTruthy();
+    expect(latest(stored).model.title).toBe("Main by Anna");
+    await user.click(
+      within(conflict).getByRole("button", { name: "Save mine as the newest version" }),
+    );
+    await waitFor(() => expect(stored.versions).toHaveLength(3));
+    await waitFor(() => expect(newerNotice()).toBeNull());
+    expect(screen.getByRole("button", { name: "Save dashboard" })).toHaveProperty("disabled", true);
+  });
+
+  it("goes on in the newer version, still editing, while nothing is changed", async () => {
+    const { stored } = setup();
+    const { app } = await openEditing();
+    saveElsewhere(stored);
+    await readAgain(app);
+    expect(await screen.findByRole("heading", { level: 1, name: "Main by Anna" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Finish editing" })).toBeTruthy();
+    expect(newerNotice()).toBeNull();
+  });
+
+  it("shows the newest version once the change is discarded", async () => {
+    const { stored } = setup();
+    const { app, user } = await openEditing();
+    await deleteStock(user);
+    saveElsewhere(stored);
+    await readAgain(app);
+    await user.click(screen.getByRole("button", { name: "Finish editing" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Discard changes" }),
+    );
+    expect(await screen.findByRole("heading", { level: 1, name: "Main by Anna" })).toBeTruthy();
+    expect(screen.getByRole("article", { name: "Stock" })).toBeTruthy();
+  });
+
+  it("brings a draft kept from before a reload back on the version it was made on", async () => {
+    const { stored } = setup();
+    const base = latest(stored).model;
+    const mine = { ...base, panels: base.panels.slice(0, 1) };
+    writeDraft(OWNER, "d-main", { version: 1, model: mine, base });
+    saveElsewhere(stored);
+    const { user } = renderApp("/dashboards/d-main");
+    await waitFor(() => expect(newerNotice()).not.toBeNull());
+    expect(screen.getByRole("article", { name: "Orders" })).toBeTruthy();
+    expect(screen.queryByRole("article", { name: "Stock" })).toBeNull();
+    await submitSave(user);
+    expect(
+      await screen.findByRole("dialog", { name: "Someone else saved this dashboard" }),
+    ).toBeTruthy();
+  });
+});
+
+describe("a save on its way", () => {
+  it("offers no Cancel, and Escape leaves the dialog open, until it is answered", async () => {
+    const { server, stored } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    const release = server.holdNext(PATH);
+    const dialog = await submitSave(user);
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveProperty("disabled", true);
+    expect(within(dialog).getByRole("button", { name: "Close" })).toHaveProperty("disabled", true);
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog", { name: "Save dashboard" })).toBe(dialog);
+    release();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(stored.versions).toHaveLength(2);
+  });
+
+  it("fails at once without a connection, and nothing is sent after Cancel", async () => {
+    const { server, stored } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    server.state.offline = true;
+    const dialog = await submitSave(user);
+    expect(await within(dialog).findByRole("alert")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    server.state.offline = false;
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(stored.versions).toHaveLength(1);
+    expect(screen.queryByRole("article", { name: "Stock" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save dashboard" })).toHaveProperty(
+      "disabled",
+      false,
+    );
+  });
+});
+
+describe("a read that fails after the first", () => {
+  it("leaves the dashboard being edited on the page", async () => {
+    const { server } = setup();
+    const { app, user } = await openEditing();
+    await deleteStock(user);
+    server.failNext(PATH, 500, "internal", "GET");
+    await readAgain(app);
+    expect(screen.getByRole("article", { name: "Orders" })).toBeTruthy();
+    expect(screen.queryByText("The dashboard could not be loaded")).toBeNull();
+    expect(screen.queryByRole("article", { name: "Stock" })).toBeNull();
+  });
+
+  it("goes on with the saved version when reading it after the save fails", async () => {
+    const { server, stored } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    server.failNext(PATH, 500, "internal", "GET");
+    await submitSave(user);
+    await waitFor(() => expect(stored.versions).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("article", { name: "Orders" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save dashboard" })).toHaveProperty("disabled", true);
+  });
+
+  it("offers to try again when the first read fails", async () => {
+    const { server } = setup();
+    server.failNext(PATH, 500, "internal", "GET");
+    const { user } = renderApp("/dashboards/d-main");
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("article", { name: "Orders" })).toBeTruthy();
+  });
+
+  it("leaves the list of versions on the page", async () => {
+    const { server, stored } = setup();
+    latest(stored).message = "First one";
+    const { app } = renderApp("/dashboards/d-main/versions");
+    await screen.findByText("First one");
+    server.state.offline = true;
+    await readAgain(app);
+    expect(screen.getByText("First one")).toBeTruthy();
+  });
+});
+
+describe("Undo after a save", () => {
+  it("brings a deleted panel back as an unsaved change", async () => {
+    const { stored } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    await submitSave(user);
+    await waitFor(() => expect(stored.versions).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByRole("article", { name: "Stock" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save dashboard" })).toHaveProperty(
+      "disabled",
+      false,
+    );
+  });
+
+  it("is withdrawn when the dashboard is left", async () => {
+    setup();
+    const { app, user } = await openEditing();
+    await deleteStock(user);
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    void app.router.navigate({ to: "/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Leave" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
+  });
+});
+
+describe("a new variable", () => {
+  it("gets a name no other variable has", async () => {
+    const { stored } = setup();
+    latest(stored).model = {
+      ...latest(stored).model,
+      variables: [{ name: "var2", type: "custom", options: ["a"] }],
+    };
+    const { user } = renderApp("/dashboards/d-main/settings?section=variables");
+    const section = await screen.findByRole("region", { name: "Variables" });
+    await user.click(within(section).getByRole("button", { name: "Add variable" }));
+    const names = within(section)
+      .getAllByRole("textbox", { name: "Name" })
+      .map((field) => (field as HTMLInputElement).value);
+    expect(names).toEqual(["var2", "var3"]);
+  });
+});

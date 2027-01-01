@@ -111,7 +111,7 @@ import {
   type SettingsSection,
 } from "./DashboardSettingsPage";
 import { DashboardToolbar } from "./DashboardToolbar";
-import { readDraft, writeDraft } from "./draftStore";
+import { type KeptDraft, readDraft, writeDraft } from "./draftStore";
 import { createDraftUndo, type DraftUndo } from "./draftUndo";
 import { buildExport, downloadJson, missingAnalyses } from "./exportImport";
 import { createLibraryPanel, LIBRARY_PANELS_KEY, saveLibraryPanel } from "./featuresApi";
@@ -662,6 +662,11 @@ function storedPanel(panel: PanelModel): PanelModel {
   return slot.analysisId === undefined ? slot : { ...slot, targets: [], transformations: [] };
 }
 
+/** A draft as the tab keeps it: with the saved model it was made on, once it differs from it. */
+function draftOn(version: number, saved: DashboardModel, model: DashboardModel): KeptDraft {
+  return { version, model, base: model === saved ? undefined : saved };
+}
+
 /** Whether a library panel's content changed in the editor (place and title aside). */
 function contentChanged(panel: PanelModel, linked: LinkedPanel): boolean {
   const content = (p: PanelModel) => {
@@ -953,10 +958,11 @@ function DashboardView({
   const holding = !movedOn && (draft !== null || settingsChanged || viewEditing || keptWaits);
   const holdThis = useEffectEvent(() => hold(dashboard));
   useEffect(() => {
-    if (holding) {
-      holdThis();
-      return () => hold(null);
+    if (!holding) {
+      return;
     }
+    holdThis();
+    return () => hold(null);
   }, [holding, hold]);
 
   // The editor's address opens edit mode (a reload, a shared link), for those who may edit;
@@ -994,10 +1000,6 @@ function DashboardView({
     }
   }, [editing, isNewPanel, draft]);
 
-  /** What a kept draft was made on; nothing while it is the saved dashboard itself. */
-  const baseOf = (current: DashboardModel) =>
-    current === dashboard.model ? undefined : dashboard.model;
-
   // Unsaved work survives a reload of this tab: the draft, and what the open editor holds.
   function keepDraft() {
     const current = draftRef.current;
@@ -1012,7 +1014,7 @@ function DashboardView({
           viewEditingRef.current && editor !== undefined
           ? { version: dashboard.version, model: dashboard.model, editor, fromView: true }
           : null
-        : { version: dashboard.version, model: current, base: baseOf(current), editor },
+        : { ...draftOn(dashboard.version, dashboard.model, current), editor },
     );
   }
   useEffect(() => {
@@ -1024,13 +1026,7 @@ function DashboardView({
     writeDraft(
       owner,
       dashboard.id,
-      draft === null
-        ? null
-        : {
-            version: dashboard.version,
-            model: draft,
-            base: draft === dashboard.model ? undefined : dashboard.model,
-          },
+      draft === null ? null : draftOn(dashboard.version, dashboard.model, draft),
     );
   }, [
     owner,
@@ -2883,7 +2879,7 @@ function DashboardView({
           <div className="live-region" role="status">
             {notice === null ? null : <p className="dashboard__mode">{notice}</p>}
           </div>
-          {outdated && draft !== null && !untouched ? (
+          {outdated && (dirty || valuesChanged) ? (
             <Notice icon="alert" role="status">
               {t("dashboards.newerVersion")}
             </Notice>
