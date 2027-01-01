@@ -70,7 +70,7 @@ export function SpanSplit({
           {span.status === "error" ? (
             <span className="trace-error">{t("traces.error")}</span>
           ) : null}
-          <SpanFacts span={span} trace={trace} actions={actions} />
+          <SpanFacts span={span} trace={trace} actions={actions} tabs="select" />
         </div>
       </Drawer>
     );

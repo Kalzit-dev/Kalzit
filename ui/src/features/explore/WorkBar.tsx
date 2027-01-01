@@ -287,7 +287,9 @@ export function WorkBar({
             />
           </ToolbarItem>
         )}
-        <ToolbarDivider />
+        <ToolbarItem fold={4}>
+          <ToolbarDivider />
+        </ToolbarItem>
         <ToolbarItem>
           <TimeRangePicker value={range} onChange={onRange} />
         </ToolbarItem>

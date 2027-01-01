@@ -20,8 +20,8 @@ export function detailPlace(width: number, rem: number, phone: boolean): DetailP
 /** The detail's part of the trace, in percent, until someone moves the line between them. */
 const DEFAULT_SHARE = 40;
 const MAX_SHARE = 60;
-/** The least width beside the waterfall and the least height below it, in rem. */
-const LEAST = { beside: 20, below: 10 } as const;
+/** In rem: the least width beside the waterfall (four tabs in one line) and height below it. */
+const LEAST = { beside: 22, below: 10 } as const;
 /** The least height of the waterfall above the detail, in rem (--size-trace-body-least). */
 const LEAST_WATERFALL = 9;
 /** The line between them, in rem (--size-splitter). */

@@ -370,7 +370,7 @@ describe("the tools of the view in a narrow row", () => {
     const server = installFakeServer({ signedIn: true, user: TEST_USER });
     addDashboard(server.areas.dashboards, "d-main", emptyModel("Main"));
     const { user } = renderApp("/dashboards/d-main");
-    await screen.findByRole("button", { name: "Edit" });
+    await screen.findAllByRole("button", { name: "Edit" });
     const resize = async (to: number) => {
       await act(async () => {
         width = to;

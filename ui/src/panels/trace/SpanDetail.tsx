@@ -128,7 +128,7 @@ export function SpanDetail({
         {span.status === "error" ? <span className="trace-error">{t("traces.error")}</span> : null}
         <IconButton icon="close" label={t("admin.common.close")} onClick={close} />
       </div>
-      <SpanFacts span={span} trace={trace} actions={actions} />
+      <SpanFacts span={span} trace={trace} actions={actions} tabs={split ? "small" : "row"} />
     </aside>
   );
 }
@@ -138,10 +138,13 @@ export function SpanFacts({
   span,
   trace,
   actions,
+  tabs,
 }: {
   span: Span;
   trace: TraceView;
   actions: SpanActions;
+  /** How the four tabs look: a row, a smaller one beside the waterfall, one select in a sheet. */
+  tabs: "row" | "small" | "select";
 }) {
   const { t, language } = useI18n();
   const id = useId();
@@ -189,6 +192,8 @@ export function SpanFacts({
       <Tabs
         label={t("traces.span")}
         idBase={id}
+        size={tabs === "small" ? "small" : "medium"}
+        asSelect={tabs === "select"}
         tabs={TABS.map((name) => ({
           key: name,
           label: t(`traces.tab.${name}`),
@@ -197,7 +202,11 @@ export function SpanFacts({
         value={tab}
         onChange={setTab}
       />
-      <TabPanel idBase={id} value={tab}>
+      <TabPanel
+        idBase={id}
+        value={tab}
+        label={tabs === "select" ? t(`traces.tab.${tab}`) : undefined}
+      >
         <div className="span-detail__panel">
           {tab === "attributes" ? (
             <KeyValues values={span.attributes} actions={actions} empty={t("traces.none")} />

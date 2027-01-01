@@ -722,7 +722,7 @@ describe("trace panel: the detail as a part of the trace", () => {
     expect(detailPlace(703, 16, false)).toBe("below");
     expect(detailPlace(1200, 16, true)).toBe("sheet");
     // The line takes 12 px; the two parts share the rest.
-    expect(detailBounds("beside", 40, 1012, 16)).toMatchObject({ min: 320, max: 600, value: 400 });
+    expect(detailBounds("beside", 40, 1012, 16)).toMatchObject({ min: 352, max: 600, value: 400 });
     // Below, the waterfall keeps its 9rem; too low for both, the detail keeps its 10rem.
     expect(detailBounds("below", 60, 352, 16)).toMatchObject({ min: 160, max: 196, value: 196 });
     expect(detailBounds("below", 40, 200, 16)).toMatchObject({ min: 160, max: 160, value: 160 });
@@ -797,6 +797,9 @@ describe("trace panel: the detail as a part of the trace", () => {
       const sheet = screen.getByRole("dialog", { name: /^payment/ });
       expect(within(sheet).getByText("upstream timeout after 3 retries")).toBeTruthy();
       expect(within(sheet).getByText("Error")).toBeTruthy();
+      // Its tabs are one select, and the panel has the chosen one's name.
+      expect(within(sheet).getByRole("combobox", { name: "Span" })).toBeTruthy();
+      expect(within(sheet).getByRole("tabpanel", { name: "Attributes" })).toBeTruthy();
       expect(screen.queryByRole("separator")).toBeNull();
       await user.keyboard("{Escape}");
       expect(screen.queryByRole("dialog")).toBeNull();

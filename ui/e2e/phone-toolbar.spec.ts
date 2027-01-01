@@ -538,7 +538,13 @@ test("at 768 px the toolbar keeps its bar, its split buttons and Edit", async ({
   await expect(page.getByRole("region", { name: t("dashboards.variables.label") })).toBeVisible();
   await expect(page.locator(".filter-sheet-button")).toHaveCount(0);
   await expect(page.getByRole("button", { name: t("dashboards.edit"), exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: t("toolbar.time.back") }).first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: t("dashboards.refresh.auto"), exact: true }),
+  ).toBeVisible();
+  // One row: the steps of the time range are in "More", where the row has no room for them.
+  await expect(page.getByRole("button", { name: t("toolbar.time.back") })).toHaveCount(0);
+  await page.getByRole("button", { name: t("toolbar.more"), exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: t("toolbar.time.back") })).toBeVisible();
 });
 
 for (const viewport of PHONES) {

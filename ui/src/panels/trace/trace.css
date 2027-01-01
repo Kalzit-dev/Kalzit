@@ -911,7 +911,7 @@
     grid-template-columns:
       minmax(0, var(--waterfall, 60fr))
       auto
-      minmax(20rem, var(--detail, 40fr));
+      minmax(22rem, var(--detail, 40fr));
     grid-template-rows: minmax(0, 1fr);
   }
 

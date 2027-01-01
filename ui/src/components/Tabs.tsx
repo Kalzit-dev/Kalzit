@@ -464,14 +464,23 @@ export function useTabsFit<E extends HTMLElement = HTMLDivElement>({
 export function TabPanel({
   idBase,
   value,
+  label,
   children,
 }: {
   idBase: string;
   value: string;
+  /** Its name where the tabs are always a select (`asSelect`): no tab is there to name it. */
+  label?: string | undefined;
   children: ReactNode;
 }) {
   return (
-    <div role="tabpanel" id={panelId(idBase)} aria-labelledby={tabId(idBase, value)}>
+    <div
+      role="tabpanel"
+      id={panelId(idBase)}
+      {...(label === undefined
+        ? { "aria-labelledby": tabId(idBase, value) }
+        : { "aria-label": label })}
+    >
       {children}
     </div>
   );

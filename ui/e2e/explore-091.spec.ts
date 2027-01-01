@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { t } from "./support/i18n";
 import { findOverflow } from "./support/overflow";
+import { tabsOrSelect } from "./support/tabs";
 import { expect, signInOwner, test } from "./support/test";
 
 /** The frame of Explore (board Explore091, frames 2 and 3). */
@@ -137,7 +138,7 @@ for (const variant of [
       await bar(page, variant.language)
         .getByRole("button", { name: say("explore.run"), exact: true })
         .click();
-      await expect(row.getByRole("tab").first()).toBeVisible();
+      await expect(tabsOrSelect(row, say("explore.result"))).toBeVisible();
       // A phone has a row of its own (the next test).
       for (const width of [1440, 1024, 768]) {
         await page.setViewportSize({ width, height: 800 });
