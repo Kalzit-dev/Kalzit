@@ -7,14 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import {
-  type MouseEvent,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type MouseEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
@@ -193,8 +186,7 @@ function DataSourceList({
     },
   });
   const kindName = (kind: string) => kinds.data?.find((k) => k.kind === kind)?.name ?? kind;
-  const items =
-    (trash ? trashed.data?.pages.flatMap((page) => page.items) : live.data) ?? [];
+  const items = (trash ? trashed.data?.pages.flatMap((page) => page.items) : live.data) ?? [];
   const accessOf = (source: DatasourceSummary) => sourceAccess(source.access, permissions);
   // The trash lists what the caller may restore: offer it to those who may change a source.
   const canSeeTrash = canCreate || items.some((source) => accessOf(source).write);

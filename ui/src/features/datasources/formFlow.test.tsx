@@ -12,11 +12,11 @@ function open(path: string) {
 type Opened = ReturnType<typeof open>;
 
 const PG_PATH = `/api/orgs/o1/datasources/${PG_ID}`;
-const nameField = () =>
-  screen.findByRole("textbox", { name: "Name" }) as Promise<HTMLInputElement>;
+const nameField = () => screen.findByRole("textbox", { name: "Name" }) as Promise<HTMLInputElement>;
 const field = (name: string) => screen.getByRole("textbox", { name }) as HTMLInputElement;
 const save = () => screen.getByRole("button", { name: "Save" });
-const formTest = () => screen.getAllByRole("button", { name: "Test connection" }).at(-1) as HTMLElement;
+const formTest = () =>
+  screen.getAllByRole("button", { name: "Test connection" }).at(-1) as HTMLElement;
 const patches = (server: Opened["server"]) =>
   server.calls.filter((call) => call.method === "PATCH" && call.path.includes(PG_ID));
 
@@ -42,7 +42,9 @@ describe("the form of a stored data source", () => {
     const { app, server, user } = open(`/data-sources/${PROM_ID}`);
     await screen.findByDisplayValue("Metrics");
     const go = (datasourceId: string) =>
-      act(() => app.router.navigate({ to: "/data-sources/$datasourceId", params: { datasourceId } }));
+      act(() =>
+        app.router.navigate({ to: "/data-sources/$datasourceId", params: { datasourceId } }),
+      );
     await go(PG_ID);
     await screen.findByDisplayValue("Sales DB");
     await user.click(formTest());

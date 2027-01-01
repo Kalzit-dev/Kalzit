@@ -92,7 +92,7 @@ describe("Plugins, catalog", () => {
     server.failNext(ADDRESS, 503, "busy", "PATCH");
     await user.type(field, "https://mirror.intern/index.json{Enter}");
     await waitFor(() => expect(calls(server, "PATCH", ADDRESS)).toHaveLength(1));
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Enter an https:\/\/ address/)).toBeNull();
     expect(field.value).toBe("https://mirror.intern/index.json");
   });

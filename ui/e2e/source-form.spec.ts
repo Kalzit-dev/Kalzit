@@ -20,8 +20,7 @@ const testButton = (page: Page) =>
 const health = (page: Page) => page.locator(".ds-health-region");
 const heading = (page: Page, text: string) =>
   page.getByRole("heading", { level: 1, name: text, exact: true });
-const leaveDialog = (page: Page) =>
-  page.getByRole("dialog", { name: t("dashboards.leave.title") });
+const leaveDialog = (page: Page) => page.getByRole("dialog", { name: t("dashboards.leave.title") });
 const exploreLink = (page: Page) =>
   page
     .getByRole("navigation", { name: t("nav.label") })
@@ -31,7 +30,10 @@ async function openByPalette(page: Page, title: string) {
   await page.keyboard.press("ControlOrMeta+K");
   const palette = page.getByRole("dialog", { name: t("shell.palette.title") });
   await palette.getByRole("combobox").fill(title);
-  await palette.getByRole("option", { name: new RegExp(title) }).first().click();
+  await palette
+    .getByRole("option", { name: new RegExp(title) })
+    .first()
+    .click();
   await expect(palette).toBeHidden();
 }
 
@@ -91,7 +93,9 @@ test("a refused save and a filled new form both ask before the page is left", as
   await field(page, "host").fill("db.example.test");
   await exploreLink(page).click();
   await expect(leaveDialog(page)).toBeVisible();
-  await leaveDialog(page).getByRole("button", { name: t("dashboards.dialog.cancel") }).click();
+  await leaveDialog(page)
+    .getByRole("button", { name: t("dashboards.dialog.cancel") })
+    .click();
   await expect(field(page, "host")).toHaveValue("db.example.test");
 });
 
@@ -136,13 +140,17 @@ test("what is typed stays over a slow save and a closed conflict question", asyn
 test("a connection string with a password is typed by hand", async ({ page }) => {
   await signInOwner(page);
   await page.goto("/data-sources/new?kind=postgres");
-  await page.getByRole("radio", { name: t("datasources.connString.string") }).check({ force: true });
+  await page
+    .getByRole("radio", { name: t("datasources.connString.string") })
+    .check({ force: true });
   const box = page.getByRole("textbox", { name: t("datasources.connString.label"), exact: true });
   await box.fill("");
   await box.pressSequentially("postgres://reader:secret@db.example.test:5433/warehouse");
   await box.blur();
   await expect(box).toHaveValue("postgres://reader:••••••••@db.example.test:5433/warehouse");
-  await page.getByRole("radio", { name: t("datasources.connString.fields") }).check({ force: true });
+  await page
+    .getByRole("radio", { name: t("datasources.connString.fields") })
+    .check({ force: true });
   await expect(field(page, "host")).toHaveValue("db.example.test");
   await expect(field(page, "port")).toHaveValue("5433");
   await expect(field(page, "database")).toHaveValue("warehouse");
