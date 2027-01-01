@@ -125,6 +125,16 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     expect(server.areas.reports.previews).toHaveLength(1);
   });
 
+  it("says that all queries come in one CSV file, and draws the report so", async () => {
+    const { server } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1", { formats: ["csv"], csvOneFile: true })];
+    });
+    expect(await screen.findByText(t("reports.previewPage.csvOneAtRun"))).toBeTruthy();
+    expect(screen.queryByText(t("reports.previewPage.csvAtRun"))).toBeNull();
+    await waitFor(() => expect(server.areas.reports.previews).toHaveLength(1));
+    expect(server.areas.reports.previews[0]).toMatchObject({ csvOneFile: true });
+  });
+
   it("shows the page's own copy when the server no longer keeps the file", async () => {
     const { server } = open("/reports/r1/preview", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];

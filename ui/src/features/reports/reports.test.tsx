@@ -679,10 +679,51 @@ describe("Reports pages", () => {
     expect(screen.getByRole("button", { name: "Remove a@krause.test" })).toBeTruthy();
     expect(add.value).toBe("Hopper, Grace");
     release();
-    await waitFor(() => expect(document.querySelectorAll("datalist option")).toHaveLength(3));
-    await user.type(add, "{Enter}");
-    expect(screen.getByRole("button", { name: "Remove Hopper, Grace" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Remove Hopper, Grace" })).toBeTruthy();
     expect(add.value).toBe("");
+  });
+
+  it("adds a member entered before the members are loaded as soon as they are", async () => {
+    let release = () => {};
+    const { user } = open("/reports/new", "editor", (s) => {
+      addSales(s);
+      release = s.holdNext(`/api/orgs/o1/members?picker=true&limit=${MAX_PAGE_SIZE}`);
+    });
+    const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+    await user.type(add, "Grace Hopper{Enter}");
+    expect(add.value).toBe("Grace Hopper");
+    expect(screen.queryByText(t("reports.reason.recipient_email_invalid"))).toBeNull();
+    release();
+    expect(await screen.findByRole("button", { name: "Remove Grace Hopper" })).toBeTruthy();
+    expect(add.value).toBe("");
+  });
+
+  it("says what is no member once the members are loaded", async () => {
+    let release = () => {};
+    const { user } = open("/reports/new", "editor", (s) => {
+      addSales(s);
+      release = s.holdNext(`/api/orgs/o1/members?picker=true&limit=${MAX_PAGE_SIZE}`);
+    });
+    const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+    await user.type(add, "nobody{Enter}");
+    release();
+    expect(await screen.findByText(t("reports.reason.recipient_email_invalid"))).toBeTruthy();
+    expect(add.value).toBe("nobody");
+  });
+
+  it("does not add a text that was typed on while the members loaded", async () => {
+    let release = () => {};
+    const { user } = open("/reports/new", "editor", (s) => {
+      addSales(s);
+      release = s.holdNext(`/api/orgs/o1/members?picker=true&limit=${MAX_PAGE_SIZE}`);
+    });
+    const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+    await user.type(add, "Grace Hopper{Enter}");
+    await user.type(add, "s");
+    release();
+    await waitFor(() => expect(document.querySelectorAll("datalist option")).toHaveLength(3));
+    expect(add.value).toBe("Grace Hoppers");
+    expect(screen.queryByText(t("reports.reason.recipient_email_invalid"))).toBeNull();
   });
 
   it("offers CSV only with the right to export data, and says why not", async () => {
@@ -694,6 +735,26 @@ describe("Reports pages", () => {
     const csv = await screen.findByRole("radio", { name: "CSV" });
     expect((csv as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(t("reports.reason.csv_needs_export"))).toBeTruthy();
+  });
+
+  it("offers all queries in one CSV file only with CSV, and saves the choice", async () => {
+    const { user, server } = open("/reports/r1", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    const name = t("reports.format.csvOneFile");
+    await user.click(await screen.findByRole("radio", { name: "CSV" }));
+    await user.click(screen.getByRole("checkbox", { name }));
+    await user.click(screen.getByRole("radio", { name: "PDF" }));
+    expect(screen.queryByRole("checkbox", { name })).toBeNull();
+    await user.click(screen.getByRole("radio", { name: t("reports.format.both") }));
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name }).checked).toBe(true);
+    await user.click(screen.getByRole("button", { name: t("common.saveBar.save") }));
+    await waitFor(() => expect(server.areas.reports.saved).toHaveLength(1));
+    expect(server.areas.reports.saved[0]).toMatchObject({
+      formats: ["pdf", "csv"],
+      csvOneFile: true,
+    });
   });
 
   it("shows whose rights a stored report runs with, and why it is suspended", async () => {

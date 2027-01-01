@@ -258,6 +258,8 @@ export interface DisplayState {
    * and leads back to the view, without edit mode (board ContextMenus086, D11).
    */
   fromView?: boolean | undefined;
+  /** The panel editor opens with the chart picker open (`?viz=open`). */
+  pickerOpen?: boolean | undefined;
 }
 
 /** No annotations: one array, so the panels' props stay the same while they are hidden. */
@@ -375,6 +377,7 @@ export function DashboardPage() {
         viewPanel: search.viewPanel,
         editPanel: panelId ?? (adding ? NEW_PANEL : undefined),
         fromView: search.origin === "view",
+        pickerOpen: search.viz === "open",
       }}
       onDisplay={(patch) => {
         if ("editPanel" in patch) {
@@ -387,7 +390,12 @@ export function DashboardPage() {
             patch.editPanel !== undefined && patch.fromView === true
               ? ("view" as const)
               : undefined;
-          const keep = (prev: DashboardSearch) => ({ ...prev, edit: undefined, origin });
+          const keep = (prev: DashboardSearch) => ({
+            ...prev,
+            edit: undefined,
+            origin,
+            viz: undefined,
+          });
           const replace = patch.replace === true;
           void (patch.editPanel === undefined
             ? navigate({ to: "/dashboards/$dashboardId", params: { dashboardId }, search: keep })
@@ -2221,6 +2229,7 @@ function DashboardView({
           dashboardId={dashboard.id}
           userId={userId}
           isNew={isNewPanel}
+          pickerOpen={display.pickerOpen}
           panel={
             keptEditor !== undefined && keptEditor.key === editing
               ? keptEditor.panel
