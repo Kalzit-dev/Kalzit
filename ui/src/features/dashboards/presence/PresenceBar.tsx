@@ -168,8 +168,9 @@ function People({
         id={id}
         sheet
         detached
+        returnsToOpener
       >
-        <List flush label={title}>
+        <List flush label={title} className="presence__list">
           {others.map((one) => (
             <Row
               key={one.id}
@@ -190,7 +191,9 @@ function People({
         {total > others.length ? (
           <Hint>{t("presence.more", { count: total - others.length })}</Hint>
         ) : null}
-        <ShowMeRow label={t("presence.showMe")} help={t("presence.showMeHint")} />
+        <div className="presence__me">
+          <ShowMeRow label={t("presence.showMe")} help={t("presence.showMeHint")} />
+        </div>
       </Popover>
     </>
   );
