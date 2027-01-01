@@ -138,7 +138,11 @@ export function TagInputs() {
               amount: 10 – 99
             </FilterChipPart>
           </FilterChip>
-          <FilterChip removeLabel={`${g("kitGallery.remove")} ${RESTING_FIELD}`} onRemove={none} resting>
+          <FilterChip
+            removeLabel={`${g("kitGallery.remove")} ${RESTING_FIELD}`}
+            onRemove={none}
+            resting
+          >
             <FilterChipPart open={false}>
               <s>{RESTING_FIELD}</s>
             </FilterChipPart>
