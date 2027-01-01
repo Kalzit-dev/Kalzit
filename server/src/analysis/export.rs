@@ -1099,7 +1099,7 @@ fn io_error(e: &std::io::Error) -> Detail {
     Detail::new("export.failed", format!("the file could not be written: {e}")).with("detail", e)
 }
 
-/// One sheet: a bold, frozen header row and typed cells. Numbers, booleans and times are cells of
+/// One sheet (and `note_sheet`): a bold, frozen header row and typed cells. Numbers, booleans and times are cells of
 /// their type (times in UTC); int64 beyond 2^53 and times before 1900-03-01 are text, so no digit
 /// is lost; text longer than Excel's 32,767 characters is cut there.
 pub fn xlsx(frame: &Frame, name: &str) -> Result<Vec<u8>, Detail> {
@@ -1141,6 +1141,7 @@ fn xlsx_to(
         book.set_tempdir(spool).map_err(xlsx_error)?;
         let sheet = book.add_worksheet_with_constant_memory().map_err(xlsx_error)?;
         fill_sheet(sheet, frame, name, language, control)?;
+        note_sheet(&mut book, frame, name, language)?;
         control.check()?;
         book.save(&target).map_err(xlsx_error)?;
     }
@@ -1161,6 +1162,32 @@ fn xlsx_to(
         }
     })();
     sink.done(written)
+}
+
+/// A second sheet that names the filters of a selection that did not narrow the table; none
+/// without such a filter.
+fn note_sheet(book: &mut Workbook, frame: &Frame, name: &str, language: ExportLanguage) -> Result<(), Detail> {
+    let notices = frame.meta().map_or(&[][..], |m| &m.notices);
+    let keys =
+        notices.iter().filter(|n| n.code == crate::selection::NOTE).filter_map(|n| n.params.as_ref()?.get("key"));
+    let keys: std::collections::BTreeSet<&String> = keys.collect();
+    if keys.is_empty() {
+        return Ok(());
+    }
+    let title = if language == ExportLanguage::De { "Hinweise" } else { "Notes" };
+    // Excel takes no name twice, whatever its case.
+    let taken = sheet_name(name).eq_ignore_ascii_case(title);
+    let sheet = book.add_worksheet();
+    sheet.set_name(if taken { format!("{title} 2") } else { title.to_string() }).map_err(xlsx_error)?;
+    sheet.set_column_width(0, 80).map_err(xlsx_error)?;
+    for (row, key) in (0u32..).zip(keys) {
+        let text = match language {
+            ExportLanguage::De => format!("Der Filter auf „{key}“ grenzt dieses Ergebnis nicht ein."),
+            ExportLanguage::En => format!("The filter on “{key}” does not narrow this result."),
+        };
+        sheet.write_string(row, 0, truncate(&text)).map_err(xlsx_error)?;
+    }
+    Ok(())
 }
 
 /// The cells, row by row (constant memory mode takes rows in order).

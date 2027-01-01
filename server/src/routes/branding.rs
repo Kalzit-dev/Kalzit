@@ -4,7 +4,7 @@
 //! docs/api/settings-dashboards.md, "Appearance and brand".
 
 use axum::body::Body;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
+use super::sign_in_page::Reader;
 use super::table::{RouteDef, route};
 use crate::app::AppState;
 use crate::audit::{self, AuditEvent};
@@ -22,6 +23,7 @@ use crate::error::{ApiError, ApiResult};
 use crate::extract::JsonBody;
 use crate::net::RequestInfo;
 use crate::settings;
+use crate::sign_in_page::Look;
 
 pub fn routes() -> Vec<RouteDef> {
     vec![
@@ -65,17 +67,11 @@ pub struct LogoInfo {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SignInTexts {
-    welcome: Value,
-    notice: Value,
-    /// The organization and the server name the line above the form names; empty for none.
-    organization: Value,
-    server_name: Value,
-    /// Whether the pages before sign-in say one line about the product: `signin.product_line`,
-    /// and never on a server with its own product name or logo.
-    product_line: bool,
-    /// Whether the panel next to the form shows its picture: `signin.backdrop`.
-    backdrop: bool,
+pub struct SignIn {
+    /// How the page looks and what it says, in the language asked for (`?lang=`). `productLine` is
+    /// never true on a server with its own product name or logo.
+    #[serde(flatten)]
+    look: Look,
     /// Failed sign-ins before a budget refuses (`security.login_max_failures`) and the minutes it
     /// counts them in, for the texts about the lockout; the same for every account and address.
     max_failures: u32,
@@ -88,7 +84,7 @@ pub struct SignInTexts {
 pub struct Branding {
     product_name: Value,
     logo: Option<LogoInfo>,
-    sign_in: SignInTexts,
+    sign_in: SignIn,
     default_theme: Value,
     /// The light and dark variant of the theme for visitors without a choice of their own.
     default_theme_light: Value,
@@ -108,24 +104,20 @@ async fn logo_info(state: &AppState) -> ApiResult<Option<LogoInfo>> {
     Ok(row.map(|(content_type, sha256)| LogoInfo { content_type, sha256 }))
 }
 
-async fn get_branding(State(state): State<AppState>) -> ApiResult<Json<Branding>> {
+async fn get_branding(State(state): State<AppState>, Query(reader): Query<Reader>) -> ApiResult<Json<Branding>> {
     let get = |key: &'static str| settings::get(&state, key);
     let product_name = get("appearance.product_name").await?;
     let logo = logo_info(&state).await?;
     let own_brand = logo.is_some()
         || settings::find("appearance.product_name", settings::Scope::Server)
             .is_none_or(|def| (def.default)() != product_name);
-    let product_line = !own_brand && get("signin.product_line").await? == Value::Bool(true);
+    let mut look = crate::sign_in_page::look(&state, reader.lang.as_deref()).await?;
+    look.product_line &= !own_brand;
     Ok(Json(Branding {
         product_name,
         logo,
-        sign_in: SignInTexts {
-            welcome: get("signin.welcome").await?,
-            notice: get("signin.notice").await?,
-            organization: get("signin.organization").await?,
-            server_name: get("signin.server_name").await?,
-            product_line,
-            backdrop: get("signin.backdrop").await? != Value::Bool(false),
+        sign_in: SignIn {
+            look,
             max_failures: state.config.security.login_max_failures,
             lock_minutes: state.config.security.login_window_secs.div_ceil(60),
         },
@@ -146,7 +138,7 @@ pub fn etag_matches(header: &str, etag: &str) -> bool {
 }
 
 /// `?v=` of a logo URL, if it names the current image (a prefix of its hash, as the UI builds it).
-fn versioned(query: Option<&str>, sha: &str) -> bool {
+pub(super) fn versioned(query: Option<&str>, sha: &str) -> bool {
     query
         .into_iter()
         .flat_map(|q| q.split('&'))

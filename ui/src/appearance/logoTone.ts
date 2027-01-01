@@ -8,9 +8,11 @@ import { contrast, DARK_SURFACE_LUMINANCE, LIGHT_SURFACE_LUMINANCE } from "./con
  * - `dark`: its visible pixels are too dark for a dark tile.
  * - `light`: too light for a light tile.
  * - `opaque`: it brings its own background; the tile never shows through.
+ * - `solid`: it reads on both and covers most of its square with a ground of its own, such as an app
+ *   icon with rounded corners: it needs nothing behind it.
  * - `mixed`: it reads on both.
  */
-export type LogoTone = "dark" | "light" | "opaque" | "mixed";
+export type LogoTone = "dark" | "light" | "opaque" | "solid" | "mixed";
 
 /** Below this contrast against the darkest dark or the lightest light surface, a mark vanishes. */
 export const MIN_LOGO_CONTRAST = 1.5;
@@ -18,6 +20,8 @@ export const MIN_LOGO_CONTRAST = 1.5;
 const SEE_THROUGH_ALPHA = 128;
 /** A logo with fewer see-through pixels than this share brings its own background. */
 const MIN_SEE_THROUGH_SHARE = 0.01;
+/** A logo that covers at least this share of its square has a ground of its own (a disc: 0.79). */
+const MIN_GROUND_SHARE = 0.7;
 /** The side of the square a logo is sampled at: enough for its overall tone, cheap to read. */
 export const SAMPLE_SIZE = 32;
 
@@ -61,7 +65,7 @@ export function toneOf(pixels: ArrayLike<number>): LogoTone {
   if (contrast(luminance, LIGHT_SURFACE_LUMINANCE) < MIN_LOGO_CONTRAST) {
     return "light";
   }
-  return "mixed";
+  return 1 - seeThrough / count >= MIN_GROUND_SHARE ? "solid" : "mixed";
 }
 
 const tones = new Map<string, LogoTone | null>();

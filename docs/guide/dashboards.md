@@ -200,6 +200,14 @@ variable** in the dashboard settings or the Add menu. Kinds:
   here”. Public pages show only how many filters are set.
 - **Switch**: on or off in the filter bar, sending its **Value when on** or **Value when off**.
 
+An administrator can also allow a selection to reach the data sources (**Administration**,
+**Selection at the data source**; off by default). A panel's query then narrows to what someone
+marked in another panel, without a filter variable. SQL queries need `$__filter` in their `WHERE`
+clause for it, and the field must be a plain column of the result. Whoever may query the panel's
+source can release further fields. MongoDB queries narrow without any change where the field is handed on
+unchanged; Cypher and GSQL queries need a released field with a parameter that takes a list. A result that could not be narrowed at its source is always
+marked as such.
+
 The **Dependencies** tab next to the list of variables shows which variable needs which (the
 load order from left to right), where each is used (panels, rows, links, annotations, other
 variables), and what is unused, in a cycle, or used but not defined. An unused variable can be

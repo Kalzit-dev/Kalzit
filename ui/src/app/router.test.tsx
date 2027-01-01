@@ -271,6 +271,8 @@ describe("parseLoginSearch", () => {
       provider: undefined,
       ref: undefined,
       secondFactor: undefined,
+      weg: undefined,
+      vorschau: undefined,
     };
     expect(parseLoginSearch({ redirect: "https://evil.example/" })).toStrictEqual(dropped);
     expect(parseLoginSearch({ redirect: "//evil.example/" })).toStrictEqual(dropped);

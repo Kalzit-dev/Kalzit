@@ -48,12 +48,14 @@ export const AREA_LOADERS = Object.fromEntries(
 const AREA_NAMES: ReadonlySet<string> = new Set(AREAS);
 
 /**
- * The area a key lives in: its first segment when that names an area, else core (areas.test.ts
- * holds every file to this, and scripts/i18n-split.mjs splits by it).
+ * The area a key lives in: its first two segments where they name an area (`admin.settings`), else
+ * its first segment when that names one, else core (areas.test.ts holds every file to this, and
+ * scripts/i18n-split.mjs splits by it).
  */
 export function areaOfKey(key: string): DeferredArea {
-  const prefix = key.split(".")[0] ?? "";
-  return (AREA_NAMES.has(prefix) ? prefix : "core") as DeferredArea;
+  const [first = "", second = ""] = key.split(".");
+  const area = [`${first}.${second}`, first].find((name) => AREA_NAMES.has(name)) ?? "core";
+  return area as DeferredArea;
 }
 
 /** Areas with nothing left to load: all their texts are in the start catalog. */

@@ -75,6 +75,7 @@ describe("theme variants", () => {
     expect(isPreSignInPath("/login")).toBe(true);
     expect(isPreSignInPath("/anmelden/lokal")).toBe(true);
     expect(isPreSignInPath("/reset-password")).toBe(true);
+    expect(isPreSignInPath("/seite/impressum")).toBe(true);
     expect(isPreSignInPath("/loginx")).toBe(false);
     expect(isPreSignInPath("/help/getting-started")).toBe(false);
     expect(isPreSignInPath("/")).toBe(false);
@@ -94,10 +95,12 @@ describe("the first paint on a page before sign-in", () => {
 
   it("shows the cached default in the boot script, before branding loads", () => {
     storeBoth();
-    window.history.replaceState(null, "", "/login");
-    runBoot();
     const root = document.documentElement;
-    expect([root.dataset.light, root.dataset.dark]).toEqual(["calcite", "night"]);
+    for (const path of ["/login", "/seite/impressum"]) {
+      window.history.replaceState(null, "", path);
+      runBoot();
+      expect([root.dataset.light, root.dataset.dark], path).toEqual(["calcite", "night"]);
+    }
     // Elsewhere the account's own variants.
     window.history.replaceState(null, "", "/");
     runBoot();

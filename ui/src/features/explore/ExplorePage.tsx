@@ -501,7 +501,21 @@ function Explore({
     (source) => sourceAccess(source.access, permissions).query,
   );
   // The chosen source (or the last one used), else the organization's default, else the first.
-  const datasource = list.find((d) => d.id === chosen) ?? preferredSource(list);
+  const last = list.find((d) => d.id === chosen);
+  // A source added a moment ago is not in the kept list yet: the fresh list says whether it is
+  // there, before another source opens and is asked for its schema. Once one has opened, the page
+  // never goes back to waiting: what was typed in it would go.
+  const [opened, setOpened] = useState(false);
+  const awaitingSource =
+    !opened &&
+    chosen !== null &&
+    last === undefined &&
+    datasources.isFetching &&
+    !datasources.isFetchedAfterMount;
+  const datasource = last ?? (awaitingSource ? undefined : preferredSource(list));
+  if (!opened && datasource !== undefined) {
+    setOpened(true);
+  }
   const query =
     datasource === undefined ? null : (queries[datasource.id] ?? emptyQuery(datasource.kind));
   // A field holding something the server would refuse keeps the query from running; a MongoDB
@@ -826,7 +840,7 @@ function Explore({
     }
   }, [mayCreateAny, datasource, query]);
 
-  if (datasources.isPending) {
+  if (datasources.isPending || awaitingSource) {
     return <Skeleton lines={4} />;
   }
   if (datasources.isError) {

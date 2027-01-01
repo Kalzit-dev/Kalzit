@@ -71,7 +71,7 @@ pub mod warehouse;
 pub mod zabbix;
 
 use std::any::Any;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::future::Future;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -140,6 +140,59 @@ pub trait DataSourcePlugin: Send + Sync {
     /// never receive filters (`execute` refuses the query instead).
     fn adhoc_filters(&self) -> bool {
         false
+    }
+    /// What the source calls the field `shown` of a query's result, where the query itself shows
+    /// that the two are the same, so that a filter on it leaves out exactly the rows of the result
+    /// that do not match (`selection`). Anything else is refused with the reason: a field that is
+    /// computed, renamed or could be another one of that name would filter by something the result
+    /// does not show. Only for kinds with `adhoc_filters`.
+    async fn filter_key(&self, _conn: &Connection, _shown: &Shown<'_>) -> Result<String, SourceError> {
+        Err(SourceError::rejected("query.filters_unsupported", "this data source cannot apply ad hoc filters"))
+    }
+    /// Whether `filter_key` may ask the source (`Connection::filter_schema`), which takes a slot;
+    /// `released`: for a field an editor released (`Shown::released`).
+    fn filter_key_asks(&self, _released: bool) -> bool {
+        false
+    }
+    /// Whether the kind takes a selection's filters as part of its query (`SELECTION_FIELD`)
+    /// although it has no ad hoc filters: a dashboard's filter variables name any field, a
+    /// selection only those its panel shows or released.
+    fn selection_in_query(&self) -> bool {
+        false
+    }
+    /// Whether the stored `query` takes the list `values` through its parameter `name`, as the
+    /// editor who released a field said (`selection::settings::Release::parameter`): it reads a
+    /// parameter of that name as a list of values, never as a name of the source.
+    async fn filter_parameter(
+        &self,
+        _conn: &Connection,
+        _query: &Value,
+        _name: &str,
+        _values: &Value,
+    ) -> Result<(), SourceError> {
+        Err(SourceError::rejected("query.filters_unsupported", "this data source cannot apply filters to a parameter"))
+    }
+    /// Whether the kind can prove that `query` takes `variable` only as a value: the query does not
+    /// use it, or only compares with it, so another value reads other rows of what the query names
+    /// itself. Without that proof a field released for the stored value is not released for
+    /// another one (`selection::settings::Following`). Asked for every variable with another
+    /// value, since only the kind knows how a variable gets into its queries.
+    fn only_a_value(&self, _query: &Value, _variable: &str) -> bool {
+        false
+    }
+    /// Whether the source itself can say what `only_a_value` could not prove for `query`
+    /// (`only_values`).
+    fn only_values_asks(&self, _query: &Value) -> bool {
+        false
+    }
+    /// Whether `query` takes each of `variables` only as a value, asked at the source.
+    async fn only_values(
+        &self,
+        _conn: &Connection,
+        _query: &Value,
+        _variables: &[String],
+    ) -> Result<bool, SourceError> {
+        Ok(false)
     }
     /// How the values of one field path are spread over the whole result of `req`, computed in
     /// the source (`distribution::run`). Kinds that cannot answer `distribution.unsupported`; the
@@ -584,6 +637,23 @@ pub struct SourceQuery {
     pub filters: Vec<crate::shapes::AdhocFilter>,
 }
 
+/// Where a query of a kind with `DataSourcePlugin::selection_in_query` carries a selection's
+/// filters, next to the stored query and never in its text.
+pub const SELECTION_FIELD: &str = "selection";
+
+/// A field of a query's result, for `DataSourcePlugin::filter_key`.
+pub struct Shown<'a> {
+    /// The kind's own query form, as stored.
+    pub query: &'a Value,
+    pub range: TimeRange,
+    pub name: &'a str,
+    /// A label of the result's series, not a column of its own.
+    pub label: bool,
+    /// An editor released `name` as the source's own: the query need not show it, but the source
+    /// must have it in a form that compares whole values.
+    pub released: bool,
+}
+
 impl SourceQuery {
     /// The query's fields as the kind's struct; a wrong form is `query_rejected`.
     pub fn parse<T: DeserializeOwned>(&self) -> Result<T, SourceError> {
@@ -649,6 +719,82 @@ impl OwnDatabase {
     }
 }
 
+/// How long filters use a schema they read, and for how many time ranges a connection keeps one.
+const FILTER_SCHEMA_TTL: Duration = Duration::from_secs(30);
+const MAX_FILTER_SCHEMAS: usize = 8;
+
+/// How long a failed read of it is the answer, and after what time a read that was given up counts
+/// as failed: a source that hangs is not asked again by everyone who follows.
+const FILTER_SCHEMA_FAILED_TTL: Duration = Duration::from_secs(5);
+const FILTER_SCHEMA_HANGS: Duration = Duration::from_secs(5);
+
+/// What filters read of a source's schema for one time range, or how the read failed.
+type FilterSchema = Option<(Instant, Result<Arc<SourceSchema>, SourceError>)>;
+/// One of them with its time range.
+type FilterSchemaSlot = ((i64, i64), Arc<tokio::sync::Mutex<FilterSchema>>);
+
+fn is_fresh(kept: &FilterSchema) -> bool {
+    kept.as_ref().is_some_and(|(at, answer)| {
+        at.elapsed() < if answer.is_ok() { FILTER_SCHEMA_TTL } else { FILTER_SCHEMA_FAILED_TTL }
+    })
+}
+
+/// The schemas filters read (`Connection::filter_schema`), by time range, the oldest first. Each
+/// has a lock of its own, so a read that hangs holds up only those who need the same one.
+#[derive(Default)]
+struct FilterSchemas(Mutex<VecDeque<FilterSchemaSlot>>);
+
+impl FilterSchemas {
+    async fn get<F, Fut>(&self, span: (i64, i64), hangs: Duration, read: F) -> Result<Arc<SourceSchema>, SourceError>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<SourceSchema, SourceError>>,
+    {
+        /// The read under way. Dropped without an answer after `hangs`, it leaves a failure.
+        struct Reading<'a> {
+            slot: tokio::sync::MutexGuard<'a, FilterSchema>,
+            since: Instant,
+            hangs: Duration,
+        }
+        impl Drop for Reading<'_> {
+            fn drop(&mut self) {
+                let took = self.since.elapsed();
+                if self.slot.is_none() && took >= self.hangs {
+                    *self.slot = Some((Instant::now(), Err(SourceError::Timeout(took.as_secs().max(1)))));
+                }
+            }
+        }
+
+        let entry = {
+            let mut all = self.0.lock_or_recover();
+            // One that is locked is being read or taken.
+            all.retain(|(s, e)| *s == span || e.try_lock().ok().is_none_or(|kept| is_fresh(&kept)));
+            match all.iter().find(|(s, _)| *s == span) {
+                Some((_, entry)) => entry.clone(),
+                None => {
+                    if all.len() >= MAX_FILTER_SCHEMAS {
+                        all.pop_front();
+                    }
+                    let entry = Arc::default();
+                    all.push_back((span, Arc::clone(&entry)));
+                    entry
+                }
+            }
+        };
+        let mut slot = entry.lock().await;
+        if is_fresh(&slot)
+            && let Some((_, answer)) = slot.as_ref()
+        {
+            return answer.clone();
+        }
+        *slot = None;
+        let mut reading = Reading { slot, since: Instant::now(), hangs };
+        let answer = read().await.map(Arc::new);
+        *reading.slot = Some((Instant::now(), answer.clone()));
+        answer
+    }
+}
+
 /// One data source's settings, secrets and the plugin's pool (built on first use).
 pub struct Connection {
     datasource_id: String,
@@ -661,6 +807,8 @@ pub struct Connection {
     pushdown: PushdownMemo,
     /// The graph schema last read, and when (`Connection::graph_schema`).
     graph_schema: tokio::sync::Mutex<Option<(Instant, Arc<graph_schema::GraphSourceSchema>)>>,
+    /// What filters read of the schema (`Connection::filter_schema`).
+    filter_schemas: FilterSchemas,
     /// Where the close of its SQLite pool runs when it is dropped (`DataSources::close` waits for
     /// it); `None` for a connection `DataSources` did not build.
     closes: Option<Arc<PoolCloses>>,
@@ -735,6 +883,7 @@ impl Connection {
             shared: OnceCell::new(),
             pushdown: PushdownMemo::default(),
             graph_schema: tokio::sync::Mutex::new(None),
+            filter_schemas: FilterSchemas::default(),
             closes: None,
             proxy: None,
             pin: None,
@@ -804,6 +953,19 @@ impl Connection {
         let schema = Arc::new(read().await?);
         *slot = Some((Instant::now(), schema.clone()));
         Ok(schema)
+    }
+
+    /// What a filter needs to know of the source, read with `read` at most once in
+    /// `FILTER_SCHEMA_TTL` for each `span` (Unix milliseconds; `(0, 0)` where the time does not
+    /// matter): many panels follow one selection. A connection belongs to one source with one
+    /// login, and so does what it keeps here. One read at a time for each `span`; a failure is the
+    /// answer for `FILTER_SCHEMA_FAILED_TTL`.
+    pub async fn filter_schema<F, Fut>(&self, span: (i64, i64), read: F) -> Result<Arc<SourceSchema>, SourceError>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<SourceSchema, SourceError>>,
+    {
+        self.filter_schemas.get(span, FILTER_SCHEMA_HANGS, read).await
     }
 
     /// Runs the close of this connection's pool, when it is dropped, in `closes`.
@@ -2817,7 +2979,7 @@ async fn serve_hit(
         state.datasources.cache.remove(key);
         return None;
     };
-    Some(QueryOutcome::Ok { result, steps, cache: Some(found.info), elapsed_ms: None })
+    Some(QueryOutcome::Ok { result, steps, cache: Some(found.info), elapsed_ms: None, selection: None })
 }
 
 /// Runs one query in its source (and its graph steps), without the cache.
@@ -2943,7 +3105,7 @@ async fn execute(
         Ok(Ok((conn, Ok((result, in_source))))) => {
             tracing::debug!(datasource = %ds.id, ref_id = %item.ref_id, ms = started.elapsed().as_millis() as u64, "query done");
             if steps.is_empty() && invalid.is_none() {
-                return QueryOutcome::Ok { result, steps: None, cache: None, elapsed_ms: None };
+                return QueryOutcome::Ok { result, steps: None, cache: None, elapsed_ms: None, selection: None };
             }
             let left = timeout.saturating_sub(started.elapsed()).as_secs().max(1);
             // An organization's lower limits always apply; without them no algorithm step runs.
@@ -2970,7 +3132,7 @@ async fn execute(
                     {
                         places.push(place);
                     }
-                    QueryOutcome::Ok { result, steps: Some(places), cache: None, elapsed_ms: None }
+                    QueryOutcome::Ok { result, steps: Some(places), cache: None, elapsed_ms: None, selection: None }
                 }
                 Err(e) => outcome_error("internal", Detail::new("steps.failed", e.to_string())),
             }
@@ -3767,6 +3929,77 @@ pub async fn check_unsaved(
     Ok(HealthReport { warnings, ..report(health.ok, detail, code) })
 }
 
+/// `DataSourcePlugin::filter_key` for `user_id`. Where it may ask the source it takes one of their
+/// query slots and ends at the source's time limit.
+pub async fn filter_key(
+    state: &AppState,
+    user_id: &str,
+    ds: &Datasource,
+    kind: &Kind,
+    shown: &Shown<'_>,
+) -> Result<String, SourceError> {
+    if !kind.plugin.filter_key_asks(shown.released) {
+        return kind.plugin.filter_key(&*state.datasources.connection(state, ds).await?, shown).await;
+    }
+    let (slots, timeout) = turn(state, user_id, ds).await?;
+    let ask = async {
+        let _slots = slots;
+        kind.plugin.filter_key(&*state.datasources.connection(state, ds).await?, shown).await
+    };
+    tokio::time::timeout(timeout, ask).await.unwrap_or(Err(SourceError::Timeout(timeout.as_secs())))
+}
+
+/// `DataSourcePlugin::filter_parameter` for `user_id`, which may read the query from the source:
+/// as `filter_key`.
+pub async fn filter_parameter(
+    state: &AppState,
+    user_id: &str,
+    ds: &Datasource,
+    kind: &Kind,
+    query: &Value,
+    name: &str,
+    values: &Value,
+) -> Result<(), SourceError> {
+    let (slots, timeout) = turn(state, user_id, ds).await?;
+    let ask = async {
+        let _slots = slots;
+        kind.plugin.filter_parameter(&*state.datasources.connection(state, ds).await?, query, name, values).await
+    };
+    tokio::time::timeout(timeout, ask).await.unwrap_or(Err(SourceError::Timeout(timeout.as_secs())))
+}
+
+/// Whether `query` takes each of `variables`, which have another value than the dashboard opens
+/// with, only as a value. Only what the query does not show is asked at the source, as
+/// `filter_parameter`; without an answer it is not shown.
+pub async fn only_values(
+    state: &AppState,
+    user_id: &str,
+    ds: &Datasource,
+    kind: &Kind,
+    query: &Value,
+    variables: &BTreeSet<String>,
+) -> bool {
+    let open: Vec<String> = variables.iter().filter(|v| !kind.plugin.only_a_value(query, v)).cloned().collect();
+    if open.is_empty() || !kind.plugin.only_values_asks(query) {
+        return open.is_empty();
+    }
+    let Ok((slots, timeout)) = turn(state, user_id, ds).await else { return false };
+    let ask = async {
+        let _slots = slots;
+        kind.plugin.only_values(&*state.datasources.connection(state, ds).await?, query, &open).await
+    };
+    matches!(tokio::time::timeout(timeout, ask).await, Ok(Ok(true)))
+}
+
+/// One of the query slots of `user_id`, and how long a question to `ds` may take.
+async fn turn(state: &AppState, user_id: &str, ds: &Datasource) -> Result<(QuerySlots, Duration), SourceError> {
+    let registry = &state.datasources;
+    let internal = |e: ApiError| SourceError::failed("internal", e.message);
+    let budget = registry.response_budget(state).await.map_err(internal)?;
+    let timeout = registry.limits(state, ds, budget).await.map_err(internal)?.timeout;
+    Ok((registry.slots(state, user_id).await?, timeout))
+}
+
 /// The schema for query editors, counted against the caller's query slots.
 pub async fn read_schema(state: &AppState, user_id: &str, ds: &Datasource) -> ApiResult<SourceSchema> {
     let registry = &state.datasources;
@@ -4080,6 +4313,50 @@ pub fn naive_to_ms(t: chrono::NaiveDateTime) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A schema read that hangs holds up nobody who needs another one, and once it is given up its
+    /// failure answers the others for a while, as any failure does.
+    #[tokio::test]
+    async fn a_hanging_schema_read_holds_up_nobody_else() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let schemas = FilterSchemas::default();
+        let reads = AtomicUsize::new(0);
+        let hangs = Duration::from_millis(50);
+        let empty = || SourceSchema::Labels { labels: Vec::new(), values: BTreeMap::new() };
+        let good = || async {
+            reads.fetch_add(1, Ordering::SeqCst);
+            Ok(empty())
+        };
+        let stuck = || std::future::pending::<Result<SourceSchema, SourceError>>();
+        let soon = Duration::from_secs(20);
+
+        let hanging = tokio::time::timeout(Duration::from_millis(300), schemas.get((1, 2), hangs, stuck));
+        let others = async {
+            // The hanging read is under way: another range answers, the same one waits for it.
+            tokio::task::yield_now().await;
+            assert!(schemas.get((3, 4), hangs, good).await.is_ok());
+            assert_eq!(reads.load(Ordering::SeqCst), 1);
+            tokio::time::timeout(soon, schemas.get((1, 2), hangs, good)).await.expect("it is not stuck")
+        };
+        let (given_up, waited) = tokio::join!(hanging, others);
+        assert!(given_up.is_err());
+        assert!(matches!(waited, Err(SourceError::Timeout(_))), "{waited:?}");
+        assert_eq!(reads.load(Ordering::SeqCst), 1, "a source that hangs is not asked again at once");
+
+        // One given up at once says nothing about the source.
+        assert!(tokio::time::timeout(Duration::ZERO, schemas.get((5, 6), soon, stuck)).await.is_err());
+        assert!(schemas.get((5, 6), hangs, good).await.is_ok());
+
+        let failing = || async { Err(SourceError::failed("internal", "no")) };
+        assert!(schemas.get((7, 8), hangs, failing).await.is_err());
+        assert!(matches!(schemas.get((7, 8), hangs, good).await, Err(SourceError::Failed(_))));
+        assert!(schemas.get((3, 4), hangs, failing).await.is_ok(), "an answer stays");
+        assert_eq!(reads.load(Ordering::SeqCst), 2);
+        for i in 10..30 {
+            assert!(schemas.get((i, i), hangs, good).await.is_ok());
+        }
+        assert_eq!(schemas.0.lock_or_recover().len(), MAX_FILTER_SCHEMAS);
+    }
 
     fn frame_of(label: &str) -> QueryResult {
         let field = crate::shapes::Field {

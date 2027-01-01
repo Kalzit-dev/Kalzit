@@ -20,7 +20,7 @@ export function NotFoundPage() {
   const { t } = useI18n();
   useDocumentTitle("notFound.title");
   return (
-    <AccessLayout>
+    <AccessLayout standard>
       <AccessEnd
         icon="link"
         title={t("notFound.title")}
@@ -75,7 +75,7 @@ function StaleBuildPage({ error }: { error: unknown }) {
     return null;
   }
   return (
-    <AccessLayout>
+    <AccessLayout standard>
       <div role="alert">
         <AccessEnd
           icon="info"
@@ -104,7 +104,7 @@ function FailedPage({ error, reset }: ErrorComponentProps) {
   }
 
   return (
-    <AccessLayout>
+    <AccessLayout standard>
       <div role="alert">
         <AccessEnd
           tone="danger"

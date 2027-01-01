@@ -145,6 +145,7 @@ async fn panel_stream(
         interval_ms: None,
         max_data_points: None,
         variables,
+        filters: Vec::new(),
         refresh: None,
     };
     let job: Job = {
@@ -878,6 +879,7 @@ async fn create_link(
     let variables = body.variables.unwrap_or_else(|| default_variables(&model));
     check_variables(&variables)?;
     // A saved or shared "All" is filled in when the panels run (`expand_all`).
+    crate::routes::query::no_lists_kept(&model, &variables)?;
     resolve_variables(&model, &without_all(&model, &variables))?;
     // A data source the shared values pick needs the creator's own query right (as it runs).
     crate::routes::query::picked_sources(&state, &ctx, &model, &variables).await?;
@@ -1228,6 +1230,7 @@ async fn panel_answer(
         interval_ms: None,
         max_data_points: None,
         variables,
+        filters: Vec::new(),
         refresh: None,
     };
     // What runs for visitors is bounded apart from the creator's own work: a link's visitors may
@@ -1739,6 +1742,7 @@ async fn create_snapshot(
     let variables = body.variables.clone().unwrap_or_else(|| default_variables(&model));
     check_variables(&variables)?;
     // A saved or shared "All" is filled in when the panels run (`expand_all`).
+    crate::routes::query::no_lists_kept(&model, &variables)?;
     resolve_variables(&model, &without_all(&model, &variables))?;
     // A data source the shared values pick needs the creator's own query right (as it runs).
     crate::routes::query::picked_sources(&state, &ctx, &model, &variables).await?;
@@ -1786,6 +1790,7 @@ async fn create_snapshot(
             interval_ms: None,
             max_data_points: None,
             variables: variables.clone(),
+            filters: Vec::new(),
             refresh: None,
         };
         let rights = if body.public { AllRights::Query } else { AllRights::Reader };
@@ -1820,7 +1825,7 @@ async fn create_snapshot(
             };
             let parts = match view {
                 Some(view) => {
-                    let request = crate::graph_hold::request_key(&p.panel, &body.time_range, &values);
+                    let request = crate::graph_hold::request_key(&p.panel, &body.time_range, &values, &[]);
                     held_snapshot::kept_parts(&state, &ctx, &dashboard_id, &p.panel.id, view, &request).await?
                 }
                 None => crate::graph_hold::frozen::Parts::None,

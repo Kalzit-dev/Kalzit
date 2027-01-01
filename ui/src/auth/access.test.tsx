@@ -266,7 +266,9 @@ describe("sign-in page", () => {
     };
     renderApp("/login");
     await screen.findByRole("form", { name: "Sign in" });
-    await waitFor(() => expect(server.calls.some((c) => c.path === "/api/branding")).toBe(true));
+    await waitFor(() =>
+      expect(server.calls.some((c) => c.path.startsWith("/api/branding"))).toBe(true),
+    );
     expect(screen.queryByText("Tables, documents and graphs, each in its own shape.")).toBeNull();
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(document.querySelector(".access__panel .access-bd")).toBeTruthy();

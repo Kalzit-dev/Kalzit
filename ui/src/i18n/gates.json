@@ -4,10 +4,18 @@
   "auth/ConfirmEmailPage.tsx": ["access"],
   "auth/InvitePage.tsx": ["access", "core", "security"],
   "auth/LoginPage.tsx": ["access", "core", "security"],
+  "auth/OwnPage.tsx": ["access"],
   "auth/RegisterPage.tsx": ["access", "core", "serverAdmin"],
   "auth/ResetPasswordPage.tsx": ["access", "core"],
   "auth/SetupPage.tsx": ["access", "core", "security"],
-  "features/admin/org/AuditPage.tsx": ["admin", "analysis", "core", "serverAdmin"],
+  "features/admin/org/AuditPage.tsx": [
+    "admin",
+    "admin.settings",
+    "analysis",
+    "core",
+    "serverAdmin",
+    "signInPage"
+  ],
   "features/admin/org/MembersPage.tsx": ["admin", "core", "security"],
   "features/admin/org/ReadPages.tsx": ["admin", "core"],
   "features/admin/org/Registrations.tsx": ["admin", "core", "serverAdmin"],
@@ -19,10 +27,18 @@
   "features/admin/server/InstancesPage.tsx": ["admin", "core"],
   "features/admin/server/OrgPage.tsx": ["admin", "core", "security"],
   "features/admin/server/OrgsPage.tsx": ["admin", "core"],
-  "features/admin/server/ServerAuditPage.tsx": ["admin", "analysis", "core", "serverAdmin"],
+  "features/admin/server/ServerAuditPage.tsx": [
+    "admin",
+    "admin.settings",
+    "analysis",
+    "core",
+    "serverAdmin",
+    "signInPage"
+  ],
   "features/admin/server/UpdatesPage.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "core",
     "dashboards",
@@ -32,6 +48,7 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
@@ -187,7 +204,7 @@
     "dashboards",
     "datasources"
   ],
-  "features/datasources/DataSourceForm.tsx": ["core", "datasources"],
+  "features/datasources/DataSourceForm.tsx": ["core", "dashboards", "datasources"],
   "features/datasources/DataSourcesPage.tsx": [
     "admin",
     "ai",
@@ -230,7 +247,14 @@
   "features/graphPatterns/TemplateInputs.tsx": ["core", "graphPatterns"],
   "features/plugins/PluginPage.tsx": ["access", "admin", "core", "panels", "plugins", "settings"],
   "features/plugins/apps/AppPage.tsx": ["analyses", "apps", "plugins"],
-  "features/plugins/apps/OrgAppsSection.tsx": ["admin", "apps", "core", "settings"],
+  "features/plugins/apps/OrgAppsSection.tsx": [
+    "admin",
+    "admin.settings",
+    "apps",
+    "core",
+    "settings",
+    "signInPage"
+  ],
   "features/plugins/apps/PluginAppCard.tsx": ["apps", "core", "plugins"],
   "features/plugins/apps/parts.tsx": ["apps"],
   "features/provisioning/GrafanaImportPage.tsx": [
@@ -252,6 +276,7 @@
   "features/settings/AccountRulesSection.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "core",
     "dashboards",
@@ -261,12 +286,14 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
   "features/settings/BackupsSection.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "alerting",
     "annotations",
@@ -279,12 +306,14 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
   "features/settings/CorsSection.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "core",
     "dashboards",
@@ -295,6 +324,7 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
@@ -303,6 +333,7 @@
   "features/settings/RegistrationSection.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "core",
     "dashboards",
@@ -313,12 +344,14 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
   "features/settings/SectionPage.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "core",
     "dashboards",
@@ -328,11 +361,29 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
-  "features/settings/SettingsLayout.tsx": ["admin", "core", "settings"],
+  "features/settings/SettingsLayout.tsx": [
+    "admin",
+    "admin.settings",
+    "core",
+    "settings",
+    "signInPage"
+  ],
   "features/settings/releaseNotes/ReleaseNotes.tsx": ["handbook"],
+  "features/settings/signInPage/SignInPageSection.tsx": [
+    "access",
+    "admin",
+    "admin.settings",
+    "core",
+    "dashboards",
+    "security",
+    "settings",
+    "signInPage",
+    "toolbar"
+  ],
   "features/sharing/ExplorationShareDialog.tsx": [
     "core",
     "dashboards",
@@ -399,6 +450,7 @@
   ],
   "features/usage/UsagePage.tsx": [
     "admin",
+    "admin.settings",
     "annotations",
     "core",
     "dashboards",

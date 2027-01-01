@@ -304,8 +304,29 @@ accent, density, font size, start page, time zone, week start and regional forma
 server (**Like the server**); only organization admins change it, and each person may still choose
 their own format on the account page.
 
-The **Sign-in page** can show your own **Welcome text** (up to 280 characters) and a **Notice**
-(up to 2000), with bold, italic and links.
+### Sign-in page
+
+**Administration > Server > Sign-in page** designs the pages before sign-in, with a preview beside it
+(on a phone behind **Show preview**). Every change applies at once and can be undone. Everything
+here is visible to the public.
+
+- **Picture and colors**: your own picture (PNG, JPEG or WebP up to 2 MB and 4,096 pixels per edge)
+  with a focus point and dimming, and an accent color and light or dark for these pages only. The
+  picture is stored in Kalzit's database; place, camera and other details in the file are removed.
+  Kalzit does not take a color with too little contrast.
+- **Layout**: the form left, centered or right; the picture next to it, behind it or none; size and
+  place of the logo.
+- **Content and links**: imprint, privacy, support and up to two links of your own in the footer, up
+  to five text pages of your own, an announcement with an end (at most 90 days), and the texts in
+  German and English. Where a text is missing in one language, the page shows the other. **Welcome
+  text** (up to 280 characters) and **Notice** (up to 2,000) can have bold, italic and links.
+- **Sign-in methods**: their order, their labels and what is on the page. Not showing a method is no
+  protection: whoever knows its address still signs in with it. Turn it off under **Sign-in**. The
+  last method cannot be taken off, and `/anmelden/lokal` can always be reached
+  ([when signing in does not work](account-security.md)).
+
+When you go back to version 0.9.1, it shows its own sign-in page again, with every method and your
+text in the default language; your design stays stored.
 
 On screens from 1024 px wide, a panel stands next to the sign-in form. It shows a picture: a
 calcite crystal with the lines of a table, a document and a graph, which are faint behind the

@@ -69,10 +69,31 @@ export const FILLED_BY_API = new Map([
   ["report_csv_options", "POST /reports"],
   ["analysis_stars", "PUT /analyses/{analysisId}/star"],
   ["start_views", "POST /start/views"],
+  ["sign_in_pictures", "PUT /admin/branding/sign-in-picture"],
+  ["sign_in_pages", "PUT /admin/pages/{slug}"],
 ]);
 
 /** Every hash is of a made-up text, never of something that was a token. */
 const hash = (text) => createHash("sha256").update(`upgrade state ${text}`).digest("hex");
+
+/** The selection settings of a dashboard and of its panel, as `selection/settings.rs` stores them. */
+const selectionRows = (dashboard) => [
+  {
+    dashboard_id: dashboard,
+    panel_id: "",
+    doc: JSON.stringify({ enabled: true, matchBy: "settings", atSource: true, inLinks: true }),
+  },
+  {
+    dashboard_id: dashboard,
+    panel_id: "p1",
+    doc: JSON.stringify({
+      role: "follows",
+      follows: [{ field: "amount" }],
+      mappings: [{ field: "Region", here: "region" }],
+      releasedFor: hash("queries"),
+    }),
+  },
+];
 
 /** The rows by table, each table after the ones it refers to. */
 export function rows(made) {
@@ -165,6 +186,7 @@ export function rows(made) {
       [{ id: "mention-1", comment_id: "comment-2", user_id: editor, team_id: null }],
     ],
     ["cluster_jobs", [{ name: "upgrade-state", holder: null, lease_until: 0, last_done_at: before }]],
+    ...(made.selection === undefined ? [] : [["dashboard_selection", selectionRows(made.selection)]]),
     ["plugin_catalog", [{ id: "catalog", accepted: "{}", source_url: null, checked_at: before }]],
     [
       "plugin_handovers",

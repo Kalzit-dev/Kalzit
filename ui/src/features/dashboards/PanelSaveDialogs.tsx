@@ -5,7 +5,7 @@ import { Hint } from "../../components/Hint";
 import { useI18n } from "../../i18n/i18n";
 import { panelParts } from "./diff";
 import type { PanelModel } from "./model";
-import { PART_KEYS } from "./SaveDialogs";
+import { PART_KEYS, SaveStatus } from "./SaveDialogs";
 
 /**
  * Leaving the panel editor opened from the view with a change (board ContextMenus086, D13): save
@@ -15,6 +15,7 @@ import { PART_KEYS } from "./SaveDialogs";
 export function LeavePanelDialog({
   title,
   busy,
+  late = false,
   error,
   onSave,
   onDiscard,
@@ -23,20 +24,25 @@ export function LeavePanelDialog({
   /** The panel's title. */
   title: string;
   busy: boolean;
+  /** The answer is late (`useLate`): the dialog lets go, the save may still arrive. */
+  late?: boolean;
   error?: string | null | undefined;
   onSave: () => void;
   onDiscard: () => void;
   onStay: () => void;
 }) {
   const { t } = useI18n();
+  // A save on its way cannot be taken back, so nothing here offers to, until its answer is late.
+  const locked = busy && !late;
   return (
     <Dialog
       title={t("panelSave.leave.title", { title })}
       onClose={onStay}
+      locked={locked}
       backGuard={false}
       footer={
         <>
-          <Button variant="ghost" onClick={onDiscard}>
+          <Button variant="ghost" onClick={onDiscard} disabled={locked}>
             {t("dashboards.editor.discard")}
           </Button>
           <Button variant="primary" onClick={onSave} loading={busy} data-autofocus>
@@ -46,6 +52,7 @@ export function LeavePanelDialog({
       }
     >
       <p>{t("panelSave.leave.text")}</p>
+      <SaveStatus busy={busy} late={late} />
       <FormAlert>{error ?? undefined}</FormAlert>
     </Dialog>
   );
@@ -99,6 +106,7 @@ export function PanelConflictDialog({
   mine,
   theirs,
   busy,
+  late = false,
   error,
   onSaveMine,
   onDiscardMine,
@@ -117,6 +125,8 @@ export function PanelConflictDialog({
   /** Their panel; absent when they removed it. */
   theirs: PanelModel | undefined;
   busy: boolean;
+  /** The answer is late (`useLate`): the dialog lets go, the save may still arrive. */
+  late?: boolean;
   error?: string | null | undefined;
   onSaveMine: () => void;
   onDiscardMine: () => void;
@@ -125,6 +135,7 @@ export function PanelConflictDialog({
   const { t } = useI18n();
   const name = byName ?? t("dashboards.panelConflict.someone");
   const removed = theirs === undefined;
+  const locked = busy && !late;
   return (
     <Dialog
       title={
@@ -133,10 +144,11 @@ export function PanelConflictDialog({
           : t("panelSave.conflict.title", { name })
       }
       onClose={onStay}
+      locked={locked}
       size="medium"
       footer={
         <>
-          <Button variant="secondary" onClick={onDiscardMine}>
+          <Button variant="secondary" onClick={onDiscardMine} disabled={locked}>
             {t("panelSave.conflict.discardMine")}
           </Button>
           <Button variant="primary" onClick={onSaveMine} loading={busy} data-autofocus>
@@ -146,6 +158,7 @@ export function PanelConflictDialog({
       }
     >
       <p>{t("panelSave.conflict.text", { version: String(version), time, title })}</p>
+      <SaveStatus busy={busy} late={late} />
       <FormAlert>{error ?? undefined}</FormAlert>
       <div className="conflict">
         <Side heading={t("panelSave.conflict.mine")} before={opened} after={mine} />

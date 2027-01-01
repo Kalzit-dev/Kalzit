@@ -1,5 +1,6 @@
 import { type QueryClient, type QueryKey, queryOptions } from "@tanstack/react-query";
 import { forgetDrafts } from "../features/dashboards/draftStore";
+import type { Language } from "../i18n/i18n";
 import { withBase } from "../lib/basePath";
 import { resetLiveClients } from "../live/client";
 import { forgetPrimed } from "../shell/primedOrgs";
@@ -184,9 +185,19 @@ export interface SignInProvider {
   slug: string;
   name: string;
   kind: string;
+  /** What an admin wrote on its button; empty or absent for "Sign in with {name}". */
+  label?: string | undefined;
 }
 
-/** `GET /api/auth/providers`: the enabled identity providers in their order. */
+/** A way to sign in on the page, in the admin's order (docs/api/sign-in-page.md). */
+export interface SignInMethod {
+  kind: "provider" | "passkey" | "password";
+  /** Of a provider. */
+  slug?: string | undefined;
+  label: string;
+}
+
+/** `GET /api/auth/providers`: the identity providers on the page in their order. */
 export interface SignInProviders {
   providers: SignInProvider[];
   passwordForm: PasswordForm;
@@ -197,6 +208,9 @@ export interface SignInProviders {
    * address field); absent from servers before 0.8.2.
    */
   passkeySignIn?: boolean;
+  /** Whether an admin put the methods in order; then the first one is the main button. */
+  arranged?: boolean;
+  methods?: SignInMethod[];
 }
 
 const PASSWORD_FORMS: readonly string[] = ["expanded", "collapsed", "hidden"];
@@ -215,23 +229,42 @@ function isSignInProviders(value: unknown): value is SignInProviders {
     typeof value.passwordForm === "string" &&
     PASSWORD_FORMS.includes(value.passwordForm) &&
     typeof value.localSignIn === "boolean" &&
-    (value.passkeySignIn === undefined || typeof value.passkeySignIn === "boolean")
+    (value.passkeySignIn === undefined || typeof value.passkeySignIn === "boolean") &&
+    (value.methods === undefined ||
+      (Array.isArray(value.methods) &&
+        value.methods.every(
+          (method) =>
+            isRecord(method) &&
+            typeof method.kind === "string" &&
+            typeof method.label === "string" &&
+            (method.slug === undefined || typeof method.slug === "string"),
+        )))
   );
 }
 
-export async function fetchSignInProviders(): Promise<SignInProviders> {
+export async function fetchSignInProviders(
+  language: Language,
+  way: string | undefined,
+): Promise<SignInProviders> {
+  const search = new URLSearchParams({ lang: language, ...(way === undefined ? {} : { way }) });
   return expectShape(
-    await request("GET", "/api/auth/providers", undefined, { sessionless: true }),
+    await request("GET", `/api/auth/providers?${search}`, undefined, { sessionless: true }),
     isSignInProviders,
     "sign-in providers",
   );
 }
 
-export const signInProvidersQuery = queryOptions({
-  queryKey: ["signInProviders"],
-  queryFn: fetchSignInProviders,
-  staleTime: 60_000,
-});
+/**
+ * The ways to sign in on the page, with their labels in one language. `way` names one that is not
+ * shown (`/anmelden?weg=...`): it comes with the others.
+ */
+export function signInProvidersIn(language: Language, way?: string) {
+  return queryOptions({
+    queryKey: ["signInProviders", language, way ?? ""],
+    queryFn: () => fetchSignInProviders(language, way),
+    staleTime: 60_000,
+  });
+}
 
 /** The address that starts a sign-in through a provider; the browser navigates there. */
 export function ssoStartUrl(slug: string, returnTo: string): string {

@@ -117,7 +117,16 @@ describe("audit texts", () => {
     expect(audit.actions.size).toBeGreaterThan(150);
     expect(audit.actions).toContain("datasource.ai_access_changed");
     expect(audit.actions).toContain("user.preferences_updated");
-    expect(missing("admin.auditAction", audit.actions)).toEqual([]);
+    // The sign-in page's actions, only ever in the server's log, have their texts in its area.
+    const own = [...audit.actions].filter((name) => `signInPage.audit.${name}` in en);
+    expect(own.length).toBe(8);
+    expect(missing("signInPage.audit", own)).toEqual([]);
+    expect(
+      missing(
+        "admin.auditAction",
+        [...audit.actions].filter((name) => !own.includes(name)),
+      ),
+    ).toEqual([]);
   });
 
   it("name every kind of resource and every recorded field, in both languages (SW-9)", () => {

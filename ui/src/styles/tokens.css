@@ -40,7 +40,8 @@
      * The plate behind an uploaded logo that would vanish on its tile (appearance.css): the
      * raised surface of the other scheme, so a near-black mark stays visible in dark and a
      * near-white one in light.
-     * They resolve on <html>, so they follow its data-light / data-dark theme variant.
+     * They resolve where they stand: on <html> with its data-light / data-dark theme variant, and
+     * again in a preview with its own (below).
      */
     --logo-plate-light: var(--light-bg-raised);
     --logo-plate-dark: var(--dark-bg-raised);
@@ -553,6 +554,8 @@
       var(--dark-chart-mono-compare)
     );
     --tone-warn: light-dark(var(--light-tone-warn), var(--dark-tone-warn));
+    --logo-plate-light: var(--light-bg-raised);
+    --logo-plate-dark: var(--dark-bg-raised);
   }
 
   :root [data-light] {
@@ -717,6 +720,15 @@
   :root {
     --size-plugin-column: 22rem;
     --size-plugin-log: 24rem;
+  }
+}
+
+/* The veil over an admin's own sign-in picture: the page's surface, as dense as the admin set it
+   (AccessLayout.tsx), so it is worked out on the picture and not at the root. */
+@layer tokens {
+  .access-photo {
+    --access-veil: color-mix(in srgb, var(--bg) var(--access-photo-veil), transparent);
+    --access-veil-small: color-mix(in srgb, var(--bg) var(--access-photo-veil-small), transparent);
   }
 }
 
@@ -1046,9 +1058,17 @@
     --size-access-column-wide: 35rem;
     --size-access-column-done: 47.5rem;
     --size-access-top: 3.75rem;
+    /* The larger sizes of the mark an admin may choose, and the widest a logo gets. */
+    --size-access-logo-medium: 2.5rem;
+    --size-access-logo-large: 4rem;
+    --size-access-logo-widest: 15rem;
     /* The split layout: the widest the sheet of form and panel gets, and the left edge the mark,
        the form and the fine print share, which grows with the window. */
     --size-access-split: 96rem;
+    /* Where the text of a notice across the whole page begins and ends (notice.css); an area whose
+       page has other margins sets them on itself. */
+    --space-notice-start: var(--space-6);
+    --space-notice-end: var(--space-6);
     --space-access-edge: clamp(
       var(--space-6),
       calc((100vw - 64rem) / 4 + var(--space-6)),
@@ -1084,6 +1104,38 @@
     --size-access-art-light-run: 16;
     --size-access-meter: 1.375rem;
     --size-access-os: 3.25rem;
+    /* The small pictures of the four themes in the setup's theme choice. */
+    --preview-light-bg: oklch(95.8% 0.002 286);
+    --preview-light-raised: oklch(100% 0 0);
+    --preview-light-line: oklch(83% 0.006 286);
+    --preview-dark-bg: oklch(16.9% 0.003 286);
+    --preview-dark-raised: oklch(22.8% 0.006 286);
+    --preview-dark-line: oklch(40% 0.008 286);
+    --preview-contrast-bg: oklch(0% 0 0);
+    --preview-contrast-line: oklch(100% 0 0);
+    --duration-spin: 0.8s;
+  }
+}
+
+@layer tokens {
+  /* The status colors of a preview's own side, as on the page itself (styles.test.ts compares). */
+  :root :is([data-light], [data-dark]) {
+    --danger-text: light-dark(oklch(48% 0.16 27), oklch(77% 0.12 25));
+    --danger-bg: light-dark(oklch(95.4% 0.022 27), oklch(26% 0.04 25));
+    --success-text: light-dark(oklch(46% 0.1 150), oklch(78% 0.12 150));
+    --success-bg: light-dark(oklch(95.4% 0.025 150), oklch(26% 0.035 150));
+    --warning-text: light-dark(oklch(48% 0.1 70), oklch(82% 0.11 80));
+    --warning-bg: light-dark(oklch(95% 0.035 82), oklch(27% 0.04 75));
+    --info-text: light-dark(oklch(47% 0.09 245), oklch(79% 0.08 245));
+    --info-bg: light-dark(oklch(95.4% 0.018 245), oklch(26% 0.035 245));
+  }
+}
+
+/* Mixed from the text's color where the picture stands, so a preview draws them from its own side. */
+@layer tokens {
+  :root,
+  :root [data-light],
+  :root [data-dark] {
     /* The strengths of the picture's lines (board frame 13): behind the crystal in three steps
        of distance, inside it the second image and the clear one, the crystal's edges and the
        tint of its top and right face. The quiet set is for a server with its own name or logo. */
@@ -1106,16 +1158,6 @@
     --access-art-face-quiet: color-mix(in oklch, var(--text) 3.5%, transparent);
     --access-art-face-side-quiet: color-mix(in oklch, var(--text) 1.75%, transparent);
     --access-art-light: var(--text);
-    /* The small pictures of the four themes in the setup's theme choice. */
-    --preview-light-bg: oklch(95.8% 0.002 286);
-    --preview-light-raised: oklch(100% 0 0);
-    --preview-light-line: oklch(83% 0.006 286);
-    --preview-dark-bg: oklch(16.9% 0.003 286);
-    --preview-dark-raised: oklch(22.8% 0.006 286);
-    --preview-dark-line: oklch(40% 0.008 286);
-    --preview-contrast-bg: oklch(0% 0 0);
-    --preview-contrast-line: oklch(100% 0 0);
-    --duration-spin: 0.8s;
   }
 }
 
@@ -1448,6 +1490,8 @@
     /* About: the small crystal beside the name and version (board About088, D2: 56 px). */
     --size-about-art: 3.5rem;
     --size-logo-tile: 2.5rem;
+    /* The picture in which the point that stays visible is chosen: its largest height. */
+    --size-focus-point: 14rem;
     --size-preview-height: 11.25rem;
     --size-preview-rail: 4.375rem;
   }
