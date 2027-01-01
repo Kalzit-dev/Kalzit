@@ -94,8 +94,10 @@
     margin-inline-start: calc(var(--avatar-size) + var(--space-2) + var(--space-ghost-pull));
   }
 
+  /* The buttons' insets keep the words apart; a gap on top would push the menu to a second line. */
   .comment-thread__actions {
     flex-wrap: wrap;
+    column-gap: 0;
   }
 
   /* Their dots stand under the drawer's X, whose button is wider than theirs but for a finger. */
