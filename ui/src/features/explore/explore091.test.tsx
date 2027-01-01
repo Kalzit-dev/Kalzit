@@ -623,7 +623,7 @@ describe("the result and the cards beside it", () => {
     expect(screen.queryByRole("heading", { level: 2, name: /^Steps/ })).toBeNull();
     await user.click(named("Add step"));
     const list = await screen.findByRole("dialog", { name: "Add step" });
-    await user.type(within(list).getByRole("searchbox"), "limit{Enter}");
+    await user.type(within(list).getByRole("combobox"), "limit{Enter}");
     const button = await screen.findByRole("button", { name: "Steps 1", pressed: true });
     const card = document.getElementById(button.getAttribute("aria-controls") ?? "");
     expect(within(card as HTMLElement).getByRole("heading", { level: 2 }).textContent).toBe(

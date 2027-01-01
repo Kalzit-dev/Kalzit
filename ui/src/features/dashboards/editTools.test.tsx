@@ -114,7 +114,7 @@ describe("filters below the tools", () => {
     });
     const { user } = renderApp("/dashboards/d-main");
     const filter = await screen.findByRole("combobox", { name: "Environment" });
-    const after = () =>
+    const toolsFirst = () =>
       (screen
         .getByRole("button", { name: "Refresh" })
         .compareDocumentPosition(screen.getByRole("combobox", { name: "Environment" })) &
@@ -125,21 +125,51 @@ describe("filters below the tools", () => {
         below = to;
         for (const report of [...reports]) report();
       });
-    expect(after()).toBe(false);
+    expect(toolsFirst()).toBe(false);
     await user.click(filter);
     expect(filter.getAttribute("aria-expanded")).toBe("true");
     const focused = document.activeElement;
     move(true);
-    expect(after()).toBe(true);
+    expect(toolsFirst()).toBe(true);
     expect(screen.getByRole("combobox", { name: "Environment" })).toBe(filter);
     expect(filter.getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(focused);
     move(false);
-    expect(after()).toBe(false);
+    expect(toolsFirst()).toBe(false);
     expect(filter.getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(focused);
   });
 });
+
+const nothing = () => undefined;
+
+/** The tools with a refresh that can be switched, also from More while it is folded there. */
+function Switched({ start, busy = false }: { start: number; busy?: boolean }) {
+  const [seconds, setSeconds] = useState(start);
+  return (
+    <EditTools
+      time={(short) => <button type="button">{short ? "6 hours" : "Last 6 hours"}</button>}
+      refresh={(short) => (
+        <RefreshControl
+          onRefresh={nothing}
+          seconds={seconds}
+          onSeconds={setSeconds}
+          busy={busy}
+          compact
+          joined={short}
+        />
+      )}
+      refreshRuns={seconds > 0}
+      onSettings={nothing}
+      onLeave={nothing}
+      onSave={nothing}
+      savable
+      more={(folded) =>
+        folded.refresh ? [{ key: "auto", label: "Start", onSelect: () => setSeconds(30) }] : []
+      }
+    />
+  );
+}
 
 let room = 1000;
 let report: () => void = () => undefined;
@@ -182,7 +212,6 @@ describe("the tools fold", () => {
     vi.restoreAllMocks();
   });
 
-  const nothing = () => undefined;
   function show(seconds: number) {
     const more = vi.fn(() => []);
     render(
@@ -209,33 +238,6 @@ describe("the tools fold", () => {
       />,
     );
     return more;
-  }
-  /** The tools with a refresh that can be switched, also from More while it is folded there. */
-  function Switched({ start, busy = false }: { start: number; busy?: boolean }) {
-    const [seconds, setSeconds] = useState(start);
-    return (
-      <EditTools
-        time={(short) => <button type="button">{short ? "6 hours" : "Last 6 hours"}</button>}
-        refresh={(short) => (
-          <RefreshControl
-            onRefresh={nothing}
-            seconds={seconds}
-            onSeconds={setSeconds}
-            busy={busy}
-            compact
-            joined={short}
-          />
-        )}
-        refreshRuns={seconds > 0}
-        onSettings={nothing}
-        onLeave={nothing}
-        onSave={nothing}
-        savable
-        more={(folded) =>
-          folded.refresh ? [{ key: "auto", label: "Start", onSelect: () => setSeconds(30) }] : []
-        }
-      />
-    );
   }
   /** Opens the menu of the focused button and chooses an entry, all with the keyboard. */
   async function choose(user: ReturnType<typeof userEvent.setup>, name: string) {

@@ -141,7 +141,7 @@ export function RefreshControl({
     // One menu in both forms: its button stays the same element, so the focus that comes back to
     // it stays there when a choice in the menu starts or stops something.
     <div
-      className={one ? "dash-toolbar__part" : "split-control"}
+      className={one ? undefined : "split-control"}
       {...(one ? {} : { role: "group", "aria-label": t("dashboards.refresh") })}
     >
       {one ? null : button}
