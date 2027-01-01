@@ -1028,6 +1028,28 @@ pub const REGISTRY: &[SettingDef] = &[
                       only who may edit it.",
     },
     SettingDef {
+        key: "cross_filter.enabled",
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Selections at the data source: what someone marks in one panel of a dashboard narrows the \
+                      queries of the others. Off, no panel's query takes a selection.",
+    },
+    SettingDef {
+        key: "cross_filter.org_enabled",
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Selections at the data source in this organization, while the server allows them.",
+    },
+    SettingDef {
+        key: "cross_filter.requests_per_minute",
+        scope: Scope::Server,
+        default: || json!(120),
+        ui_editable: true,
+        description: "Selections one person may make in a minute. The panels that follow one count once.",
+    },
+    SettingDef {
         key: "paths.plugins_dir",
         scope: Scope::Server,
         // The folder in use is shown, so the default is `plugins` in the default data directory.
@@ -2011,6 +2033,9 @@ fn rule(key: &str) -> Option<Rule> {
             Rule::Int { min: 10, max: 3 * crate::http_limits::MAX_CONNECTIONS as i64 / 4 }
         }
         crate::pictures::MAX_BYTES => Rule::Int { min: 100 * 1024, max: 20 * 1024 * 1024 },
+        // An organization may only turn the selection off; the server's switch decides first.
+        "cross_filter.enabled" | "cross_filter.org_enabled" => Rule::Bool,
+        "cross_filter.requests_per_minute" => Rule::Int { min: 1, max: 100_000 },
         "sharing.max_expiry_days" => Rule::Int { min: 1, max: 3_650 },
         "sharing.snapshot_max_bytes" => Rule::Int { min: 64 * 1024, max: 256 * 1024 * 1024 },
         "sharing.snapshots_per_org" => Rule::Int { min: 1, max: 100_000 },

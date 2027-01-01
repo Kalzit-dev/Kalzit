@@ -468,6 +468,51 @@ async fn viewers_follow_panels_they_may_read_and_lose_them_with_access() {
     t.finish().await;
 }
 
+/// A selection is a feed of its own. The first run learns the panel's fields, and the next check
+/// moves the subscription to the narrowed queries without counting another selection.
+#[tokio::test]
+async fn a_panel_follows_a_selection_live() {
+    let t = T::new().await;
+    for (key, value) in [("cross_filter.enabled", json!(true)), ("cross_filter.requests_per_minute", json!(1))] {
+        let path = format!("/api/admin/settings/{key}");
+        let body = json!({ "value": value, "version": 0 });
+        let (status, answer) = t.send(Method::PATCH, &path, Some(body), Some(&t.owner)).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+    }
+    let (ds, path) = t.sqlite_source().await;
+    insert(&path, 2).await;
+    let model = json!({
+        "schemaVersion": 1, "title": "Live", "timeRange": { "from": "now-6h", "to": "now" },
+        "panels": [{
+            "id": "p1", "type": "table", "title": "Zähler", "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+            "targets": [{ "refId": "A", "datasourceId": ds, "query": { "sql": "SELECT n FROM zaehler WHERE $__filter" } }],
+            "transformations": [], "options": {}, "fieldConfig": {}
+        }]
+    });
+    let created = t.post("/dashboards", json!({ "model": model })).await;
+    let viewer = t.session(Some("viewer")).await;
+    let mut ws = t.connect(&viewer).await;
+    let panel = json!({ "dashboardId": created["id"], "panelId": "p1" });
+    let selected = |id: &str, value: &str| {
+        json!({ "type": "subscribe", "id": id, "panel": panel, "timeRange": range(), "refreshMs": 1,
+                "filters": [{ "key": "n", "operator": "in", "value": "", "values": [value] }] })
+    };
+    let outcome = |message: &Value| message["results"]["A"]["selection"]["filters"][0]["status"].clone();
+    let feed = subscribe(&mut ws, selected("p", "2")).await;
+    let first = next_for(&mut ws, "result", &feed).await;
+    if outcome(&first) != "applied" {
+        assert_eq!(outcome(&first), "not_applied", "{first}");
+        let moved = next_of(&mut ws, "subscribed").await;
+        assert_eq!(moved["id"], "p", "{moved}");
+        let narrowed = next_for(&mut ws, "result", moved["feed"].as_str().unwrap()).await;
+        assert_eq!(outcome(&narrowed), "applied", "{narrowed}");
+        assert_eq!(count_of(&narrowed), 2, "{narrowed}");
+    }
+    say(&mut ws, selected("q", "1")).await;
+    assert_eq!(next_of(&mut ws, "error").await["error"]["reason"], "selection.too_many");
+    t.finish().await;
+}
+
 #[tokio::test]
 async fn a_shared_feed_ends_only_for_who_lost_the_right() {
     let t = T::new().await;

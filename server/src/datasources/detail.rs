@@ -48,6 +48,8 @@ mod tests {
     /// The namespaces reason codes live in.
     const NAMESPACES: &[&str] = &[
         "request",
+        // The selection of a dashboard (docs/api/datasources.md).
+        "selection",
         // Views of the start page (docs/api/start.md).
         "start",
         // Profile pictures (docs/api/profiles.md).

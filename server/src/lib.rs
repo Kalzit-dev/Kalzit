@@ -54,6 +54,7 @@ pub mod routes;
 pub mod saved_analyses;
 pub mod scim;
 pub mod secrets;
+pub mod selection;
 pub mod server;
 pub mod service;
 pub mod settings;

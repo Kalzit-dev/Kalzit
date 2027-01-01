@@ -121,6 +121,8 @@ pub struct AppState {
     pub backups: Arc<crate::backups::Backups>,
     /// The rate limits of public links and snapshots (`sharing`).
     pub sharing: Arc<crate::sharing::Sharing>,
+    /// What the selection of dashboards remembers and counts.
+    pub selection: Arc<crate::selection::Memory>,
     /// Map images: their cache, the limits of fetching them and the state of their source (`map`).
     pub map: Arc<crate::map::Map>,
     /// Large graph results held in this process's memory for the people who read them (`graph_hold`).
@@ -250,6 +252,7 @@ impl AppState {
             registration: Arc::default(),
             backups: Arc::default(),
             sharing: Arc::default(),
+            selection: Arc::default(),
             map: Arc::default(),
             pictures: Arc::default(),
             presence: Arc::default(),
