@@ -233,7 +233,9 @@ describe("thresholds and mappings", () => {
   it("writes a time under a date unit, and leaves it alone under any other", () => {
     const at = Date.UTC(2026, 2, 1, 10);
     const text = (type: "time" | "date", unit?: string) =>
-      displayText(displayValue(at, type, unit === undefined ? {} : { unit }, "en", undefined, "UTC"));
+      displayText(
+        displayValue(at, type, unit === undefined ? {} : { unit }, "en", undefined, "UTC"),
+      );
     expect(text("time", "dateIso")).toBe("2026-03-01T10:00:00.000Z");
     expect(text("date", "dateIso")).toBe("2026-03-01");
     expect(text("time", "fromNow")).toBe(fromNow(at, "en"));

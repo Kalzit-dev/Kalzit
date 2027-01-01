@@ -544,9 +544,7 @@ export function GraphEditor({
             min={MIN_SIZE}
             max={MAX_SIZE}
             waits={(size) => size > options.sizeMax}
-            onChange={(sizeMin) =>
-              set({ sizeMin, sizeMax: Math.max(sizeMin, options.sizeMax) })
-            }
+            onChange={(sizeMin) => set({ sizeMin, sizeMax: Math.max(sizeMin, options.sizeMax) })}
           />
           <NumberOption
             label={t("graphCanvas.options.sizeMax")}
@@ -555,9 +553,7 @@ export function GraphEditor({
             min={MIN_SIZE}
             max={MAX_SIZE}
             waits={(size) => size < options.sizeMin}
-            onChange={(sizeMax) =>
-              set({ sizeMax, sizeMin: Math.min(sizeMax, options.sizeMin) })
-            }
+            onChange={(sizeMax) => set({ sizeMax, sizeMin: Math.min(sizeMax, options.sizeMin) })}
           />
         </div>
       </Group>

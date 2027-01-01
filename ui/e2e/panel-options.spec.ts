@@ -58,9 +58,9 @@ async function openEditor(page: Page, id: string): Promise<void> {
       toggle.click();
     }
   });
-  await expect(pane(page).locator('.disclosure-section__toggle[aria-expanded="false"]')).toHaveCount(
-    0,
-  );
+  await expect(
+    pane(page).locator('.disclosure-section__toggle[aria-expanded="false"]'),
+  ).toHaveCount(0);
   await pane(page).evaluate((root) => {
     for (const details of root.querySelectorAll("details")) details.open = true;
   });

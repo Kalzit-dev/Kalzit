@@ -64,9 +64,7 @@ function setupField(
   return setup(
     initial,
     (stored) => stored as number | undefined,
-    (value, onChange) => (
-      <NumberField label="Size" value={value} onChange={onChange} {...props} />
-    ),
+    (value, onChange) => <NumberField label="Size" value={value} onChange={onChange} {...props} />,
   );
 }
 
@@ -212,7 +210,7 @@ describe("a smallest and a largest size", () => {
     const { user, stored } = setup(
       { sizeMin: 4, sizeMax: 20 },
       parseGraphOptions,
-      (options, onChange) => <GraphEditor options={options} onChange={onChange} />,
+      (options, onChange) => <GraphEditor network={false} options={options} onChange={onChange} />,
     );
     await typeOver(user, number("graphCanvas.options.sizeMax"), "12");
     expect(stored()).toMatchObject({ sizeMin: 4, sizeMax: 12 });
@@ -234,8 +232,7 @@ describe("the layers of a map", () => {
     const { user } = setup(
       { layers: [layer(4, 10), layer(12, 28)] },
       mapPanel.options,
-      (options, onChange) =>
-        <Editor options={options} onChange={onChange} />,
+      (options, onChange) => <Editor options={options} onChange={onChange} />,
     );
     const layers = screen.getByRole("region", { name: en("map.editor.layers") });
     const [down] = within(layers).getAllByRole("button", { name: en("map.editor.down") });
