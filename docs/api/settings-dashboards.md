@@ -763,13 +763,13 @@ runs on by default and with the variables they use as the dashboard stores them:
 one of these, `released` is `false` and the fields filter nothing until someone with that permission
 saves the panel's entry with `renew: true`. For a reader who picks another source the fields are not
 released, nor for one who gives a variable another value than the dashboard opens with, unless the
-query can be shown to take it only as a value. That is a variable the query does not use, and: in SQL
-one that is only compared with columns in `WHERE` or `HAVING`, or stands in `LIMIT`; in PromQL and
-LogQL one in a label matcher (not on `__name__`) or a line filter, or a length or number by itself; in
-Cypher any, in a query without `CALL`, dynamic labels, types or property keys, and functions that
-read more than their arguments; in GSQL a parameter to which the query itself gives the value.
-Another
-value of a variable counts for those whose options depend on it, too. Keeping or shortening the list needs no permission on a source.
+query can be shown to take it only as a value. That is a variable the query does not use, and: in
+SQL one that is only compared with columns in `WHERE` or `HAVING`, or stands in `LIMIT`; in PromQL
+and LogQL one in a label matcher (not on `__name__`) or a line filter, or a length or number by
+itself; in Cypher any, in a query without `CALL`, dynamic labels, types or property keys, and
+functions that read more than their arguments; in GSQL a parameter to which the query itself gives
+the value. Another value of a variable counts for those whose options depend on it, too. Keeping or
+shortening the list needs no permission on a source.
 
 Errors (`422 validation`, `field: selection`): `selection.off` (switched off),
 `selection.panel_unknown`, `selection.parameter` (no constant variable of the dashboard with a
