@@ -309,6 +309,7 @@
   "kitGallery.textToRead": "Text zum Lesen",
   "kitGallery.answerInWords": "**Halle B.** Dort stehen die vier wärmsten Racks der letzten 24 Stunden; der höchste Wert war 29,0 °C an `B2-06`.\n\n- Halle B: 29,0 °C\n- Halle A: 26,5 °C\n\nSieh dir die [Dashboards](/dashboards) an.",
   "kitGallery.unsafeAnswer": "<img src=\"x\" onerror=\"alert(1)\"> und ein [Bericht](https://elsewhere.example/r?d=1).",
+  "kitGallery.comment": "@[user:0b7c1f3e-5a77-4a53-9d0e-1f2a3b4c5d6e] der Lüfter ist **getauscht**.\nSiehe [Runbook](https://wiki.example/fan).",
   "kitGallery.halfAnswer": "**Halle B.** Dort stehen die vier wärmsten Racks der letzten",
   "kitGallery.quietWords": "Gelesen wurde nur die Quelle Standortmetriken.",
   "kitGallery.queryOfTheAnswer": "Abfrage der Antwort",

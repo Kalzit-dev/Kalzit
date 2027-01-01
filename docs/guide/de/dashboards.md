@@ -362,6 +362,30 @@ Anmerkungen markieren Zeitpunkte oder Zeitspannen in jedem Zeitdiagramm.
   Kalzit.
 - Das Werkzeug **Anmerkungen** in der Spalte blendet sie ein oder aus.
 
+## Kommentare
+
+Mit Kommentaren sprecht ihr über ein Dashboard oder ein Panel, direkt dort, wo die Daten stehen.
+Sie sind aus, bis ein Server-Admin sie einschaltet; eine Organisation kann sie für sich
+ausschalten.
+
+- **Kommentare** in der Leiste zeigt alle Threads des Dashboards, nach Panels geordnet. Die Sprechblase
+  in der Kopfzeile eines Panels zählt seine offenen Threads und öffnet nur diese.
+- **Kommentieren** im Menü eines Panels beginnt einen Thread zu diesem Panel. Enter sendet,
+  Umschalt+Enter beginnt eine neue Zeile. Markdown geht; Bilder und HTML werden nicht gezeigt.
+- **Zeitraum** gibt den angezeigten Zeitraum mit. Ein Klick auf den Zeitraum eines Threads stellt das
+  Dashboard darauf ein; solange der Thread ausgewählt ist, ist er in Zeitdiagrammen markiert.
+- Ist etwas geklärt, markierst du den Thread als erledigt. Unter **Erledigt** findest du ihn wieder
+  und kannst ihn wieder öffnen.
+- Das Menü eines Threads kopiert einen Link dorthin und macht aus einem Thread mit Zeitraum eine
+  Anmerkung.
+- Deine eigenen Kommentare kannst du ändern und löschen.
+- Lesen darf, wer das Dashboard lesen darf. Schreiben braucht `comments:write`; eine Organisation
+  kann es auf die beschränken, die das Dashboard bearbeiten dürfen. Darfst du nicht schreiben, steht
+  unten der Grund.
+
+Was andere schreiben, erscheint ohne Neuladen. Kommentare ändern keine Version des Dashboards, und
+bei Dashboards aus Dateien bleiben sie bei einer Übernahme erhalten.
+
 ## Links
 
 **Links** erscheinen unter dem Titel des Dashboards. Ein Link führt zu einer **Adresse** (beginnend

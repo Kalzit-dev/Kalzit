@@ -1058,7 +1058,8 @@ export function PanelCard({
   const className = [
     "panel-card",
     edit === undefined ? "" : "panel-card--editing",
-    selected ? "panel-card--selected" : "",
+    // Chosen while editing, or what the comments drawer is about now: the same quiet tint.
+    selected || commentPlace.chosen ? "panel-card--selected" : "",
     panel.transparent === true ? "panel-card--transparent" : "",
     alone ? "panel-card--alone" : "",
     dragging === null ? "" : `panel-card--${dragging === "move" ? "dragging" : "resizing"}`,

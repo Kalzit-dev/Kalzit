@@ -12,6 +12,7 @@ export const AREAS = [
   "analysis",
   "annotations",
   "apps",
+  "comments",
   "core",
   "dashboards",
   "dashboardTools",

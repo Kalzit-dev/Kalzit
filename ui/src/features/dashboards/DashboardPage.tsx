@@ -12,6 +12,7 @@ import {
 import {
   type ComponentProps,
   type ReactNode,
+  use,
   useEffect,
   useEffectEvent,
   useId,
@@ -88,6 +89,10 @@ import {
   savePanel,
   storedModel,
 } from "./api";
+import type { CommentsDrawerProps } from "../comments/CommentsDrawer";
+import type { CommentsSyncProps } from "../comments/CommentsSync";
+import { CommentsContext, CommentsHub, useCommentsButton } from "../comments/hub";
+import { useTogether } from "../../org/useTogether";
 import { InspectorSheet } from "./InspectorSheet";
 import { PanelInspector } from "./PanelInspector";
 import type { LeavePanelDialog, PanelConflictDialog } from "./PanelSaveDialogs";
@@ -202,6 +207,9 @@ function saveErrorText(t: Translate, error: unknown): string {
 const SHARE_DIALOG = pieceSource<ShareDialogProps>(() =>
   import("../sharing/ShareDialog").then((module) => ({ default: module.ShareDialog })),
 );
+// The comments load only where they are on, the drawer when it is opened.
+const COMMENTS_SYNC = pieceSource<CommentsSyncProps>(() => import("../comments/CommentsSync"));
+const COMMENTS_DRAWER = pieceSource<CommentsDrawerProps>(() => import("../comments/CommentsDrawer"));
 const IMPORT_NOTICE = pieceSource<{ dashboardId: string }>(() =>
   import("../provisioning/ImportReport").then((module) => ({ default: module.ImportNoticeBar })),
 );
@@ -370,6 +378,10 @@ export function DashboardPage() {
         editPanel: panelId ?? (adding ? NEW_PANEL : undefined),
         fromView: search.origin === "view",
       }}
+      thread={search.comment}
+      onThreadTaken={() =>
+        void navigate({ search: (prev) => ({ ...prev, comment: undefined }), replace: true })
+      }
       onDisplay={(patch) => {
         if ("editPanel" in patch) {
           // The view's entry is no longer the one before the current: leaving the view after the
@@ -443,6 +455,9 @@ interface ScreenProps {
   controls?: ReactNode;
   /** Variable values from the address (`var-name`), taken when the dashboard opens. */
   linked?: VariableValues | undefined;
+  /** A thread of comments the address names: shown once, then `onThreadTaken` clears it. */
+  thread?: string | undefined;
+  onThreadTaken?: (() => void) | undefined;
 }
 
 /** Loads one dashboard and shows it; also used by the playlist player. */
@@ -453,8 +468,25 @@ export function DashboardScreen({
   onDisplay,
   controls,
   linked,
+  thread,
+  onThreadTaken,
 }: ScreenProps) {
   const { t } = useI18n();
+  // What the dashboard's parts share about its comments; it outlives a saved version, so the
+  // drawer and what was typed in it stay. Kiosk and TV show none.
+  const [comments, setComments] = useState(() => ({ dashboardId, hub: new CommentsHub() }));
+  if (comments.dashboardId !== dashboardId) {
+    setComments({ dashboardId, hub: new CommentsHub() });
+  }
+  const { hub } = comments;
+  const commentsOn = useTogether().comments && display.mode === "normal";
+  const threadTaken = useEffectEvent(() => onThreadTaken?.());
+  useEffect(() => {
+    if (commentsOn && thread !== undefined) {
+      hub.showThread(thread);
+      threadTaken();
+    }
+  }, [commentsOn, thread, hub]);
   const dashboard = useQuery(dashboardQuery(orgId, dashboardId));
   useRecordView(orgId, dashboardId);
   // The panel types of the organization's panel plugins, for the grid and the panel editor.
@@ -511,6 +543,14 @@ export function DashboardScreen({
   }
   // Keyed by version: a newly saved or restored version starts from a clean state.
   return (
+    <CommentsContext value={commentsOn ? hub : null}>
+      {commentsOn ? (
+        <LazyPiece
+          key={dashboardId}
+          source={COMMENTS_SYNC}
+          props={{ orgId, dashboardId, trashed: dashboard.data.deletedAt !== null, hub }}
+        />
+      ) : null}
     <DashboardView
       key={`${dashboard.data.id}:${dashboard.data.version}`}
       orgId={orgId}
@@ -524,6 +564,7 @@ export function DashboardScreen({
       onDisplay={onDisplay}
       controls={controls}
     />
+    </CommentsContext>
   );
 }
 
@@ -558,7 +599,7 @@ type DialogState =
   | { kind: "libraryPick" }
   | { kind: "makeLibrary"; panel: PanelModel }
   | { kind: "librarySave"; panel: PanelModel; isNew: boolean }
-  | { kind: "annotate"; time: number; panelId: string | null }
+  | { kind: "annotate"; time: number; panelId: string | null; end?: number; text?: string }
   | { kind: "mark"; mark: DashboardMark }
   | { kind: "discardPanel"; fresh: boolean }
   | { kind: "access" }
@@ -1915,6 +1956,14 @@ function DashboardView({
       );
     }
   }
+  // One sheet beside the panels: selecting a panel while editing takes the comments' place.
+  const comments = use(CommentsContext);
+  const commentsOpen = useCommentsButton()?.open === true;
+  useEffect(() => {
+    if (selectedId !== null) {
+      comments?.close();
+    }
+  }, [selectedId, comments]);
   const inspector =
     editActions === undefined || selectedPanel === undefined ? null : (
       <PanelInspector
@@ -2892,7 +2941,39 @@ function DashboardView({
                     )}
                   </div>
                 )}
-                {wideCanvas && inspector !== null ? (
+                {commentsOpen && comments !== null ? (
+                  <div className={wideCanvas ? "dash-sheet dash-sheet--comments" : undefined}>
+                    <LazyPiece
+                      source={COMMENTS_DRAWER}
+                      onLoadError={() => {
+                        comments.close();
+                        showErrorToast(t("comments.loadFailed"));
+                      }}
+                      props={{
+                        scope: { orgId, dashboardId: dashboard.id },
+                        hub: comments,
+                        panels: model.panels,
+                        range: resolved.range,
+                        managed: managed !== undefined,
+                        onRange: ({ from, to }) =>
+                          onRangeChange({ from: toStoredAbsolute(from), to: toStoredAbsolute(to) }),
+                        onAnnotate: canAnnotate
+                          ? (thread, text) => {
+                              if (thread.timeRange === null) return;
+                              const { from, to } = thread.timeRange;
+                              setDialog({
+                                kind: "annotate",
+                                time: from,
+                                end: to,
+                                text,
+                                panelId: thread.panelId,
+                              });
+                            }
+                          : undefined,
+                      }}
+                    />
+                  </div>
+                ) : wideCanvas && inspector !== null ? (
                   <InspectorSheet userId={userId}>{inspector}</InspectorSheet>
                 ) : null}
               </div>
@@ -3191,6 +3272,8 @@ function DashboardView({
             dashboardId: dashboard.id,
             time: dialog.time,
             panelId: dialog.panelId,
+            end: dialog.end,
+            text: dialog.text,
             canWrite: canAnnotate,
             onClose: () => setDialog(null),
           }}

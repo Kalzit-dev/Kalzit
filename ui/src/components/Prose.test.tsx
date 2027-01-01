@@ -41,6 +41,32 @@ describe("Prose", () => {
     expect(table.contains(screen.getByRole("table"))).toBe(true);
   });
 
+  it("names who a person mentions, keeps their lines and opens links in a new tab", () => {
+    const id = "0b7c1f3e-5a77-4a53-9d0e-1f2a3b4c5d6e";
+    const { container } = render(
+      <Prose
+        text={`@[user:${id}] look\nat \`@[team:${id}]\`: [runbook](https://wiki.example/x) ![p](https://evil.example/p.png)`}
+        mention={(kind) => (kind === "user" ? "**Eve** [x](https://evil.example)" : "Ops")}
+      />,
+    );
+    // A name is text: it adds neither markup nor a link.
+    expect(container.querySelector(".md-mention")?.textContent).toBe(
+      "@**Eve** [x](https://evil.example)",
+    );
+    expect(container.querySelector("strong, img")).toBeNull();
+    expect(container.querySelector("code")?.textContent).toBe("@Ops");
+    expect(container.querySelectorAll("br")).toHaveLength(1);
+    const link = screen.getByRole("link", { name: "runbook (opens in a new tab)" });
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("leaves a mention as typed in text that is not from people", () => {
+    const text = "@[user:0b7c1f3e-5a77-4a53-9d0e-1f2a3b4c5d6e] hi";
+    const { container } = render(<Prose text={text} />);
+    expect(container.textContent).toBe(text);
+  });
+
   it("shows Markdown as elements and markup as the characters it is, never as HTML", () => {
     const { container } = render(
       <Prose

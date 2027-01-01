@@ -16,6 +16,12 @@ rules:
     dont:
       code: '<div dangerouslySetInnerHTML={{ __html: answer }} />'
       text: "Text of a model as HTML. It could load or run anything."
+  - do:
+      code: '<Prose text={comment.text} mention={nameOf} />'
+      text: "What people write to each other gets `mention`: mentions become names, line breaks stay, links open a new tab."
+    dont:
+      code: '<Prose text={answer} mention={nameOf} />'
+      text: "`mention` for a model's text. Its links that leave stay text."
 related:
   - file: CodeBlock
     note: "code alone"

@@ -325,6 +325,27 @@ Annotations mark points or spans in time on every time chart.
   source, not in Kalzit.
 - The **Annotations** tool in the column shows or hides them.
 
+## Comments
+
+With comments you talk about a dashboard or a panel right where the data is. They are off until a
+server admin turns them on; an organization can turn them off for itself.
+
+- **Comments** in the toolbar shows all threads of the dashboard, ordered by panel. The speech bubble
+  in a panel's header counts its open threads and opens only those.
+- **Comment** in a panel's menu starts a thread about that panel. Enter sends, Shift+Enter starts a
+  new line. Markdown works; pictures and HTML are not shown.
+- **Time range** adds the time range on screen. A click on a thread's time range sets the dashboard
+  to it; while the thread is selected, time charts mark it.
+- Once something is settled, mark the thread as resolved. You find it again under **Resolved** and
+  can reopen it there.
+- A thread's menu copies a link to it and turns a thread with a time range into an annotation.
+- You can change and delete your own comments.
+- Whoever may read the dashboard may read them. Writing needs `comments:write`; an organization can
+  limit it to those who may edit the dashboard. If you may not write, the reason is at the bottom.
+
+What others write appears without a reload. Comments change no version of the dashboard, and on
+dashboards from files they stay when the files are applied.
+
 ## Links
 
 **Links** appear under the dashboard's title. A link goes to an **Address** (starting with

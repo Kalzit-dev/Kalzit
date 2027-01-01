@@ -9,6 +9,7 @@ import { useI18n } from "../../i18n/i18n";
 import { formatDateTime } from "../../lib/regionalFormat";
 import { zoneOption } from "../../lib/timeSettings";
 import { showErrorToast, showToast } from "../../lib/toasts";
+import { PersonAvatar } from "../../people/PersonAvatar";
 import { relativeTime } from "../../shell/startData";
 import { shortRangeLabel } from "../dashboards/rangeLabel";
 import { toStoredAbsolute } from "../dashboards/timeRange";
@@ -335,7 +336,11 @@ function CommentView({
   return (
     <div className="comment">
       <div className="comment__head">
-        <Avatar name={name} />
+        {comment.author === null ? (
+          <Avatar gone name={name} />
+        ) : (
+          <PersonAvatar id={comment.author.id} name={name} />
+        )}
         <strong className="comment__author truncate">{name}</strong>
         <span className="comment__when">
           <When at={comment.createdAt} now={now} />
