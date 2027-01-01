@@ -75,6 +75,11 @@ export interface SectionDef {
    */
   fileKeys?: readonly SettingKey[];
   visible: (access: SettingsAccess) => boolean;
+  /**
+   * Not in the product yet: no list, address or search knows it, like a section that does not
+   * exist. Without this line it is there for everyone `visible` names, and the UI sweep opens it.
+   */
+  hidden?: true;
 }
 
 const serverAdmin = (access: SettingsAccess) => access.permissions.isServerAdmin;
@@ -142,7 +147,8 @@ const SECURITY_KEYS: readonly SettingKey[] = [
   "security.setup_window_secs",
 ];
 
-export const SECTIONS: readonly SectionDef[] = [
+/** Every section, also those not in the product yet. */
+export const ALL_SECTIONS: readonly SectionDef[] = [
   {
     id: "appearance",
     group: "server",
@@ -271,8 +277,8 @@ export const SECTIONS: readonly SectionDef[] = [
     visible: serverAdmin,
   },
   {
-    // The board docs/design/blueprint/Together092.dc.html, frame 4. Not shown yet: the pages
-    // these switches are for follow.
+    // The board docs/design/blueprint/Together092.dc.html, frame 4. Hidden until the
+    // pages these switches are for are there.
     id: "collaboration",
     group: "server",
     kind: "settings",
@@ -290,7 +296,8 @@ export const SECTIONS: readonly SectionDef[] = [
       "collaboration.comments_keep_resolved_days",
       "collaboration.comments_from_default",
     ],
-    visible: () => false,
+    hidden: true,
+    visible: serverAdmin,
   },
   {
     // The board docs/design/blueprint/Identity.dc.html, frames 5A to 5G: providers, group
@@ -614,8 +621,8 @@ export const SECTIONS: readonly SectionDef[] = [
     visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
   },
   {
-    // The board docs/design/blueprint/Together092.dc.html, frame 4. Not shown yet: the pages
-    // these switches are for follow.
+    // The board docs/design/blueprint/Together092.dc.html, frame 4. Hidden until the
+    // pages these switches are for are there.
     id: "org-collaboration",
     group: "org",
     kind: "settings",
@@ -628,7 +635,8 @@ export const SECTIONS: readonly SectionDef[] = [
       "collaboration.org_comments_enabled",
       "collaboration.comments_from",
     ],
-    visible: () => false,
+    hidden: true,
+    visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
   },
   {
     id: "org-ai",
@@ -785,6 +793,11 @@ export const SECTIONS: readonly SectionDef[] = [
     visible: () => true,
   },
 ];
+
+/** The sections of the product. */
+export const SECTIONS: readonly SectionDef[] = ALL_SECTIONS.filter(
+  (section) => section.hidden !== true,
+);
 
 export function findSection(id: string): SectionDef | undefined {
   return SECTIONS.find((section) => section.id === id);
