@@ -378,7 +378,7 @@ const TONES: [(Tone, &str, [&str; 4]); 4] = [
 
 /// The columns of a `Table`: what it is about, its state, its value, and since when.
 pub const TABLE_COLUMNS: usize = 4;
-const COLUMN_WIDTHS: [&str; TABLE_COLUMNS] = ["40%", "20%", "18%", "22%"];
+const COLUMN_WIDTHS: [&str; TABLE_COLUMNS] = ["36%", "20%", "18%", "26%"];
 
 /// A table of instances in an alert mail.
 #[derive(Clone, Debug)]

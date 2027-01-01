@@ -360,13 +360,19 @@ pub fn instance_table(heading: Option<String>, first: &str, ended: bool, rows: V
 }
 
 /// An instance's row: its name, state, value and since when, a time alone for the day of the
-/// message (`now`). An error or the reason it is resolved stands under the name.
+/// message (`now`). A reminder's number, an error or the reason it is resolved stands under the
+/// name.
 pub fn instance_row(who: String, text: String, i: &Instance, lang: Lang, zone: Option<&str>, now: i64) -> Row {
     let (state, more) = if i.event == Event::Resolved {
         (if lang == Lang::De { "behoben" } else { "resolved" }.to_string(), i.reason.map(|r| reason_text(r, lang)))
     } else {
-        (format!("{}{}", state_word(i.state, lang), reminder_text(i.reminder, lang)), None)
+        (state_word(i.state, lang).to_string(), None)
     };
+    // Under the name: the column of the state is too narrow for it on a phone.
+    let reminder = (i.reminder > 0).then(|| match lang {
+        Lang::De => format!("Erinnerung {}", i.reminder),
+        Lang::En => format!("Reminder {}", i.reminder),
+    });
     let error = i.error.as_ref().filter(|_| i.event != Event::Resolved).map(|e| error_text(e, lang));
     Row {
         cells: [
@@ -375,7 +381,7 @@ pub fn instance_row(who: String, text: String, i: &Instance, lang: Lang, zone: O
             i.value.filter(|_| error.is_none()).map_or_else(|| "–".to_string(), |v| number(v, lang)),
             templates::moment_near(i.state_since, now, zone, lang),
         ],
-        more: more.map(str::to_string).into_iter().chain(error).collect(),
+        more: more.map(str::to_string).into_iter().chain(reminder).chain(error).collect(),
         text,
     }
 }
@@ -817,6 +823,12 @@ pub(crate) mod tests {
         let offline = Message { links: Links::default(), ..m.clone() };
         let c = offline.mail(Lang::En, None, &brand, None);
         assert!(!c.html.contains("class=\"k-btn\"") && !c.html.contains("kalzit.example/"), "{}", c.html);
+
+        // A reminder's number stands under the name, not in the narrow column of the state.
+        let mut again = m.clone();
+        again.instances[0].reminder = 2;
+        let c = again.mail(Lang::De, None, &brand, None);
+        assert!(c.html.contains(">Erinnerung 2</span>") && c.html.contains(">feuert</td>"), "{}", c.html);
 
         // A resolve says so in its own colour and names the time as the start of what ended.
         let mut over = m.clone();

@@ -174,7 +174,8 @@ Standardmäßig gehen Berichte nur an Mitglieder. Org-Admins schalten
 öffentliche Adresse des Servers (`server.public_url`). Füge Mitglieder über ihr Konto hinzu. Für
 die Adresse eines Mitglieds gelten bei jedem Lauf die Regeln für Mitglieder. Gehört sie der Person
 nicht mehr, nimm sie aus dem Bericht und füge sie neu hinzu, wenn sie ihn als externe Adresse
-bekommen soll. Ein Lauf zeigt, wie viele Empfänger ausgelassen wurden, nicht wer oder warum. Mails an externe
+bekommen soll. Ein Lauf zeigt, wie viele Empfänger ausgelassen wurden, nicht wer oder warum. Mitglieder
+finden in der Mail einen Knopf zum Dashboard, wenn der Server eine öffentliche Adresse hat. Mails an externe
 Adressen enthalten keinen Link zu Kalzit außer einer Abmeldung mit einem Klick (der Link unten und
 die Abmelde-Schaltfläche von Mailprogrammen). Nach dem Abmelden bleibt die Adresse bei den Läufen
 dieses Berichts außen vor. Abmelde-Links funktionieren weiter, nachdem der Secrets-Schlüssel
