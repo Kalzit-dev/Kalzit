@@ -14,6 +14,8 @@ import type {
  * passing reason (a restart, a slow or idle client) or the network dropped, and subscribes
  * everything again; an ended session or membership stops it until someone starts live again.
  * While the tab is hidden it pauses (the socket is closed) and it resumes when the tab is shown.
+ * Only who has a dashboard open stays so in a hidden tab (`Attachment`, `whileHidden`): then the
+ * socket stays, without the subscriptions that load data.
  */
 
 /** What a subscription asks for: the subscribe message without its `type` and `id`. */
@@ -31,6 +33,20 @@ export interface LiveListener {
   onStatus: (status: LiveStatus) => void;
   /** The subscription was refused or ended (by the server, or the connection stopped). */
   onError: (error: ErrorBody) => void;
+}
+
+/** What an attachment gets: the server's messages that carry its id, and why it ended. */
+export interface AttachmentListener {
+  onMessage: (message: LiveMessage) => void;
+  /** Refused or ended (by the server, or the connection stopped). */
+  onError: (error: ErrorBody) => void;
+}
+
+/** Something else than results the connection carries: a dashboard joined, its comments. */
+export interface Attachment {
+  /** Sends a further message with the attachment's id; nothing while it is not connected. */
+  send: (message: Record<string, unknown>) => void;
+  end: () => void;
 }
 
 /**
@@ -101,6 +117,14 @@ interface Subscription {
   ended: false | "server" | "capacity";
 }
 
+interface Attached {
+  /** The message that starts it, made anew for every connection. */
+  start: () => Record<string, unknown>;
+  listener: AttachmentListener;
+  whileHidden: boolean;
+  ended: boolean;
+}
+
 /** The session check the app uses: the current user, as the REST API answers it. */
 async function checkSessionOverRest(): Promise<SessionCheck> {
   try {
@@ -116,6 +140,9 @@ async function checkSessionOverRest(): Promise<SessionCheck> {
 
 export class LiveClient {
   private readonly subs = new Map<string, Subscription>();
+  private readonly attached = new Map<string, Attached>();
+  /** The tab is hidden and the socket stays for an attachment: no subscription runs on it. */
+  private resting = false;
   private readonly watchers = new Set<() => void>();
   private socket: LiveSocket | null = null;
   private connection: LiveConnectionState = { state: "idle" };
@@ -175,11 +202,49 @@ export class LiveClient {
       sub.ended = "server";
       listener.onError(stopError(this.connection.reason));
     } else if (this.isOpen()) {
-      this.send({ type: "subscribe", id, ...spec });
+      if (!this.resting) {
+        this.send({ type: "subscribe", id, ...spec });
+      }
     } else if (this.connection.state === "idle") {
       this.connect();
     }
     return () => this.unsubscribe(id);
+  }
+
+  /**
+   * Carries something else than results, such as a dashboard joined: `start` makes the message that
+   * begins it, sent with an id now and after every reconnect. `unsubscribe` ends it, as it ends a
+   * subscription. With `whileHidden` it goes on in a hidden tab.
+   */
+  attach(
+    start: () => Record<string, unknown>,
+    listener: AttachmentListener,
+    { whileHidden = false }: { whileHidden?: boolean } = {},
+  ): Attachment {
+    this.nextId += 1;
+    const id = `a${this.nextId}`;
+    const one: Attached = { start, listener, whileHidden, ended: false };
+    this.attached.set(id, one);
+    clearTimeout(this.lingerTimer);
+    const { state } = this.connection;
+    if (state === "stopped") {
+      one.ended = true;
+      listener.onError(stopError(this.connection.reason));
+    } else if (this.isOpen()) {
+      if (this.runs(one)) {
+        this.send({ ...start(), id });
+      }
+    } else if (state === "idle" || (state === "paused" && whileHidden)) {
+      this.connect();
+    }
+    return {
+      send: (message) => {
+        if (this.attached.get(id) === one && !one.ended && this.isOpen() && this.runs(one)) {
+          this.send({ ...message, id });
+        }
+      },
+      end: () => this.detach(id),
+    };
   }
 
   /** Starts again after a stop (the person turned live on again), when anything is subscribed. */
@@ -189,6 +254,9 @@ export class LiveClient {
     }
     for (const sub of this.subs.values()) {
       sub.ended = false;
+    }
+    for (const one of this.attached.values()) {
+      one.ended = false;
     }
     this.attempts = 0;
     this.failedOpens = 0;
@@ -201,6 +269,7 @@ export class LiveClient {
   /** Closes the socket and forgets every listener (tests, signing out). */
   dispose(): void {
     this.subs.clear();
+    this.attached.clear();
     this.clearTimers();
     this.generation += 1;
     this.closeSocket();
@@ -223,7 +292,7 @@ export class LiveClient {
       return;
     }
     this.subs.delete(id);
-    if (sub.ended === false && this.isOpen()) {
+    if (sub.ended === false && this.isOpen() && !this.resting) {
       this.send({ type: "unsubscribe", id });
       // A place became free: one refused for the limit gets it.
       for (const [waitingId, waiting] of this.subs) {
@@ -234,15 +303,51 @@ export class LiveClient {
         }
       }
     }
+    this.lingerWhenUnused();
+  }
+
+  private detach(id: string) {
+    const one = this.attached.get(id);
+    if (one === undefined) {
+      return;
+    }
+    this.attached.delete(id);
+    if (!one.ended && this.isOpen() && this.runs(one)) {
+      this.send({ type: "unsubscribe", id });
+    }
+    this.lingerWhenUnused();
+    this.pauseWhenResting();
+  }
+
+  private lingerWhenUnused() {
     if (this.active() === 0) {
       clearTimeout(this.lingerTimer);
       this.lingerTimer = setTimeout(() => this.goIdle(), LINGER_MS);
     }
   }
 
-  /** Subscriptions still running, or waiting for a place on the connection. */
+  /** Whether an attachment goes on now: in a hidden tab only what is for one. */
+  private runs(one: Attached): boolean {
+    return !this.resting || one.whileHidden;
+  }
+
+  private keptWhileHidden(): boolean {
+    return [...this.attached.values()].some((one) => one.whileHidden && !one.ended);
+  }
+
+  /** The last attachment that kept a hidden tab connected ended. */
+  private pauseWhenResting() {
+    if (this.resting && !this.keptWhileHidden()) {
+      this.pause();
+    }
+  }
+
+  /** Subscriptions and attachments still running, or waiting for a place on the connection. */
   private active(): number {
     let count = 0;
+    for (const one of this.attached.values()) {
+      if (!one.ended) count += 1;
+    }
     for (const sub of this.subs.values()) {
       if (sub.ended !== "server") count += 1;
     }
@@ -266,8 +371,12 @@ export class LiveClient {
     clearTimeout(this.retryTimer);
     this.generation += 1;
     if (typeof document !== "undefined" && document.visibilityState === "hidden") {
-      this.setState({ state: "paused" });
-      return;
+      if (!this.keptWhileHidden()) {
+        this.resting = false;
+        this.setState({ state: "paused" });
+        return;
+      }
+      this.resting = true;
     }
     this.closingReason = undefined;
     this.setState({ state: "connecting", reason: this.connection.reason });
@@ -285,12 +394,13 @@ export class LiveClient {
       this.openedAt = this.now();
       this.failedOpens = 0;
       this.setState({ state: "open" });
-      for (const [id, sub] of this.subs) {
-        if (sub.ended !== "server") {
-          sub.ended = false;
-          sub.feed = undefined;
-          this.send({ type: "subscribe", id, ...sub.spec });
+      for (const [id, one] of this.attached) {
+        if (!one.ended && this.runs(one)) {
+          this.send({ ...one.start(), id });
         }
+      }
+      if (!this.resting) {
+        this.subscribeAll();
       }
     };
     socket.onmessage = (event) => {
@@ -305,6 +415,16 @@ export class LiveClient {
     };
     // A failed connection also closes; the close decides what happens next.
     socket.onerror = () => undefined;
+  }
+
+  private subscribeAll() {
+    for (const [id, sub] of this.subs) {
+      if (sub.ended !== "server") {
+        sub.ended = false;
+        sub.feed = undefined;
+        this.send({ type: "subscribe", id, ...sub.spec });
+      }
+    }
   }
 
   private onMessage(text: string) {
@@ -338,6 +458,14 @@ export class LiveClient {
         break;
       case "error": {
         // Without an id the server did not understand a message; nothing ended.
+        const one = message.id === undefined ? undefined : this.attached.get(message.id);
+        if (one !== undefined) {
+          one.ended = true;
+          one.listener.onError(message.error);
+          this.lingerWhenUnused();
+          this.pauseWhenResting();
+          break;
+        }
         const sub = message.id === undefined ? undefined : this.subs.get(message.id);
         if (sub !== undefined) {
           sub.ended = message.error.reason === CAPACITY_REASON ? "capacity" : "server";
@@ -349,6 +477,12 @@ export class LiveClient {
       case "closing":
         this.closingReason = message.error.reason;
         break;
+      default: {
+        const one = this.attached.get(message.id);
+        if (one !== undefined && !one.ended) {
+          one.listener.onMessage(message);
+        }
+      }
     }
   }
 
@@ -415,6 +549,12 @@ export class LiveClient {
         sub.listener.onError(stopError(reason));
       }
     }
+    for (const one of this.attached.values()) {
+      if (!one.ended) {
+        one.ended = true;
+        one.listener.onError(stopError(reason));
+      }
+    }
   }
 
   private scheduleRetry(reason: string | undefined) {
@@ -431,10 +571,24 @@ export class LiveClient {
   private readonly onVisibility = () => {
     if (document.visibilityState === "hidden") {
       clearTimeout(this.hiddenTimer);
-      this.hiddenTimer = setTimeout(() => this.pause(), HIDDEN_GRACE_MS);
+      this.hiddenTimer = setTimeout(() => this.hide(), HIDDEN_GRACE_MS);
       return;
     }
     clearTimeout(this.hiddenTimer);
+    if (this.resting) {
+      this.resting = false;
+      if (this.isOpen()) {
+        for (const [id, one] of this.attached) {
+          if (!one.ended && !one.whileHidden) {
+            this.send({ ...one.start(), id });
+          }
+        }
+        this.subscribeAll();
+      } else if (this.connection.state === "retrying") {
+        this.attempts = 0;
+        this.connect();
+      }
+    }
     if (this.connection.state === "paused") {
       this.attempts = 0;
       if (this.active() > 0) {
@@ -451,7 +605,30 @@ export class LiveClient {
     }
   };
 
+  /** Hidden for a while: nothing loads data any more, and what may go on keeps the socket. */
+  private hide() {
+    if (!this.keptWhileHidden()) {
+      this.pause();
+      return;
+    }
+    if (this.isOpen()) {
+      for (const [id, sub] of this.subs) {
+        if (sub.ended === false) {
+          sub.feed = undefined;
+          this.send({ type: "unsubscribe", id });
+        }
+      }
+      for (const [id, one] of this.attached) {
+        if (!one.ended && !one.whileHidden) {
+          this.send({ type: "unsubscribe", id });
+        }
+      }
+    }
+    this.resting = true;
+  }
+
   private pause() {
+    this.resting = false;
     const state = this.connection.state;
     if (state === "idle" || state === "stopped" || state === "paused") {
       return;

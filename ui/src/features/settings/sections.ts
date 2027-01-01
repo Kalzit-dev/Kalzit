@@ -109,11 +109,24 @@ const COLLABORATION_CARDS: readonly SettingsCardDef[] = [
       "collaboration.picture_max_bytes",
     ],
   },
+  {
+    title: "settings.collaboration.presence",
+    lead: "settings.collaboration.presenceLead",
+    keys: [
+      "collaboration.presence_enabled",
+      "collaboration.presence_idle_minutes",
+      "collaboration.live_connections",
+    ],
+  },
 ];
 const ORG_COLLABORATION_CARDS: readonly SettingsCardDef[] = [
   {
     title: "settings.collaboration.pictures",
     keys: ["collaboration.org_pictures_enabled"],
+  },
+  {
+    title: "settings.collaboration.presence",
+    keys: ["collaboration.org_presence_enabled"],
   },
 ];
 
@@ -321,9 +334,6 @@ export const ALL_SECTIONS: readonly SectionDef[] = [
     cards: COLLABORATION_CARDS,
     keys: keysOf(COLLABORATION_CARDS),
     laterKeys: [
-      "collaboration.presence_enabled",
-      "collaboration.presence_idle_minutes",
-      "collaboration.live_connections",
       "collaboration.comments_enabled",
       "collaboration.comments_keep_resolved_days",
       "collaboration.comments_from_default",
@@ -661,7 +671,6 @@ export const ALL_SECTIONS: readonly SectionDef[] = [
     cards: ORG_COLLABORATION_CARDS,
     keys: keysOf(ORG_COLLABORATION_CARDS),
     laterKeys: [
-      "collaboration.org_presence_enabled",
       "collaboration.org_comments_enabled",
       "collaboration.comments_from",
     ],

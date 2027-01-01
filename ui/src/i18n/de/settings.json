@@ -477,5 +477,7 @@
   "settings.frame.group.operations": "Betrieb",
   "settings.frame.transfer": "Export und Import",
   "settings.collaboration.pictures": "Profilbilder",
-  "settings.collaboration.picturesLead": "Bilder liegen in Kalzits eigener Datenbank. Kalzit fragt keinen Bilderdienst im Internet."
+  "settings.collaboration.picturesLead": "Bilder liegen in Kalzits eigener Datenbank. Kalzit fragt keinen Bilderdienst im Internet.",
+  "settings.collaboration.presence": "Anwesenheit",
+  "settings.collaboration.presenceLead": "Zeigt im Kopf eines Dashboards, wer es offen hat."
 }

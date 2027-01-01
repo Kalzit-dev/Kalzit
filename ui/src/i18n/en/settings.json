@@ -477,5 +477,7 @@
   "settings.frame.group.operations": "Operations",
   "settings.frame.transfer": "Export and import",
   "settings.collaboration.pictures": "Profile pictures",
-  "settings.collaboration.picturesLead": "Pictures are kept in Kalzit’s own database. Kalzit asks no picture service on the internet."
+  "settings.collaboration.picturesLead": "Pictures are kept in Kalzit’s own database. Kalzit asks no picture service on the internet.",
+  "settings.collaboration.presence": "Presence",
+  "settings.collaboration.presenceLead": "The header of a dashboard shows who has it open."
 }

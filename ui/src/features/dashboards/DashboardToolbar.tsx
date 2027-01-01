@@ -73,6 +73,8 @@ interface DashboardToolbarProps {
   lockedReason?: string | undefined;
   /** Reports of this dashboard: creating one, and the list of those it has (their count). */
   reports?: { create?: (() => void) | undefined; open: () => void; count: number } | undefined;
+  /** On a wide screen: who else has the dashboard open, first among the tools. */
+  presence?: ReactNode;
   /** The playlist's controls, before the time range. */
   controls?: ReactNode;
   /**
@@ -144,6 +146,7 @@ export function DashboardToolbar({
   can,
   lockedReason,
   reports,
+  presence,
   controls,
   filters,
   mark,
@@ -541,6 +544,7 @@ export function DashboardToolbar({
       </div>
       <div className="dash-toolbar__tools">
         {rangeError === undefined ? null : <span className="field__error">{rangeError}</span>}
+        {presence}
         <TimeControls
           value={range}
           onChange={onRange}
