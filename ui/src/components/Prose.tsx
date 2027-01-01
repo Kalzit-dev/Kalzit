@@ -59,8 +59,7 @@ export function Prose({
     .filter((part) => part !== null)
     .join(" ");
   const names = { code: t("common.prose.code"), table: t("common.prose.table") };
-  const people =
-    mention === undefined ? undefined : { mention, newTab: t("common.prose.newTab") };
+  const people = mention === undefined ? undefined : { mention, newTab: t("common.prose.newTab") };
   const links = people === undefined ? "external-as-text" : "new-tab";
   const empty = text !== undefined && text.trim() === "";
   return (

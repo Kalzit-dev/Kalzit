@@ -240,12 +240,7 @@ export function CommentThreadView({
       ) : (
         <div className="comment-thread__actions">
           {resolved ? null : (
-            <Button
-              ref={answerRef}
-              variant="ghost"
-              size="small"
-              onClick={() => setAnswering(true)}
-            >
+            <Button ref={answerRef} variant="ghost" size="small" onClick={() => setAnswering(true)}>
               {t("comments.answer")}
             </Button>
           )}

@@ -10,11 +10,11 @@ import { useWideLayout } from "../../shell/sidebarState";
 import type { DashboardPin } from "../../shell/useDashboardPin";
 import { useHeightVar } from "../../shell/useHeightVar";
 import { WIDE_QUERY } from "../../styles/breakpoints";
+import { useCommentsButton } from "../comments/hub";
 import { AutoRefreshSheet, type LiveChoice, RefreshControl, refreshState } from "./RefreshControl";
 import { rangeLabel } from "./rangeLabel";
 import { TimeControls, useRangeSteps } from "./TimeRangePicker";
 import type { TextRange } from "./timeRange";
-import { useCommentsButton } from "../comments/hub";
 import { usePhoneFold, useToolbarFold } from "./toolbarFold";
 import "./toolbar.css";
 

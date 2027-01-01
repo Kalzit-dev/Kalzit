@@ -208,7 +208,9 @@ export default function CommentsDrawer({
             size="small"
             label={t("comments.filter.state")}
             value={filter.state}
-            onChange={(state) => hub.set({ filter: { ...filter, state }, selected: null, place: null })}
+            onChange={(state) =>
+              hub.set({ filter: { ...filter, state }, selected: null, place: null })
+            }
             options={[
               { value: "open", label: t("comments.filter.open", { count: counts?.open ?? 0 }) },
               {

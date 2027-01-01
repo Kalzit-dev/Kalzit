@@ -50,6 +50,7 @@ import { showErrorToast, showToast } from "../../lib/toasts";
 import { hasBackGuard } from "../../lib/useBackGuard";
 import { liveClient } from "../../live/client";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { useTogether } from "../../org/useTogether";
 import { CrosshairContext, createCrosshair } from "../../panels/crosshair";
 import { addHeldParams } from "../../panels/graph/held/linkState";
 import { PanelHostContext } from "../../panels/host";
@@ -61,6 +62,9 @@ import { useWideLayout } from "../../shell/sidebarState";
 import { useDashboardPin } from "../../shell/useDashboardPin";
 import { shortcutText } from "../../shortcuts/registry";
 import { AccessDialog } from "../admin/access";
+import type { CommentsDrawerProps } from "../comments/CommentsDrawer";
+import type { CommentsSyncProps } from "../comments/CommentsSync";
+import { CommentsContext, CommentsHub, useCommentsButton } from "../comments/hub";
 import { datasourcesQuery } from "../datasources/api";
 import { preloadCodeEditor } from "../datasources/editors/CodeEditor";
 import { errorReason } from "../datasources/reasons";
@@ -89,10 +93,6 @@ import {
   savePanel,
   storedModel,
 } from "./api";
-import type { CommentsDrawerProps } from "../comments/CommentsDrawer";
-import type { CommentsSyncProps } from "../comments/CommentsSync";
-import { CommentsContext, CommentsHub, useCommentsButton } from "../comments/hub";
-import { useTogether } from "../../org/useTogether";
 import { InspectorSheet } from "./InspectorSheet";
 import { PanelInspector } from "./PanelInspector";
 import type { LeavePanelDialog, PanelConflictDialog } from "./PanelSaveDialogs";
@@ -209,7 +209,9 @@ const SHARE_DIALOG = pieceSource<ShareDialogProps>(() =>
 );
 // The comments load only where they are on, the drawer when it is opened.
 const COMMENTS_SYNC = pieceSource<CommentsSyncProps>(() => import("../comments/CommentsSync"));
-const COMMENTS_DRAWER = pieceSource<CommentsDrawerProps>(() => import("../comments/CommentsDrawer"));
+const COMMENTS_DRAWER = pieceSource<CommentsDrawerProps>(
+  () => import("../comments/CommentsDrawer"),
+);
 const IMPORT_NOTICE = pieceSource<{ dashboardId: string }>(() =>
   import("../provisioning/ImportReport").then((module) => ({ default: module.ImportNoticeBar })),
 );
@@ -551,19 +553,19 @@ export function DashboardScreen({
           props={{ orgId, dashboardId, trashed: dashboard.data.deletedAt !== null, hub }}
         />
       ) : null}
-    <DashboardView
-      key={`${dashboard.data.id}:${dashboard.data.version}`}
-      orgId={orgId}
-      dashboard={dashboard.data}
-      picked={picked.current}
-      editAfterSave={editAfterSave.current}
-      focusAfterSave={focusAfterSave.current}
-      addressValues={pending}
-      onAddressValuesTaken={setApplied}
-      display={display}
-      onDisplay={onDisplay}
-      controls={controls}
-    />
+      <DashboardView
+        key={`${dashboard.data.id}:${dashboard.data.version}`}
+        orgId={orgId}
+        dashboard={dashboard.data}
+        picked={picked.current}
+        editAfterSave={editAfterSave.current}
+        focusAfterSave={focusAfterSave.current}
+        addressValues={pending}
+        onAddressValuesTaken={setApplied}
+        display={display}
+        onDisplay={onDisplay}
+        controls={controls}
+      />
     </CommentsContext>
   );
 }

@@ -44,8 +44,9 @@ const MENTIONS = /@\[(user|team):([0-9a-f-]{36})\]/g;
 function codeText(text: string, people: PeopleText | undefined): string {
   return people === undefined
     ? text
-    : text.replace(MENTIONS, (_, kind: "user" | "team", id: string) =>
-        `@${people.mention(kind, id)}`,
+    : text.replace(
+        MENTIONS,
+        (_, kind: "user" | "team", id: string) => `@${people.mention(kind, id)}`,
       );
 }
 
@@ -199,8 +200,7 @@ export function inline(
       nodes.push(<em key={id}>{inline(em1 ?? em2 ?? "", id, variables, links, people)}</em>);
     } else if (label !== undefined && href !== undefined) {
       const safe = safeHref(href);
-      const host =
-        safe === null || links !== "external-as-text" ? undefined : externalHost(safe);
+      const host = safe === null || links !== "external-as-text" ? undefined : externalHost(safe);
       nodes.push(
         host !== undefined ? (
           <span key={id}>
