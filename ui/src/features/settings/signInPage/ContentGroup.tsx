@@ -505,7 +505,7 @@ function PageDialog({
     own !== null
       ? undefined
       : !/^[a-z0-9-]{1,40}$/.test(slug)
-        ? t("datasources.reason.sign_in_page.slug_invalid")
+        ? t("signInPage.reason.slug_invalid")
         : taken.includes(slug)
           ? t("signInPage.pages.slugTaken")
           : undefined;
@@ -771,7 +771,7 @@ function BannerDialog({
       : end <= Math.max(start ?? 0, Date.now())
         ? t("signInPage.banner.untilEarly")
         : end > Date.now() + MAX_DAYS * DAY
-          ? t("datasources.reason.sign_in_page.banner_end")
+          ? t("signInPage.reason.banner_end")
           : undefined;
   const zone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   return (

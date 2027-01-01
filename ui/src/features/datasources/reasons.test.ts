@@ -78,6 +78,11 @@ function readReasons(doc: string, reasons: Map<string, Set<string>>, heading: st
 }
 
 const PREFIX = "datasources.reason.";
+/** The sign-in page's reasons reach only its settings, and load with them. */
+const PAGE = "sign_in_page.";
+const PAGE_PREFIX = "signInPage.reason.";
+const keyOf = (reason: string) =>
+  reason.startsWith(PAGE) ? `${PAGE_PREFIX}${reason.slice(PAGE.length)}` : `${PREFIX}${reason}`;
 const documented = documentedReasons();
 const t = (key: MessageKey, params?: Record<string, string | number>) =>
   translate("en", key, params);
@@ -95,7 +100,7 @@ describe("reason texts", () => {
   });
 
   it.each([...documented.keys()])("has a German and an English text for %s", (reason) => {
-    const key = `${PREFIX}${reason}`;
+    const key = keyOf(reason);
     expect(Object.hasOwn(enCatalog, key), `en: ${key}`).toBe(true);
     expect(Object.hasOwn(deCatalog, key), `de: ${key}`).toBe(true);
   });
@@ -103,8 +108,12 @@ describe("reason texts", () => {
   it("has no reason text without a documented reason", () => {
     for (const catalog of [enCatalog, deCatalog]) {
       const left = Object.keys(catalog)
-        .filter((key) => key.startsWith(PREFIX))
-        .map((key) => key.slice(PREFIX.length))
+        .filter((key) => key.startsWith(PREFIX) || key.startsWith(PAGE_PREFIX))
+        .map((key) =>
+          key.startsWith(PREFIX)
+            ? key.slice(PREFIX.length)
+            : `${PAGE}${key.slice(PAGE_PREFIX.length)}`,
+        )
         .filter((reason) => !documented.has(reason));
       expect(left).toEqual([]);
     }
@@ -112,7 +121,7 @@ describe("reason texts", () => {
 
   it.each([...documented])("uses only documented params in %s", (reason, params) => {
     for (const catalog of [enCatalog, deCatalog]) {
-      const text = catalog[`${PREFIX}${reason}` as MessageKey] ?? "";
+      const text = catalog[keyOf(reason) as MessageKey] ?? "";
       for (const [, name] of text.matchAll(/\{(\w+)\}/g)) {
         expect(params.has(name ?? ""), `${reason}: {${name}}`).toBe(true);
       }

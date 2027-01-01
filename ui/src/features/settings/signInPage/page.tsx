@@ -2,19 +2,31 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
 import { BRANDING_KEY } from "../../../appearance/api";
 import { SettingRow, type SettingRowProps } from "../../../components/SettingRow";
-import { type Translate, useI18n } from "../../../i18n/i18n";
+import { hasMessage, type Translate, useI18n } from "../../../i18n/i18n";
+import { settingText } from "../../admin/adminTexts";
 import { adminKeys, type Setting } from "../../admin/api";
-import { settingText } from "../../admin/catalog";
 import { useNotice } from "../../admin/components/Notice";
 import { errorText } from "../../admin/errors";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import { applyBatch, type BatchChange, undoChange } from "../api";
 import { type Changes, lockHint, settingState } from "../rows";
 
+const OWN_REASONS = "sign_in_page.";
+
 /** A refusal in its own words where the server names a reason (contrast, the last method). */
 export function pageError(t: Translate, error: unknown): string {
   const reason = errorReason(error);
-  return (reason === undefined ? undefined : reasonText(t, reason)) ?? errorText(t, error);
+  if (reason === undefined) {
+    return errorText(t, error);
+  }
+  // The page's own reasons load with it, not with the shared ones of the start catalog.
+  if (reason.reason.startsWith(OWN_REASONS)) {
+    const key = `signInPage.reason.${reason.reason.slice(OWN_REASONS.length)}`;
+    if (hasMessage(key)) {
+      return t(key, reason.params);
+    }
+  }
+  return reasonText(t, reason) ?? errorText(t, error);
 }
 
 /** A new value for a setting, or `reset` for its default. */
