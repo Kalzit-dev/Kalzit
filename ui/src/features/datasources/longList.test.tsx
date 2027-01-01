@@ -157,7 +157,8 @@ describe("a list of more than 50 data sources", () => {
     await waitFor(() => expect(lists(server).length).toBeGreaterThan(before));
     expect(await screen.findByText("101 data sources are in the trash.")).toBeTruthy();
     // Someone else restored the last one meanwhile: the server refuses that part.
-    const last = state.datasources.find(({ id }) => id === (state.bulk[1]?.ids as string[])[0]);
+    const [lastId] = (state.bulk[1]?.ids ?? []) as string[];
+    const last = state.datasources.find(({ id }) => id === lastId);
     if (last === undefined) throw new Error("no source");
     delete last.deletedAt;
     await user.click(screen.getByRole("button", { name: "Undo" }));
