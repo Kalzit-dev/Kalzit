@@ -338,7 +338,9 @@ function CommentView({
         ) : (
           <PersonAvatar id={comment.author.id} name={name} />
         )}
-        <strong className="comment__author truncate" title={name}>{name}</strong>
+        <strong className="comment__author truncate" title={name}>
+          {name}
+        </strong>
         <span className="comment__when">
           <When at={comment.createdAt} now={now} />
           {comment.editedAt === null ? null : ` · ${t("comments.edited")}`}
