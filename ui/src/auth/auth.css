@@ -55,6 +55,7 @@
   }
 
   .access__brand {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -65,6 +66,22 @@
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-semibold);
     text-decoration: none;
+  }
+
+  /*
+   * On touch an invisible layer around the link, centred on it, takes the finger: at least 44 px
+   * both ways, whatever the size and place of the mark, which stays where it is.
+   */
+  @media (pointer: coarse) {
+    .access__brand::before {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 50%;
+      inline-size: max(100%, var(--size-touch-target));
+      block-size: max(100%, var(--size-touch-target));
+      content: "";
+      translate: -50% -50%;
+    }
   }
 
   /* The mark on a tile, as in the workspace card of the sidebar. */

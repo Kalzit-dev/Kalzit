@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { Api, unique } from "./support/api";
+import { busyAtWill } from "./support/busyAtWill";
 import { expect, signInOwner, test } from "./support/test";
 
 /**
@@ -8,24 +9,6 @@ import { expect, signInOwner, test } from "./support/test";
  * resize-observer.md, RO-1): the browser then says "ResizeObserver loop completed with undelivered
  * notifications", which the console guard turns into a failure.
  */
-
-/** A busy page, at will: while `window.kzBusy` is set, React's own turns wait. */
-function busyAtWill(): void {
-  const page = window as unknown as { kzBusy: boolean; kzTurn: () => void };
-  const waiting: (() => void)[] = [];
-  page.kzBusy = false;
-  page.kzTurn = () => {
-    page.kzBusy = false;
-    for (const run of waiting.splice(0)) run();
-  };
-  const post = MessagePort.prototype.postMessage;
-  // React's scheduler wakes itself with an empty message; every other message passes.
-  MessagePort.prototype.postMessage = function (this: MessagePort, ...message: unknown[]) {
-    const send = () => Reflect.apply(post, this, message);
-    if (page.kzBusy && message.length === 1 && message[0] === null) waiting.push(send);
-    else send();
-  } as typeof post;
-}
 
 async function smallDashboard(sourceId: string): Promise<string> {
   const owner = await Api.owner();
