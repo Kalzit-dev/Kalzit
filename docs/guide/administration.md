@@ -333,8 +333,14 @@ until a server admin turns it on.
 - **Take the picture from the sign-in service**: the server fetches it when a person signs in with
   OpenID Connect, SAML or LDAP. A picture the person uploaded goes first.
 - **Largest picture file**: 100 kB to 20 MB.
+- **Show who is present**: the header of a dashboard shows who has it open
+  ([Who is here](dashboards.md#who-is-here)). Kalzit stores none of it.
+- **Idle after (minutes)**: how long after the last input a person counts as idle.
+- **Live connections**: how many one server holds at once, all people together. Every window with an
+  open dashboard needs one while presence is on; further windows work without presence and live
+  updates.
 
-An organization can turn pictures off for its members under **Administration** > **Organization** >
+An organization can turn pictures and presence off for its members under **Administration** > **Organization** >
 **Working together**. Pictures never appear in mails, reports or public links.
 
 ### Outbound connections

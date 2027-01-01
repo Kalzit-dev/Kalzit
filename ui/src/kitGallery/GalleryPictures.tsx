@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Avatar } from "../components/Avatar";
+import { AvatarRow } from "../components/AvatarRow";
 import { middleSquare } from "../components/cropSquare";
 import { Hint } from "../components/Hint";
 import { CropPreview, PictureCrop } from "../components/PictureCrop";
@@ -45,6 +46,21 @@ export function Pictures() {
         <Avatar name="Mira Hansen" person="Mira Hansen" size="large" editing />
         <Avatar name="Mira Hansen" src={PICTURE} size="large" idle />
         <Avatar name="Mira Hansen" gone size="large" />
+      </Case>
+      <Case name="AvatarRow">
+        <AvatarRow
+          label={g("kitGallery.peopleHere")}
+          people={PEOPLE.map((name, index) => ({
+            key: name,
+            name,
+            detail: g(index < 2 ? "kitGallery.edits" : "kitGallery.watches"),
+            editing: index < 2,
+            idle: index === 4,
+          }))}
+          shown={5}
+          open={false}
+          onOpen={() => undefined}
+        />
       </Case>
       <Case name="PictureCrop and CropPreview">
         <PictureCrop

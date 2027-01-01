@@ -21,6 +21,7 @@ import { LanguageRegionCard } from "../../preferences/PreferencesSection";
 import { PREFERENCES_KEY } from "../../preferences/preferences";
 import { ShortcutsList } from "../../shell/ShortcutsHelp";
 import { AccountSections, ProfileCard } from "../admin/account/AccountPage";
+import { PresenceCard } from "../dashboards/presence/PresenceCard";
 import {
   adminKeys,
   listOrgSettings,
@@ -326,6 +327,7 @@ function SectionBody({ section }: { section: SectionDef }) {
         <div className="settings-profile">
           <OwnPictureCard me={me} />
           <ProfileCard />
+          <PresenceCard />
           <LanguageRegionCard />
           <AccountSections />
         </div>

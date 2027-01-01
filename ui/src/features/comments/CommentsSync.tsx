@@ -75,12 +75,13 @@ export default function CommentsSync({ orgId, dashboardId, trashed, hub }: Comme
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt asks again
   useEffect(() => {
     if (trashed) return;
-    return liveClient(orgId).attach(() => ({ type: "comments", dashboardId }), {
+    const following = liveClient(orgId).attach(() => ({ type: "comments", dashboardId }), {
       onMessage: (message) => {
         if (message.type === "comments") onThread(message.threadId);
       },
       onError: (body) => onEnd(body),
     });
+    return () => following.end();
   }, [orgId, dashboardId, trashed, attempt]);
 
   useEffect(() => {

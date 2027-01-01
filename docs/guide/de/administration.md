@@ -349,8 +349,14 @@ ist aus, bis ein Server-Admin es einschaltet.
 - **Bild vom Anmeldedienst übernehmen**: Der Server holt es, wenn sich eine Person über OpenID
   Connect, SAML oder LDAP anmeldet. Ein selbst hochgeladenes Bild geht vor.
 - **Größte Bilddatei**: 100 kB bis 20 MB.
+- **Anwesenheit zeigen**: Im Kopf eines Dashboards steht, wer es gerade offen hat
+  ([Wer gerade da ist](dashboards.md#wer-gerade-da-ist)). Kalzit speichert davon nichts.
+- **Untätig nach (Minuten)**: So lange nach der letzten Eingabe gilt eine Person als untätig.
+- **Live-Verbindungen**: So viele hält ein Server gleichzeitig, alle Personen zusammen. Jedes Fenster
+  mit einem offenen Dashboard braucht eine, solange Anwesenheit an ist; weitere Fenster arbeiten
+  ohne Anwesenheit und ohne Live-Aktualisierung.
 
-Eine Organisation kann Bilder für ihre Mitglieder abschalten, unter **Verwaltung** >
+Eine Organisation kann Bilder und Anwesenheit für ihre Mitglieder abschalten, unter **Verwaltung** >
 **Organisation** > **Zusammenarbeit**. In E-Mails, Berichten und öffentlichen Links erscheint nie
 ein Bild.
 

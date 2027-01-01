@@ -146,6 +146,9 @@ import {
   usePanelViewKeys,
 } from "./panelShortcuts";
 import { panelRange } from "./panelTime";
+import type { PresenceBarProps } from "./presence/PresenceBar";
+import type { PresenceSession } from "./presence/session";
+import { useDoing, usePresence } from "./presence/usePresence";
 import { type LiveChoice, RefreshControl } from "./RefreshControl";
 import { MIN_REFRESH_SECONDS } from "./refresh";
 import type { DashboardSearch } from "./routes";
@@ -230,6 +233,9 @@ const LEAVE_PANEL_DIALOG = pieceSource<ComponentProps<typeof LeavePanelDialog>>(
 const PANEL_CONFLICT_DIALOG = pieceSource<ComponentProps<typeof PanelConflictDialog>>(() =>
   saveDialogs().then((module) => ({ default: module.PanelConflictDialog })),
 );
+
+// Who else has the dashboard open: only where presence is on, and once it has joined.
+const PRESENCE = pieceSource<PresenceBarProps>(() => import("./presence/PresenceBar"));
 
 const dashboardRoute = getRouteApi("/_app/dashboards/$dashboardId");
 const appRoute = getRouteApi("/_app");
@@ -491,6 +497,8 @@ export function DashboardScreen({
   }, [commentsOn, thread, hub]);
   const dashboard = useQuery(dashboardQuery(orgId, dashboardId));
   useRecordView(orgId, dashboardId);
+  // Here, not in the view: a save starts a new view, and nobody leaves by saving.
+  const presence = usePresence(orgId, dashboardId, appRoute.useRouteContext().me.id);
   // The panel types of the organization's panel plugins, for the grid and the panel editor.
   usePanelPluginTypes(orgId);
   // Variable values the viewer picked, per dashboard: a save starts a new version (and a fresh
@@ -565,6 +573,7 @@ export function DashboardScreen({
         display={display}
         onDisplay={onDisplay}
         controls={controls}
+        presence={presence}
       />
     </CommentsContext>
   );
@@ -696,6 +705,7 @@ function DashboardView({
   display,
   onDisplay,
   controls,
+  presence,
 }: {
   orgId: string;
   dashboard: Dashboard;
@@ -710,6 +720,8 @@ function DashboardView({
   display: DisplayState;
   onDisplay: (patch: Partial<DisplayState>) => void;
   controls?: ReactNode;
+  /** This window's presence on the dashboard; `null` where presence is off. */
+  presence: PresenceSession | null;
 }) {
   const { t, language } = useI18n();
   const permissions = useOrgPermissions();
@@ -895,6 +907,11 @@ function DashboardView({
     focusAfterSave.delete(dashboard.id);
   }, [focusAfterSave, dashboard.id]);
   const editing = display.editPanel;
+  useDoing(presence, {
+    state: draft === null ? "watching" : "editing",
+    // A panel being added has no id of its own yet.
+    panelId: draft === null || editing === NEW_PANEL ? undefined : editing,
+  });
   const isNewPanel = editing === NEW_PANEL;
   // The panel editor opened from the normal view: no draft, Save stores the panel at once
   // (board ContextMenus086, D11). With a draft of this tab, the editor is edit mode's as today.
@@ -2441,6 +2458,20 @@ function DashboardView({
     info: () => setDialog({ kind: "info" }),
   };
 
+  // Beside the title on a phone, at the start of the tools on a wide screen; a wall display
+  // (kiosk, TV mode) shows the dashboard alone.
+  const presenceBar =
+    presence === null || mode !== "normal" ? null : (
+      <LazyPiece
+        source={PRESENCE}
+        props={{
+          session: presence,
+          editing: draft !== null,
+          panels: model.panels,
+          phone: !wideLayout,
+        }}
+      />
+    );
   // The filter bar at the start of the toolbar: the variables and links. Ad hoc filters (P2-6)
   // join it there.
   const filters =
@@ -2670,6 +2701,7 @@ function DashboardView({
                       </span>
                     )}
                   </span>
+                  {wideLayout ? null : presenceBar}
                 </>
               }
             />
@@ -2690,6 +2722,7 @@ function DashboardView({
                 owner: canAccess && canEdit,
                 saveAs: canSaveAs,
               }}
+              presence={wideLayout ? presenceBar : undefined}
               lockedReason={locked && mayEdit ? t("dashboards.managedLocked") : undefined}
               controls={controls}
               filters={

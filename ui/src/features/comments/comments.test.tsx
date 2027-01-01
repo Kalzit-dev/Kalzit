@@ -14,6 +14,8 @@ let live: ReturnType<typeof installFakeLive>;
 
 beforeEach(() => {
   live = installFakeLive();
+  // jsdom scrolls nothing.
+  Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
   live.reset();
@@ -112,6 +114,10 @@ describe("comments on a dashboard", () => {
     });
     const side = await openAll(user);
     const thread = await within(side).findByRole("article", { name: "Thread by Jonas Brandt" });
+    // Going into a thread selects it and leaves the focus where the person put it.
+    act(() => within(thread).getByRole("button", { name: "Answer" }).focus());
+    expect(thread.getAttribute("aria-current")).toBe("true");
+    expect(document.activeElement?.textContent).toBe("Answer");
     await user.click(within(thread).getByRole("button", { name: "Answer" }));
     await user.type(
       within(thread).getByRole("textbox", { name: "Answer to Jonas Brandt" }),
@@ -177,6 +183,7 @@ describe("comments on a dashboard", () => {
     }, "?comment=old");
     const side = await drawer();
     expect(await within(side).findByText("Long done")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement?.tagName).toBe("ARTICLE"));
     await waitFor(() => expect(app.router.state.location.search).not.toHaveProperty("comment"));
   });
 

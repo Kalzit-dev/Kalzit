@@ -311,6 +311,26 @@ Live is a choice of this view of the dashboard and is not saved with it.
 
 ![A dashboard with live on: the refresh button reads Live and each panel says how it stays current](../screenshots/dashboard-live-dark.png)
 
+## Who is here
+
+When a server admin has turned presence on, the header of a dashboard shows who else has it open:
+their pictures or initials, those who edit first (with a small pen), then the latest arrivals.
+
+- Point at a picture, or move to it with Tab, to read the name, the task and what the person does,
+  for example **editing since 14:02**. A faded picture means idle.
+- A click on a picture or on **+3** opens the list of everyone. On a phone the pictures stand beside
+  the title, and the list opens from the bottom edge.
+- When you start to edit and someone else edits too, a short message says so. Saving still works as
+  described under [Versions and history](#versions-and-history).
+- **Show me here** in that list, or **Presence** under **Account** > **Profile and language**,
+  decides whether others see you, on all dashboards. Off, you do not see them either. The one
+  exception: people who edit the same dashboard at the same time always see each other.
+- You are shown once, also with several windows open. With more than 8 windows, the further ones
+  show the dashboard without presence and say so.
+
+Nobody sees your time range or variables, and there is no history of who was here. Public links
+show nobody and are not counted.
+
 ## Annotations
 
 Annotations mark points or spans in time on every time chart.

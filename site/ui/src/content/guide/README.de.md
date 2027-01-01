@@ -1,4 +1,4 @@
-<!-- source: sha256:f98ed2f4000835d29ac3691f4e1ae2892c28f08b23becef8e76d83acaf232c39 -->
+<!-- source: sha256:8c1c73eb9a98106419d10db4999f9f79eb0e6532ad01ceed9d76ea55ed7414b2 -->
 # Das Kit von Kalzit
 
 Jeder Bildschirm von Kalzit ist aus den Komponenten in diesem Ordner gebaut. In M9 wird daraus das
@@ -133,6 +133,7 @@ Klick nimmt.
 | Fließtext, vor allem von einem Modell                  | `Prose` (`text` als Markdown, nie HTML; `streaming`, `muted`, `announce="sentences"`)                                                                                                 | eine eigene Darstellung                 |
 | Code oder eine Abfrage zum Lesen                       | `CodeBlock` (`caption`, `copyLabel`, `maxLines`, `wrap`); `QueryPreview` in einem Dialog, der sie speichert                                                                           | ein eigenes `<pre>`                     |
 | Eine Person                                            | `Avatar`                                                                                                                                                                              | Initialen oder ein Bild in einem eigenen Kreis |
+| Wer gerade da ist, nebeneinander | `AvatarRow` (`people`, `shown`, `onOpen` öffnet die Liste aller) | überlappende Avatare von Hand |
 
 ### Aufbau
 
@@ -268,6 +269,9 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
   weiter, Pos1 und Ende an die Grenzen; `valueText` wird statt der Zahl vorgelesen.
 - **PictureCrop**: ein Tab-Halt; die Pfeiltasten verschieben den Ausschnitt, mit Umschalt weiter,
   „+“ und „-“ machen das Bild größer und kleiner. `describedBy` nennt den Text, der das sagt.
+- **AvatarRow**: eine benannte Gruppe; jeder Avatar und „+n“ ist ein Tab-Halt, der dieselbe Liste
+  öffnet, und sein Name sagt, wer es ist und was die Person tut. Kommt oder geht jemand, wird nichts
+  vorgelesen.
 - **RangeSlider**: zwei Tab-Halte, jeder mit den Tasten eines `Slider`; jeder Griff hält am anderen
   an.
 - **NumberStepper**, **NumberInput**: Tippen und die Pfeiltasten ändern nur den Text; er gilt mit
