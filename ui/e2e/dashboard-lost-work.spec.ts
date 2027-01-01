@@ -600,13 +600,15 @@ test("CRAWL-11 on a phone a playlist's buttons stand below the row of a panel sh
     );
     expect(boxes.length).toBeGreaterThan(5);
     for (const [at, a] of boxes.entries()) {
-      expect(a.left, `${a.name} at ${width}`).toBeGreaterThanOrEqual(0);
-      expect(a.right, `${a.name} at ${width}`).toBeLessThanOrEqual(width);
       for (const b of boxes.slice(at + 1)) {
         const apart =
           a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
         expect(apart, `“${a.name}” and “${b.name}” at ${width}`).toBe(true);
       }
+    }
+    for (const { name, left, right } of boxes) {
+      expect(left, `${name} at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(right, `${name} at ${width}`).toBeLessThanOrEqual(width);
     }
   }
 });

@@ -638,9 +638,7 @@ export function withValidCurrent(variable: VariableModel): VariableModel {
   }
   const { current, ...rest } = variable;
   const [first] = valid;
-  return first === undefined
-    ? rest
-    : { ...rest, current: Array.isArray(current) ? valid : first };
+  return first === undefined ? rest : { ...rest, current: Array.isArray(current) ? valid : first };
 }
 
 /** A value as a list: one text is a list of one, nothing is an empty list. */
