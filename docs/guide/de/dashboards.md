@@ -393,6 +393,8 @@ ausschalten.
   in der Kopfzeile eines Panels zählt seine offenen Threads und öffnet nur diese.
 - **Kommentieren** im Menü eines Panels beginnt einen Thread zu diesem Panel. Enter sendet,
   Umschalt+Enter beginnt eine neue Zeile. Markdown geht; Bilder und HTML werden nicht gezeigt.
+- Mit `@` und dem Anfang eines Namens erwähnst du eine Person oder ein Team. Die Liste zeigt nur, wer
+  dieses Dashboard lesen darf; wähle mit den Pfeiltasten und Enter, oder schreib einfach weiter.
 - **Zeitraum** gibt den angezeigten Zeitraum mit. Ein Klick auf den Zeitraum eines Threads stellt das
   Dashboard darauf ein; solange der Thread ausgewählt ist, ist er in Zeitdiagrammen markiert.
 - Ist etwas geklärt, markierst du den Thread als erledigt. Unter **Erledigt** findest du ihn wieder

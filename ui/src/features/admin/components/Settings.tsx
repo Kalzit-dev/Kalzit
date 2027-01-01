@@ -140,7 +140,13 @@ export function useSettingChanges({
         key: job.key,
         value: job.value,
         previous: setting.value,
-        previousSource: setting.source,
+        // Without a value of its own a setting can show another than a reset leads to (who may
+        // comment, where the server's default changed): undo then writes what was there.
+        previousSource:
+          setting.source === "default" &&
+          JSON.stringify(setting.value) !== JSON.stringify(setting.default)
+            ? "database"
+            : setting.source,
         version: setting.version,
         ...(job.reset === undefined ? {} : { reset: job.reset }),
       };

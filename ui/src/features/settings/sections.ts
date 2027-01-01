@@ -118,6 +118,15 @@ const COLLABORATION_CARDS: readonly SettingsCardDef[] = [
       "collaboration.live_connections",
     ],
   },
+  {
+    title: "settings.collaboration.comments",
+    lead: "settings.collaboration.commentsLead",
+    keys: [
+      "collaboration.comments_enabled",
+      "collaboration.comments_from_default",
+      "collaboration.comments_keep_resolved_days",
+    ],
+  },
 ];
 const ORG_COLLABORATION_CARDS: readonly SettingsCardDef[] = [
   {
@@ -127,6 +136,10 @@ const ORG_COLLABORATION_CARDS: readonly SettingsCardDef[] = [
   {
     title: "settings.collaboration.presence",
     keys: ["collaboration.org_presence_enabled"],
+  },
+  {
+    title: "settings.collaboration.comments",
+    keys: ["collaboration.org_comments_enabled", "collaboration.comments_from"],
   },
 ];
 
@@ -333,11 +346,6 @@ export const ALL_SECTIONS: readonly SectionDef[] = [
     keywords: "settings.section.collaboration.keywords",
     cards: COLLABORATION_CARDS,
     keys: keysOf(COLLABORATION_CARDS),
-    laterKeys: [
-      "collaboration.comments_enabled",
-      "collaboration.comments_keep_resolved_days",
-      "collaboration.comments_from_default",
-    ],
     visible: serverAdmin,
   },
   {
@@ -670,10 +678,6 @@ export const ALL_SECTIONS: readonly SectionDef[] = [
     keywords: "settings.section.orgCollaboration.keywords",
     cards: ORG_COLLABORATION_CARDS,
     keys: keysOf(ORG_COLLABORATION_CARDS),
-    laterKeys: [
-      "collaboration.org_comments_enabled",
-      "collaboration.comments_from",
-    ],
     visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
   },
   {

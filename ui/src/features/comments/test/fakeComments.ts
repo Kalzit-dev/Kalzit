@@ -15,6 +15,14 @@ export interface FakeCommentsState {
   requests: string[];
   /** The bodies of what was written. */
   written: Record<string, unknown>[];
+  /** What the search after "@" finds, whatever was typed. */
+  mentionable: { people: Record<string, unknown>[]; teams: Record<string, unknown>[] };
+  /** What was searched for. */
+  searches: string[];
+  /** Answers searches only once this is over. */
+  holdSearch: Promise<unknown> | null;
+  /** So many searches are refused as too many. */
+  refuseSearches: number;
   /** Refuses the next write. */
   refuse: { status: number; code: string; reason: string; params?: Record<string, string> } | null;
 }
@@ -64,6 +72,10 @@ export function commentsFake(): FakeArea<FakeCommentsState> {
     threads: [],
     requests: [],
     written: [],
+    mentionable: { people: [], teams: [] },
+    searches: [],
+    holdSearch: null,
+    refuseSearches: 0,
     refuse: null,
   };
   let nextId = 1;
@@ -84,8 +96,30 @@ export function commentsFake(): FakeArea<FakeCommentsState> {
       counts: counts(),
     });
 
-  function handle({ method, route, search, body }: FakeRequest): Response | undefined {
+  async function findPeople(query: string): Promise<Response> {
+    state.searches.push(query);
+    await state.holdSearch;
+    if (state.refuseSearches > 0) {
+      state.refuseSearches -= 1;
+      return refused(429, {
+        code: "rate_limited",
+        reason: "comments.too_many_searches",
+        retryAfterSecs: 1,
+      });
+    }
+    return json(200, state.mentionable);
+  }
+
+  function handle({
+    method,
+    route,
+    search,
+    body,
+  }: FakeRequest): Response | undefined | Promise<Response> {
     const [area, , routes, id, action] = route.split("/").slice(4);
+    if (area === "dashboards" && routes === "mentionable") {
+      return findPeople(search.get("q") ?? "");
+    }
     if (area !== "dashboards" || routes !== "comments") return undefined;
     state.requests.push(`${method} ${route}`);
     if (!state.on) return refused(409, { code: "conflict", reason: "comments.off" });

@@ -147,6 +147,7 @@ export default function CommentsDrawer({
       footer={
         access === null ? null : access.mayWrite ? (
           <CommentWriter
+            scope={scope}
             hub={hub}
             place="new"
             label={

@@ -111,6 +111,29 @@ test("two people talk about a panel, and each sees the other's words at once", a
   await other.close();
 });
 
+test("a person is found after an @ and mentioned by key", async ({ page }) => {
+  const id = await dashboard(unique("Halle D"));
+  await signInOwner(page);
+  await page.goto(`/dashboards/${id}`);
+  await page.getByRole("button", { name: t("comments.toolbarCount", { count: 0 }) }).click();
+  const side = drawer(page);
+  const field = side.getByRole("textbox", { name: t("comments.write.dashboard") });
+  await field.pressSequentially("Ask @Vera");
+  const list = side.getByRole("listbox", { name: t("comments.mention.title") });
+  const entry = list.getByRole("option").filter({ hasText: viewer.name });
+  await expect(entry).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+  // Another test's Vera may be listed first.
+  for (let step = 0; step < 8 && (await entry.getAttribute("aria-selected")) !== "true"; step++) {
+    await field.press("ArrowDown");
+  }
+  await field.press("Enter");
+  await expect(field).toHaveValue(`Ask @${viewer.name} `);
+  await expect(field).toBeFocused();
+  await field.press("Enter");
+  await expect(side.getByRole("article").getByText(`@${viewer.name}`)).toBeVisible();
+});
+
 test("a link opens its thread, and a phone shows it as a sheet", async ({ page }) => {
   const id = await dashboard(unique("Halle C"));
   const answer = await owner.context.post(`/api/orgs/${owner.orgId}/dashboards/${id}/comments`, {

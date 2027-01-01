@@ -251,6 +251,35 @@ export async function deleteComment(
   return parseAnswer(await send("DELETE", path(orgId, dashboardId, commentId)));
 }
 
+/** Someone or a team that can be mentioned: only those who may read the dashboard. */
+export interface Mentionable {
+  kind: Mention["kind"];
+  id: string;
+  name: string;
+  /** What a person does, in their own words; empty without. */
+  job: string;
+  /** How many people a team has. */
+  members: number;
+}
+
+export async function searchMentionable(
+  orgId: string,
+  dashboardId: string,
+  query: string,
+): Promise<Mentionable[]> {
+  const params = new URLSearchParams({ q: query });
+  const answer = await send("GET", `${orgPath(orgId, "dashboards", dashboardId, "mentionable")}?${params}`);
+  const found = isRecord(answer) ? answer : {};
+  const parse = (kind: Mention["kind"]) => (value: unknown) =>
+    isRecord(value) && typeof value.id === "string" && typeof value.name === "string"
+      ? [{ kind, id: value.id, name: value.name, job: str(value.job), members: num(value.members) }]
+      : [];
+  return [
+    ...list(found.people).flatMap(parse("user")),
+    ...list(found.teams).flatMap(parse("team")),
+  ];
+}
+
 export async function setResolved(
   orgId: string,
   dashboardId: string,

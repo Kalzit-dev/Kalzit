@@ -213,6 +213,7 @@ export function CommentThreadView({
       ) : null}
       {!access.mayWrite ? null : answering && !resolved ? (
         <CommentWriter
+          scope={scope}
           hub={hub}
           place={`answer:${thread.id}`}
           label={t("comments.answerTo", { name: firstName })}
@@ -354,6 +355,7 @@ function CommentView({
       </div>
       {editing ? (
         <CommentWriter
+          scope={scope}
           hub={hub}
           place={place}
           label={t("comments.editLabel")}

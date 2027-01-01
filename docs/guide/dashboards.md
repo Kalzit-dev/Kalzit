@@ -354,6 +354,8 @@ server admin turns them on; an organization can turn them off for itself.
   in a panel's header counts its open threads and opens only those.
 - **Comment** in a panel's menu starts a thread about that panel. Enter sends, Shift+Enter starts a
   new line. Markdown works; pictures and HTML are not shown.
+- Type `@` and the start of a name to mention a person or a team. The list shows only those who may
+  read this dashboard; choose with the arrow keys and Enter, or keep writing.
 - **Time range** adds the time range on screen. A click on a thread's time range sets the dashboard
   to it; while the thread is selected, time charts mark it.
 - Once something is settled, mark the thread as resolved. You find it again under **Resolved** and

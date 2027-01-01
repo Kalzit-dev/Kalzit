@@ -290,6 +290,28 @@ describe("server settings rows", () => {
     await waitFor(() => expect(stored).toMatchObject({ value: 500, source: "database" }));
   });
 
+  it("leads who may comment back to the server's default, and undo to what was there", async () => {
+    const key = "collaboration.comments_from";
+    const { user, admin, server } = await openAdmin("/admin/org/collaboration", {
+      setup: (state) => {
+        const [other] = state.orgSettings;
+        // An organization from before the server had its default: none of its own.
+        if (other !== undefined) {
+          state.orgSettings.push({ ...other, key, value: "view", default: "edit" });
+        }
+      },
+    });
+    const rows = within(await row(key));
+    expect(rows.getByText("Changed · default: Edit")).toBeTruthy();
+    await user.click(rows.getByRole("button", { name: /^Reset / }));
+    const stored = admin.orgSettings.find((s) => s.key === key);
+    await waitFor(() => expect(stored?.value).toBe("edit"));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(stored?.value).toBe("view"));
+    const batches = server.calls.filter((call) => call.path.endsWith("/settings/batch"));
+    expect(batches).toHaveLength(1);
+  });
+
   it("names the value in effect beside a refused one and discards what was typed", async () => {
     const { user, server } = await openAdmin("/admin/server/datasources", { isServerAdmin: true });
     const rows = within(await row("datasources.max_rows"));

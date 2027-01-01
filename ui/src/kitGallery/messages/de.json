@@ -508,5 +508,7 @@
   "kitGallery.watches": "sieht zu",
   "kitGallery.pictures": "Bilder",
   "kitGallery.visiblePart": "Ausschnitt",
-  "kitGallery.cropKeys": "Zieh das Bild oder nimm die Pfeiltasten."
+  "kitGallery.cropKeys": "Zieh das Bild oder nimm die Pfeiltasten.",
+  "kitGallery.composerCompletes": "Kommentar, ein Name wird ergänzt",
+  "kitGallery.peopleToMention": "Personen zum Erwähnen"
 }

@@ -424,10 +424,10 @@
   "settings.section.orgSharing.keywords": "share sharing public link snapshot",
   "settings.section.collaboration.label": "Working together",
   "settings.section.collaboration.lead": "What people on this server see of each other. Applies at once to every organization.",
-  "settings.section.collaboration.keywords": "collaboration profile picture avatar initials",
+  "settings.section.collaboration.keywords": "collaboration profile picture avatar initials comment",
   "settings.section.orgCollaboration.label": "Working together in the organization",
   "settings.section.orgCollaboration.lead": "What the members see of each other. Here you can only turn off what the server allows.",
-  "settings.section.orgCollaboration.keywords": "collaboration profile picture avatar initials",
+  "settings.section.orgCollaboration.keywords": "collaboration profile picture avatar initials comment",
   "settings.section.myShares.label": "My shares",
   "settings.section.myShares.lead": "Public links and snapshots made by this account, in all of its organizations.",
   "settings.section.myShares.keywords": "share sharing public link snapshot revoke",
@@ -479,5 +479,9 @@
   "settings.collaboration.pictures": "Profile pictures",
   "settings.collaboration.picturesLead": "Pictures are kept in Kalzit’s own database. Kalzit asks no picture service on the internet.",
   "settings.collaboration.presence": "Presence",
-  "settings.collaboration.presenceLead": "The header of a dashboard shows who has it open."
+  "settings.collaboration.presenceLead": "The header of a dashboard shows who has it open.",
+  "settings.collaboration.comments": "Comments",
+  "settings.collaboration.commentsLead": "On dashboards and single panels.",
+  "settings.commentsFrom.view": "View",
+  "settings.commentsFrom.edit": "Edit"
 }

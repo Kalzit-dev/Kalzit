@@ -356,7 +356,19 @@ ist aus, bis ein Server-Admin es einschaltet.
   mit einem offenen Dashboard braucht eine, solange Anwesenheit an ist; weitere Fenster arbeiten
   ohne Anwesenheit und ohne Live-Aktualisierung.
 
-Eine Organisation kann Bilder und Anwesenheit für ihre Mitglieder abschalten, unter **Verwaltung** >
+- **Kommentare**: Dashboards und einzelne Panels lassen sich kommentieren
+  ([Kommentare](dashboards.md#kommentare)). Aus heißt: Kommentare bleiben gespeichert und werden nicht
+  gezeigt.
+- **Wer kommentieren darf (neue Organisationen)**: Bei **Ansehen** kommentieren alle, die das
+  Dashboard lesen dürfen, bei **Bearbeiten** nur, wer es ändern darf. Bestehende Organisationen
+  behalten ihre Einstellung.
+- **Erledigte Kommentare löschen nach (Tagen)**: 0 behält sie.
+
+Eine Organisation stellt **Wer kommentieren darf** für sich ein; Zurücksetzen führt zum Wert des
+Servers. Kommentieren braucht außerdem das Recht `comments:write`. Eigene Rollen von vor Version 0.9.2
+haben es nicht: Die Liste der Rollen kennzeichnet sie, und auf der Seite der Rolle gibst du es ihnen.
+
+Eine Organisation kann Bilder, Anwesenheit und Kommentare für ihre Mitglieder abschalten, unter **Verwaltung** >
 **Organisation** > **Zusammenarbeit**. In E-Mails, Berichten und öffentlichen Links erscheint nie
 ein Bild.
 

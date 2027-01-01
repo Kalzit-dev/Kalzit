@@ -340,7 +340,17 @@ until a server admin turns it on.
   open dashboard needs one while presence is on; further windows work without presence and live
   updates.
 
-An organization can turn pictures and presence off for its members under **Administration** > **Organization** >
+- **Comments**: people can comment on dashboards and single panels
+  ([Comments](dashboards.md#comments)). Off, comments are kept and not shown.
+- **Who may comment (new organizations)**: **View** lets everyone comment who may read the dashboard,
+  **Edit** only those who may change it. Existing organizations keep their setting.
+- **Delete resolved comments after (days)**: 0 keeps them.
+
+An organization sets **Who may comment** for itself; resetting it leads back to the server's value.
+Commenting also needs the permission `comments:write`. Custom roles from before version 0.9.2 do not
+have it: the list of roles marks them, and you give it to them on the role's page.
+
+An organization can turn pictures, presence and comments off for its members under **Administration** > **Organization** >
 **Working together**. Pictures never appear in mails, reports or public links.
 
 ### Outbound connections

@@ -65,5 +65,12 @@
   "comments.older": "Load older ones",
   "comments.retry": "Try again",
   "comments.threadGone": "This thread no longer exists.",
-  "comments.announce": "Open comments: {count}"
+  "comments.announce": "Open comments: {count}",
+  "comments.mention.title": "People and teams who may read this dashboard",
+  "comments.mention.team": "Team · {count} people",
+  "comments.mention.teamOne": "Team · 1 person",
+  "comments.mention.found": "{count} suggestions",
+  "comments.mention.foundOne": "1 suggestion",
+  "comments.mention.paused": "The search takes a short break and goes on by itself.",
+  "comments.mention.failed": "The search for people failed. Just keep writing."
 }

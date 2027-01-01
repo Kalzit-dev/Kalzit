@@ -57,6 +57,8 @@ const SIDE_BY_SIDE: ReadonlySet<string> = new Set([
   "appearance.default_theme_light",
   "appearance.default_theme_dark",
   "appearance.accent",
+  "collaboration.comments_from",
+  "collaboration.comments_from_default",
   "security.two_factor_required",
   "security.two_factor_methods",
 ]);
@@ -201,6 +203,12 @@ function choicesOf(t: Translate, key: string): Choice[] | undefined {
         { value: "errors", label: t("settings.eventLog.errors") },
         { value: "warnings", label: t("settings.eventLog.warnings") },
         { value: "off", label: t("settings.off") },
+      ];
+    case "collaboration.comments_from":
+    case "collaboration.comments_from_default":
+      return [
+        { value: "view", label: t("settings.commentsFrom.view") },
+        { value: "edit", label: t("settings.commentsFrom.edit") },
       ];
     // Header names, the same in every language.
     case "security.forwarded_headers":
@@ -357,7 +365,9 @@ export function settingState(
     };
   }
   if (
-    setting.source !== "database" ||
+    // Also without a value of its own one can differ: who may comment in an organization from
+    // before the server had another default.
+    (setting.source !== "database" && setting.source !== "default") ||
     JSON.stringify(setting.value) === JSON.stringify(setting.default)
   ) {
     return undefined;

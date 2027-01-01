@@ -65,5 +65,12 @@
   "comments.older": "Ältere laden",
   "comments.retry": "Noch einmal versuchen",
   "comments.threadGone": "Diesen Thread gibt es nicht mehr.",
-  "comments.announce": "Offene Kommentare: {count}"
+  "comments.announce": "Offene Kommentare: {count}",
+  "comments.mention.title": "Personen und Teams, die dieses Dashboard lesen dürfen",
+  "comments.mention.team": "Team · {count} Personen",
+  "comments.mention.teamOne": "Team · 1 Person",
+  "comments.mention.found": "{count} Vorschläge",
+  "comments.mention.foundOne": "1 Vorschlag",
+  "comments.mention.paused": "Die Suche macht kurz Pause und geht gleich weiter.",
+  "comments.mention.failed": "Die Suche nach Personen ist fehlgeschlagen. Schreib einfach weiter."
 }

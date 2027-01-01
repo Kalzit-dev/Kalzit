@@ -1,16 +1,33 @@
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { Combobox, ComboboxList } from "../../components/Combobox";
 import { Composer } from "../../components/Composer";
 import { FormAlert } from "../../components/FormAlert";
+import { type ComboboxOption, useCombobox } from "../../components/useCombobox";
 import { useI18n } from "../../i18n/i18n";
 import { shortcutText } from "../../shortcuts/registry";
 import { errorMessage } from "../dashboards/ui/errors";
-import { MAX_COMMENT_CHARS } from "./api";
+import { MAX_COMMENT_CHARS, type Mentionable } from "./api";
+import type { CommentsScope } from "./cache";
 import type { CommentsHub } from "./hub";
-import { changeDraft, draftLength, EMPTY_DRAFT, type MentionDraft, toStored } from "./mentionText";
+import { MentionEntry } from "./MentionList";
+import {
+  changeDraft,
+  draftLength,
+  EMPTY_DRAFT,
+  insertMention,
+  type MentionDraft,
+  type MentionQuery,
+  mentionQuery,
+  toStored,
+} from "./mentionText";
+import { useMentionSearch } from "./useMentionSearch";
 import "./comments.css";
 
+type MentionOption = Mentionable & ComboboxOption;
+
 interface CommentWriterProps {
+  scope: CommentsScope;
   hub: CommentsHub;
   /** Which text this is, so it is kept while the drawer is closed (`CommentsHub.drafts`). */
   place: string;
@@ -31,6 +48,7 @@ interface CommentWriterProps {
 
 /** The field for a comment, an answer or a change. What was typed stays until it is sent. */
 export function CommentWriter({
+  scope,
   hub,
   place,
   label,
@@ -65,10 +83,56 @@ export function CommentWriter({
       onSent?.();
     },
   });
+  const write = (next: MentionDraft) => {
+    hub.drafts.set(place, next);
+    setDraft(next);
+    if (send.isError) send.reset();
+  };
+
+  // What stands after an "@" at the caret. Escape leaves that word alone until another begins.
+  const [typed, setTyped] = useState<MentionQuery | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
+  const look = (next: MentionDraft, caret: number) => {
+    const query = mentionQuery(next, caret);
+    setTyped(query);
+    if (query?.start !== left) setLeft(null);
+  };
+  const wanted = typed === null || typed.start === left ? null : typed;
+  const { found, waiting, paused, failed } = useMentionSearch(scope, wanted?.query ?? null);
+  const options: MentionOption[] = found.map((one) => ({ ...one, key: `${one.kind}:${one.id}` }));
+  const combobox = useCombobox<MentionOption>({
+    groups: [{ key: "all", options }],
+    search: wanted?.query ?? "",
+    open: wanted !== null && options.length > 0,
+    waiting,
+    onEscape: () => setLeft(wanted?.start ?? null),
+    onChoose: (option) => {
+      if (wanted === null) return;
+      const next = insertMention(draft, wanted, option);
+      write(next.draft);
+      setTyped(null);
+      requestAnimationFrame(() => {
+        field.current?.focus();
+        field.current?.setSelectionRange(next.caret, next.caret);
+      });
+    },
+  });
+  const searchStatus =
+    wanted === null
+      ? undefined
+      : paused
+        ? t("comments.mention.paused")
+        : failed
+          ? t("comments.mention.failed")
+          : waiting
+            ? undefined
+            : options.length === 1
+              ? t("comments.mention.foundOne")
+              : t("comments.mention.found", { count: options.length });
   const tooLong = draftLength(draft) > MAX_COMMENT_CHARS;
 
   return (
-    <div className="comment-writer">
+    <Combobox className="comment-writer" onLeave={() => setTyped(null)}>
       <Composer
         label={label}
         placeholder={placeholder}
@@ -76,12 +140,30 @@ export function CommentWriter({
         stopLabel={submitLabel}
         submitDetail={t("comments.write.keys", { newline: shortcutText("ask.newline") })}
         value={draft.text}
-        onChange={(text) => {
-          const next = changeDraft(draft, text);
-          hub.drafts.set(place, next);
-          setDraft(next);
-          if (send.isError) send.reset();
+        onChange={(text, caret) => {
+          const next = changeDraft(draft, text, caret);
+          write(next);
+          look(next, caret);
         }}
+        onCaret={(caret) => {
+          if (typed !== null && caret !== typed.end) look(draft, caret);
+        }}
+        suggestions={{
+          combobox,
+          activeId:
+            combobox.active === undefined ? undefined : combobox.optionId(combobox.active),
+          title: t("comments.mention.title"),
+          // The note beside the button says it, and is read out there.
+          status: paused || failed ? undefined : searchStatus,
+          children: (
+            <ComboboxList
+              combobox={combobox}
+              label={t("comments.mention.title")}
+              renderOption={(option) => <MentionEntry {...option} />}
+            />
+          ),
+        }}
+        note={paused || failed ? searchStatus : undefined}
         onSubmit={() => send.mutate(draft)}
         disabledReason={
           send.isPending
@@ -94,6 +176,6 @@ export function CommentWriter({
         fieldRef={field}
       />
       <FormAlert>{send.isError ? errorMessage(t, send.error) : null}</FormAlert>
-    </div>
+    </Combobox>
   );
 }

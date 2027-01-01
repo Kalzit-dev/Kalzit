@@ -80,6 +80,27 @@
     background: var(--text-muted);
   }
 
+  /* The entries that complete a word stand below the box, in the page: nothing cuts them off. */
+  .composer__suggestions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-raised);
+  }
+
+  .composer__suggestions[hidden] {
+    display: none;
+  }
+
+  .composer__suggestions-title {
+    padding: var(--space-1) var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
   .composer__foot {
     display: flex;
     flex-wrap: wrap;

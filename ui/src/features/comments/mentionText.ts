@@ -119,3 +119,49 @@ export function changeDraft(draft: MentionDraft, text: string, caret?: number): 
   });
   return { text, mentions };
 }
+
+/** The word at the caret that a mention may come from: from its "@" to the caret. */
+export interface MentionQuery {
+  start: number;
+  end: number;
+  query: string;
+}
+
+/** "@" at the start of a word, then a name of at most two words so far. */
+const TYPED = /(?:^|[\s([{"'„“])@([^\s@]{0,60}(?: [^\s@]{1,60})?)$/u;
+
+/** What is being looked for at the caret, if it stands after an "@" that is no mention yet. */
+export function mentionQuery(draft: MentionDraft, caret: number): MentionQuery | null {
+  const query = TYPED.exec(draft.text.slice(0, caret))?.[1];
+  if (query === undefined) return null;
+  const start = caret - query.length - 1;
+  const taken = draft.mentions.some((mention) => mention.start <= start && start < mention.end);
+  return taken ? null : { start, end: caret, query };
+}
+
+/** The draft with a mention in place of what was typed, and where the caret goes. */
+export function insertMention(
+  draft: MentionDraft,
+  { start, end }: Pick<MentionQuery, "start" | "end">,
+  { kind, id, name }: { kind: Mention["kind"]; id: string; name: string },
+): { draft: MentionDraft; caret: number } {
+  const after = draft.text.slice(end);
+  const space = /^\s/.test(after) ? "" : " ";
+  const shown = `@${name}`;
+  const moved = shown.length + space.length - (end - start);
+  const mentions = [
+    ...draft.mentions.filter((mention) => mention.end <= start),
+    { start, end: start + shown.length, kind, id },
+    ...draft.mentions
+      .filter((mention) => mention.start >= end)
+      .map((mention) => ({
+        ...mention,
+        start: mention.start + moved,
+        end: mention.end + moved,
+      })),
+  ];
+  return {
+    draft: { text: `${draft.text.slice(0, start)}${shown}${space}${after}`, mentions },
+    caret: start + shown.length + 1,
+  };
+}
