@@ -134,8 +134,9 @@ test("the query editor that arrives with a variable's values sets off no loop on
   await page.goto(`/dashboards/${world.dashboardId}/panels/p1/edit`);
   const plain = page.locator(".editor-splits__lower textarea").first();
   await expect(plain).toBeVisible();
-  await page.waitForLoadState("load");
-  await expect(page.locator(".editor-splits__preview canvas").first()).toBeVisible();
+  // Everything else is there: the preview itself waits for the region.
+  await expect(page.getByRole("combobox", { name: "Data source" })).toContainText(world.sourceName);
+  await expect(page.getByRole("combobox", { name: "Region" })).toBeVisible();
 
   // Both arrive, but what React does with them waits for its next turn.
   await page.evaluate(() => {
