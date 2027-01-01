@@ -72,6 +72,10 @@ it("closes with Escape, keeps the text and sends it as text", async () => {
   // The drawer is still there: Escape closed the list only.
   await user.type(field, "{Enter}");
   await waitFor(() => expect(comments.written).toEqual([{ text: "@jon" }]));
+  // The next comment begins anew, also at the same place.
+  await waitFor(() => expect(field.value).toBe(""));
+  await user.type(field, "@jo");
+  expect(await within(side).findByRole("listbox")).toBeTruthy();
 });
 
 it("sends one search at a time and only the last word typed meanwhile", async () => {

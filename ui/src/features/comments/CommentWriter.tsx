@@ -164,7 +164,11 @@ export function CommentWriter({
           ),
         }}
         note={paused || failed ? searchStatus : undefined}
-        onSubmit={() => send.mutate(draft)}
+        onSubmit={() => {
+          setTyped(null);
+          setLeft(null);
+          send.mutate(draft);
+        }}
         disabledReason={
           send.isPending
             ? t("comments.write.sending")
