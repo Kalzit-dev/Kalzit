@@ -35,8 +35,6 @@ import { TeamAccess } from "./TeamAccess";
 import "./datasources.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 
-export { initials };
-
 const TABS = ["overview", "access", "usage", "history"] as const;
 export type DrawerTab = (typeof TABS)[number];
 

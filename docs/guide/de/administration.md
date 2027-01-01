@@ -24,8 +24,14 @@ Server-Admins, `/admin/server/<abschnitt>`). Deine eigenen Einstellungen stehen 
 Öffne deinen Namen unten in der Seitenleiste, dann **Dein Konto** (öffnet **Konto** >
 **Profil und Sprache**):
 
-- **Profil**: dein Name (gilt, sobald du das Feld verlässt, mit Rückgängig); die E-Mail-Adresse
-  ändert ein Server-Admin.
+- **Profilbild** (wenn der Server Bilder erlaubt): **Bild hochladen** nimmt eine Datei als PNG, JPEG
+  oder WebP, dann wählst du den runden Ausschnitt: mit Ziehen, mit dem Schieberegler oder mit den
+  Pfeiltasten, **+** und **-**. Es gilt sofort, mit Rückgängig; **Entfernen** bringt deine
+  Initialen zurück oder das Bild deines Anmeldedienstes. Kalzit behält nur eine kleine Kopie, in
+  der eigenen Datenbank.
+- **Profil**: dein Name und deine **Aufgabe**, ein kurzer Satz, den andere sehen, wenn sie auf dein
+  Bild zeigen (beide gelten, sobald du das Feld verlässt, mit Rückgängig); die E-Mail-Adresse ändert
+  ein Server-Admin.
 - **Sprache und Region**: **Sprache**, **Regionales Format**, **Zeitzone** (für Achsen, Tabellen
   und Zeitpläne) und **Woche beginnt am**. Ein eigenes regionales Format ist als geändert
   markiert, nennt die Vorgabe deiner Organisation und hat **Zurücksetzen**.
@@ -91,6 +97,8 @@ Organisation kann ihre nur senken.
   ein Mitglied nur ändern oder entfernen, wenn du dessen Rechte selbst hast.
 - Das Menü eines Mitglieds (**Mehr zu …**) hat **Passwort-Link senden**: Das Mitglied bekommt
   dieselbe E-Mail wie mit **Passwort vergessen?**. Dafür braucht Kalzit einen Mailserver.
+  **Profilbild entfernen…** nimmt ein Bild weg, das nicht gezeigt werden soll; die Person liest das
+  in ihrem Konto.
 - Die Liste zeigt, woher jede Mitgliedschaft kommt (eine Einladung, von Hand hinzugefügt, SCIM
   oder eine Gruppe eines Anbieters), und markiert Server-Admins und technische Konten
   (**Technisch**). **Mit Entfernten** listet von Hand entfernte Personen, die noch in einer Gruppe
@@ -260,10 +268,10 @@ findet und zu ihr springt; jeder Abschnitt und jede Einstellung hat eine eigene 
   der zweite Faktor), Registrierung, Sitzungen und Sicherheit, Regeln für Konten, Allgemein,
   Darstellung und Marke, Netzwerk und HTTPS, Ausgehende Verbindungen ([HTTPS](https.md),
   [Reverse Proxy](reverse-proxy.md)), CORS, E-Mail, Datenquellen und Ziele, Graph, Karte, Teilen,
-  Alerting, Berichte, KI ([KI](ai.md)), Plugins ([Plugins](plugins.md)), Speicher und
+  Zusammenarbeit, Alerting, Berichte, KI ([KI](ai.md)), Plugins ([Plugins](plugins.md)), Speicher und
   Aufbewahrung, Kontingente, Sicherungen ([Sichern und wiederherstellen](backup.md)), Updates,
   Export und Import und Über Kalzit. **Verwaltung** > **Organisation**: Allgemein, Teilen,
-  Alerting, Berichte, KI, Graph, Plugins und Apps. **Konto**: Profil und Sprache, Anmeldung und
+  Zusammenarbeit, Alerting, Berichte, KI, Graph, Plugins und Apps. **Konto**: Profil und Sprache, Anmeldung und
   Sicherheit ([Anmeldung und Sicherheit](account-security.md)), Tastenkürzel und Meine Freigaben.
 
 ![Verwaltung > Server > Darstellung und Marke](../../screenshots/settings-dark.png)
@@ -330,6 +338,21 @@ und zeigt nur deinen Hinweis oder die Zeile zum Produkt. Die Änderung gilt sofo
 rückgängig machen. Auf einem Server mit eigenem Produktnamen oder Logo ist das Bild blasser
 gezeichnet. Schmale Bildschirme, die Darstellung „Hoher Kontrast“ und die erzwungenen Farben des
 Betriebssystems zeigen es nie.
+
+### Zusammenarbeit
+
+**Verwaltung** > **Server** > **Zusammenarbeit** legt fest, was Menschen voneinander sehen. Alles
+ist aus, bis ein Server-Admin es einschaltet.
+
+- **Eigene Profilbilder erlauben**: Jede Person kann ein Bild von sich hochladen. Aus heißt: Kalzit
+  zeigt überall die Initialen; gespeicherte Bilder bleiben erhalten.
+- **Bild vom Anmeldedienst übernehmen**: Der Server holt es, wenn sich eine Person über OpenID
+  Connect, SAML oder LDAP anmeldet. Ein selbst hochgeladenes Bild geht vor.
+- **Größte Bilddatei**: 100 kB bis 20 MB.
+
+Eine Organisation kann Bilder für ihre Mitglieder abschalten, unter **Verwaltung** >
+**Organisation** > **Zusammenarbeit**. In E-Mails, Berichten und öffentlichen Links erscheint nie
+ein Bild.
 
 ### Ausgehende Verbindungen
 

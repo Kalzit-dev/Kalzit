@@ -529,7 +529,7 @@ export function MembersPage() {
                             )}
                       </td>
                       <td {...STACK_ROLES.cell} className="admin-table__actions">
-                        {canChange || canRemove ? (
+                        {memberEntries(member).length > 0 ? (
                           <ToolbarMenu
                             label={t("admin.members.moreFor", { name: member.name })}
                             icon="more"

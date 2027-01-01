@@ -9,7 +9,7 @@ import { useOrgPermissions } from "../../org/useOrg";
 import { PersonAvatar } from "../../people/PersonAvatar";
 import { listPickableMembers, MAX_PAGE_SIZE } from "../admin/api";
 import { REPORTS_KEY, type ReportsStatus } from "./api";
-import { type DraftRecipient, initials, looksLikeEmail } from "./model";
+import { type DraftRecipient, looksLikeEmail } from "./model";
 import "./reports.css";
 
 /** What ends an address besides Enter; the comma comes last, a name may have one ("Hopper, Grace"). */
