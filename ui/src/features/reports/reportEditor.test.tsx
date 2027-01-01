@@ -11,7 +11,7 @@ import { MAX_PAGE_SIZE } from "../admin/api";
 import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { PG_ID } from "../datasources/test/fakeDatasources";
-import { changedParts, draftFromReport } from "./model";
+import { changedParts, draftFromReport, inputOf } from "./model";
 import { FAKE_REPORTS_ON, fakeReport, fakeRun } from "./test/fakeReports";
 
 const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
@@ -69,6 +69,14 @@ describe("what the save bar counts as a change", () => {
       "schedule",
       "format",
     ]);
+    expect(changedParts(initial, { ...initial, csvOneFile: true })).toEqual(["format"]);
+  });
+
+  it("sends one CSV file for all queries only with the CSV format", () => {
+    const draft = draftFromReport(fakeReport("r1", { formats: ["pdf", "csv"], csvOneFile: true }));
+    expect(inputOf(draft).csvOneFile).toBe(true);
+    expect("csvOneFile" in inputOf({ ...draft, format: "pdf" })).toBe(false);
+    expect("csvOneFile" in inputOf({ ...draft, csvOneFile: false })).toBe(false);
   });
 });
 

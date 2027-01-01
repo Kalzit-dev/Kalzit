@@ -1072,7 +1072,12 @@ variables?: Record<string, unknown>, schedule: Schedule,
 /**
  * An IANA time zone: when the schedule runs and how times in the report read.
  */
-timeZone: string, formats: Array<ReportFormat>, language: ReportLanguage, recipients?: Array<Recipient>, paused?: boolean, 
+timeZone: string, formats: Array<ReportFormat>, 
+/**
+ * All queries in one CSV file: their rows one below the other, with a column that names the
+ * query and, with several panels, one that names the panel. Counts only with the CSV format.
+ */
+csvOneFile?: boolean, language: ReportLanguage, recipients?: Array<Recipient>, paused?: boolean, 
 /**
  * The version an update started from.
  */
@@ -1093,7 +1098,11 @@ external: boolean,
  */
 key?: string, };
 
-export type Report = { id: string, name: string, description: string, dashboardId: string, dashboardTitle: string, panelIds: Array<string> | null, timeRange: ReportTimeRange | null, variables: Record<string, unknown>, schedule: Schedule, timeZone: string, formats: Array<ReportFormat>, language: ReportLanguage, recipients: Array<RecipientView>, paused: boolean, 
+export type Report = { id: string, name: string, description: string, dashboardId: string, dashboardTitle: string, panelIds: Array<string> | null, timeRange: ReportTimeRange | null, variables: Record<string, unknown>, schedule: Schedule, timeZone: string, formats: Array<ReportFormat>, 
+/**
+ * All queries in one CSV file instead of one file each.
+ */
+csvOneFile: boolean, language: ReportLanguage, recipients: Array<RecipientView>, paused: boolean, 
 /**
  * The next scheduled run; `null` while paused or while reports are off.
  */
