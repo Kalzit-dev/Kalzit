@@ -167,7 +167,7 @@ describe("comments on a dashboard", () => {
   });
 
   it("opens the thread a link names, also a resolved one, and clears the address", async () => {
-    const { router } = setup((state) => {
+    const { app } = setup((state) => {
       state.threads.push(
         fakeThread("old", [fakeComment("old", "Long done")], {
           resolvedAt: Date.now(),
@@ -177,7 +177,7 @@ describe("comments on a dashboard", () => {
     }, "?comment=old");
     const side = await drawer();
     expect(await within(side).findByText("Long done")).toBeTruthy();
-    await waitFor(() => expect(router.state.location.search).not.toHaveProperty("comment"));
+    await waitFor(() => expect(app.router.state.location.search).not.toHaveProperty("comment"));
   });
 
   it("says so when a linked thread is gone", async () => {

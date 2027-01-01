@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
-import { isApiError } from "../../api/client";
 import type { ErrorBody } from "../../api/generated/shapes";
 import { liveClient } from "../../live/client";
+import { errorReason } from "../datasources/reasons";
 import { refreshAll, refreshThread, summaryQuery } from "./cache";
 import type { CommentsHub } from "./hub";
 
@@ -38,7 +38,7 @@ export default function CommentsSync({ orgId, dashboardId, trashed, hub }: Comme
     }
   }, [data, hub]);
   useEffect(() => {
-    if (isApiError(error) && error.reason === "comments.off") {
+    if (errorReason(error)?.reason === "comments.off") {
       hub.close();
       hub.set({ off: true });
     }
