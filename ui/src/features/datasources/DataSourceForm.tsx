@@ -364,11 +364,7 @@ function NewDataSource({ orgId }: { orgId: string }) {
         <Stepper current={step} />
       </PageActions>
       {/* While the source is being added its kind is settled. */}
-      <section
-        className="ds-kinds"
-        aria-labelledby={`${pickerId}-title`}
-        inert={create.isPending}
-      >
+      <section className="ds-kinds" aria-labelledby={`${pickerId}-title`} inert={create.isPending}>
         <div className="ds-kinds__head">
           {/* The count stays out of the heading, so the heading is named "Kind" alone. */}
           <div className="ds-kinds__title">
@@ -1054,7 +1050,9 @@ export function SettingsForm({
     }
     // Unsaved until the server took it: a refused save still asks before the page is left.
     setSent(now);
-    onSubmit(output, () => (sameJson(latest.current, now) ? null : { now: latest.current, sent: now }));
+    onSubmit(output, () =>
+      sameJson(latest.current, now) ? null : { now: latest.current, sent: now },
+    );
   }
 
   /** Tests what is entered now; the form stays as it is, nothing is saved. */

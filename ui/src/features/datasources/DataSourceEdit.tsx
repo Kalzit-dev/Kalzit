@@ -177,7 +177,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
     mutationFn: async ({ output, expected }: SaveRequest) => {
       // A passing test of exactly what is saved now counts as the source's latest test: the
       // stored source is tested again, so the server keeps the result for the list and the page.
-      const tested = testForm.data?.ok === true && sameTarget(testForm.variables.output, output);
+      const tested = testForm.data?.ok === true && sameTarget(testForm.variables?.output, output);
       let saved = await updateDatasource(orgId, datasourceId, {
         name: output.name,
         secrets: output.secrets,
@@ -286,9 +286,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
   // The last test of unsaved changes, read from the test itself: an edit resets it, so the late
   // answer to a test of older settings never shows below the new ones.
   const draft =
-    testForm.data !== undefined && !testsSaved(testForm.variables.output)
-      ? testForm.data
-      : null;
+    testForm.data !== undefined && !testsSaved(testForm.variables.output) ? testForm.data : null;
   const remove = useMutation({
     mutationFn: (expected: number | undefined) => deleteDatasource(orgId, datasourceId, expected),
     onError: (error) => {

@@ -30,10 +30,7 @@ export const carriedKey = (orgId: string, datasourceId: string) =>
  * What a field starts with: the stored value, else the kind's default, so an untouched form never
  * sends something weaker than the server would use (TLS modes, encryption).
  */
-export function initialValue(
-  spec: SettingSpec,
-  initial: Datasource | undefined,
-): string | boolean {
+export function initialValue(spec: SettingSpec, initial: Datasource | undefined): string | boolean {
   const stored = initial?.settings[spec.name];
   const value = stored === undefined || stored === null ? spec.default : stored;
   if (spec.type === "bool") {
@@ -80,7 +77,9 @@ export function mergeTyped(stored: FormFields, { sent, now }: Typed): FormFields
     Object.fromEntries(
       Object.entries(kept).map(([field, value]) => [
         field,
-        current[field] === undefined ? value : pick(before[field], current[field], value) ?? value,
+        current[field] === undefined
+          ? value
+          : (pick(before[field], current[field], value) ?? value),
       ]),
     );
   return {

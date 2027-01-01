@@ -104,7 +104,7 @@ describe("Plugins, catalog", () => {
     release = server.holdNext(ADDRESS);
     await user.clear(field);
     await user.type(field, "https://three.intern/index.json{Enter}");
-    await pickOption(user, screen.getByRole("combobox", { name: "Refresh interval" }), "6");
+    await pickOption(user, screen.getByRole("combobox", { name: "Load again every" }), "6");
     await waitFor(() => expect(server.areas.pluginCatalog.refreshHours).toBe(6));
     await user.clear(field);
     await user.type(field, "https://four.intern/index.json{Enter}");
