@@ -464,7 +464,13 @@ export function DashboardScreen({
   const dashboard = useQuery(dashboardQuery(orgId, dashboardId));
   useRecordView(orgId, dashboardId);
   // Here, not in the view: a save starts a new view, and nobody leaves by saving.
-  const presence = usePresence(orgId, dashboardId, appRoute.useRouteContext().me.id);
+  const presence = usePresence(
+    orgId,
+    dashboardId,
+    appRoute.useRouteContext().me.id,
+    display.mode !== "normal",
+    dashboard.dataUpdatedAt,
+  );
   // The panel types of the organization's panel plugins, for the grid and the panel editor.
   usePanelPluginTypes(orgId);
   // Variable values the viewer picked, per dashboard: a save starts a new version (and a fresh
