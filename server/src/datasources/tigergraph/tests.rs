@@ -1491,3 +1491,22 @@ fn a_declared_parameter_uses_the_variable_of_its_name() {
     assert!(value(json!({ "installed": "umsatz", "params": { "art": "Kunde" } }), "art"));
     assert!(!value(json!({ "gsql": "INTERPRET QUERY (" }), "land"));
 }
+
+/// Which variables an installed query takes is asked at the source: only a declared one ends a release.
+#[tokio::test]
+async fn an_installed_query_takes_only_the_variables_it_declares() {
+    let (addr, _) = fake(false).await;
+    let conn = connection(addr, "leser", json!({})).await;
+    let holds = async |query: Value, names: &[&str]| {
+        let names: Vec<String> = names.iter().map(ToString::to_string).collect();
+        TigerGraph.only_values_asks(&query) && matches!(TigerGraph.only_values(&conn, &query, &names).await, Ok(true))
+    };
+    let installed = json!({ "installed": "nachbarn" });
+    assert!(holds(installed.clone(), &["land", "ort"]).await);
+    assert!(!holds(installed.clone(), &["land", "tiefe"]).await);
+    assert!(holds(json!({ "installed": "nachbarn", "params": { "tiefe": 2 } }), &["tiefe"]).await);
+    assert!(!holds(json!({ "installed": "loescht" }), &["land"]).await, "a query that may not run shows nothing");
+    assert!(!holds(json!({ "installed": "../x" }), &["land"]).await);
+    assert!(!holds(json!({ "installed": "nachbarn", "pattern": {} }), &["land"]).await);
+    assert!(!holds(json!({ "gsql": "INTERPRET QUERY (STRING art) { PRINT art; }" }), &["art"]).await);
+}

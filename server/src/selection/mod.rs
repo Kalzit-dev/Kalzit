@@ -262,11 +262,22 @@ pub async fn plan(
         let mut names: BTreeMap<&str, Result<String, FilterOutcome>> = BTreeMap::new();
         let mut outcomes = Vec::with_capacity(asked.filters.len());
         let (mut taken, mut bound) = (Vec::new(), Vec::new());
+        // Whether what is released still is, with the values of this run.
+        let mut known_to_hold = None;
         for (i, f) in asked.filters.iter().enumerate() {
-            let only_a_value = |variable: &str| {
-                source.as_ref().is_some_and(|(_, kind)| kind.plugin.only_a_value(&item.query, variable))
-            };
-            let release = following.release(item, &f.key, only_a_value);
+            let mut release = following.release(item, &f.key);
+            if release.is_some() {
+                let holds = match (known_to_hold, &source) {
+                    (Some(known), _) => known,
+                    (None, None) => false,
+                    (None, Some((ds, kind))) => {
+                        let changed = &following.changed;
+                        datasources::only_values(state, &ctx.user.id, ds, kind, &item.query, changed).await
+                    }
+                };
+                release = release.filter(|_| holds);
+                known_to_hold = Some(holds);
+            }
             let done = if let Some((release, name)) = release.and_then(|r| Some((r, r.parameter.as_deref()?))) {
                 let free = parameters.contains(name) && !bound.iter().any(|(_, n, _)| n == name);
                 let values = bound_values(state, ctx, source.as_ref(), item, f, release, name, free).await;

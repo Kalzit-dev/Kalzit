@@ -505,7 +505,7 @@ pub struct Following {
     /// the same name may be another column.
     sources: BTreeMap<String, String>,
     /// The variables with another value than the dashboard stores (`changed_variables`).
-    changed: BTreeSet<String>,
+    pub changed: BTreeSet<String>,
 }
 
 impl Following {
@@ -514,12 +514,11 @@ impl Following {
     }
 
     /// What an editor released of `field` for the query and source that `item` runs. What was
-    /// released for one table is not for another, so every variable with another value must be
-    /// one the query takes `only_a_value` of (`DataSourcePlugin::only_a_value`).
-    pub fn release(&self, item: &QueryItem, field: &str, only_a_value: impl Fn(&str) -> bool) -> Option<&Release> {
+    /// released for one table is not for another, so it holds only while the query takes every
+    /// variable of `changed` only as a value (`datasources::only_values`).
+    pub fn release(&self, item: &QueryItem, field: &str) -> Option<&Release> {
         let released_on = self.sources.get(&item.ref_id)?;
-        let release = self.released.iter().find(|r| r.field == field && *released_on == item.datasource_id)?;
-        self.changed.iter().all(|v| only_a_value(v)).then_some(release)
+        self.released.iter().find(|r| r.field == field && *released_on == item.datasource_id)
     }
 }
 
