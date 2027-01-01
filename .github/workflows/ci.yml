@@ -15,12 +15,13 @@ name: CI
 #   .github/scripts/changes.sh). A job without work is skipped through its job-level `if`, so it
 #   boots no runner; GitHub counts a skipped job as passed, also for a required check. A change
 #   under .github/, to a path no area knows, or a failed `changes` job runs everything.
-# - Draft pull requests also hold back the heavy jobs (e2e, visual, the three data source jobs, msi,
-#   docker, packages) until they are marked ready for review, which starts a new run.
+# - Draft pull requests also hold back the heavy jobs (e2e build, e2e, visual, the three data
+#   source jobs, msi, docker, packages) until they are marked ready for review, which starts a
+#   new run.
 # - A matrix job skipped as a whole reports one check without its matrix value, so the required
 #   checks `server (<os>)`, `ui (<os>)` and `e2e (<os>)` come from small jobs at the end of this
 #   file that follow the matrix jobs `server tests`, `ui checks` and `e2e tests` (`e2e (<os>)`
-#   also the job `visual comparison`). On a pull
+#   also the jobs `e2e build` and `visual comparison`). On a pull
 #   request they boot a runner only to fail when the jobs they follow failed, and are skipped
 #   otherwise; in the queue, on main and in a manual run they always run and pass only when the
 #   jobs they follow passed, so a skipped leg there can never read as green.
@@ -804,6 +805,12 @@ jobs:
         env:
           TZ: America/New_York
         run: npm test
+      # Playwright lists the browser tests and the pictures of one whole run and of each part that
+      # `e2e tests` and `visual comparison` start; a test in no part or in two fails here. On both
+      # systems, since each makes the lists from its own paths.
+      - name: The parts of the browser tests hold every test once
+        if: ${{ !cancelled() && steps.has_ui.outputs.present == 'true' }}
+        run: node e2e/tools/parts-check.ts
       # This job checks the UI only: the license lists need cargo (the e2e and release builds
       # make them strictly), so here the build may do without.
       - if: steps.has_ui.outputs.present == 'true'
@@ -981,23 +988,67 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.changes.result != 'success' || needs.changes.outputs.devgen_proof == 'true') }}
     uses: ./.github/workflows/devgen-proof.yml
 
-  # End-to-end tests against the server binary with the embedded UI (ui/e2e), built with the
-  # e2e profile (release settings, less optimization, so it builds faster). The required checks
-  # `e2e (<os>)` follow this job (end of this file).
-  e2e:
-    name: e2e tests (${{ matrix.os }})
+  # The server binary with the embedded UI and the kit gallery, in the e2e profile (release settings,
+  # less optimization, so it builds faster), and the test plugin: built once per system and handed
+  # to every part of the browser tests and of the visual comparison, which start minutes after it
+  # instead of each building the same for 8 to 12 minutes. Two jobs and no matrix, so the visual
+  # comparison does not wait for Windows.
+  e2e-build-linux:
+    name: e2e build (ubuntu-latest)
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true'))) }}
+    runs-on: ubuntu-latest
+    # Up to 25 minutes when the cache is cold and the runner slow.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/e2e-build
+        with:
+          artifact: e2e-binaries-ubuntu-latest
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+
+  e2e-build-windows:
+    name: e2e build (windows-latest)
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true'))) }}
+    runs-on: windows-latest
+    # Up to 25 minutes when the cache is cold and the runner slow.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/e2e-build
+        with:
+          artifact: e2e-binaries-windows-latest
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+
+  # End-to-end tests (ui/e2e) against that binary. The full suite is shared out over several runners
+  # per system (ui/e2e/support/e2e-parts.ts says which spec file runs in which part), each with
+  # services and a server of its own; the fast gate's smoke set takes 6 minutes and stays whole.
+  # ui/e2e/tools/parts-check.ts, a step of `ui checks`, holds the tests Playwright lists for the
+  # parts against those of one whole run. Three parts, for the 20 jobs GitHub runs at once for the
+  # organization: with them the browser tests end before the longest server jobs, and more would
+  # only take runners from a run beside this one. The required checks `e2e (<os>)` follow this job
+  # (end of this file): a part that fails, is cancelled or does not run fails them.
+  e2e:
+    name: e2e tests (${{ matrix.os }}${{ matrix.part != 'all' && format(', {0}', matrix.part) || '' }})
+    needs: [e2e-build-linux, e2e-build-windows]
+    # With one build failed the other system's tests still run; those without a binary fail.
+    if: ${{ !cancelled() && (needs.e2e-build-linux.result == 'success' || needs.e2e-build-windows.result == 'success') }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        # The parts of ui/e2e/support/e2e-parts.ts; its test fails when this list is not theirs.
+        part: ${{ fromJSON(inputs.suite == 'gate' && '["all"]' || '["1", "2", "3"]') }}
     runs-on: ${{ matrix.os }}
     # The limits here and at the steps end a run that hangs; they do not measure speed, so they
-    # leave room for a slow runner. The build takes up to 25 minutes when the cache is cold; after
-    # it come the tests (up to 90 minutes on Linux, 100 on Windows) and the performance budgets
-    # (10). The steps that download have their own, shorter limits. The fast gate keeps its 120.
-    timeout-minutes: ${{ inputs.suite == 'gate' && 120 || 200 }}
+    # leave room for a slow runner: the tests (60) and the performance budgets (10), and the steps
+    # before them, which have their own, shorter limits.
+    timeout-minutes: 120
     env:
       KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit${{ matrix.os == 'windows-latest' && '.exe' || '' }}
       # The test plugin of the server's contract tests, packaged by ui/e2e/plugins.spec.ts.
@@ -1013,8 +1064,8 @@ jobs:
         with:
           persist-credentials: false
       # MongoDB, OpenSearch, Neo4j and Memgraph for the document, search and graph specs, started
-      # first so they are up once the build is done. On Linux as containers; Windows runners have
-      # no Linux containers, so there MongoDB, OpenSearch and Neo4j run as their native Windows
+      # first so they are up once the browsers are there. On Linux as containers; Windows runners
+      # have no Linux containers, so there MongoDB, OpenSearch and Neo4j run as their native Windows
       # builds (.github/scripts/e2e-services.ps1, versions and SHA-256 pinned in it), unpacked
       # once and kept in the Actions cache by the script's content. Memgraph has no Windows
       # build; its spec skips on Windows with that reason.
@@ -1055,24 +1106,15 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: ui/package-lock.json
-      - uses: ./.github/actions/rust
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          # One e2e-profile cache per system, which `msi` and `packages` (x64) read too. Saved
-          # only on main, here and by rust-caches.yml. The key does not see the profile in the
-          # root Cargo.toml: count the number up here, in the other jobs and in rust-caches.yml,
-          # gallery.yml, ui-sweep.yml and visual.yml when its settings change.
-          shared-key: e2e-profile-2
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
         working-directory: ui
-      # Strict (CI is set): the license lists of the bundle need cargo, which is installed above.
-      # With the kit gallery (ui/scripts/kit-gallery.mjs) for the visual and a11y checks of the kit.
-      - run: npm run build
-        working-directory: ui
-        env:
-          KALZIT_KIT_GALLERY: "1"
-      - run: cargo build --profile e2e --locked -p kalzit -p kalzit-test-plugin
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-binaries-${{ matrix.os }}
+          path: target/e2e
+      # An artifact does not keep the right to run a file.
+      - if: runner.os == 'Linux'
+        run: chmod +x target/e2e/kalzit target/e2e/kalzit-test-plugin
       # The browsers belong to the Playwright version, so other dependency updates keep the cache.
       - name: Playwright version
         id: playwright
@@ -1173,25 +1215,27 @@ jobs:
         run: .github/scripts/tcp-watch.ps1 start
       # KALZIT_E2E_ARGS narrows the fast gate to the smoke set (the browsers above stay complete,
       # since their cache is shared with the full suite).
-      # The fast gate runs the smoke set and a hang should fail early (20 minutes). Every other
-      # run is the whole suite: on Linux 49 minutes on a usual runner and about 62 on a slow one,
-      # on Windows 65. 90 and 100 minutes leave room for that.
+      # The fast gate runs the smoke set and a hang should fail early (20 minutes). A part of the
+      # full suite takes about a third of what the whole took: 51 to 62 minutes on Linux, 53 to 78
+      # on Windows. 60 minutes leave room for a slow runner.
       # The full suite leaves the performance budgets to the step after this one.
       - run: npm run e2e -- $KALZIT_E2E_ARGS
         id: e2e
-        timeout-minutes: ${{ inputs.suite == 'gate' && 20 || (runner.os == 'Windows' && 100 || 90) }}
+        timeout-minutes: ${{ inputs.suite == 'gate' && 20 || 60 }}
         working-directory: ui
         shell: bash
         env:
+          KALZIT_E2E_PART: ${{ matrix.part != 'all' && matrix.part || '' }}
           KALZIT_E2E_QUIET_FILE: ${{ runner.os == 'Windows' && format('{0}/tcp-watch.pause', runner.temp) || '' }}
           # The server's data directory goes to the runner's work drive (D: on Windows) instead of
           # the system temp folder on C:, where virus scans can hold a commit for seconds.
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e
       # The performance budgets (ui/e2e/budget.spec.ts), last and alone, with a server of their own
       # and also after a failed browser test: the project depends on `chromium`, so in one run with
-      # it a single failure anywhere left them out (--no-deps; tools/local-ci does the same).
+      # it a single failure anywhere left them out (--no-deps; tools/local-ci does the same). Once
+      # per system, after the tests of the first part.
       - name: Performance budgets
-        if: ${{ !cancelled() && inputs.suite != 'gate' && steps.e2e.outcome != 'skipped' }}
+        if: ${{ !cancelled() && matrix.part == '1' && steps.e2e.outcome != 'skipped' }}
         run: npm run e2e -- --project setup --project budget --no-deps --workers 1
         timeout-minutes: 10
         working-directory: ui
@@ -1213,18 +1257,19 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !success() }}
         with:
-          name: e2e-${{ matrix.os }}
+          name: e2e-${{ matrix.os }}${{ matrix.part != 'all' && format('-{0}', matrix.part) || '' }}
           path: ui/e2e/.output
           if-no-files-found: ignore
           # .output starts with a dot; without this the traces and screenshots are left out.
           include-hidden-files: true
           retention-days: 14
       # The glitch sentinels' report on every run, a green one too: its not-known findings are read
-      # from here (a few kilobytes; the rest of .output only on a failure, above).
+      # from here (a few kilobytes; the rest of .output only on a failure, above). One per part: a
+      # test, and with it each finding, is in one of them.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: glitches-${{ matrix.os }}
+          name: glitches-${{ matrix.os }}${{ matrix.part != 'all' && format('-{0}', matrix.part) || '' }}
           path: |
             ui/e2e/.output/glitches.md
             ui/e2e/.output/glitches.json
@@ -1235,24 +1280,23 @@ jobs:
   # The visual comparison (ui/e2e/visual.config.ts): every screen in light and dark at four widths
   # (30 of them also at twice the device scale), against approved baselines. Linux only: the
   # baselines are Linux pictures (fonts differ per system). It starts its own server, without the
-  # services of the e2e job. Its widths are shared out over the jobs of this matrix by the time they
-  # take (ui/e2e/visual/parts.ts); a new screen joins by itself, a new width needs a place there.
-  # Each job seeds a server of its own first. A job of its
-  # own beside `e2e tests`, whose required checks follow it too: after the browser tests it made
-  # that job the end of every gate.
+  # services of the e2e job, from the binary of `e2e build`. Its widths are shared out over the jobs
+  # of this matrix by the time they take (ui/e2e/visual/parts.ts); a new screen joins by itself, a
+  # new width needs a place there. Each job seeds a server of its own first. The required checks
+  # `e2e (<os>)` follow it too.
   visual:
     name: visual comparison (${{ matrix.part }})
-    needs: changes
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true'))) }}
+    needs: e2e-build-linux
+    if: ${{ !cancelled() && needs.e2e-build-linux.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
         # The parts of ui/e2e/visual/parts.ts; ui/e2e/support/visual-parts.test.ts fails when
         # this list is not theirs or a width is in no part.
-        part: [1, 2]
+        part: [1, 2, 3]
     runs-on: ubuntu-latest
-    # The comparison (50), and before it up to 30 minutes of setup and build when the cache is cold
-    # and the runner slow. The steps that download have their own, shorter limits.
+    # The comparison (50), and before it the steps that download, which have their own, shorter
+    # limits.
     timeout-minutes: 90
     env:
       KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
@@ -1266,19 +1310,13 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: ui/package-lock.json
-      - uses: ./.github/actions/rust
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: e2e-profile-2
-          save-if: false
       - run: npm ci
         working-directory: ui
-      # The same build as in `e2e tests`, with the kit gallery, which has pictures too.
-      - run: npm run build
-        working-directory: ui
-        env:
-          KALZIT_KIT_GALLERY: "1"
-      - run: cargo build --profile e2e --locked -p kalzit -p kalzit-test-plugin
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-binaries-ubuntu-latest
+          path: target/e2e
+      - run: chmod +x target/e2e/kalzit
       - name: Playwright version
         id: playwright
         working-directory: ui
@@ -1335,9 +1373,8 @@ jobs:
       - name: Visual comparison
         id: compare
         run: npm run visual
-        # The limit ends a run that hangs; it does not measure speed. The longer of two parts
-        # took 24 minutes on a runner about a third slower than usual (run 52163532536), and twice
-        # that fits.
+        # The limit ends a run that hangs; it does not measure speed. A part takes about 17 minutes
+        # on a usual runner, and twice that on a slow one fits.
         timeout-minutes: 50
         working-directory: ui
         env:
@@ -1772,8 +1809,8 @@ jobs:
 
   e2e-ubuntu:
     name: e2e (ubuntu-latest)
-    needs: [e2e, visual]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.e2e.result == 'failure' || needs.e2e.result == 'cancelled' || needs.visual.result == 'failure' || needs.visual.result == 'cancelled') }}
+    needs: [e2e-build-linux, e2e-build-windows, e2e, visual]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1781,14 +1818,16 @@ jobs:
         env:
           RESULT: ${{ needs.e2e.result }}
           VISUAL: ${{ needs.visual.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Required check summary: e2e tests on Linux and Windows ended with $RESULT, the visual comparison with $VISUAL."
-          test "$RESULT" = success && test "$VISUAL" = success
+          echo "The two builds, the tests and the visual comparison: $RESULTS"
+          test "$RESULTS" = "success success success success"
 
   e2e-windows:
     name: e2e (windows-latest)
-    needs: [e2e, visual]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.e2e.result == 'failure' || needs.e2e.result == 'cancelled' || needs.visual.result == 'failure' || needs.visual.result == 'cancelled') }}
+    needs: [e2e-build-linux, e2e-build-windows, e2e, visual]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1796,6 +1835,8 @@ jobs:
         env:
           RESULT: ${{ needs.e2e.result }}
           VISUAL: ${{ needs.visual.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Required check summary: e2e tests on Linux and Windows ended with $RESULT, the visual comparison with $VISUAL."
-          test "$RESULT" = success && test "$VISUAL" = success
+          echo "The two builds, the tests and the visual comparison: $RESULTS"
+          test "$RESULTS" = "success success success success"

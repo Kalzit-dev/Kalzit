@@ -7,6 +7,8 @@ name: Visual
 #   gh workflow run visual.yml --ref <branch> -f discover=true  list text that differs by run
 #                                                               outside its known places
 #
+# The server is built once, the widths are shared out over the jobs of a matrix as in ci.yml
+# (ui/e2e/visual/parts.ts), and after an update the job `baselines` puts the pictures together.
 # The comparison also runs in ci.yml's `visual comparison` jobs and in tools/local-ci/linux.sh. This
 # workflow is for writing baselines on Linux without a Linux machine at hand: with `update` it
 # checks out Kalzit-dev/kalzit-visual at the commit ui/e2e/visual/baselines.lock names, writes the
@@ -38,16 +40,39 @@ env:
   RUSTFLAGS: -D warnings
 
 jobs:
-  visual:
-    name: visual comparison
+  build:
+    name: e2e build
     runs-on: ubuntu-latest
-    # Setup of up to about 22 minutes with cold caches, plus the comparison or update (75).
-    timeout-minutes: 110
+    # Up to 25 minutes when the cache is cold and the runner slow.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # Reads the e2e profile cache ci.yml saves; saves none of its own.
+      - uses: ./.github/actions/e2e-build
+        with:
+          artifact: e2e-binaries
+
+  visual:
+    name: visual comparison (${{ matrix.part }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        # The parts of ui/e2e/visual/parts.ts; ui/e2e/support/visual-parts.test.ts fails when
+        # this list is not theirs.
+        part: [1, 2, 3]
+    runs-on: ubuntu-latest
+    # The comparison or update (50), and before it the steps that download, which have their own,
+    # shorter limits.
+    timeout-minutes: 90
     env:
       KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
       VISUAL_UPDATE: ${{ inputs.update == true }}
       KALZIT_VISUAL_DISCOVER: ${{ inputs.discover == true && '1' || '' }}
+      KALZIT_VISUAL_PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -57,20 +82,14 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: ui/package-lock.json
-      - uses: ./.github/actions/rust
-      # Reads the e2e profile cache ci.yml's e2e job saves; saves none of its own.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: e2e-profile-2
-          save-if: false
       - run: npm ci
         working-directory: ui
-      # With the kit gallery (ui/scripts/kit-gallery.mjs), which the comparison takes pictures of.
-      - run: npm run build
-        working-directory: ui
-        env:
-          KALZIT_KIT_GALLERY: "1"
-      - run: cargo build --profile e2e --locked -p kalzit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-binaries
+          path: target/e2e
+      # An artifact does not keep the right to run a file.
+      - run: chmod +x target/e2e/kalzit
       - name: Playwright version
         id: playwright
         working-directory: ui
@@ -127,14 +146,14 @@ jobs:
       - name: Visual comparison
         if: ${{ env.VISUAL_UPDATE != 'true' }}
         run: npm run visual
-        # All 850 screens take 33 to 40 minutes; the limit leaves room for a slow runner.
-        timeout-minutes: 75
+        # A part takes up to 17 minutes; the limit leaves room for a slow runner.
+        timeout-minutes: 50
         working-directory: ui
         env:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual-run
       - name: Save the visual baselines
         if: >-
-          !cancelled() && github.ref == 'refs/heads/main' && env.VISUAL_UPDATE != 'true'
+          !cancelled() && github.ref == 'refs/heads/main' && matrix.part == 1 && env.VISUAL_UPDATE != 'true'
           && steps.baselines.outputs.cache-hit != 'true' && steps.download.outcome == 'success'
           && hashFiles('ui/e2e/.visual-baselines/**') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -149,30 +168,34 @@ jobs:
       - name: Write the baselines that changed
         if: ${{ env.VISUAL_UPDATE == 'true' }}
         run: npm run visual:update
-        # All 850 screens take 33 to 40 minutes; the limit leaves room for a slow runner.
-        timeout-minutes: 75
+        # A part takes up to 17 minutes; the limit leaves room for a slow runner.
+        timeout-minutes: 50
         working-directory: ui
         env:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual-run
           KALZIT_VISUAL_BASELINES: ${{ runner.temp }}/kalzit-visual
+      # What this part changed, as a patch against the locked commit: the job `baselines` applies
+      # every part's to one checkout.
       - name: Changed baselines
         if: ${{ !cancelled() && env.VISUAL_UPDATE == 'true' }}
+        env:
+          PATCH: ${{ runner.temp }}/baselines-${{ matrix.part }}.patch
         run: |
           cd "$RUNNER_TEMP/kalzit-visual"
-          echo "$(git status --porcelain | wc -l) pictures changed; $(find baselines -name '*.png' | wc -l) pictures, $(du -sh baselines | cut -f1)" \
-            | tee -a "$GITHUB_STEP_SUMMARY"
-          git status --porcelain | tee -a "$GITHUB_STEP_SUMMARY"
+          git add --all baselines
+          git diff --cached --binary --full-index > "$PATCH"
+          echo "$(git diff --cached --name-only | wc -l) pictures changed in this part"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && env.VISUAL_UPDATE == 'true' }}
         with:
-          name: visual-baselines
-          path: ${{ runner.temp }}/kalzit-visual/baselines
+          name: visual-patch-${{ matrix.part }}
+          path: ${{ runner.temp }}/baselines-${{ matrix.part }}.patch
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && env.KALZIT_VISUAL_DISCOVER == '1' }}
         with:
-          name: visual-discover
+          name: visual-discover-${{ matrix.part }}
           path: ui/e2e/.output/visual-discover.jsonl
           if-no-files-found: ignore
           include-hidden-files: true
@@ -180,17 +203,63 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
         with:
-          name: visual-diffs
+          name: visual-diffs-${{ matrix.part }}
           path: ui/e2e/.output/visual-diffs
           if-no-files-found: ignore
           retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
         with:
-          name: visual-output
+          name: visual-output-${{ matrix.part }}
           path: |
             ui/e2e/.output/visual-report
             ui/e2e/.output/visual-server.log
           if-no-files-found: ignore
           include-hidden-files: true
+          retention-days: 14
+
+  # The artifact `visual-baselines`: the locked baselines with the changes of every part. It also
+  # runs after a part with a failed screen, whose other pictures are there; a part without its patch
+  # fails it, so the artifact never lacks a part's pictures without a word.
+  baselines:
+    name: visual baselines
+    needs: visual
+    if: ${{ !cancelled() && inputs.update == true && needs.visual.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+      - name: Check out the baselines
+        timeout-minutes: 12
+        run: node ui/e2e/visual/baselines.ts fetch "$RUNNER_TEMP/kalzit-visual"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: visual-patch-*
+          path: ${{ runner.temp }}/patches
+          merge-multiple: true
+      # A picture two parts changed differently does not apply twice and fails here.
+      - name: Put the parts together
+        run: |
+          parts="$(node --input-type=module -e \
+            'const { PARTS } = await import("./ui/e2e/visual/parts.ts"); console.log(PARTS.length);')"
+          cd "$RUNNER_TEMP/kalzit-visual"
+          for part in $(seq 1 "$parts"); do
+            patch="$RUNNER_TEMP/patches/baselines-$part.patch"
+            test -f "$patch" || { echo "::error::part $part left no pictures"; exit 1; }
+            # An empty patch: nothing changed in this part.
+            test ! -s "$patch" || git apply --binary "$patch"
+          done
+          echo "$(git status --porcelain --untracked-files=all | wc -l) pictures changed; $(find baselines -name '*.png' | wc -l) pictures, $(du -sh baselines | cut -f1)" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          git status --porcelain --untracked-files=all | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-baselines
+          path: ${{ runner.temp }}/kalzit-visual/baselines
+          if-no-files-found: error
           retention-days: 14
