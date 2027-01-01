@@ -65,6 +65,7 @@ import { Colors, Files } from "./GalleryInputs";
 import { Legends } from "./GalleryLegends";
 import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
+import { Pictures } from "./GalleryPictures";
 import { Popovers } from "./GalleryPopovers";
 import { Texts } from "./GalleryProse";
 import { Reading } from "./GalleryReading";
@@ -1024,6 +1025,7 @@ export function Gallery() {
       <Settings />
       <Values />
       <Legends />
+      <Pictures />
       <ChoiceCards />
       <Rows />
       <TextInputs />

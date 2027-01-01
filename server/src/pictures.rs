@@ -406,6 +406,12 @@ async fn take(state: &AppState, user_id: &str, from: Service<'_>, source: Option
     crate::db::commit(tx).await.map_err(|e| e.to_string())
 }
 
+/// Whether pictures show in the organization: the server's switch decides first.
+pub async fn enabled(state: &AppState, org_id: &str) -> ApiResult<bool> {
+    let server = crate::settings::get(state, ENABLED).await?.as_bool().unwrap_or(false);
+    Ok(server && crate::settings::get_org(state, org_id, ORG_ENABLED).await?.as_bool().unwrap_or(false))
+}
+
 /// The largest file, in bytes (`MAX_BYTES`).
 pub async fn max_bytes(state: &AppState) -> ApiResult<usize> {
     let set = crate::settings::get(state, MAX_BYTES).await?.as_u64();

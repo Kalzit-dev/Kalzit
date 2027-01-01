@@ -9,6 +9,27 @@ export interface OrgDetails {
   role: string;
   /** Effective permissions in this organization, such as `users:read` (docs/ARCHITECTURE.md). */
   permissions: string[];
+  /** What of working together is on here; absent from a server that does not have it. */
+  together?: Together | undefined;
+}
+
+/** The server's switch and the organization's own together, per part (docs/api/access.md). */
+export interface Together {
+  /** Profile pictures (docs/api/profiles.md). */
+  pictures: boolean;
+  /** Who has a dashboard open (docs/api/live.md, "Presence"). */
+  presence: boolean;
+  /** Comments on dashboards (docs/api/comments.md). */
+  comments: boolean;
+}
+
+function isTogether(value: unknown): value is Together {
+  return (
+    isRecord(value) &&
+    typeof value.pictures === "boolean" &&
+    typeof value.presence === "boolean" &&
+    typeof value.comments === "boolean"
+  );
 }
 
 export function isOrgDetails(value: unknown): value is OrgDetails {
@@ -18,7 +39,8 @@ export function isOrgDetails(value: unknown): value is OrgDetails {
     typeof value.name === "string" &&
     typeof value.role === "string" &&
     Array.isArray(value.permissions) &&
-    value.permissions.every((permission) => typeof permission === "string")
+    value.permissions.every((permission) => typeof permission === "string") &&
+    (value.together === undefined || isTogether(value.together))
   );
 }
 

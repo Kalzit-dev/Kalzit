@@ -104,6 +104,7 @@ Klick nimmt.
 | Ein Tag, aus einem Monat gewählt                                                              | `Calendar` (`min`, `max`; ein Tag oder ein Zeitraum) in einem `Popover` oder im Fluss eines Dialogs                                                 | `<input type="date">`, das in jedem Browser anders aussieht                    |
 | Eine Datei, über einen Button in einer Zeile oder einem Formular                              | `FileButton`                                                                                                                                        | eine versteckte Dateieingabe und ein Button                                    |
 | Eine Datei, abgelegt oder gewählt                                                             | `FileDrop` (`size="large"`, `tile`)                                                                                                                 | eine eigene Fläche zum Ablegen                                                 |
+| Der runde Ausschnitt eines Bildes, der bleibt                                                 | `PictureCrop`, `CropPreview` (der Ausschnitt, wie ein Avatar ihn zeigt)                                                                             | ein Bild unter einer eigenen Maske                                             |
 | Eine Suche mit ihrer Trefferliste (ein Schritt, eine Analyse, eine Einstellung)               | `useCombobox` mit `ComboboxField`, `ComboboxList` (`ComboboxPopup` für eine über der Seite)                                                         | eine Eingabe mit eigenem `role="listbox"`                                      |
 | Mehrere aus einer durchsuchten Liste, jeder mit einer Zeile dazu                              | dasselbe mit `multiple` an der `ComboboxList` und `chosen` an den Einträgen                                                                         | eine Liste aus Checkboxen unter einer Suche                                    |
 | Ein Wert, der unter mehreren gewählt werden kann (ein Filter, ein Vorschlag)                  | `Tag` mit `selected` und `onToggle`                                                                                                                 | eine eigene Chip-Klasse                                                        |
@@ -131,7 +132,7 @@ Klick nimmt.
 | Tasten                                                 | `Kbd`                                                                                                                                                                                 | `<kbd>` mit einer eigenen Klasse        |
 | Fließtext, vor allem von einem Modell                  | `Prose` (`text` als Markdown, nie HTML; `streaming`, `muted`, `announce="sentences"`)                                                                                                 | eine eigene Darstellung                 |
 | Code oder eine Abfrage zum Lesen                       | `CodeBlock` (`caption`, `copyLabel`, `maxLines`, `wrap`); `QueryPreview` in einem Dialog, der sie speichert                                                                           | ein eigenes `<pre>`                     |
-| Eine Person                                            | `Avatar`                                                                                                                                                                              | Initialen in einem eigenen Kreis        |
+| Eine Person                                            | `Avatar`                                                                                                                                                                              | Initialen oder ein Bild in einem eigenen Kreis |
 
 ### Aufbau
 
@@ -265,6 +266,8 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
   sein `target`.
 - **Slider**: der des Systems: Die Pfeiltasten bewegen um einen Schritt, Bild auf und Bild ab
   weiter, Pos1 und Ende an die Grenzen; `valueText` wird statt der Zahl vorgelesen.
+- **PictureCrop**: ein Tab-Halt; die Pfeiltasten verschieben den Ausschnitt, mit Umschalt weiter,
+  „+“ und „-“ machen das Bild größer und kleiner. `describedBy` nennt den Text, der das sagt.
 - **RangeSlider**: zwei Tab-Halte, jeder mit den Tasten eines `Slider`; jeder Griff hält am anderen
   an.
 - **NumberStepper**, **NumberInput**: Tippen und die Pfeiltasten ändern nur den Text; er gilt mit

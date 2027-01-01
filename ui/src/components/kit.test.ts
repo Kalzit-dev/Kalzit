@@ -58,6 +58,7 @@ const KIT_SHEETS = [
   "components/progress.css",
   "components/stepList.css",
   "components/avatar.css",
+  "components/pictureCrop.css",
   "components/kbd.css",
   "components/toggletip.css",
   "components/sourceMark.css",

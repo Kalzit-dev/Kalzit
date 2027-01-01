@@ -97,6 +97,7 @@ only, nothing that takes focus or a click of its own.
 | A day picked from a month                                                           | `Calendar` (`min`, `max`; one day or a range) in a `Popover`, or in the flow of a dialog                                            | `<input type="date">`, whose look differs per browser        |
 | A file, from a button in a row or form                                              | `FileButton`                                                                                                                        | a hidden file input and a button                             |
 | A file, dropped or chosen                                                           | `FileDrop` (`size="large"`, `tile`)                                                                                                 | a local drop area                                            |
+| The round part of a picture that is kept                                            | `PictureCrop`, `CropPreview` (the part as an avatar shows it)                                                                       | a picture under a mask of its own                            |
 | A search with its list of hits (a step, an analysis, a setting)                     | `useCombobox` with `ComboboxField`, `ComboboxList` (`ComboboxPopup` for one over the page)                                          | an input with an own `role="listbox"`                        |
 | Several out of a searched list, each with a line about it                           | the same with `multiple` on the `ComboboxList` and `chosen` on the entries                                                          | a list of check boxes under a search                         |
 | A value that can be chosen among several (a filter, a suggestion)                   | `Tag` with `selected` and `onToggle`                                                                                                | a local chip class                                           |
@@ -124,7 +125,7 @@ only, nothing that takes focus or a click of its own.
 | Keys                                              | `Kbd`                                                                                                                                                       | `<kbd>` with a local class      |
 | Running text, above all from a model              | `Prose` (`text` as Markdown, never HTML; `streaming`, `muted`, `announce="sentences"`)                                                                      | a renderer of its own           |
 | Code or a query to read                           | `CodeBlock` (`caption`, `copyLabel`, `maxLines`, `wrap`); `QueryPreview` in a dialog that saves it                                                          | a local `<pre>`                 |
-| A person                                          | `Avatar`                                                                                                                                                    | initials in a circle of its own |
+| A person                                          | `Avatar`                                                                                                                                                    | initials or a picture in a circle of its own |
 
 ### Structure
 
@@ -248,6 +249,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
   its `target`.
 - **Slider**: the system's: the arrow keys move by a step, Page Up and Page Down further, Home and
   End to the limits; `valueText` is read instead of the number.
+- **PictureCrop**: one tab stop; the arrow keys move the part, with Shift further, "+" and "-" make
+  the picture larger and smaller. `describedBy` names the text that says so.
 - **RangeSlider**: two tab stops, each with the keys of a `Slider`; each handle stops at the other.
 - **NumberStepper**, **NumberInput**: typing and the arrow keys change only the text; it counts on
   Enter or on leaving the field. Enter does not send the form around it. The two buttons move by

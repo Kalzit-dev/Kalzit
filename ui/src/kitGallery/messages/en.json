@@ -501,5 +501,8 @@
   "kitGallery.openedByHover": "Opened by the pointer",
   "kitGallery.theFocusStays": "The focus stays where it is until you press the button.",
   "kitGallery.openTheRow": "Open the row",
-  "kitGallery.closeTheRow": "Close the row"
+  "kitGallery.closeTheRow": "Close the row",
+  "kitGallery.pictures": "Pictures",
+  "kitGallery.visiblePart": "Visible part",
+  "kitGallery.cropKeys": "Drag the picture, or use the arrow keys."
 }

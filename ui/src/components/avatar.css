@@ -1,9 +1,10 @@
 /*
- * Avatars (Avatar.tsx): initials in a round neutral badge. The one place their look is defined
- * (kit.test.ts, "keeps the kit in its own files").
+ * Avatars (Avatar.tsx): a person's picture, or initials in a round badge. The one place their look
+ * is defined (kit.test.ts, "keeps the kit in its own files").
  */
 @layer kit.parts {
   .avatar {
+    position: relative;
     display: inline-grid;
     flex: none;
     place-items: center;
@@ -25,5 +26,91 @@
     width: var(--size-avatar);
     height: var(--size-avatar);
     font-size: var(--font-size-xs);
+  }
+
+  .avatar--xlarge {
+    width: var(--size-avatar-xlarge);
+    height: var(--size-avatar-xlarge);
+    font-size: var(--font-size-xs);
+  }
+
+  .avatar--profile {
+    width: var(--size-avatar-profile);
+    height: var(--size-avatar-profile);
+    font-size: var(--font-size-2xl);
+  }
+
+  /* One of eight quiet fills per person (board Together092, question 1): never a frame, never a
+     state. */
+  .avatar--tone-1 {
+    background: var(--person-1);
+  }
+
+  .avatar--tone-2 {
+    background: var(--person-2);
+  }
+
+  .avatar--tone-3 {
+    background: var(--person-3);
+  }
+
+  .avatar--tone-4 {
+    background: var(--person-4);
+  }
+
+  .avatar--tone-5 {
+    background: var(--person-5);
+  }
+
+  .avatar--tone-6 {
+    background: var(--person-6);
+  }
+
+  .avatar--tone-7 {
+    background: var(--person-7);
+  }
+
+  .avatar--tone-8 {
+    background: var(--person-8);
+  }
+
+  .avatar__picture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+
+  /* A veil in the ground's color instead of an opacity: in a row of overlapping avatars the next
+     one would show through. */
+  .avatar--idle::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--avatar-ground, var(--bg));
+    content: "";
+    opacity: 0.5;
+  }
+
+  .avatar__pen {
+    position: absolute;
+    z-index: 1;
+    right: calc(-1 * var(--space-1));
+    bottom: calc(-1 * var(--space-1));
+    display: grid;
+    place-items: center;
+    width: var(--size-avatar-pen);
+    height: var(--size-avatar-pen);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--bg-raised);
+    color: var(--text);
+  }
+
+  .avatar__pen .icon {
+    width: 70%;
+    height: 70%;
   }
 }
