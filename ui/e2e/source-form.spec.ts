@@ -1,11 +1,13 @@
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { Api, fixturesDir, unique } from "./support/api";
 import { pattern, t } from "./support/i18n";
 import { expect, signInOwner, test } from "./support/test";
-import { join } from "node:path";
 
-/** The data source form in a real browser: nothing typed is lost, and no result stands beside
- * settings it is not about (bug hunt 0.9.2, DATA-10 to 18). */
+/**
+ * The data source form in a real browser: nothing typed is lost, and no result stands beside
+ * settings it is not about.
+ */
 
 const salesDb = () => join(fixturesDir(), "sales.db");
 const name = (page: Page) => page.getByLabel(t("datasources.form.name"), { exact: true });

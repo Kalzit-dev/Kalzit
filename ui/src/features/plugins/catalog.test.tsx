@@ -61,7 +61,7 @@ describe("Plugins, catalog", () => {
     await user.type(field, "https://mirror.intern/index.json{Enter}");
     await user.tab();
     release();
-    expect(await screen.findByText("Catalog address saved.")).toBeTruthy();
+    expect(await screen.findByText("The catalog address is saved.")).toBeTruthy();
     expect(calls(server, "PATCH", ADDRESS)).toHaveLength(1);
     expect(screen.queryByText(/Enter an https:\/\/ address/)).toBeNull();
     expect(screen.queryByText(/saved a newer version/)).toBeNull();
