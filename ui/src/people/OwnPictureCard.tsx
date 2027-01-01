@@ -215,41 +215,44 @@ export function OwnPictureCard({ me }: { me: Me }) {
             </Hint>
           ) : null}
           {uploads === null ? null : <Hint>{uploads}</Hint>}
-          <div className="own-picture__actions">
-            <FileButton
-              accept={PICTURE_TYPES}
-              aria-disabled={busy}
-              onFile={(file) => void choose(file, data.maxBytes)}
-            >
-              {t("people.picture.upload")}
-            </FileButton>
-            {chosen !== null && data.origin === "own" ? (
-              <Button
+          {/* One item of the column: the alert takes no gap of its own while it is empty. */}
+          <div>
+            <FormAlert>{problem}</FormAlert>
+            <div className="own-picture__actions">
+              <FileButton
+                accept={PICTURE_TYPES}
                 aria-disabled={busy}
-                onClick={() => {
-                  if (!busy) {
-                    change.reset();
-                    setCropping(true);
-                  }
-                }}
+                onFile={(file) => void choose(file, data.maxBytes)}
               >
-                {t("people.picture.changePart")}
-              </Button>
-            ) : null}
-            {data.origin === "own" ? (
-              <Button
-                aria-disabled={busy}
-                onClick={() => {
-                  if (!busy) {
-                    change.mutate({ change: { kind: "remove" }, undo: false });
-                  }
-                }}
-              >
-                {t("people.picture.remove")}
-              </Button>
-            ) : null}
+                {t("people.picture.upload")}
+              </FileButton>
+              {chosen !== null && data.origin === "own" ? (
+                <Button
+                  aria-disabled={busy}
+                  onClick={() => {
+                    if (!busy) {
+                      change.reset();
+                      setCropping(true);
+                    }
+                  }}
+                >
+                  {t("people.picture.changePart")}
+                </Button>
+              ) : null}
+              {data.origin === "own" ? (
+                <Button
+                  aria-disabled={busy}
+                  onClick={() => {
+                    if (!busy) {
+                      change.mutate({ change: { kind: "remove" }, undo: false });
+                    }
+                  }}
+                >
+                  {t("people.picture.remove")}
+                </Button>
+              ) : null}
+            </div>
           </div>
-          <FormAlert>{problem}</FormAlert>
         </div>
       </div>
       {cropping && chosen !== null ? (
