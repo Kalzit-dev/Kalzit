@@ -145,6 +145,14 @@
     min-width: 0;
   }
 
+  /* As wide as a picture, so that all names start on one line. */
+  .mention-entry__team {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--avatar-size);
+  }
+
   .mention-entry__detail {
     flex: 1;
     min-width: 0;

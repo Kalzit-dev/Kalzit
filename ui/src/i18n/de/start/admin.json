@@ -538,7 +538,7 @@
   "admin.settings.collaboration.live_connections.description": "So viele hält ein Server gleichzeitig, alle Personen zusammen. Weitere Fenster laden ihre Daten ohne Live-Aktualisierung.",
   "admin.settings.collaboration.org_presence_enabled.label": "Anwesenheit in dieser Organisation",
   "admin.settings.collaboration.org_presence_enabled.description": "Aus heißt: Niemand sieht, wer ein Dashboard dieser Organisation offen hat, auch wenn der Server es erlaubt.",
-  "admin.settings.collaboration.comments_enabled.label": "Kommentare",
+  "admin.settings.collaboration.comments_enabled.label": "Kommentare erlauben",
   "admin.settings.collaboration.comments_enabled.description": "Menschen können Dashboards und einzelne Panels kommentieren. Aus heißt: Kommentare bleiben erhalten, werden aber nicht gezeigt.",
   "admin.settings.collaboration.comments_keep_resolved_days.label": "Erledigte Kommentare löschen nach (Tage)",
   "admin.settings.collaboration.comments_keep_resolved_days.description": "So lange bleiben erledigte Kommentare erhalten. 0 heißt: nie löschen.",

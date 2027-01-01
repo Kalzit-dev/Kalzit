@@ -14,7 +14,13 @@ export function MentionEntry({ one }: { one: Mentionable }) {
       : t(members === 1 ? "comments.mention.teamOne" : "comments.mention.team", { count: members });
   return (
     <span className="mention-entry">
-      {kind === "user" ? <PersonAvatar id={id} name={name} /> : <Icon name="members" />}
+      {kind === "user" ? (
+        <PersonAvatar id={id} name={name} />
+      ) : (
+        <span className="mention-entry__team">
+          <Icon name="members" />
+        </span>
+      )}
       <span className="truncate" title={name}>
         {name}
       </span>
