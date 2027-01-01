@@ -18,7 +18,8 @@
     min-width: 0;
   }
 
-  .share__tabs {
+  /* The line belongs to the row of tabs; the select it becomes on a phone has its own frame. */
+  .share__tabs:has(> .tabs) {
     padding-block-end: var(--space-3);
     border-block-end: var(--border-width) solid var(--border);
   }
@@ -686,7 +687,6 @@
   }
 
   .share-range {
-    position: relative;
     min-width: 0;
   }
 
@@ -694,62 +694,15 @@
     max-width: 100%;
   }
 
-  .share-range__menu {
-    position: absolute;
-    inset-block-start: calc(100% + var(--space-1));
-    inset-inline-end: 0;
-    z-index: var(--z-menu);
-    display: grid;
-    width: min(var(--size-menu-max), calc(100vw - 2 * var(--space-gutter)));
-    max-height: calc(100dvh - var(--space-16));
-    overflow-y: auto;
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-    box-shadow: var(--shadow-menu);
-  }
-
   .share-range__presets {
     display: grid;
     margin: 0;
-    padding: var(--space-1);
+    padding: 0;
     list-style: none;
   }
 
-  .share-range__preset {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    width: 100%;
-    min-height: var(--control-height);
-    padding: var(--space-1) var(--space-3);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .share-range__preset:hover {
-    background: var(--bg-hover);
-  }
-
-  .share-range__preset[aria-current="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .share-range__preset[aria-disabled="true"] {
-    background: transparent;
-    color: var(--text-muted);
-    cursor: not-allowed;
-  }
-
   .share-range__why {
+    margin-inline-start: auto;
     color: var(--text-muted);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-regular);
@@ -758,7 +711,7 @@
   .share-range__own {
     display: grid;
     gap: var(--space-2);
-    padding: var(--space-3);
+    padding-block-start: var(--space-3);
     border-block-start: var(--border-width) solid var(--border);
   }
 
@@ -853,17 +806,6 @@
 
     .share-snapshot__live {
       margin-inline-start: 0;
-    }
-
-    /* On a phone the menu spans the page between its gutters, hung from the top bar, instead of
-       from the button, whose place would push it off the left edge. */
-    .share-range {
-      position: static;
-    }
-
-    .share-range__menu {
-      inset-inline: var(--space-gutter);
-      width: auto;
     }
 
     .share-address__line {

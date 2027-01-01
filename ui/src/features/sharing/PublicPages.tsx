@@ -11,9 +11,11 @@ import type {
 import { BrandMark } from "../../appearance/BrandMark";
 import { useBrand } from "../../appearance/brand";
 import { Button } from "../../components/Button";
+import { FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
+import { Popover } from "../../components/Popover";
+import { RowButton } from "../../components/RowButton";
 import { useI18n } from "../../i18n/i18n";
-import { useEscapeLayer } from "../../lib/layers";
 import { getTimeSettings } from "../../lib/timeSettings";
 import { MapEndpointsContext, NO_MAP_IMAGES, publicLinkMap } from "../../panels/map/source";
 import type { PanelModel } from "../dashboards/model";
@@ -552,29 +554,12 @@ function RangeMenu({
   const { dateLocale, t, timeZone } = useI18n();
   const menuId = useId();
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const earliest = now - maxWindowMs;
   const windowText = durationText(t, maxWindowMs, true);
-
-  function close() {
-    setOpen(false);
-    buttonRef.current?.focus();
-  }
-  useEscapeLayer(open, close);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (event: PointerEvent) => {
-      if (rootRef.current !== null && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, [open]);
 
   const preset =
     choice.kind === "last" ? VISITOR_PRESETS.find((item) => item.ms === choice.ms) : undefined;
@@ -597,11 +582,11 @@ function RangeMenu({
     const clamped = clampToWindow({ from: start, to: end }, maxWindowMs, serverNow());
     onChoice({ kind: "fixed", range: clamped.range });
     setProblem(clamped.clamped ? t("sharing.viewer.clamped", { window: windowText }) : null);
-    if (!clamped.clamped) close();
+    if (!clamped.clamped) setOpen(false);
   }
 
   return (
-    <div className="share-range" ref={rootRef}>
+    <div className="share-range">
       <Button
         className="share-range__button"
         ref={buttonRef}
@@ -623,84 +608,78 @@ function RangeMenu({
         </span>
         <Icon name="chevronDown" />
       </Button>
-      {open ? (
-        <div
-          id={menuId}
-          className="share-range__menu"
-          role="dialog"
-          aria-label={t("sharing.viewer.range")}
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={buttonRef}
+        id={menuId}
+        title={t("sharing.viewer.range")}
+        headingLevel={2}
+        hideTitle
+      >
+        <ul className="share-range__presets">
+          {VISITOR_PRESETS.map((item) => {
+            const outside = item.ms > maxWindowMs;
+            const current = choice.kind === "last" && choice.ms === item.ms;
+            return (
+              <li key={item.ms}>
+                <RowButton
+                  layout="entry"
+                  pressed={current}
+                  aria-disabled={outside || undefined}
+                  onClick={() => {
+                    if (outside) return;
+                    onChoice({ kind: "last", ms: item.ms });
+                    setOpen(false);
+                  }}
+                >
+                  <span>{t(item.label)}</span>
+                  {outside ? (
+                    <span className="share-range__why">{t("sharing.viewer.outside")}</span>
+                  ) : current ? (
+                    <span className="share-range__why">{t("sharing.viewer.current")}</span>
+                  ) : null}
+                </RowButton>
+              </li>
+            );
+          })}
+        </ul>
+        <form
+          className="share-range__own"
+          onSubmit={(event) => {
+            event.preventDefault();
+            applyOwn();
+          }}
         >
-          <ul className="share-range__presets">
-            {VISITOR_PRESETS.map((item) => {
-              const outside = item.ms > maxWindowMs;
-              const current = choice.kind === "last" && choice.ms === item.ms;
-              return (
-                <li key={item.ms}>
-                  <button
-                    type="button"
-                    className="share-range__preset"
-                    aria-disabled={outside || undefined}
-                    aria-current={current ? "true" : undefined}
-                    onClick={() => {
-                      if (outside) return;
-                      onChoice({ kind: "last", ms: item.ms });
-                      close();
-                    }}
-                  >
-                    <span>{t(item.label)}</span>
-                    {outside ? (
-                      <span className="share-range__why">{t("sharing.viewer.outside")}</span>
-                    ) : current ? (
-                      <span className="share-range__why">{t("sharing.viewer.current")}</span>
-                    ) : null}
-                  </button>
-                </li>
-              );
+          <span className="share-range__heading">{t("sharing.viewer.own")}</span>
+          <div className="share-range__inputs">
+            <Input
+              type="datetime-local"
+              aria-label={t("sharing.viewer.from")}
+              value={from}
+              min={toLocalInput(earliest)}
+              max={toLocalInput(now)}
+              onChange={(event) => setFrom(event.currentTarget.value)}
+            />
+            <Input
+              type="datetime-local"
+              aria-label={t("sharing.viewer.to")}
+              value={to}
+              min={toLocalInput(earliest)}
+              max={toLocalInput(now)}
+              onChange={(event) => setTo(event.currentTarget.value)}
+            />
+            <Button type="submit">{t("sharing.viewer.apply")}</Button>
+          </div>
+          {problem === null ? null : <FieldError>{problem}</FieldError>}
+          <p className="share-range__hint">
+            {t("sharing.viewer.earliest", {
+              date: dateTimeText(earliest, dateLocale, timeZone),
+              window: windowText,
             })}
-          </ul>
-          <form
-            className="share-range__own"
-            onSubmit={(event) => {
-              event.preventDefault();
-              applyOwn();
-            }}
-          >
-            <span className="share-range__heading">{t("sharing.viewer.own")}</span>
-            <div className="share-range__inputs">
-              <input
-                type="datetime-local"
-                className="input"
-                aria-label={t("sharing.viewer.from")}
-                value={from}
-                min={toLocalInput(earliest)}
-                max={toLocalInput(now)}
-                onChange={(event) => setFrom(event.currentTarget.value)}
-              />
-              <input
-                type="datetime-local"
-                className="input"
-                aria-label={t("sharing.viewer.to")}
-                value={to}
-                min={toLocalInput(earliest)}
-                max={toLocalInput(now)}
-                onChange={(event) => setTo(event.currentTarget.value)}
-              />
-              <Button type="submit">{t("sharing.viewer.apply")}</Button>
-            </div>
-            {problem === null ? null : (
-              <p className="field__error" role="alert">
-                {problem}
-              </p>
-            )}
-            <p className="share-range__hint">
-              {t("sharing.viewer.earliest", {
-                date: dateTimeText(earliest, dateLocale, timeZone),
-                window: windowText,
-              })}
-            </p>
-          </form>
-        </div>
-      ) : null}
+          </p>
+        </form>
+      </Popover>
     </div>
   );
 }

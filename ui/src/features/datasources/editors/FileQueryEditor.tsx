@@ -1,9 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
+import { Disclosure } from "../../../components/Disclosure";
+import { FieldHint } from "../../../components/Field";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { useOrgPermissions } from "../../../org/useOrg";
 import { datasourceQuery, type SourceSchema, schemaQuery, sourceAccess } from "../api";
+import { FormEditorShell } from "./EditorShell";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "./sourceEditors.css";
@@ -45,34 +48,38 @@ export function FileQueryEditor({ orgId, datasource, label }: QueryEditorProps) 
   const path = typeof settings?.path === "string" ? settings.path : undefined;
 
   return (
-    <section className="query-editor source-query" aria-labelledby={`${id}-title`}>
-      <h3 className="visually-hidden" id={`${id}-title`}>
-        {label ?? t("datasources.editor.label")}
-      </h3>
-      <p className="field__hint">{t("datasources.editor.file.hint")}</p>
-      {settings === undefined ? null : (
-        <dl className="source-query__summary">
-          <div>
-            <dt>{t("datasources.settings.path")}</dt>
-            <dd className="source-query__mono">{path ?? ""}</dd>
-          </div>
-          {READ_SETTINGS.map((name) => (
-            <div key={name}>
-              <dt>{t(`datasources.settings.${name}`)}</dt>
-              <dd>{value(name)}</dd>
-            </div>
-          ))}
-        </dl>
+    <FormEditorShell hint={t("datasources.editor.file.hint")}>
+      {(plain) => (
+        <section className="query-editor source-query" aria-labelledby={`${id}-title`}>
+          <h3 className="visually-hidden" id={`${id}-title`}>
+            {label ?? t("datasources.editor.label")}
+          </h3>
+          {plain.hint}
+          {settings === undefined ? null : (
+            <dl className="source-query__summary">
+              <div>
+                <dt>{t("datasources.settings.path")}</dt>
+                <dd className="source-query__mono">{path ?? ""}</dd>
+              </div>
+              {READ_SETTINGS.map((name) => (
+                <div key={name}>
+                  <dt>{t(`datasources.settings.${name}`)}</dt>
+                  <dd>{value(name)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {mayEdit ? (
+            <FieldHint>
+              <Link to="/data-sources/$datasourceId" params={{ datasourceId: datasource.id }}>
+                {t("datasources.editor.file.change")}
+              </Link>
+            </FieldHint>
+          ) : null}
+          <FileSchema schema={schema.data} failed={schema.isError} pending={schema.isPending} />
+        </section>
       )}
-      {mayEdit ? (
-        <p className="field__hint">
-          <Link to="/data-sources/$datasourceId" params={{ datasourceId: datasource.id }}>
-            {t("datasources.editor.file.change")}
-          </Link>
-        </p>
-      ) : null}
-      <FileSchema schema={schema.data} failed={schema.isError} pending={schema.isPending} />
-    </section>
+    </FormEditorShell>
   );
 }
 
@@ -87,7 +94,7 @@ function FileSchema({
 }) {
   const { t } = useI18n();
   if (failed) {
-    return <p className="field__hint">{t("datasources.editor.file.schemaFailed")}</p>;
+    return <FieldHint>{t("datasources.editor.file.schemaFailed")}</FieldHint>;
   }
   if (pending || schema === undefined) {
     return null;
@@ -107,16 +114,21 @@ function FileSchema({
   const heading =
     schema.kind === "tables" ? "datasources.editor.file.columns" : "datasources.editor.file.fields";
   return (
-    <details className="query-editor__help" open={rows.length <= 12}>
-      <summary>{t(heading, { count: rows.length })}</summary>
-      <dl className="source-query__summary source-query__summary--schema">
-        {rows.map((row) => (
-          <div key={row.name}>
-            <dt className="source-query__mono">{row.name}</dt>
-            <dd>{row.type}</dd>
-          </div>
-        ))}
-      </dl>
-    </details>
+    <div className="query-editor__folded">
+      <Disclosure
+        className="query-editor__help"
+        summary={t(heading, { count: rows.length })}
+        defaultOpen={rows.length <= 12}
+      >
+        <dl className="source-query__summary source-query__summary--schema">
+          {rows.map((row) => (
+            <div key={row.name}>
+              <dt className="source-query__mono">{row.name}</dt>
+              <dd>{row.type}</dd>
+            </div>
+          ))}
+        </dl>
+      </Disclosure>
+    </div>
   );
 }

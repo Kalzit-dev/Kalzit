@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MAIL_AT } from "../../test/fakeMail";
 import type { FakeServer } from "../../test/fakeServer";
@@ -47,6 +48,12 @@ function refuse(...paths: string[]): Map<string, number> {
     });
   });
   return asked;
+}
+
+/** The tab of the open invitations, then its table. */
+async function openInvitations(user: UserEvent) {
+  await user.click(await screen.findByRole("tab", { name: /^Invitations/ }));
+  return screen.findByRole("table", { name: "Open invitations" });
 }
 
 describe("invitations", () => {
@@ -101,7 +108,7 @@ describe("invitations", () => {
       role: "editor",
       teamId: "t1",
     });
-    const list = await screen.findByRole("table", { name: "Open invitations" });
+    const list = await openInvitations(user);
     expect(within(list).getAllByRole("row").slice(1)).toHaveLength(2);
     expect(within(list).getAllByText("Delivered")).toHaveLength(2);
   });
@@ -125,7 +132,7 @@ describe("invitations", () => {
     expect(within(created).queryByRole("button", { name: "Done" })).toBeNull();
     await user.click(within(created).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    const list = await screen.findByRole("table", { name: "Open invitations" });
+    const list = await openInvitations(user);
     expect(within(list).getByText("Link to pass on")).toBeTruthy();
   });
 
@@ -151,12 +158,12 @@ describe("invitations", () => {
   });
 
   it("shows a refused mail with the server's answer", async () => {
-    await openAdmin("/admin/org/members", {
+    const { user } = await openAdmin("/admin/org/members", {
       setupServer: seed(
         invitation({ delivery: "failed", deliveryDetail: "550 5.1.1 mailbox unknown" }),
       ),
     });
-    const list = await screen.findByRole("table", { name: "Open invitations" });
+    const list = await openInvitations(user);
     expect(within(list).getByText("Refused")).toBeTruthy();
     expect(within(list).getByText("550 5.1.1 mailbox unknown")).toBeTruthy();
     expect(within(list).getByText("Editor · Analysts")).toBeTruthy();
@@ -170,7 +177,7 @@ describe("invitations", () => {
         invitation({ id: "i2", email: "finn@example.com", state: "expired" }),
       ),
     });
-    const list = await screen.findByRole("table", { name: "Open invitations" });
+    const list = await openInvitations(user);
     await user.click(within(list).getByRole("button", { name: "Send again to nora@example.com" }));
     expect(
       await screen.findByText("New link sent to nora@example.com; the old one no longer works."),
@@ -201,7 +208,7 @@ describe("invitations", () => {
         invitation({ id: "i2", email: "mailed@example.com" }),
       ),
     });
-    const list = await screen.findByRole("table", { name: "Open invitations" });
+    const list = await openInvitations(user);
     // A link that went by mail is sent again, never copied.
     expect(
       within(list).queryByRole("button", { name: "Copy link for mailed@example.com" }),
@@ -211,6 +218,29 @@ describe("invitations", () => {
     expect(await navigator.clipboard.readText()).toBe("https://kalzit.example.com/invite#token-i1");
   });
 
+  it("counts the lists on their tabs and says when none is open", async () => {
+    const { user, location } = await openAdmin("/admin/org/members", {
+      setupServer: seed(invitation()),
+    });
+    const tab = await screen.findByRole("tab", { name: "Invitations 1" });
+    expect(screen.queryByRole("table", { name: "Open invitations" })).toBeNull();
+    await user.click(tab);
+    // The address names the list, so a reload and a link lead to it.
+    expect(location().hash).toBe("invitations");
+    const list = await screen.findByRole("table", { name: "Open invitations" });
+    expect(screen.queryByRole("table", { name: "People" })).toBeNull();
+    await user.click(
+      within(list).getByRole("button", { name: "Revoke the invitation to nora@example.com" }),
+    );
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Revoke invitation" })).getByRole("button", {
+        name: "Revoke",
+      }),
+    );
+    expect(await screen.findByText("No open invitations")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Invitations 0" })).toBeTruthy();
+  });
+
   it("is hidden without users:invite", async () => {
     await openAdmin("/admin/org/members", {
       permissions: ALL_PERMISSIONS.filter((permission) => permission !== "users:invite"),
@@ -218,7 +248,7 @@ describe("invitations", () => {
     });
     await screen.findByRole("table", { name: "People" });
     expect(screen.queryByRole("button", { name: "Invite" })).toBeNull();
-    expect(screen.queryByRole("table", { name: "Open invitations" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /^Invitations/ })).toBeNull();
   });
 
   it("sends a member the password link from the row menu", async () => {

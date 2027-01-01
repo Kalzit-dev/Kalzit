@@ -90,6 +90,13 @@ test("the app works below its sub-path and asks for nothing outside it", async (
   await page.reload();
   await expect(nav).toBeVisible();
 
+  // A list chosen by its tab is kept in the address, below the prefix.
+  await page.goto(`${origin}${BASE}/admin/org/members`);
+  await page.getByRole("tab", { name: t("admin.members.showInvitations", {}, "en") }).click();
+  await expect(page).toHaveURL(`${origin}${BASE}/admin/org/members#invitations`);
+  await page.reload();
+  await expect(page.getByText(t("admin.invitations.none", {}, "en"))).toBeVisible();
+
   // An uploaded logo loads below the prefix on every tile, the settings preview included.
   const api = await request.newContext({ baseURL: origin });
   try {

@@ -13,10 +13,10 @@ import { expect, signInOwner, test } from "./support/test";
  * come after the section's own query).
  */
 const SECTIONS: Record<string, { path: string; loaded: string }> = {
-  general: { path: "/admin/server/general", loaded: ".card .settings-row" },
-  datasources: { path: "/admin/server/datasources", loaded: ".card .settings-list" },
-  "org-reports": { path: "/admin/org/reports", loaded: ".card .settings-list" },
-  reports: { path: "/admin/server/reports", loaded: ".card .settings-row" },
+  general: { path: "/admin/server/general", loaded: ".card .setting-row" },
+  datasources: { path: "/admin/server/datasources", loaded: ".card .setting-row textarea" },
+  "org-reports": { path: "/admin/org/reports", loaded: ".card .setting-row textarea" },
+  reports: { path: "/admin/server/reports", loaded: ".card .setting-row" },
   "account-security": { path: "/account/security", loaded: ".card .list__row" },
 };
 

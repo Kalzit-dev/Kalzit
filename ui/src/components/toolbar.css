@@ -1,0 +1,88 @@
+/*
+ * A row of controls in one line that folds where it gets narrow (Toolbar.tsx). The controls keep
+ * their own looks; here is only how they stand.
+ */
+@layer kit.composed {
+  .toolbar-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control-height);
+  }
+
+  .toolbar-row__group {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  /* A note or a second control beside a select or tabs stands a little off. */
+  .toolbar-row__group--start {
+    gap: var(--space-2);
+  }
+
+  /* The free room of the row is before the first group of its end. */
+  .toolbar-row__group--end:first-child,
+  .toolbar-row__group--start + .toolbar-row__group--end {
+    margin-inline-start: auto;
+  }
+
+  .toolbar-row__item {
+    display: flex;
+    flex: none;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .toolbar-row__divider {
+    width: var(--border-width);
+    height: var(--space-5);
+    margin-inline: var(--space-1);
+    background: var(--border);
+  }
+
+  @media (forced-colors: active) {
+    .toolbar-row__divider {
+      background: CanvasText;
+    }
+  }
+
+  /* While it is measured: as wide as its controls in one line (never drawn like this). */
+  .toolbar-row[data-measure] {
+    flex: none;
+    width: max-content;
+    max-width: none;
+  }
+
+  /* Nothing left to fold: first what may be cut gives way, down to a few letters. */
+  .toolbar-row[data-tight="cut"] .toolbar-row__group:has(> .toolbar-row__item--shrink) {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .toolbar-row[data-tight="cut"] .toolbar-row__item--shrink {
+    flex: 0 1 auto;
+    min-width: calc(var(--space-8) * 3);
+  }
+
+  /* And at last the row wraps, so no control is out of reach (a very large text size). */
+  .toolbar-row[data-tight="wrap"],
+  .toolbar-row[data-tight="wrap"] .toolbar-row__group {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .toolbar-row[data-tight="wrap"] .toolbar-row__group {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .toolbar-row[data-tight="wrap"] .toolbar-row__item {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+}

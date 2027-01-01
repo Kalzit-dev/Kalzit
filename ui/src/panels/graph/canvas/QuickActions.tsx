@@ -1,10 +1,19 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { summaryNumber, summarySentence } from "../../../analysis/algoText";
 import { isApiError, request } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Hint } from "../../../components/Hint";
 import { IconButton } from "../../../components/IconButton";
+import { RowButton } from "../../../components/RowButton";
 import { SegmentedControl } from "../../../components/SegmentedControl";
 import { errorReason, reasonText } from "../../../features/datasources/reasons";
 import { useI18n } from "../../../i18n/i18n";
@@ -97,6 +106,28 @@ function errorText(
   );
 }
 
+/** What the drawing holds up for an answer: its paths, or the nodes it ranks; null without one. */
+function heldUp(state: QuickState | null, model: GraphModel, view: GraphView): Emphasis | null {
+  if (state?.kind === "path" && state.answer !== null && state.answer.error === undefined) {
+    const paths = state.answer.paths ?? [];
+    const chosen = paths[state.current];
+    return emphasisOf(model, view, {
+      nodes: [state.from, state.to],
+      paths,
+      strong: chosen === undefined ? [] : [chosen],
+    });
+  }
+  if (state?.kind === "connect" && state.answers !== null) {
+    const paths = state.answers.flatMap((a) => a.paths ?? []);
+    return emphasisOf(model, view, { nodes: state.ids, paths, strong: paths });
+  }
+  if (state?.kind === "top" && state.answer !== null && state.answer.error === undefined) {
+    const nodes = ranking(state.answer.values ?? {}).map((r) => r.id);
+    return emphasisOf(model, view, { nodes, paths: [], strong: [] });
+  }
+  return null;
+}
+
 /**
  * The state of the quick actions of one canvas: what runs, what came back, and what the drawing
  * holds up. Without an organization (a public link or snapshot) there are none.
@@ -124,6 +155,9 @@ export function useQuickActions({
   // What had the focus when the answer opened (its chip, or the drawing for a key), so closing
   // the answer from inside it gives the focus back there instead of losing it.
   const opener = useRef<HTMLElement | null>(null);
+  // Memoized by hand: the React Compiler leaves this hook as written (`ask` throws within a `try`),
+  // and the canvas draws every node and edge again for another object.
+  const emphasis = useMemo(() => heldUp(state, model, view), [state, model, view]);
   if (orgId === undefined) return null;
 
   const remember = () => {
@@ -243,26 +277,6 @@ export function useQuickActions({
               .join(", "),
           }),
       );
-    });
-  }
-
-  let emphasis: Emphasis | null = null;
-  if (state?.kind === "path" && state.answer !== null && state.answer.error === undefined) {
-    const paths = state.answer.paths ?? [];
-    const chosen = paths[state.current];
-    emphasis = emphasisOf(model, view, {
-      nodes: [state.from, state.to],
-      paths,
-      strong: chosen === undefined ? [] : [chosen],
-    });
-  } else if (state?.kind === "connect" && state.answers !== null) {
-    const paths = state.answers.flatMap((a) => a.paths ?? []);
-    emphasis = emphasisOf(model, view, { nodes: state.ids, paths, strong: paths });
-  } else if (state?.kind === "top" && state.answer !== null && state.answer.error === undefined) {
-    emphasis = emphasisOf(model, view, {
-      nodes: ranking(state.answer.values ?? {}).map((r) => r.id),
-      paths: [],
-      strong: [],
     });
   }
 
@@ -608,18 +622,13 @@ export function QuickSheet({
             {paths.map((p, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: paths are listed in the server's order
               <li key={i}>
-                <button
-                  type="button"
-                  className="graph-quick__item"
-                  aria-pressed={i === state.current}
-                  onClick={() => quick.choose(i)}
-                >
+                <RowButton pressed={i === state.current} onClick={() => quick.choose(i)}>
                   {t("graphCanvas.quick.pathItem", {
                     n: String(i + 1),
                     nodes: p.nodes.map(caption).join(" › "),
                     edges: String(p.edges.length),
                   })}
-                </button>
+                </RowButton>
               </li>
             ))}
           </ol>
@@ -633,8 +642,8 @@ export function QuickSheet({
           ) : null}
           {details === null ? null : (
             <table className="data-table graph-quick__details">
-              <caption className="field__hint">
-                {t("graphCanvas.quick.details", { n: String(state.current + 1) })}
+              <caption>
+                <Hint>{t("graphCanvas.quick.details", { n: String(state.current + 1) })}</Hint>
               </caption>
               <thead>
                 <tr>
@@ -741,7 +750,7 @@ export function QuickSheet({
               {shown.map((r) => (
                 <li key={r.id}>
                   <span className="graph-quick__rank">{r.rank}</span> {caption(r.id)}{" "}
-                  <span className="field__hint">{summaryNumber(r.score, language)}</span>
+                  <span className="graph-quick__score">{summaryNumber(r.score, language)}</span>
                 </li>
               ))}
             </ol>

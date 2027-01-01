@@ -267,11 +267,6 @@
     max-block-size: calc(2 * var(--size-graph-filter-values));
   }
 
-  .graph-timebar__menu .graph-filterbar__entry[aria-pressed="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-medium);
-  }
-
   .graph-timebar__setup {
     display: grid;
     gap: var(--space-half);
@@ -426,9 +421,9 @@
       white-space: nowrap;
     }
 
-    .graph-timebar__tools > .graph__segmented {
+    .graph-timebar__tools > .graph__choice {
       grid-area: mode;
-      justify-self: start;
+      justify-self: stretch;
     }
 
     .graph-timebar__table-toggle {
@@ -449,7 +444,6 @@
   /* A phone: every target at least the touch size. */
   @media (width < 48rem) {
     .graph-timebar .button,
-    .graph-timebar .graph__segment,
     .graph-timebar__popup .button {
       min-block-size: var(--size-graph-filter-touch);
     }

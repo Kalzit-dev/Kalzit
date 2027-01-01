@@ -1,14 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { type ComponentProps, useEffect, useState } from "react";
 import { isRecord } from "../../api/client";
 import type { Pattern } from "../../api/generated/shapes";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
-import { Page } from "../../components/Page";
+import { Page, PageActions } from "../../components/Page";
+import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -77,6 +79,7 @@ export function AnalysisViewPage() {
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
   const { analysisId } = viewRoute.useParams();
+  const navigate = useNavigate();
   const analysis = useQuery({
     ...analysisQuery(org?.id ?? "", analysisId),
     enabled: org !== undefined && permissions.has("analyses:read"),
@@ -92,6 +95,8 @@ export function AnalysisViewPage() {
   }, [openedOrg, openedId]);
   const orgLoad = useOrgLoadFailure();
   const failure = loadFailure(analysis);
+  const openVersions = () =>
+    void navigate({ to: "/explore/saved/$analysisId/versions", params: { analysisId } });
   /** The analysis itself is on the page and names its own way back. */
   let shown = false;
   let body = null;
@@ -143,6 +148,47 @@ export function AnalysisViewPage() {
       {...(analysis.data?.model?.description === undefined
         ? {}
         : { lead: analysis.data.model.description })}
+      action={
+        shown ? (
+          <>
+            {/* The history: a button where the header has room, else behind "..." (analyses.css). */}
+            <span className="analysis-view__versions">
+              <Link
+                to="/explore/saved/$analysisId/versions"
+                params={{ analysisId }}
+                className={buttonClass()}
+              >
+                <Icon name="history" />
+                {t("analyses.menu.versions")}
+              </Link>
+            </span>
+            <span className="analysis-view__more">
+              <ToolbarMenu
+                label={t("common.pageHeader.more")}
+                icon="more"
+                framed
+                entries={[
+                  {
+                    key: "versions",
+                    label: t("analyses.menu.versions"),
+                    icon: "history",
+                    onSelect: openVersions,
+                  },
+                ]}
+              />
+            </span>
+            {analysis.data?.mayQuery === true ? (
+              <Link
+                to="/explore"
+                search={{ analysis: analysisId }}
+                className={buttonClass({ variant: "primary" })}
+              >
+                {t("analyses.linked.edit")}
+              </Link>
+            ) : null}
+          </>
+        ) : undefined
+      }
     >
       {shown ? null : (
         <Breadcrumbs
@@ -258,51 +304,31 @@ function AnalysisView({
           { label: analysis.title },
         ]}
       />
-      <div className="explore__toolbar">
-        <span className="explore-saved__ago">
+      <PageActions>
+        <TimeRangePicker value={range} onChange={apply} framed />
+        <Button
+          icon="refresh"
+          aria-busy={result.isFetching || undefined}
+          onClick={() => apply(range)}
+          disabled={result.isFetching}
+        >
+          {t("analyses.view.run")}
+        </Button>
+      </PageActions>
+      <p className="analysis-view__meta">
+        {/* The dot keeps to the place before it: where the line breaks, the source goes to the
+            next one whole, never the dot alone. */}
+        <span>
           {t("analyses.view.place", { place })}
-          {/* The dot keeps to the place before it; a line may break only after it, so the
-              source goes to the next line whole, never the dot alone. */}
-          {source === undefined ? null : (
-            <>
-              {"\u00a0· "}
-              <span className="analysis-save__source">
-                <KindMark kind={source.kind} small />
-                {source.name}
-              </span>
-            </>
-          )}
+          {source === undefined ? null : "\u00a0·"}
         </span>
-        <div className="explore__run">
-          <TimeRangePicker value={range} onChange={apply} framed />
-          <button
-            type="button"
-            className="button button--secondary"
-            aria-busy={result.isFetching || undefined}
-            onClick={() => apply(range)}
-            disabled={result.isFetching}
-          >
-            <Icon name="refresh" />
-            {t("analyses.view.run")}
-          </button>
-          <Link
-            to="/explore/saved/$analysisId/versions"
-            params={{ analysisId: analysis.id }}
-            className="button button--secondary"
-          >
-            {t("analyses.menu.versions")}
-          </Link>
-          {analysis.mayQuery ? (
-            <Link
-              to="/explore"
-              search={{ analysis: analysis.id }}
-              className="button button--primary"
-            >
-              {t("analyses.linked.edit")}
-            </Link>
-          ) : null}
-        </div>
-      </div>
+        {source === undefined ? null : (
+          <span className="analysis-save__source">
+            <KindMark kind={source.kind} small />
+            {source.name}
+          </span>
+        )}
+      </p>
       {resolved.ok ? null : <FormAlert>{t(`dashboards.time.error.${resolved.error}`)}</FormAlert>}
       {analysis.mayQuery ? null : <p className="explore__hint">{t("analyses.view.readOnly")}</p>}
       {template ? (

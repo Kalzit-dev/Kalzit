@@ -1,0 +1,25 @@
+/* What the Markdown renderer (markdown.tsx) builds beside plain elements. */
+@layer kit.parts {
+  /* A link in text nobody here wrote that would leave Kalzit: text, with where it leads. */
+  .md-link-text__host {
+    color: var(--text-muted);
+  }
+
+  .md-table {
+    /* Its hidden texts (absolute) stay inside what scrolls here, not the page around it. */
+    position: relative;
+    overflow: auto;
+  }
+
+  .md-table table {
+    border-collapse: collapse;
+    font-size: var(--font-size-sm);
+  }
+
+  .md-table thead th,
+  .md-table tbody td {
+    padding: var(--space-1) var(--space-2);
+    border-bottom: var(--border-width) solid var(--border);
+    text-align: start;
+  }
+}

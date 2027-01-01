@@ -47,6 +47,8 @@ permissions! {
     AnalysesWrite => "analyses:write",
     DataExport => "data:export",
     AnnotationsWrite => "annotations:write",
+    // Comments on dashboards one may read (docs/api/comments.md).
+    CommentsWrite => "comments:write",
     AlertsRead => "alerts:read",
     AlertsWrite => "alerts:write",
     AlertsContacts => "alerts:contacts",
@@ -111,7 +113,7 @@ impl BuiltinRole {
     /// explicit edit here.
     pub fn permissions(self) -> BTreeSet<Permission> {
         use Permission::*;
-        let viewer = [DashboardsRead, FoldersRead, AnalysesRead, TeamsRead, AlertsRead];
+        let viewer = [DashboardsRead, FoldersRead, AnalysesRead, CommentsWrite, TeamsRead, AlertsRead];
         let editor_extra = [
             DashboardsWrite,
             DashboardsDelete,
@@ -1195,6 +1197,14 @@ pub async fn dashboard_reader(
     Ok(Some((held, outsider)))
 }
 
+/// Whether someone else may read the dashboard, for offering them there. Nobody read it, so a
+/// reach into restricted content is not recorded as `dashboard_reader` does.
+pub async fn could_read_dashboard(db: &sqlx::AnyPool, person: &OrgCtx, dashboard_id: &str) -> ApiResult<bool> {
+    let facts = resource_facts(db, person, Resource::Dashboard(dashboard_id)).await?;
+    let held = permissions_on(&person.permissions, ResourceType::Dashboard, &facts);
+    Ok(held.is_some_and(|held| held.contains(&Permission::DashboardsRead)))
+}
+
 /// Checks `permission` on one resource: `not_found` when the caller may not even see it (a
 /// restricted folder they have no grant for), `forbidden` when they see it but may not do this.
 pub async fn check_resource(
@@ -1302,11 +1312,42 @@ where
     Ok(row.map(|(r,)| r))
 }
 
-/// Nobody hands out a permission they do not hold: creating or changing a custom role, assigning
-/// a role, giving a team roles and creating a grant all pass what they give (and, when they
-/// change someone's access, what that someone had) through this.
+/// What `held` lacks to give or take `wanted`.
+///
+/// `comments:write` counts as held by whoever reads dashboards: custom roles from before 0.9.2 do
+/// not have it, and those who manage members with one could no longer add or remove a viewer.
+fn lacking(held: &BTreeSet<Permission>, wanted: &BTreeSet<Permission>) -> Vec<Permission> {
+    let implied = |p: Permission| p == Permission::CommentsWrite && held.contains(&Permission::DashboardsRead);
+    wanted.difference(held).copied().filter(|p| !implied(*p)).collect()
+}
+
+/// Whether someone holding `held` may give or take a role with the permissions `wanted`.
+pub fn covers(held: &BTreeSet<Permission>, wanted: &BTreeSet<Permission>) -> bool {
+    lacking(held, wanted).is_empty()
+}
+
+/// Nobody hands out a permission they do not hold: assigning a role, giving a team roles and
+/// creating a grant all pass what they give (and, when they change someone's access, what that
+/// someone had) through this. What a custom role gains goes through [`ensure_may_add`].
 pub fn ensure_holds(held: &BTreeSet<Permission>, wanted: &BTreeSet<Permission>) -> ApiResult<()> {
-    let missing: Vec<&str> = wanted.difference(held).map(|p| p.as_str()).collect();
+    refuse_missing(&lacking(held, wanted))
+}
+
+/// For creating a custom role or changing its permissions from `current` to `wanted`: as
+/// [`ensure_holds`], and what the role gains the caller really holds, `comments:write` included.
+pub fn ensure_may_add(
+    held: &BTreeSet<Permission>,
+    current: &BTreeSet<Permission>,
+    wanted: &BTreeSet<Permission>,
+) -> ApiResult<()> {
+    ensure_holds(held, wanted)?;
+    let gained: Vec<Permission> =
+        wanted.iter().copied().filter(|p| !current.contains(p) && !held.contains(p)).collect();
+    refuse_missing(&gained)
+}
+
+fn refuse_missing(missing: &[Permission]) -> ApiResult<()> {
+    let missing: Vec<&str> = missing.iter().map(|p| p.as_str()).collect();
     if missing.is_empty() {
         Ok(())
     } else {
@@ -1479,13 +1520,16 @@ mod tests {
     #[test]
     fn role_sets_are_pinned() {
         let names = |r: BuiltinRole| r.permissions().iter().map(|p| p.as_str()).collect::<Vec<_>>().join(" ");
-        assert_eq!(names(BuiltinRole::Viewer), "dashboards:read folders:read analyses:read alerts:read teams:read");
+        assert_eq!(
+            names(BuiltinRole::Viewer),
+            "dashboards:read folders:read analyses:read comments:write alerts:read teams:read"
+        );
         assert_eq!(
             names(BuiltinRole::Editor),
             concat!(
                 "dashboards:read dashboards:write dashboards:delete dashboards:share folders:read folders:write ",
                 "datasources:query datasources:read analyses:read analyses:write data:export annotations:write ",
-                "alerts:read alerts:write reports:read reports:write teams:read users:read"
+                "comments:write alerts:read alerts:write reports:read reports:write teams:read users:read"
             )
         );
         // The whole catalog by name: a new permission fails this test until someone decides which
@@ -1497,7 +1541,8 @@ mod tests {
                 "dashboards:read dashboards:write dashboards:delete dashboards:share dashboards:public ",
                 "folders:read folders:write folders:permissions ",
                 "datasources:query datasources:read datasources:write datasources:permissions ",
-                "analyses:read analyses:write data:export annotations:write alerts:read alerts:write alerts:contacts ",
+                "analyses:read analyses:write data:export annotations:write comments:write ",
+                "alerts:read alerts:write alerts:contacts ",
                 "reports:read reports:write teams:read teams:write teams:members ",
                 "users:read users:invite users:write roles:read roles:write serviceaccounts:write audit:read ",
                 "plugins:configure settings:read settings:write provisioning:read provisioning:write rights:automate ",
@@ -2102,6 +2147,17 @@ mod resource_tests {
         let e = ensure_holds(&editor, &BuiltinRole::Admin.permissions()).unwrap_err();
         assert_eq!(e.code, "forbidden");
         assert!(e.message.contains("users:write"), "{}", e.message);
+        // Commenting goes with reading, for the custom roles made before there were comments.
+        let comments = BTreeSet::from([Permission::CommentsWrite]);
+        assert!(ensure_holds(&BTreeSet::from([Permission::DashboardsRead]), &comments).is_ok());
+        assert!(ensure_holds(&BTreeSet::from([Permission::UsersWrite]), &comments).is_err());
+        // A custom role gains it only from someone who has it; one that has it may keep it.
+        let reader = BTreeSet::from([Permission::DashboardsRead]);
+        let e = ensure_may_add(&reader, &BTreeSet::new(), &comments).unwrap_err();
+        assert!(e.message.contains("comments:write"), "{}", e.message);
+        assert!(ensure_may_add(&reader, &comments, &comments).is_ok());
+        assert!(ensure_may_add(&editor, &BTreeSet::new(), &comments).is_ok());
+        assert!(covers(&reader, &comments) && !covers(&comments, &reader));
         // Admins cannot make owners: they lack org:delete.
         assert!(ensure_holds(&BuiltinRole::Admin.permissions(), &BuiltinRole::Owner.permissions()).is_err());
         assert!(ensure_holds(&BuiltinRole::Owner.permissions(), &BuiltinRole::Owner.permissions()).is_ok());

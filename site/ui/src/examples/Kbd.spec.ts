@@ -2,7 +2,7 @@ import type { ExampleSpec } from "./types";
 
 export const KBD_TEXT = {
   en: { before: "Press", after: "to close the panel." },
-  de: { before: "Drück", after: ", um das Panel zu schließen." },
+  de: { before: "Drücke", after: ", um das Panel zu schließen." },
 };
 
 export const spec: ExampleSpec = {

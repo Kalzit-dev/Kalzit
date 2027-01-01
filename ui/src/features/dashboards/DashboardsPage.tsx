@@ -12,9 +12,13 @@ import type { Page as ResultPage } from "../../api/generated/shapes";
 import { Breadcrumbs, folderTrail } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
 import { CutText } from "../../components/CutText";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
+import { Field } from "../../components/Field";
+import { Form } from "../../components/Form";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon, type IconName } from "../../components/Icon";
+import { IconButton } from "../../components/IconButton";
 import {
   FilterSheet,
   LabelledSelect,
@@ -23,6 +27,8 @@ import {
   ListToolbarEnd,
 } from "../../components/ListToolbar";
 import { Page, PageActions } from "../../components/Page";
+import { RowButton } from "../../components/RowButton";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { STACK_ROLES } from "../../components/stackTable";
 import { TextField } from "../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
@@ -72,7 +78,7 @@ import { emptyModel } from "./model";
 import { PlaceSelect } from "./PlaceSelect";
 import type { DashboardsSearch } from "./routes";
 import { OwnerDialog, spaceTeams, TeamSpaceDialog } from "./TeamDialogs";
-import { ConfirmDialog, Dialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";
 
 const listRoute = getRouteApi("/_app/dashboards");
@@ -201,6 +207,7 @@ function DashboardBrowser({
   // A view (favorites, recently opened) stands instead of a folder.
   const view = search.view;
   const folder = view === undefined ? allFolders.find((f) => f.id === search.folder) : undefined;
+  const all = view === undefined && search.folder === undefined;
   const folderId = view === undefined ? search.folder : undefined;
   const sort = search.sort ?? defaultSort(view);
   // Creating a dashboard in the selected folder follows that folder's `access.write` (a grant on
@@ -288,21 +295,16 @@ function DashboardBrowser({
         ))}
       </LabelledSelect>
       <ListToolbarEnd>
-        {/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a form fieldset */}
-        <div className="dashboards-display" role="group" aria-label={t("dashboards.display.label")}>
-          {(["list", "tiles"] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              className="dashboards-display__option"
-              aria-pressed={display === name}
-              onClick={() => chooseDisplay(name)}
-            >
-              <Icon name={name === "list" ? "rows" : "dashboards"} />
-              {name === "list" ? t("dashboards.display.list") : t("dashboards.display.tiles")}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          className="dashboards-display"
+          label={t("dashboards.display.label")}
+          value={display}
+          options={[
+            { value: "list", icon: "rows", label: t("dashboards.display.list") },
+            { value: "tiles", icon: "dashboards", label: t("dashboards.display.tiles") },
+          ]}
+          onChange={chooseDisplay}
+        />
       </ListToolbarEnd>
     </>
   );
@@ -379,13 +381,9 @@ function DashboardBrowser({
               icon="upload"
               entries={importEntries}
             />
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={() => setCreating("dashboard")}
-            >
+            <Button variant="primary" onClick={() => setCreating("dashboard")}>
               {t("dashboards.new")}
-            </button>
+            </Button>
           </PageActions>
         ) : null}
         {phone ? null : (
@@ -433,24 +431,14 @@ function DashboardBrowser({
                 />
               )}
               {mayCreateSpace ? (
-                <button
-                  type="button"
-                  className="dashboards-side__entry dashboards-side__action"
-                  onClick={() => setCreating("space")}
-                >
-                  <Icon name="members" />
+                <RowButton icon="members" onClick={() => setCreating("space")}>
                   {t("dashboards.team.newSpace")}
-                </button>
+                </RowButton>
               ) : null}
               {permissions.has("folders:write") ? (
-                <button
-                  type="button"
-                  className="dashboards-side__entry dashboards-side__action"
-                  onClick={() => setCreating("folder")}
-                >
-                  <Icon name="plus" />
+                <RowButton icon="plus" onClick={() => setCreating("folder")}>
                   {t("dashboards.folders.new")}
-                </button>
+                </RowButton>
               ) : null}
               <hr className="dashboards-side__separator" />
               <nav className="dashboards-side__group" aria-label={t("dashboards.more.label")}>
@@ -532,10 +520,15 @@ function DashboardBrowser({
               </>
             ) : null}
             <div className="browser__header">
-              {/* On a phone the select names a view; a folder's name stands here in full, with its
-                  team and whether it is restricted. */}
+              {/* "All dashboards" says no more than the page's title and the marked entry beside
+                  it, so it is there for screen readers only. On a phone the select names a view;
+                  a folder's name stands here in full, with its team and whether it is
+                  restricted. Its row is there before its name is, so nothing moves when it
+                  arrives. */}
               <h2
-                className={phone && folder === undefined ? "visually-hidden" : "section-title"}
+                className={
+                  folder === undefined && (phone || all) ? "visually-hidden" : "section-title"
+                }
                 id={`${searchId}-title`}
               >
                 {where}
@@ -857,17 +850,16 @@ function DashboardList({
   const changed = (item: DashboardSummary) =>
     item.updatedAt > 0 ? relativeTime(relative, item.updatedAt, now, t("dashboards.justNow")) : "";
   const starButton = (item: DashboardSummary) => (
-    <button
-      type="button"
-      className="dashboard-star"
-      aria-pressed={item.starred === true}
-      aria-label={t("dashboards.star.toggle", { title: titleOf(item) })}
-      title={t("dashboards.star.toggle", { title: titleOf(item) })}
-      disabled={star.isPending && star.variables?.id === item.id}
-      onClick={() => star.mutate(item)}
-    >
-      <Icon name={item.starred === true ? "starFilled" : "star"} />
-    </button>
+    <span className="dashboard-star">
+      <IconButton
+        icon={item.starred === true ? "starFilled" : "star"}
+        label={t("dashboards.star.toggle", { title: titleOf(item) })}
+        tipAlign="start"
+        aria-pressed={item.starred === true}
+        disabled={star.isPending && star.variables?.id === item.id}
+        onClick={() => star.mutate(item)}
+      />
+    </span>
   );
   const moreButton = (item: DashboardSummary) => (
     <ToolbarMenu
@@ -1050,14 +1042,9 @@ function DashboardList({
         </div>
       )}
       {list.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={() => void list.fetchNextPage()}
-          disabled={list.isFetchingNextPage}
-        >
+        <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
           {t("dashboards.loadMore")}
-        </button>
+        </Button>
       ) : null}
     </>
   );
@@ -1077,13 +1064,9 @@ function FolderSelect({
   label: string;
 }) {
   const { t } = useI18n();
-  const id = useId();
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <Select id={id} value={value ?? ""} onChange={(next) => onChange(next === "" ? null : next)}>
+    <Field label={label}>
+      <Select value={value ?? ""} onChange={(next) => onChange(next === "" ? null : next)}>
         <option value="">{t("dashboards.folders.none")}</option>
         {folders
           .filter((f) => exclude?.has(f.id) !== true)
@@ -1093,7 +1076,7 @@ function FolderSelect({
             </option>
           ))}
       </Select>
-    </div>
+    </Field>
   );
 }
 
@@ -1136,28 +1119,18 @@ function NewDashboardDialog({
     <Dialog
       title={t("dashboards.new.title")}
       onClose={onClose}
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={create.isPending}
-          >
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={create.isPending}>
             {t("dashboards.new.create")}
-          </button>
+          </Button>
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           if (title.trim() === "") {
             setError(t("dashboards.new.titleRequired"));
             return;
@@ -1183,7 +1156,7 @@ function NewDashboardDialog({
           onChange={setFolder}
           label={t("dashboards.column.folder")}
         />
-      </form>
+      </Form>
     </Dialog>
   );
 }
@@ -1228,28 +1201,18 @@ function FolderDialog({
         folder === undefined ? t("dashboards.folders.newTitle") : t("dashboards.folders.editTitle")
       }
       onClose={onClose}
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={save.isPending}
-          >
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={save.isPending}>
             {t("dashboards.folders.save")}
-          </button>
+          </Button>
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           if (name.trim() === "") {
             setError(t("dashboards.folders.nameRequired"));
             return;
@@ -1276,7 +1239,7 @@ function FolderDialog({
           label={t("dashboards.folders.parent")}
           {...(folder === undefined ? {} : { exclude: descendantIds(folders, folder.id) })}
         />
-      </form>
+      </Form>
     </Dialog>
   );
 }
@@ -1441,13 +1404,7 @@ function FolderActions({
       {mayWrite || mayManage ? (
         <div className="toolbar">
           {mayWrite ? (
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => setDialog("edit")}
-            >
-              {t("dashboards.folders.edit")}
-            </button>
+            <Button onClick={() => setDialog("edit")}>{t("dashboards.folders.edit")}</Button>
           ) : null}
           {mayWrite && mayManage ? (
             <Checkbox
@@ -1462,22 +1419,10 @@ function FolderActions({
             allowed={folder.access?.permissions}
           />
           {mayOwn ? (
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => setDialog("owner")}
-            >
-              {t("dashboards.team.ownerButton")}
-            </button>
+            <Button onClick={() => setDialog("owner")}>{t("dashboards.team.ownerButton")}</Button>
           ) : null}
           {mayWrite ? (
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => setDialog("delete")}
-            >
-              {t("dashboards.folders.delete")}
-            </button>
+            <Button onClick={() => setDialog("delete")}>{t("dashboards.folders.delete")}</Button>
           ) : null}
         </div>
       ) : null}

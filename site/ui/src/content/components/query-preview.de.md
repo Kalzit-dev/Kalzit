@@ -1,5 +1,5 @@
 ---
-lead: "Die Abfrage, die ein Dialog gleich speichert, vollständig und nur lesbar, damit man vor dem Speichern prüft, was laufen wird."
+lead: "Die Abfrage, die ein Dialog gleich speichert, vollständig und nur lesbar, damit du vor dem Speichern prüfst, was laufen wird."
 example: query-preview
 accessibility:
   - term: "Name"

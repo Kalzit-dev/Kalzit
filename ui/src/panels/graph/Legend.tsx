@@ -1,3 +1,4 @@
+import { LegendKey } from "../../components/LegendKey";
 import { useI18n } from "../../i18n/i18n";
 import type { RampName } from "./colors";
 import type { PropertyPaint } from "./paint";
@@ -44,17 +45,20 @@ export function Legend({
           const shown = !hidden.has(label);
           return (
             <li key={label}>
-              <button
-                type="button"
-                className="graph-legend__item"
-                aria-pressed={shown}
+              <LegendKey
+                shown={shown}
+                swatch={
+                  <ShapeSwatch
+                    shape={shape}
+                    tone={swatches && group >= 0 ? (group % 8) + 1 : null}
+                  />
+                }
+                count={number.format(count)}
                 title={shown ? t("graph.legend.hide", { name }) : t("graph.legend.show", { name })}
                 onClick={() => onToggle(label)}
               >
-                <ShapeSwatch shape={shape} tone={swatches && group >= 0 ? (group % 8) + 1 : null} />
-                <span>{name}</span>
-                <span className="graph-legend__count">{number.format(count)}</span>
-              </button>
+                {name}
+              </LegendKey>
             </li>
           );
         })}

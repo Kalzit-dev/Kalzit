@@ -106,6 +106,7 @@ export function fakeReport(id: string, patch: Partial<Report> = {}): Report {
     schedule: { kind: "weekly", time: "07:00", weekdays: ["mon"] },
     timeZone: "Europe/Berlin",
     formats: ["pdf"],
+    csvOneFile: false,
     language: "de",
     recipients: [{ userId: "u1", email: "ada@example.com", name: "Ada Lovelace", external: false }],
     paused: false,
@@ -163,6 +164,7 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
       schedule: input.schedule,
       timeZone: input.timeZone,
       formats: input.formats,
+      csvOneFile: input.csvOneFile === true && input.formats.includes("csv"),
       language: input.language,
       recipients: (input.recipients ?? []).map((recipient) =>
         recipient.userId === undefined

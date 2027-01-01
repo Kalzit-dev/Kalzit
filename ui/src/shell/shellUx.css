@@ -195,30 +195,8 @@
 
   /* "Pin dashboard": a quiet dashed frame, the way the blueprint marks a place to add to. */
   .shell__pin-add {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--nav-row-height);
     /* Its frame starts where the heading's text and the links' labels start. */
     margin-inline: var(--space-2);
-    padding: 0 var(--space-2);
-    border: var(--border-width) dashed var(--border-strong);
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-
-  .shell__pin-add:hover {
-    background: var(--bg-hover);
-    color: var(--text);
-  }
-
-  .shell__pin-add:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   .shell__pins-full {
@@ -235,29 +213,6 @@
     padding: 0;
     overflow-y: auto;
     list-style: none;
-  }
-
-  .pin-picker__item {
-    display: grid;
-    width: 100%;
-    gap: var(--space-half);
-    padding: var(--space-2);
-    border: 0;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .pin-picker__item:hover {
-    background: var(--bg-hover);
-  }
-
-  .pin-picker__item:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
   .pin-picker__path {
@@ -292,91 +247,13 @@
     box-shadow: var(--shadow-menu);
   }
 
-  /* The field is the panel's header: no box of its own, a hairline below it. */
-  .palette__field {
+  .palette__icon {
     display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
-    overflow: hidden;
-    border-block-end: var(--border-width) solid var(--border);
-    color: var(--text-muted);
-  }
-
-  .palette__field:has(:focus-visible) {
-    border-block-end-color: var(--focus-ring);
-  }
-
-  .palette__input {
-    flex: 1;
-    min-width: 0;
-    min-height: calc(var(--control-height) + var(--space-1));
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    /*
-     * The ring of the focus token is pushed out of the header and clipped by it; the header's
-     * hairline turns to the focus color instead (see :has(:focus-visible)).
-     */
-    outline: var(--focus-outline);
-    outline-offset: var(--space-16);
-    background: transparent;
-    box-shadow: none;
-    color: var(--text);
-    font-size: var(--font-size-md);
-  }
-
-  .palette__list,
-  .palette__group {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .palette__list {
-    /* Holds the rows' visually hidden texts, so they never make the palette itself scroll. */
-    position: relative;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0 var(--space-2) var(--space-2);
-  }
-
-  .palette__heading {
-    position: sticky;
-    inset-block-start: 0;
-    padding: var(--space-3) var(--space-2) var(--space-1);
-    background: var(--bg-raised);
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .palette__list > .palette__option:first-child {
-    margin-block-start: var(--space-2);
-  }
-
-  .palette__option {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: var(--control-height);
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-  }
-
-  .palette__option .palette__icon {
     flex: none;
     color: var(--text-muted);
   }
 
-  .palette__option[aria-selected="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .palette__option[aria-selected="true"] .palette__icon {
+  [role="option"][aria-selected="true"] > .palette__icon {
     color: var(--text);
   }
 
@@ -412,12 +289,9 @@
     white-space: nowrap;
   }
 
-  .palette__option .palette__check {
+  .palette__check {
+    display: flex;
     color: var(--text);
-  }
-
-  .palette__option--more .palette__label {
-    color: var(--text-muted);
   }
 
   .palette__status:empty {
@@ -582,66 +456,6 @@
     border-radius: var(--radius-lg);
     background: var(--bg-raised);
     box-shadow: var(--shadow-menu);
-  }
-
-  .shortcuts-help__head {
-    display: grid;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border-block-end: var(--border-width) solid var(--border);
-  }
-
-  .shortcuts-help__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-
-  .shortcuts-help__title {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .shortcuts-help__search {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    height: calc(var(--control-height) + var(--space-1));
-    padding-inline: var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    background: var(--bg);
-    color: var(--text-muted);
-  }
-
-  .shortcuts-help__search:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .shortcuts-help__input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    /* The ring is pushed out of the field and clipped by it; the field rings instead. */
-    outline: var(--focus-outline);
-    outline-offset: var(--space-16);
-  }
-
-  .shortcuts-help__input::-webkit-search-cancel-button {
-    display: none;
-  }
-
-  .shortcuts-help__count {
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-    white-space: nowrap;
   }
 
   .shortcuts-help__body {
@@ -900,8 +714,9 @@
   }
 
   /*
-   * Folded: one line with the title and the progress while the navigation above runs short of
-   * height (setupFit.ts); a click opens the card again, the close stays where it is.
+   * Folded: one line with the title and the progress on every page but Start, and there while the
+   * navigation above runs short of height (setupFit.ts); a click opens the card, the close stays
+   * where it is.
    */
   .setup--folded {
     display: flex;
@@ -910,17 +725,17 @@
     padding: var(--space-1);
   }
 
-  /* The count's auto margin puts the icon and the title at the start, count and chevron at the end. */
+  /* The count's auto margin puts the icon and the title at the start, the count at the end. */
   .setup__unfold {
     flex: 1;
     min-width: 0;
   }
 
+  /* Never cut: it takes a second line where one does not hold it. */
   .setup__unfold-label {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-align: start;
+    white-space: normal;
   }
 
   .setup__count {
@@ -990,6 +805,7 @@
     height: var(--icon-size);
   }
 
+  /* The card's one action, across it: the same on Start and in the sidebar. */
   .setup__action {
     width: 100%;
     margin-block-start: var(--space-2);
@@ -1201,6 +1017,21 @@
 
   .top-bar__search-key .kbd {
     background: var(--bg);
+  }
+
+  /*
+   * A tablet or a narrow window beside the sidebar: the bar has no room for a search field's whole
+   * width and the trail, so the search takes its least width without the keys and the trail keeps
+   * the rest, enough to read it.
+   */
+  @media (48rem <= width < 64rem) {
+    .top-bar__search {
+      width: calc(var(--size-top-search) / 2);
+    }
+
+    .top-bar__search-key {
+      display: none;
+    }
   }
 
   @media (width < 48rem) {
@@ -2003,7 +1834,7 @@
       height: var(--size-touch-target);
     }
 
-    .shell__sidebar :is(.nav-link, .nav-sublink, .shell__pin-add) {
+    .shell__sidebar :is(.nav-link, .nav-sublink) {
       min-height: var(--size-touch-target);
     }
 
@@ -2068,10 +1899,21 @@
       background: Canvas;
     }
 
-    /* The current page stands out in the system's own selection colors (frame 5). */
+    /*
+     * The current page stands out in the system's own selection colors (frame 5), kept as they are,
+     * or the browser would draw its name on a box in the color of the page and hide it.
+     */
     .shell__sidebar .nav-link[aria-current="page"] {
+      --focus-outline: var(--focus-ring-width) solid HighlightText;
+      forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
+    }
+
+    .shell__sidebar .nav-link[aria-current="page"] :is(.nav-link__badge, .nav-link__count) {
+      border-color: currentcolor;
+      background: transparent;
+      color: inherit;
     }
   }
 }

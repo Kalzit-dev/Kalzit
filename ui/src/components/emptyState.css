@@ -16,6 +16,13 @@
     text-align: center;
   }
 
+  /* In a card the card is the box already: no second ground inside it, only its parts. */
+  .card .empty-state {
+    padding: var(--space-6) var(--space-4);
+    border-radius: 0;
+    background: none;
+  }
+
   .empty-state__icon {
     display: grid;
     width: var(--space-10);

@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Button } from "../../components/Button";
 import { useI18n } from "../../i18n/i18n";
 import { templateParameters } from "../analyses/api";
 import type { LinkedAnalysis, LinkedPanel } from "./api";
@@ -35,7 +36,7 @@ import { panelRange } from "./panelTime";
 import type { PanelQueryInput } from "./usePanelResults";
 import "./dashboardTools.css";
 import { ContextMenu, useContextMenu } from "../../components/ContextMenu";
-import { Icon } from "../../components/Icon";
+import { DisclosureButton } from "../../components/Disclosure";
 import type { MenuEntry } from "../../components/Menu";
 
 /** Fallback cell height in px when the grid cannot be measured (no layout in tests). */
@@ -756,62 +757,53 @@ function RowHeader({
   });
 
   return (
-    <div
-      className={menu.open ? "dash-row dash-row--menu" : "dash-row"}
-      data-row-index={section.first ? index : undefined}
-      {...menu.trigger}
-    >
+    <div className="dash-row" data-row-index={section.first ? index : undefined} {...menu.trigger}>
       <ContextMenu {...menu.props} />
-      <button
+      <DisclosureButton
         ref={toggleRef}
-        type="button"
-        className="dash-row__toggle"
-        aria-expanded={!collapsed}
-        onClick={onToggle}
-      >
-        <Icon name={collapsed ? "chevron" : "chevronDown"} className="dash-row__chevron" />
-        <span className="dash-row__title truncate" title={title}>
-          {title}
-        </span>
-        {collapsed && section.panels.length > 0 ? (
-          <span className="dash-row__count">
-            {t("dashboardTools.rows.panelCount", { count: section.panels.length })}
-          </span>
-        ) : null}
-      </button>
+        title={title}
+        count={
+          collapsed && section.panels.length > 0
+            ? t("dashboardTools.rows.panelCount", { count: section.panels.length })
+            : undefined
+        }
+        open={!collapsed}
+        menuOpen={menu.open}
+        onToggle={onToggle}
+      />
       {edit === undefined ? null : (
         <div className="dash-row__actions">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="small"
+            className="dash-row__handle"
+            icon="grip"
             ref={handleRef}
-            className="button button--ghost button--small dash-row__handle"
             aria-label={t("dashboardTools.rows.move", { title })}
             title={t("dashboardTools.rows.moveHint")}
             aria-describedby={hintId}
             onKeyDown={onKey}
             onPointerDown={startDrag}
-          >
-            <Icon name="grip" />
-          </button>
+          />
           <span className="visually-hidden" id={hintId}>
             {t("dashboardTools.rows.moveHint")}
           </span>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => edit.onRowEdit(row.id)}
             aria-label={t("dashboardTools.rows.editNamed", { title })}
           >
             {t("dashboardTools.rows.edit")}
-          </button>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          </Button>
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => edit.onRowRemove(row.id)}
             aria-label={t("dashboardTools.rows.removeNamed", { title })}
           >
             {t("dashboardTools.rows.remove")}
-          </button>
+          </Button>
         </div>
       )}
     </div>

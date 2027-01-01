@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { Icon, type IconName } from "../components/Icon";
+import { NavToggle } from "../components/NavToggle";
 import { useI18n } from "../i18n/i18n";
 import { useEscapeLayer } from "../lib/layers";
 import type { OrgPermissions } from "../org/useOrg";
@@ -169,17 +170,16 @@ function NavGroup({
           <span className="nav-link__label">{label}</span>
         </Link>
         {rail ? null : (
-          <button
-            type="button"
+          <NavToggle
             className="nav-group__toggle"
-            aria-expanded={expanded}
-            aria-controls={listShown ? listId : undefined}
-            aria-label={childrenLabel}
-            title={childrenLabel}
+            label={childrenLabel}
+            hint={childrenLabel}
+            expanded={expanded}
+            controls={listShown ? listId : undefined}
             onClick={toggle}
           >
             <Icon name="chevron" className="nav-group__chevron" />
-          </button>
+          </NavToggle>
         )}
       </div>
       {listShown ? <ChildList id={listId} label={childrenLabel} childItems={childItems} /> : null}

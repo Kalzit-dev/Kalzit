@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { FRAME_SECTIONS, framePath } from "../../src/features/settings/frame";
 import { Api, fixtureNow, fixturesDir, SQL, unique } from "../support/api";
 import { t } from "../support/i18n";
 import { MAIN_PAGES, type MainPage } from "../support/pages";
+import { enableSwitches } from "../support/switches";
 import { expect, type World } from "../support/test";
 import { startEditing } from "../support/ui";
 import { SERVER_ADMIN_PAGES, SERVER_ADMIN_VISITOR_PAGES, traceDashboard } from "./server-admin";
@@ -339,22 +339,18 @@ async function sectionReady(page: Page): Promise<void> {
 }
 
 /**
- * The addresses of the settings sections in Konto and Verwaltung, read from the table their
- * earlier addresses lead by (src/features/settings/legacy.ts), so a new section shows up here.
+ * The addresses of the settings sections in Konto and Verwaltung that the sweep's person, the
+ * owner and server admin, sees listed, from the app's own list: a new section shows up here with
+ * the change that shows it, and a hidden one (src/features/settings/sections.ts) is not opened.
  */
 function settingsSections(): string[] {
-  const file = resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    "..",
-    "..",
-    "src",
-    "features",
-    "settings",
-    "legacy.ts",
-  );
-  return [...readFileSync(file, "utf8").matchAll(/^ {2}"?[\w-]+"?: "(\/[\w/-]+)",$/gm)].map(
-    (match) => match[1] ?? "",
-  );
+  const owner = {
+    permissions: { has: () => true, isServerAdmin: true, loaded: true },
+    orgId: "o",
+  };
+  return FRAME_SECTIONS.filter(
+    (section) => section.settings !== undefined && section.visible(owner),
+  ).map(framePath);
 }
 
 const main: SweepPage[] = MAIN_PAGES.map((page) => ({
@@ -402,6 +398,17 @@ const app: SweepPage[] = [
     ready: async (page) => {
       await anyHeading(page);
       await expect(page.locator(".cm-editor").first()).toBeVisible();
+    },
+  },
+  {
+    // Every type, drawn from the panel's own result (board ChartPicker09); a sheet on a phone.
+    name: "chart picker",
+    path: (w) => `/dashboards/${w.dashboardId}/panels/p1/edit?viz=open`,
+    prepare: (page) => enableSwitches(page, "chart_picker"),
+    ready: async (page, _world, language) => {
+      const picker = page.locator(".chart-picker");
+      await picker.getByRole("radio", { name: t("picker.view.all", {}, language) }).click();
+      await expect(picker.locator("[data-live]").first()).toBeVisible();
     },
   },
   {

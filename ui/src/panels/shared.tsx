@@ -6,7 +6,7 @@ import { rowCount } from "./frame";
 import { useOptionShown } from "./optionFilter";
 import "./panels.css";
 import "../features/dashboards/ui/shared.css";
-import { Input } from "../components/Field";
+import { Field, Input } from "../components/Field";
 import { Hint } from "../components/Hint";
 import { Select } from "../components/Select";
 
@@ -56,28 +56,27 @@ export function SelectField<T extends string>({
     return null;
   }
   return (
-    <div className="field" data-option="">
-      <label className="field__label" htmlFor={fieldId}>
-        {label}
-      </label>
-      {hint === undefined ? null : <Hint id={`${fieldId}-hint`}>{hint}</Hint>}
-      <Select
-        id={fieldId}
-        value={value}
-        aria-describedby={hint === undefined ? undefined : `${fieldId}-hint`}
-        onChange={(picked) => {
-          const next = choices.find(([choice]) => choice === picked);
-          if (next !== undefined) {
-            onChange(next[0]);
-          }
-        }}
-      >
-        {choices.map(([choice, text]) => (
-          <option key={choice} value={choice}>
-            {text}
-          </option>
-        ))}
-      </Select>
+    <div className="option-field" data-option="">
+      <Field label={label} id={fieldId}>
+        {hint === undefined ? null : <Hint id={`${fieldId}-hint`}>{hint}</Hint>}
+        <Select
+          id={fieldId}
+          value={value}
+          aria-describedby={hint === undefined ? undefined : `${fieldId}-hint`}
+          onChange={(picked) => {
+            const next = choices.find(([choice]) => choice === picked);
+            if (next !== undefined) {
+              onChange(next[0]);
+            }
+          }}
+        >
+          {choices.map(([choice, text]) => (
+            <option key={choice} value={choice}>
+              {text}
+            </option>
+          ))}
+        </Select>
+      </Field>
     </div>
   );
 }
@@ -111,37 +110,36 @@ export function NumberField({
     return null;
   }
   return (
-    <div className="field" data-option="">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {hint === undefined ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
-      <Input
-        id={id}
-        type="number"
-        inputMode="decimal"
-        min={min}
-        max={max}
-        step={step ?? "any"}
-        placeholder={placeholder}
-        defaultValue={value ?? ""}
-        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
-        onChange={(event) => {
-          const text = event.currentTarget.value.trim();
-          if (text === "") {
-            onChange(undefined);
-            return;
-          }
-          const number = Number(text);
-          if (
-            Number.isFinite(number) &&
-            (min === undefined || number >= min) &&
-            (max === undefined || number <= max)
-          ) {
-            onChange(number);
-          }
-        }}
-      />
+    <div className="option-field" data-option="">
+      <Field label={label} id={id}>
+        {hint === undefined ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
+        <Input
+          id={id}
+          type="number"
+          inputMode="decimal"
+          min={min}
+          max={max}
+          step={step ?? "any"}
+          placeholder={placeholder}
+          defaultValue={value ?? ""}
+          aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+          onChange={(event) => {
+            const text = event.currentTarget.value.trim();
+            if (text === "") {
+              onChange(undefined);
+              return;
+            }
+            const number = Number(text);
+            if (
+              Number.isFinite(number) &&
+              (min === undefined || number >= min) &&
+              (max === undefined || number <= max)
+            ) {
+              onChange(number);
+            }
+          }}
+        />
+      </Field>
     </div>
   );
 }
@@ -167,19 +165,18 @@ export function TextField({
     return null;
   }
   return (
-    <div className="field" data-option="">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {hint === undefined ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
-      <Input
-        id={id}
-        mono={mono === true}
-        value={value}
-        maxLength={maxLength}
-        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
-        onChange={(event) => onChange(event.currentTarget.value)}
-      />
+    <div className="option-field" data-option="">
+      <Field label={label} id={id}>
+        {hint === undefined ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
+        <Input
+          id={id}
+          mono={mono === true}
+          value={value}
+          maxLength={maxLength}
+          aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+          onChange={(event) => onChange(event.currentTarget.value)}
+        />
+      </Field>
     </div>
   );
 }
@@ -201,22 +198,14 @@ export function CheckboxField({
   if (!shown) {
     return null;
   }
-  const box = (
+  return (
     <Checkbox
       id={id}
       label={label}
+      description={hint}
       data-option=""
       checked={checked}
-      aria-describedby={hint === undefined ? undefined : `${id}-hint`}
       onChange={(event) => onChange(event.currentTarget.checked)}
     />
-  );
-  return hint === undefined ? (
-    box
-  ) : (
-    <div className="field">
-      {box}
-      <Hint id={`${id}-hint`}>{hint}</Hint>
-    </div>
   );
 }

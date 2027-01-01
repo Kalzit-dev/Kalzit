@@ -1,0 +1,64 @@
+/*
+ * A value or a name that is a button (ValueButton.tsx): the text it stands for and nothing around
+ * it. Everything that takes room is taken from the place, so measured rows keep their height.
+ */
+@layer kit.parts {
+  .value-button {
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+
+  .value-button:hover {
+    text-decoration: underline;
+  }
+
+  /* With an icon before the name (a service account). */
+  .value-button:has(> .icon) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* A value among others that are plain text: the dotted line says that this one can be clicked. */
+  .value-button--value {
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+  }
+
+  .value-button--value:hover {
+    background: var(--bg-hover);
+    text-decoration: underline dotted;
+  }
+
+  .value-button--mono {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
+  }
+
+  .value-button--strong {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .value-button--cut {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The least pointer target in height (WCAG 2.2, 2.5.8), 44 px on touch. */
+  .value-button--line {
+    min-block-size: var(--size-target-min);
+  }
+
+  /* Selected or current: the weight alone; the tint is the row's. */
+  .value-button:is([aria-pressed="true"], [aria-current]) {
+    font-weight: var(--font-weight-semibold);
+  }
+}

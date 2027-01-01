@@ -3,14 +3,18 @@ import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } fr
 import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { ConfirmDialog, Dialog } from "../../../components/Dialog";
+import { Disclosure } from "../../../components/Disclosure";
+import { FieldHint, FieldLabel, Input, Field as KitField } from "../../../components/Field";
+import { Form } from "../../../components/Form";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
+import { Switch } from "../../../components/Switch";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { writeClipboard } from "../../../lib/clipboard";
 import { leavePage } from "../../../lib/leavePage";
 import { reasonText } from "../../datasources/reasons";
 import { useConfirmedCalls } from "../../security/ConfirmFactorDialog";
-import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { LoadState } from "../components/Section";
 import {
   checkProvider,
@@ -26,6 +30,7 @@ import {
   updateProvider,
 } from "./api";
 import { outcomeText, ssoErrorText, ssoReason, testFailureText } from "./texts";
+import "../admin.css";
 import "../../settings/settings.css";
 import "./sso.css";
 
@@ -89,37 +94,6 @@ export function describedBy(
   return parts.length === 0 ? undefined : parts.join(" ");
 }
 
-/** A labelled field with its hint and, when refused, the reason below it. */
-export function FormField({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: ReactNode;
-  error: string | undefined;
-  children: ReactNode;
-}) {
-  return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {children}
-      {hint === undefined ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
-      {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`}>
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
-    </div>
-  );
-}
-
 /**
  * Adding or changing an OpenID Connect provider (board frame 5C). "Check connection" reads the
  * discovery and keys and offers the client to the token endpoint; Save stays off until the check
@@ -153,7 +127,7 @@ export function ProviderDialog({
   });
   if (providerId !== undefined && stored.data === undefined) {
     return (
-      <Dialog open wide title={t("sso.form.editTitle")} onClose={onClose}>
+      <Dialog open size="medium" title={t("sso.form.editTitle")} onClose={onClose}>
         <LoadState error={stored.error} onRetry={() => void stored.refetch()} />
       </Dialog>
     );
@@ -437,18 +411,15 @@ function ProviderForm({
     const id = `${ids}-${field}`;
     const error = fieldErrors[field];
     return (
-      <FormField id={id} label={options.label} hint={options.hint} error={error}>
-        <input
+      <KitField id={id} label={options.label} hint={options.hint} error={error}>
+        <Input
           ref={refs[field] as RefObject<HTMLInputElement>}
-          id={id}
-          className={options.mono === true ? "input input--mono" : "input"}
+          mono={options.mono === true}
           type={options.type ?? "text"}
           value={value}
           readOnly={options.readOnly}
           spellCheck={false}
           autoComplete={options.type === "password" ? "new-password" : "off"}
-          aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={describedBy(id, options.hint !== undefined, error)}
           onChange={(event) => {
             onChange(event.currentTarget.value);
             if (error !== undefined) {
@@ -458,7 +429,7 @@ function ProviderForm({
             }
           }}
         />
-      </FormField>
+      </KitField>
     );
   }
 
@@ -470,14 +441,14 @@ function ProviderForm({
         title={t("sso.form.issuerChangeTitle")}
         confirmLabel={t("sso.form.issuerChangeConfirm")}
         busy={busy === "save"}
-        onClose={() => setConfirmIssuer(null)}
+        onCancel={() => setConfirmIssuer(null)}
         onConfirm={() => void onSave(true)}
       >
         {t("sso.form.issuerChangeText", { people: confirmIssuer ?? "" })}
       </ConfirmDialog>
       <Dialog
         open
-        wide
+        size="medium"
         title={
           editing ? t("sso.form.editTitleFor", { name: provider.name }) : t("sso.form.addTitle")
         }
@@ -510,14 +481,7 @@ function ProviderForm({
           </div>
         }
       >
-        <form
-          className="form sso-form"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void onSave();
-          }}
-        >
+        <Form onSubmit={() => void onSave()}>
           <div role="alert" aria-atomic="true">
             {formError === undefined ? null : (
               <p className="sso-alarm">
@@ -574,14 +538,11 @@ function ProviderForm({
                   : t("sso.form.clientSecretHint"),
             })}
           </div>
-          <div className="field">
-            <label className="field__label" htmlFor={`${ids}-redirect`}>
-              {t("sso.form.redirectUri")}
-            </label>
+          <KitField id={`${ids}-redirect`} label={t("sso.form.redirectUri")}>
             <div className="sso-copy">
-              <input
-                id={`${ids}-redirect`}
-                className="input input--mono sso-copy__value"
+              <Input
+                mono
+                className="sso-copy__value"
                 value={redirectUri}
                 readOnly
                 aria-describedby={`${ids}-redirect-hint`}
@@ -600,7 +561,7 @@ function ProviderForm({
             <Hint id={`${ids}-redirect-hint`} role="status">
               {copied ? t("sso.form.copied") : t("sso.form.redirectUriHint")}
             </Hint>
-          </div>
+          </KitField>
           <div className="sso-form__pair">
             {textInput("groupsClaim", groupsClaim, setGroupsClaim, {
               label: t("sso.form.groupsClaim"),
@@ -619,21 +580,17 @@ function ProviderForm({
             onChange={(event) => setCreateAccounts(event.currentTarget.checked)}
           />
           <div className="sso-switch-row">
-            <span className="sso-switch-row__text">
-              <span className="field__label" id={`${ids}-mfa`}>
+            <div className="sso-switch-row__text">
+              <FieldLabel as="span" id={`${ids}-mfa`}>
                 {t("sso.form.trustMfa")}
-              </span>
-              <span className="field__hint" id={`${ids}-mfa-hint`}>
+              </FieldLabel>
+              <FieldHint id={`${ids}-mfa-hint`}>
                 {t(trustMfa ? "sso.form.trustMfaOnHint" : "sso.form.trustMfaOffHint")}
-              </span>
-            </span>
+              </FieldHint>
+            </div>
             <span className="sso-switch-row__control">
-              <input
-                type="checkbox"
-                role="switch"
-                className="settings-switch"
+              <Switch
                 checked={trustMfa}
-                aria-checked={trustMfa}
                 aria-labelledby={`${ids}-mfa`}
                 aria-describedby={`${ids}-mfa-hint`}
                 onChange={(event) => setTrustMfa(event.currentTarget.checked)}
@@ -641,42 +598,35 @@ function ProviderForm({
               <span>{t(trustMfa ? "sso.form.trustMfaOn" : "sso.form.trustMfaOff")}</span>
             </span>
           </div>
-          <div className="sso-advanced">
-            <button
-              type="button"
-              className="sso-advanced__toggle"
-              aria-expanded={advanced}
-              aria-controls={`${ids}-advanced`}
-              onClick={() => setAdvanced(!advanced)}
-            >
-              <Icon name={advanced ? "chevronDown" : "chevron"} />
-              {t("sso.form.advanced")}
-            </button>
-            <div id={`${ids}-advanced`} className="sso-advanced__body" hidden={!advanced}>
-              <div className="sso-form__pair">
-                {textInput("emailClaim", emailClaim, setEmailClaim, {
-                  label: t("sso.form.emailClaim"),
-                  mono: true,
-                })}
-                {textInput("nameClaim", nameClaim, setNameClaim, {
-                  label: t("sso.form.nameClaim"),
-                  mono: true,
-                })}
-              </div>
-              <Checkbox
-                label={t("sso.form.pkce")}
-                description={t("sso.form.pkceHint")}
-                checked={pkce}
-                onChange={(event) => setPkce(event.currentTarget.checked)}
-              />
-              <Checkbox
-                label={t("sso.form.trustEmail")}
-                description={t("sso.form.trustEmailHint")}
-                checked={trustEmail}
-                onChange={(event) => setTrustEmail(event.currentTarget.checked)}
-              />
+          <Disclosure
+            variant="line"
+            summary={t("sso.form.advanced")}
+            open={advanced}
+            onToggle={setAdvanced}
+          >
+            <div className="sso-form__pair">
+              {textInput("emailClaim", emailClaim, setEmailClaim, {
+                label: t("sso.form.emailClaim"),
+                mono: true,
+              })}
+              {textInput("nameClaim", nameClaim, setNameClaim, {
+                label: t("sso.form.nameClaim"),
+                mono: true,
+              })}
             </div>
-          </div>
+            <Checkbox
+              label={t("sso.form.pkce")}
+              description={t("sso.form.pkceHint")}
+              checked={pkce}
+              onChange={(event) => setPkce(event.currentTarget.checked)}
+            />
+            <Checkbox
+              label={t("sso.form.trustEmail")}
+              description={t("sso.form.trustEmailHint")}
+              checked={trustEmail}
+              onChange={(event) => setTrustEmail(event.currentTarget.checked)}
+            />
+          </Disclosure>
           <div role="status" aria-atomic="true" className="sso-results">
             {checkCurrent && checked !== null ? (
               <p className="sso-note-ok">
@@ -695,7 +645,7 @@ function ProviderForm({
             )}
           </div>
           {canSave ? null : <Hint id={`${ids}-save-hint`}>{t("sso.form.saveNeedsCheck")}</Hint>}
-        </form>
+        </Form>
       </Dialog>
       {confirmed.dialog}
     </>

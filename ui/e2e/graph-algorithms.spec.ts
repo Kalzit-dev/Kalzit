@@ -84,13 +84,13 @@ const bar = (panel: Locator) =>
 
 /** Switches the panel to its tables, picks the rows of `names` (Ctrl adds), and back. */
 async function choose(panel: Locator, title: string, names: readonly string[]) {
-  const view = panel.getByRole("group", { name: t("graph.view.label"), exact: true });
-  await view.getByRole("button", { name: t("graph.view.table"), exact: true }).click();
+  const view = panel.getByRole("radiogroup", { name: t("graph.view.label"), exact: true });
+  await view.getByRole("radio", { name: t("graph.view.table"), exact: true }).click();
   for (const [i, name] of names.entries()) {
     const row = panel.getByRole("button", { name: new RegExp(`^${name}\\b`) }).first();
     await row.click({ modifiers: i === 0 ? [] : ["ControlOrMeta"], timeout: STEP_MS });
   }
-  await view.getByRole("button", { name: t("graph.view.graph"), exact: true }).click();
+  await view.getByRole("radio", { name: t("graph.view.graph"), exact: true }).click();
   await expect(panel.getByRole("application", { name: title, exact: true })).toBeVisible();
 }
 
@@ -117,7 +117,7 @@ async function addPageRank(page: Page, steps: Locator) {
   ).toBeVisible({ timeout: STEP_MS });
   expect(await seriousViolations(page)).toEqual([]);
   await catalog
-    .getByRole("searchbox", { name: t("analysis.catalog.search") })
+    .getByRole("combobox", { name: t("analysis.catalog.search") })
     .fill(t("graphSteps.kind.centrality.pageRank"));
   await page.keyboard.press("Enter");
   await expect(catalog).toHaveCount(0);

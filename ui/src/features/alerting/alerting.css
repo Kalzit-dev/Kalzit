@@ -170,17 +170,6 @@
     font-variant-ligatures: none;
   }
 
-  /* The remove button of the report recipients' chips (reports, until their kit move). */
-  .alert-chip__remove {
-    display: inline-grid;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-  }
-
   .alert-mono-cell {
     font-size: var(--font-size-xs);
   }
@@ -205,34 +194,6 @@
     margin-bottom: var(--space-3);
   }
 
-  .alert-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-
-  .alert-filter {
-    display: inline-flex;
-    gap: var(--space-2);
-    align-items: center;
-    padding: var(--space-1) var(--space-3);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .alert-filter:hover {
-    background: var(--bg-hover);
-  }
-
-  .alert-filter[aria-pressed="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
   .alert-search {
     display: inline-flex;
     flex: 1 1 var(--size-field);
@@ -242,8 +203,8 @@
   }
 
   /*
-   * A phone: the history's filters stand one under the other, each across the width, instead of
-   * rows of controls of ragged widths.
+   * A phone: the history's parts stand one under the other, each across the width; its selects
+   * are behind one button next to the label search.
    */
   @media (width < 48rem) {
     .alert-toolbar > * {
@@ -254,6 +215,15 @@
     .alert-search > * {
       flex: 1 1 auto;
       min-width: 0;
+    }
+
+    /* The label search and the "Filter" button share their line. */
+    .alert-toolbar > .alert-search {
+      flex-basis: 0;
+    }
+
+    .alert-toolbar > .alert-toolbar__filter {
+      flex: none;
     }
   }
 
@@ -469,6 +439,12 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     align-items: center;
+  }
+
+  /* The label input below the choice is as wide as the step. */
+  .policy-editor__group-labels {
+    display: grid;
+    justify-self: stretch;
   }
 
   /* Positioned: its visually hidden legend stays inside it, not against the page (GS-36). */
@@ -770,50 +746,6 @@
     .alert-timeline__row[aria-hidden="true"] > :first-child {
       display: none;
     }
-  }
-
-  /* The badge in a panel's header: the state as a word in a tinted pill, or a quiet bell. */
-  .alert-badge {
-    display: inline-flex;
-    flex: none;
-    gap: var(--space-1);
-    align-items: center;
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--bg-hover);
-    color: var(--text);
-    font: inherit;
-    font-size: var(--font-size-2xs);
-    line-height: var(--line-height);
-    cursor: pointer;
-  }
-
-  .alert-badge[data-state="firing"] {
-    background: var(--danger-bg);
-    color: var(--danger-text);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .alert-badge[data-state="pending"],
-  .alert-badge[data-state="error"] {
-    background: var(--warning-bg);
-    color: var(--warning-text);
-  }
-
-  .alert-badge--quiet {
-    padding: 0 var(--space-1);
-    background: transparent;
-    color: var(--text-muted);
-  }
-
-  .alert-badge:hover {
-    background: var(--bg-active);
-  }
-
-  .alert-badge:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   .alert-badge-list {

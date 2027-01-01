@@ -218,8 +218,8 @@ const EXTRA: Screen[] = [
     signedOut: false,
     ready: async (page, _seed, language) => {
       await page
-        .getByRole("group", { name: t("dashboards.display.label", {}, language) })
-        .getByRole("button", { name: t("dashboards.display.tiles", {}, language) })
+        .getByRole("radiogroup", { name: t("dashboards.display.label", {}, language) })
+        .getByRole("radio", { name: t("dashboards.display.tiles", {}, language) })
         .click();
       await expect(page.locator(".dashboard-tile").first()).toBeVisible();
     },
@@ -231,7 +231,7 @@ const EXTRA: Screen[] = [
     signedOut: false,
     prepare: failingPanels,
     ready: async (page, _seed, language) => {
-      const marker = page.locator(".panel-problem__marker").first();
+      const marker = page.locator(".panel-problem__anchor button").first();
       await expect(marker).toBeVisible();
       await marker.click();
       await expect(

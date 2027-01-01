@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { isApiError } from "../api/client";
+import { Button, buttonClass } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { TextField } from "../components/TextField";
 import { errorReason, reasonText } from "../features/datasources/reasons";
@@ -74,7 +75,7 @@ function whole(text: string, key?: number): ReactNode {
 }
 
 const toSignIn = (t: Translate) => (
-  <Link to="/login" className="button button--primary button--block">
+  <Link to="/login" className={buttonClass({ variant: "primary", block: true })}>
     {t("access.toLogin")}
   </Link>
 );
@@ -159,9 +160,7 @@ function Start({ offered }: { offered: RegistrationAvailability }) {
           status
           action={
             <>
-              <button
-                type="button"
-                className="button button--secondary"
+              <Button
                 aria-disabled={wait > 0 || start.isPending}
                 onClick={() => {
                   if (wait <= 0 && !start.isPending) start.mutate(sentTo);
@@ -172,17 +171,15 @@ function Start({ offered }: { offered: RegistrationAvailability }) {
                     ? t("serverAdmin.visitor.resendIn", { seconds: wait })
                     : t("serverAdmin.visitor.resend")}
                 </span>
-              </button>
-              <button
-                type="button"
-                className="button button--secondary"
+              </Button>
+              <Button
                 onClick={() => {
                   start.reset();
                   setSentTo(null);
                 }}
               >
                 {t("serverAdmin.visitor.otherAddress")}
-              </button>
+              </Button>
             </>
           }
         />
@@ -257,14 +254,16 @@ function Start({ offered }: { offered: RegistrationAvailability }) {
                 : undefined
           }
         />
-        <button
+        <Button
           type="submit"
-          className="button button--primary button--block access__submit"
+          variant="primary"
+          block
+          className="access__submit"
           aria-disabled={start.isPending}
         >
           {start.isPending ? <Icon name="refresh" className="icon--busy" /> : null}
           {t("access.signup.send")}
-        </button>
+        </Button>
       </form>
       <p className="access__below">
         {t("serverAdmin.visitor.haveAccount")}{" "}
@@ -308,13 +307,9 @@ function Confirm({ token, onStartOver }: { token: string; onStartOver: () => voi
         title={t("access.confirm.invalidTitle")}
         text={t("serverAdmin.visitor.linkGone")}
         action={
-          <button
-            type="button"
-            className="button button--primary button--block"
-            onClick={onStartOver}
-          >
+          <Button variant="primary" block onClick={onStartOver}>
             {t("access.reset.newLink")}
-          </button>
+          </Button>
         }
       />
     );
@@ -404,14 +399,16 @@ function Confirm({ token, onStartOver }: { token: string; onStartOver: () => voi
           }}
           error={fieldError("password")}
         />
-        <button
+        <Button
           type="submit"
-          className="button button--primary button--block access__submit"
+          variant="primary"
+          block
+          className="access__submit"
           aria-disabled={confirm.isPending}
         >
           {confirm.isPending ? <Icon name="refresh" className="icon--busy" /> : null}
           {t("access.signup.title")}
-        </button>
+        </Button>
       </form>
     </>
   );

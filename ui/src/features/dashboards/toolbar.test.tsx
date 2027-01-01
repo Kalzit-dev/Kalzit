@@ -266,13 +266,13 @@ describe("time picker", () => {
     let picker = screen.getByRole("dialog", { name: "Time range" });
     expect(within(picker).queryByRole("heading", { name: "Recently used" })).toBeNull();
     await user.click(within(picker).getByRole("button", { name: "Pick the start day" }));
-    const grid = within(picker).getByRole("table", { name: /Pick the start day/ });
+    const grid = within(picker).getByRole("grid", { name: /Pick the start day/ });
     const days = within(grid).getAllByRole("button");
     await user.click(days[9] as HTMLElement);
     const from = within(picker).getByRole("textbox", { name: "From" }) as HTMLInputElement;
     expect(from.value).toMatch(/^\d{4}-\d{2}-10 00:00:00$/);
     // The calendar now picks the end.
-    const endGrid = within(picker).getByRole("table", { name: /Pick the end day/ });
+    const endGrid = within(picker).getByRole("grid", { name: /Pick the end day/ });
     await user.click(within(endGrid).getAllByRole("button")[11] as HTMLElement);
     const to = within(picker).getByRole("textbox", { name: "To" }) as HTMLInputElement;
     expect(to.value).toMatch(/^\d{4}-\d{2}-12 23:59:59$/);
@@ -299,7 +299,7 @@ describe("time picker", () => {
     await user.click(await screen.findByRole("button", { name: /^Time range: Last 6 hours/ }));
     const picker = screen.getByRole("dialog", { name: "Time range" });
     await user.click(within(picker).getByRole("button", { name: "Pick the start day" }));
-    const grid = within(picker).getByRole("table", { name: /Pick the start day/ });
+    const grid = within(picker).getByRole("grid", { name: /Pick the start day/ });
     const tabbable = grid.querySelectorAll('button[tabindex="0"]');
     expect(tabbable).toHaveLength(1);
     (tabbable[0] as HTMLElement).focus();

@@ -4,6 +4,8 @@ import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { Field, Input } from "../../../components/Field";
+import { Hint } from "../../../components/Hint";
+import { SettingCard, SettingRow, SettingRows } from "../../../components/SettingRow";
 import { useI18n } from "../../../i18n/i18n";
 import { withBase } from "../../../lib/basePath";
 import { isComposingKey } from "../../../lib/ime";
@@ -211,9 +213,17 @@ export function DeleteOrgDialog({
  * The five quotas of an organization (board Access084, frame 16; RG-40). A server admin sets the
  * organization's limit (`server`; empty: the server's default, 0: no limit); the organization
  * lowers its own (`org`; empty: not lowered). Each change applies when the field is left, with
- * undo.
+ * undo. With a title the rows stand in a card of their own.
  */
-export function QuotasPanel({ scope, orgId }: { scope: OrgScope; orgId: string }) {
+export function QuotasPanel({
+  scope,
+  orgId,
+  title,
+}: {
+  scope: OrgScope;
+  orgId: string;
+  title?: string | undefined;
+}) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const key = adminKeys.quotas(scope, orgId);
@@ -239,35 +249,49 @@ export function QuotasPanel({ scope, orgId }: { scope: OrgScope; orgId: string }
       );
     },
   });
-  const rows = quotas.data;
+  if (quotas.data === undefined) {
+    const load = <LoadState error={quotas.error} onRetry={() => void quotas.refetch()} />;
+    return title === undefined ? (
+      load
+    ) : (
+      <Card padded title={title} titleAs="h2">
+        {load}
+      </Card>
+    );
+  }
+  const shown = quotas.data;
+  const rows = QUOTA_KINDS.map((kind) => {
+    const quota = shown.find((row) => row.kind === kind);
+    return quota === undefined ? null : (
+      <QuotaRow
+        key={kind}
+        quota={quota}
+        scope={scope}
+        usage={quotaText(quota.used, quota.limit)}
+        busy={save.isPending}
+        onSave={(max) => {
+          const previous = scope === "server" ? quota.serverMax : quota.orgMax;
+          if (max !== previous) {
+            save.mutate({ kind, max, previous });
+          }
+        }}
+      />
+    );
+  });
+  const rule = t(scope === "server" ? "admin.orgs.quota.serverHint" : "admin.orgs.quota.orgHint");
   return (
     <div className="admin-quotas">
       <Notice notice={notice.notice} onDismiss={notice.clear} />
-      {rows === undefined ? (
-        <LoadState error={quotas.error} onRetry={() => void quotas.refetch()} />
+      {title === undefined ? (
+        <>
+          <Hint>{rule}</Hint>
+          <SettingRows>{rows}</SettingRows>
+        </>
       ) : (
-        QUOTA_KINDS.map((kind) => {
-          const quota = rows.find((row) => row.kind === kind);
-          return quota === undefined ? null : (
-            <QuotaRow
-              key={kind}
-              quota={quota}
-              scope={scope}
-              usage={quotaText(quota.used, quota.limit)}
-              busy={save.isPending}
-              onSave={(max) => {
-                const previous = scope === "server" ? quota.serverMax : quota.orgMax;
-                if (max !== previous) {
-                  save.mutate({ kind, max, previous });
-                }
-              }}
-            />
-          );
-        })
+        <SettingCard title={title} lead={rule}>
+          {rows}
+        </SettingCard>
       )}
-      <p className="admin-row__meta">
-        {t(scope === "server" ? "admin.orgs.quota.serverHint" : "admin.orgs.quota.orgHint")}
-      </p>
     </div>
   );
 }
@@ -300,16 +324,20 @@ function QuotaRow({
     onSave(parsed);
   }
   return (
-    <Field
-      label={`${t(`admin.orgs.quota.kind.${quota.kind}`)} · ${usage}`}
-      hint={
+    <SettingRow
+      label={t(`admin.orgs.quota.kind.${quota.kind}`)}
+      help={
         scope === "server"
-          ? quota.serverDefault === null
-            ? t("admin.orgs.quota.defaultNone")
-            : t("admin.orgs.quota.default", { limit: quota.serverDefault })
-          : undefined
+          ? `${usage} · ${
+              quota.serverDefault === null
+                ? t("admin.orgs.quota.defaultNone")
+                : t("admin.orgs.quota.default", { limit: quota.serverDefault })
+            }`
+          : usage
       }
       error={invalid ? t("admin.orgs.quota.invalid") : undefined}
+      announceError={false}
+      width="field"
     >
       <Input
         inputMode="numeric"
@@ -325,7 +353,7 @@ function QuotaRow({
           }
         }}
       />
-    </Field>
+    </SettingRow>
   );
 }
 
@@ -347,12 +375,10 @@ export function OrgLimitsCards({
   return (
     <>
       {canRead ? (
-        <Card padded title={t("admin.orgs.quotas.title")}>
-          <QuotasPanel scope="org" orgId={orgId} />
-        </Card>
+        <QuotasPanel scope="org" orgId={orgId} title={t("admin.orgs.quotas.title")} />
       ) : null}
       {canDelete ? (
-        <Card padded title={t("admin.orgs.delete.cardTitle")}>
+        <Card padded title={t("admin.orgs.delete.cardTitle")} titleAs="h2">
           <div className="admin-org-delete">
             <p>{t("admin.orgs.delete.cardText")}</p>
             <Button variant="danger" onClick={() => setDeleting(true)}>

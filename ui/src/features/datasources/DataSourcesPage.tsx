@@ -16,20 +16,18 @@ import {
   useRef,
   useState,
 } from "react";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
+import { FigureTile, FigureTiles } from "../../components/FigureTile";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
-import {
-  LabelledSelect,
-  ListSearch,
-  ListToolbar,
-  ListToolbarEnd,
-} from "../../components/ListToolbar";
+import { LabelledSelect, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Page, PageActions } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { STACK_ROLES } from "../../components/stackTable";
@@ -38,6 +36,7 @@ import { isComposingKey } from "../../lib/ime";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { usePhone } from "../../styles/breakpoints";
 import { useAiReadableSources } from "../ai/source/useAiReadable";
 import { ConfirmDialog } from "../dashboards/ui/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
@@ -122,6 +121,13 @@ export function DataSourcesPage() {
     <Page
       title={trash === true ? t("datasources.trash.title") : t("datasources.title")}
       lead={trash === true ? t("datasources.trash.lead") : t("datasources.lead")}
+      back={
+        trash === true ? (
+          <BackLink link={{ to: "/data-sources", search: {} }}>
+            {t("datasources.trash.back")}
+          </BackLink>
+        ) : undefined
+      }
     >
       <Breadcrumbs
         crumbs={
@@ -188,27 +194,20 @@ function DataSourceList({
     ...zoneOption(timeZone),
   });
 
-  const toolbar = trash ? (
-    <div className="toolbar">
-      <Link to="/data-sources" search={{}} className="back-link">
-        <Icon name="back" />
-        {t("datasources.trash.back")}
-      </Link>
-    </div>
-  ) : canCreate || canSeeTrash ? (
+  const toolbar = trash ? null : canCreate || canSeeTrash ? (
     <div className="toolbar ds-actions">
       {/* The main action last, on the right, as on the blueprint; one row on phones too. */}
       <Link
         to="/data-sources"
         search={{ trash: true }}
-        className="button button--ghost"
+        className={buttonClass({ variant: "ghost" })}
         title={t("datasources.trash.link")}
       >
         <Icon name="trash" />
         <span className="ds-actions__quiet">{t("datasources.trash.link")}</span>
       </Link>
       {canCreate ? (
-        <Link to="/data-sources/new" search={{}} className="button button--primary">
+        <Link to="/data-sources/new" search={{}} className={buttonClass({ variant: "primary" })}>
           <Icon name="plus" />
           {t("datasources.add")}
         </Link>
@@ -236,7 +235,11 @@ function DataSourceList({
             title={t("datasources.empty.title")}
             actions={
               canCreate ? (
-                <Link to="/data-sources/new" search={{}} className="button button--secondary">
+                <Link
+                  to="/data-sources/new"
+                  search={{}}
+                  className={buttonClass({ variant: "secondary" })}
+                >
                   <Icon name="plus" />
                   {t("datasources.empty.addFirst")}
                 </Link>
@@ -256,14 +259,13 @@ function DataSourceList({
     );
   }
   const more = list.hasNextPage ? (
-    <button
-      type="button"
-      className="button button--secondary ds-list__more"
+    <Button
+      className="ds-list__more"
       onClick={() => void list.fetchNextPage()}
       disabled={list.isFetchingNextPage}
     >
       {t("datasources.loadMore")}
-    </button>
+    </Button>
   ) : null;
   if (trash) {
     return (
@@ -375,22 +377,21 @@ function TrashTable({
               )}
             </td>
             <td {...STACK_ROLES.cell} className="data-table__actions">
-              <button
-                type="button"
-                className="button button--secondary button--small"
+              <Button
+                size="small"
                 onClick={() => onRestore(source.id)}
                 aria-label={t("datasources.restoreNamed", { name: source.name })}
               >
                 {t("datasources.restore")}
-              </button>
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              </Button>
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => onPurge(source)}
                 aria-label={t("datasources.purgeNamed", { name: source.name })}
               >
                 {t("datasources.purge")}
-              </button>
+              </Button>
             </td>
           </tr>
         ))}
@@ -445,6 +446,7 @@ function SourceOverview({
   // Sources open to AI carry a badge, only while AI is usable.
   const aiReadable = useAiReadableSources(orgId);
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
+  const phone = usePhone();
   const [selected, setSelected] = useState<string | null>(null);
   // The tab the side panel opens on: "Share" in a row's menu opens it on access.
   const [drawerTab, setDrawerTab] = useState<DrawerTab>("overview");
@@ -593,105 +595,131 @@ function SourceOverview({
     groupCounts.set(group, (groupCounts.get(group) ?? 0) + 1);
   }
 
+  // The filters that are set, by name, for the button on a phone; the order is not a filter.
+  const setFilters = [
+    filter.team === "all" ? undefined : teams.find((team) => team.id === filter.team)?.name,
+    filter.status === "all" ? undefined : t(`datasources.status.${filter.status}`),
+    filter.group === "all" ? undefined : t(`datasources.group.${filter.group}`),
+  ].filter((name) => name !== undefined);
+
+  const kinds = (
+    // Its own cell: the control measures this cell to know when to stack.
+    <div className="ds-groups">
+      <SegmentedControl<"all" | KindGroup>
+        label={t("datasources.column.kind")}
+        value={filter.group}
+        options={(["all", ...KIND_GROUPS] as const)
+          .filter((group) => group === "all" || (groupCounts.get(group) ?? 0) > 0)
+          .map((group) => ({
+            value: group,
+            label: (
+              <>
+                {t(`datasources.group.${group}`)}{" "}
+                <span className="ds-groups__count">
+                  {group === "all" ? items.length : groupCounts.get(group)}
+                </span>
+              </>
+            ),
+          }))}
+        onChange={(group) => setFilter((prev) => ({ ...prev, group }))}
+      />
+    </div>
+  );
+
   return (
     <>
-      <StatusTiles
-        items={items}
-        statusById={statusById}
-        entries={entries}
-        partial={partial}
-        status={filter.status}
-        onStatus={(status) =>
-          setFilter((prev) => ({ ...prev, status: prev.status === status ? "all" : status }))
-        }
-      />
+      {/* Figures only once there is a measurement; before that they would all say nothing. */}
+      {items.every((source) => statusById(source.id) === "untested") ? null : (
+        <StatusTiles
+          items={items}
+          statusById={statusById}
+          entries={entries}
+          partial={partial}
+          status={filter.status}
+          onStatus={(status) =>
+            setFilter((prev) => ({ ...prev, status: prev.status === status ? "all" : status }))
+          }
+        />
+      )}
       <div className="ds-filters">
-        <ListToolbar className="ds-toolbar" label={t("datasources.filter.label")}>
-          <ListSearch
-            label={t("datasources.search")}
-            value={filter.search}
-            onChange={(search) => setFilter((prev) => ({ ...prev, search }))}
-          />
-          {teams.length > 0 ? (
-            <LabelledSelect
-              label={t("datasources.filter.team")}
-              value={filter.team}
-              onChange={(team) => setFilter((prev) => ({ ...prev, team }))}
-            >
-              <option value="all">{t("datasources.filter.allTeams")}</option>
-              {teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </LabelledSelect>
-          ) : null}
-          <LabelledSelect
-            label={t("datasources.filter.status")}
-            value={filter.status}
-            onChange={(value) => {
-              const status = STATUS_FILTERS.find((candidate) => candidate === value) ?? "all";
-              setFilter((prev) => ({ ...prev, status }));
-            }}
-          >
-            <option value="all">{t("datasources.filter.all")}</option>
-            {STATUS_FILTERS.map((status) => (
-              <option key={status} value={status}>
-                {t(`datasources.status.${status}`)}
-              </option>
-            ))}
-          </LabelledSelect>
-          <LabelledSelect
-            label={t("datasources.sort.label")}
-            value={filter.sort}
-            onChange={(value) => {
-              const sort = SORTS.find((candidate) => candidate === value) ?? "name";
-              setFilter((prev) => ({ ...prev, sort }));
-            }}
-          >
-            {SORTS.map((sort) => (
-              <option key={sort} value={sort}>
-                {t(`datasources.sort.${sort}`)}
-              </option>
-            ))}
-          </LabelledSelect>
-          {testable.length > 0 ? (
-            <ListToolbarEnd>
-              <button
-                type="button"
-                className="button button--secondary"
+        <ListToolbar
+          className="ds-toolbar"
+          label={t("datasources.filter.label")}
+          filters={{
+            count: setFilters.length,
+            chosen: setFilters[0],
+            onReset: () =>
+              setFilter((prev) => ({ ...prev, team: "all", status: "all", group: "all" })),
+            controls: (
+              <>
+                {phone ? kinds : null}
+                {teams.length > 0 ? (
+                  <LabelledSelect
+                    label={t("datasources.filter.team")}
+                    value={filter.team}
+                    onChange={(team) => setFilter((prev) => ({ ...prev, team }))}
+                  >
+                    <option value="all">{t("datasources.filter.allTeams")}</option>
+                    {teams.map((team) => (
+                      <option key={team.id} value={team.id}>
+                        {team.name}
+                      </option>
+                    ))}
+                  </LabelledSelect>
+                ) : null}
+                <LabelledSelect
+                  label={t("datasources.filter.status")}
+                  value={filter.status}
+                  onChange={(value) => {
+                    const status = STATUS_FILTERS.find((candidate) => candidate === value) ?? "all";
+                    setFilter((prev) => ({ ...prev, status }));
+                  }}
+                >
+                  <option value="all">{t("datasources.filter.all")}</option>
+                  {STATUS_FILTERS.map((status) => (
+                    <option key={status} value={status}>
+                      {t(`datasources.status.${status}`)}
+                    </option>
+                  ))}
+                </LabelledSelect>
+                <LabelledSelect
+                  label={t("datasources.sort.label")}
+                  value={filter.sort}
+                  onChange={(value) => {
+                    const sort = SORTS.find((candidate) => candidate === value) ?? "name";
+                    setFilter((prev) => ({ ...prev, sort }));
+                  }}
+                >
+                  {SORTS.map((sort) => (
+                    <option key={sort} value={sort}>
+                      {t(`datasources.sort.${sort}`)}
+                    </option>
+                  ))}
+                </LabelledSelect>
+              </>
+            ),
+          }}
+          actions={
+            testable.length > 0 ? (
+              <Button
                 onClick={() => void testAll()}
                 aria-busy={testingAll || undefined}
                 disabled={testingAll}
               >
                 <Icon name="refresh" />
                 {testingAll ? t("datasources.health.testing") : t("datasources.testAll.label")}
-              </button>
-            </ListToolbarEnd>
-          ) : null}
+              </Button>
+            ) : null
+          }
+        >
+          <ListSearch
+            label={t("datasources.search")}
+            value={filter.search}
+            onChange={(search) => setFilter((prev) => ({ ...prev, search }))}
+          />
         </ListToolbar>
         <div className="ds-filters__row">
-          {/* Its own cell: the control measures this cell to know when to stack. */}
-          <div className="ds-groups">
-            <SegmentedControl<"all" | KindGroup>
-              label={t("datasources.column.kind")}
-              value={filter.group}
-              options={(["all", ...KIND_GROUPS] as const)
-                .filter((group) => group === "all" || (groupCounts.get(group) ?? 0) > 0)
-                .map((group) => ({
-                  value: group,
-                  label: (
-                    <>
-                      {t(`datasources.group.${group}`)}{" "}
-                      <span className="ds-groups__count">
-                        {group === "all" ? items.length : groupCounts.get(group)}
-                      </span>
-                    </>
-                  ),
-                }))}
-              onChange={(group) => setFilter((prev) => ({ ...prev, group }))}
-            />
-          </div>
+          {phone ? null : kinds}
           <p className="ds-filters__count">
             <span>
               {t("datasources.filter.shown", {
@@ -702,13 +730,13 @@ function SourceOverview({
               })}
             </span>
             {isFiltered(filter) ? (
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => setFilter((prev) => ({ ...NO_FILTER, sort: prev.sort }))}
               >
                 {t("datasources.filter.reset")}
-              </button>
+              </Button>
             ) : null}
           </p>
         </div>
@@ -746,7 +774,7 @@ function SourceOverview({
                   <col className="ds-table__col-check" />
                   <col />
                   <col className="ds-table__col-kind" />
-                  <col className="ds-table__col-team" />
+                  {teams.length > 0 ? <col className="ds-table__col-team" /> : null}
                   <col className="ds-table__col-status" />
                   <col className="ds-table__col-used" />
                   <col className="ds-table__col-changed" />
@@ -774,9 +802,11 @@ function SourceOverview({
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.kind")}
                     </th>
-                    <th scope="col" className="ds-table__team" {...STACK_ROLES.columnheader}>
-                      {t("datasources.column.team")}
-                    </th>
+                    {teams.length > 0 ? (
+                      <th scope="col" className="ds-table__team" {...STACK_ROLES.columnheader}>
+                        {t("datasources.column.team")}
+                      </th>
+                    ) : null}
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.status24")}
                     </th>
@@ -879,13 +909,15 @@ function SourceOverview({
                             </span>
                           </span>
                         </td>
-                        <td
-                          {...STACK_ROLES.cell}
-                          className="ds-table__team"
-                          data-label={t("datasources.column.team")}
-                        >
-                          <TeamCell teams={details?.teams} />
-                        </td>
+                        {teams.length > 0 ? (
+                          <td
+                            {...STACK_ROLES.cell}
+                            className="ds-table__team"
+                            data-label={t("datasources.column.team")}
+                          >
+                            <TeamCell teams={details?.teams} />
+                          </td>
+                        ) : null}
                         <td {...STACK_ROLES.cell} data-label={t("datasources.column.status24")}>
                           {access.query || details?.lastTest !== undefined ? (
                             <StatusCell
@@ -986,7 +1018,8 @@ function SourceOverview({
 
 /**
  * Four tiles over the list: how many sources, and how many answered, answered slowly or failed
- * in the last tests. The status tiles also filter the list by their status.
+ * in the last tests. The status tiles also filter the list by their status. On a phone the three
+ * status counts are one line (phone audit D5); the filter line names how many sources there are.
  */
 function StatusTiles({
   items,
@@ -1004,6 +1037,7 @@ function StatusTiles({
   onStatus: (status: "connected" | "slow" | "unreachable") => void;
 }) {
   const { t } = useI18n();
+  const phone = usePhone();
   const kindCount = new Set(items.map((source) => source.kind)).size;
   const of = (wanted: SourceStatus) => items.filter((source) => statusById(source.id) === wanted);
   const connected = of("connected");
@@ -1050,40 +1084,55 @@ function StatusTiles({
     },
   ];
 
+  if (phone) {
+    return (
+      <FigureTiles line label={t("datasources.tiles.label")}>
+        {tiles.map((tile) => (
+          <FigureTile
+            key={tile.status}
+            label={t(`datasources.status.${tile.status}`)}
+            value={tested === 0 ? "–" : tile.count}
+            pressed={status === tile.status}
+            onPress={() => onStatus(tile.status)}
+          />
+        ))}
+      </FigureTiles>
+    );
+  }
+
   return (
-    <section className="ds-tiles" aria-label={t("datasources.tiles.label")}>
-      <div className="ds-tile">
-        <span className="ds-tile__label">{t("datasources.tiles.sources")}</span>
-        <span className="ds-tile__value">
-          {partial ? t("datasources.tiles.atLeast", { count: items.length }) : items.length}
-        </span>
-        <CutText
-          className="ds-tile__note"
-          text={
-            kindCount === 1
-              ? t("datasources.tiles.kindOne", { count: kindCount })
-              : t("datasources.tiles.kindMany", { count: kindCount })
+    <section aria-label={t("datasources.tiles.label")}>
+      <FigureTiles pairs>
+        <FigureTile
+          label={t("datasources.tiles.sources")}
+          value={partial ? t("datasources.tiles.atLeast", { count: items.length }) : items.length}
+          note={
+            <CutText
+              className="ds-tile__note"
+              text={
+                kindCount === 1
+                  ? t("datasources.tiles.kindOne", { count: kindCount })
+                  : t("datasources.tiles.kindMany", { count: kindCount })
+              }
+            />
           }
         />
-      </div>
-      {tiles.map((tile) => (
-        <button
-          key={tile.status}
-          type="button"
-          className="ds-tile ds-tile--button"
-          aria-pressed={status === tile.status}
-          onClick={() => onStatus(tile.status)}
-        >
-          <span className="ds-tile__label">
-            <span className="ds-status" data-status={tile.status}>
-              <span className="ds-status__dot" aria-hidden="true" />
-              <span>{t(`datasources.status.${tile.status}`)}</span>
-            </span>
-          </span>
-          <span className="ds-tile__value">{tested === 0 ? "–" : tile.count}</span>
-          <CutText className="ds-tile__note" text={tile.note} />
-        </button>
-      ))}
+        {tiles.map((tile) => (
+          <FigureTile
+            key={tile.status}
+            label={
+              <span className="ds-status" data-status={tile.status}>
+                <span className="ds-status__dot" aria-hidden="true" />
+                <span>{t(`datasources.status.${tile.status}`)}</span>
+              </span>
+            }
+            value={tested === 0 ? "–" : tile.count}
+            note={<CutText className="ds-tile__note" text={tile.note} />}
+            pressed={status === tile.status}
+            onPress={() => onStatus(tile.status)}
+          />
+        ))}
+      </FigureTiles>
     </section>
   );
 }

@@ -17,7 +17,8 @@ import {
 } from "./history";
 import "./explore.css";
 import { Button } from "../../components/Button";
-import { Input } from "../../components/Field";
+import { FieldError, Input } from "../../components/Field";
+import { RowButton } from "../../components/RowButton";
 import { Select } from "../../components/Select";
 
 /** How long typing pauses before the search goes to the server. */
@@ -169,9 +170,7 @@ export function HistoryPanel({
       {history.isPending ? (
         <p className="loading">{t("common.loading")}</p>
       ) : history.isError ? (
-        <p className="field__error" role="alert">
-          {errorMessage(t, history.error)}
-        </p>
+        <FieldError>{errorMessage(t, history.error)}</FieldError>
       ) : entries.length === 0 ? (
         <p className="explore-history__empty">
           {filtered ? t("explore.history.noMatch") : t("explore.history.empty")}
@@ -183,12 +182,7 @@ export function HistoryPanel({
             const errorId = `${titleId}-error-${entry.id}`;
             return (
               <li key={entry.id} className="explore-history__item">
-                <button
-                  type="button"
-                  className="explore-history__load"
-                  data-entry={entry.id}
-                  onClick={() => onLoad(entry)}
-                >
+                <RowButton layout="stack" data-entry={entry.id} onClick={() => onLoad(entry)}>
                   {/* Named by what it shows, with what it does in front (WCAG 2.5.3). */}
                   <span className="visually-hidden">{t("explore.history.load")}</span>{" "}
                   <span className="explore-history__source">
@@ -204,7 +198,7 @@ export function HistoryPanel({
                       <span>{t("explore.history.rows", { count: entry.rowCount })}</span>
                     )}
                   </span>
-                </button>
+                </RowButton>
                 <div className="explore-history__actions">
                   <IconButton
                     icon="refresh"

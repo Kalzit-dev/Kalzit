@@ -233,8 +233,8 @@ describe("node sheet and keyboard", () => {
   it("shows each label's node shape in the legend, its own shape where the panel sets one", async () => {
     const shapesOf = (root: HTMLElement) =>
       Object.fromEntries(
-        [...root.querySelectorAll(".graph-legend__item")].map((item) => [
-          item.querySelector("span")?.textContent ?? "",
+        [...root.querySelectorAll(".legend-key")].map((item) => [
+          item.querySelector(".legend-key__name")?.textContent ?? "",
           item.querySelector("svg")?.getAttribute("data-shape"),
         ]),
       );

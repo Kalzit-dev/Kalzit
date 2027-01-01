@@ -2,7 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
+import { pickOption } from "../../test/select";
 import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { PG_ID } from "../datasources/test/fakeDatasources";
@@ -654,6 +656,39 @@ describe("Alerting pages", () => {
     expect(await screen.findByText(t("alerting.history.none"))).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("columnheader")).toBeNull();
+  });
+
+  it("keeps the history's filters behind one button on a phone", async () => {
+    stubPhone();
+    const { user, location } = open("/alerting/history", "viewer");
+    await screen.findByText(t("alerting.history.none"));
+    const range = { name: t("alerting.history.rangeLabel") };
+    const kind = { name: t("alerting.history.kindLabel") };
+    const filter = { name: t("common.filter.title") };
+    expect(screen.queryByRole("combobox", range)).toBeNull();
+    await user.click(screen.getByRole("button", filter));
+    const sheet = screen.getByRole("dialog", filter);
+    await pickOption(
+      user,
+      within(sheet).getByRole("combobox", range),
+      t("alerting.history.range.week"),
+    );
+    await waitFor(() => expect(location().search).toEqual({ hours: 168 }));
+    await user.keyboard("{Escape}");
+    const named = t("common.filter.named", { name: t("alerting.history.range.week") });
+    await user.click(screen.getByRole("button", { name: named }));
+    const again = screen.getByRole("dialog", filter);
+    await pickOption(
+      user,
+      within(again).getByRole("combobox", kind),
+      t("alerting.history.kind.delivery"),
+    );
+    await waitFor(() => expect(location().search).toEqual({ hours: 168, kind: "delivery" }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: t("common.filter.count", { count: 2 }) }));
+    await user.click(screen.getByRole("button", { name: t("common.filter.reset") }));
+    await waitFor(() => expect(location().search).toEqual({}));
+    expect(screen.getByRole("button", filter)).toBeTruthy();
   });
 
   it("has no entry while alerting is off", async () => {

@@ -1,11 +1,14 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { isApiError } from "../../api/client";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs, folderTrail } from "../../components/Breadcrumbs";
+import { Button } from "../../components/Button";
+import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
-import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
@@ -26,7 +29,7 @@ import { zoneOption } from "../../lib/timeSettings";
 import { type Change, diffModels } from "./diff";
 import type { DashboardModel } from "./model";
 import { changeText } from "./SaveDialogs";
-import { ConfirmDialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";
 
 const versionsRoute = getRouteApi("/_app/dashboards/$dashboardId/versions");
@@ -35,21 +38,32 @@ export function VersionsPage() {
   const { t } = useI18n();
   useDocumentTitle("dashboards.history.title");
   const org = useCurrentOrg();
+  const { dashboardId } = versionsRoute.useParams();
+  const dashboard = useQuery({
+    ...dashboardQuery(org?.id ?? "", dashboardId),
+    enabled: org !== undefined,
+  });
+  const title = dashboard.data?.title ?? "";
   return (
-    <Page title={t("dashboards.history.title")} lead={t("dashboards.history.lead")}>
-      {org === undefined ? null : <RoutedVersions orgId={org.id} />}
+    <Page
+      title={t("dashboards.history.title")}
+      lead={t("dashboards.history.lead")}
+      back={
+        <BackLink link={{ to: "/dashboards/$dashboardId", params: { dashboardId }, search: {} }}>
+          {title === ""
+            ? t("dashboards.settingsPage.back")
+            : t("dashboards.history.back", { title })}
+        </BackLink>
+      }
+    >
+      {org === undefined ? null : <VersionHistory orgId={org.id} dashboardId={dashboardId} />}
     </Page>
   );
 }
 
-function RoutedVersions({ orgId }: { orgId: string }) {
-  const { dashboardId } = versionsRoute.useParams();
-  return <VersionHistory orgId={orgId} dashboardId={dashboardId} />;
-}
-
 /**
  * Every saved version of a dashboard with compare and restore: the history page, and inline in
- * the dashboard's settings (`embedded`, without the page's way back).
+ * the dashboard's settings (`embedded`, without the page's breadcrumbs).
  */
 export function VersionHistory({
   orgId,
@@ -131,17 +145,6 @@ export function VersionHistory({
           ]}
         />
       )}
-      {embedded ? null : (
-        <Link
-          to="/dashboards/$dashboardId"
-          params={{ dashboardId }}
-          search={{}}
-          className="back-link"
-        >
-          <Icon name="back" />
-          {t("dashboards.history.back", { title: dashboard.data?.title ?? "" })}
-        </Link>
-      )}
       {items.length === 0 ? (
         <EmptyState icon="history" title={t("dashboards.history.empty")}>
           {t("dashboards.history.emptyText")}
@@ -198,26 +201,25 @@ export function VersionHistory({
                 <td {...STACK_ROLES.cell} className="data-table__actions">
                   {item.version === currentVersion ? null : (
                     <>
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-expanded={compare === item.version}
                         aria-label={t("dashboards.history.compareNamed", { version: item.version })}
                         onClick={() => setCompare(compare === item.version ? null : item.version)}
                       >
                         {t("dashboards.history.compare")}
-                      </button>
+                      </Button>
                       {canRestore ? (
-                        <button
-                          type="button"
-                          className="button button--secondary button--small"
+                        <Button
+                          size="small"
                           aria-label={t("dashboards.history.restoreNamed", {
                             version: item.version,
                           })}
                           onClick={() => setConfirm(item)}
                         >
                           {t("dashboards.history.restore")}
-                        </button>
+                        </Button>
                       ) : null}
                     </>
                   )}
@@ -237,13 +239,7 @@ export function VersionHistory({
         />
       )}
       {versions.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={() => void versions.fetchNextPage()}
-        >
-          {t("dashboards.loadMore")}
-        </button>
+        <Button onClick={() => void versions.fetchNextPage()}>{t("dashboards.loadMore")}</Button>
       ) : null}
       {confirm === null ? null : (
         <ConfirmDialog
@@ -309,7 +305,7 @@ function VersionCompare({
         {t("dashboards.history.compareTitle", { version })}
       </Heading>
       {changes.length === 0 ? (
-        <p className="field__hint">{t("dashboards.diff.none")}</p>
+        <FieldHint>{t("dashboards.diff.none")}</FieldHint>
       ) : (
         <ul className="conflict__list">
           {changes.map((change, index) => (

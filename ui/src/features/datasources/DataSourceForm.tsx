@@ -3,9 +3,12 @@ import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import type { CertificateOffer } from "../../api/generated/shapes";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
+import { DisclosureSection } from "../../components/Disclosure";
 import { EmptyState } from "../../components/EmptyState";
+import { Field, FieldError, FieldHint, FieldLabel, Input, Textarea } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
@@ -334,10 +337,10 @@ function NewDataSource({ orgId }: { orgId: string }) {
             <label className="visually-hidden" htmlFor={`${pickerId}-search`}>
               {t("datasources.new.searchKinds")}
             </label>
-            <input
+            <Input
               id={`${pickerId}-search`}
               type="search"
-              className="input ds-search__input"
+              className="ds-search__input"
               placeholder={t("datasources.new.searchKindsPlaceholder")}
               value={search}
               onChange={(event) => setSearch(event.currentTarget.value)}
@@ -377,6 +380,17 @@ function NewDataSource({ orgId }: { orgId: string }) {
           );
         })}
       </section>
+      {kind === undefined ? null : (
+        <aside className="ds-new__kind" aria-label={t("datasources.new.pickKind")}>
+          <p className="ds-side__title">{kind.name}</p>
+          <p className="ds-card__sub">{kindLine(t, kind)}</p>
+          <div>
+            <BackLink link={{ to: "/data-sources/new", search: {} }}>
+              {t("datasources.new.changeKind")}
+            </BackLink>
+          </div>
+        </aside>
+      )}
       <div className="ds-new__form">
         {kind === undefined ? (
           <div className="ds-card ds-card--empty">
@@ -385,53 +399,44 @@ function NewDataSource({ orgId }: { orgId: string }) {
             </EmptyState>
           </div>
         ) : (
-          <>
-            <Link to="/data-sources/new" search={{}} className="back-link ds-new__change">
-              <Icon name="back" />
-              {t("datasources.new.changeKind")}
-            </Link>
-            <SettingsForm
-              key={kind.kind}
-              kind={kind}
-              initial={undefined}
-              prefill={prefill}
-              busy={create.isPending}
-              error={create.error}
-              submitLabel={t("datasources.form.create")}
-              title={t("datasources.new.connect", { kind: kind.name })}
-              subtitle={[t("datasources.new.step", { step: 2, count: 3 }), kindLine(t, kind)]
-                .filter(Boolean)
-                .join(" · ")}
-              onSubmit={(output) => create.mutate(output)}
-              offerDefault
-              // This page is for members who may add sources, which is what testing takes.
-              onTest={(output) => test.mutate(output)}
-              onEdited={test.reset}
-              testing={test.isPending}
-              certificate={test.data?.certificate}
-              status={
-                <HealthResult
-                  health={test.data ?? null}
-                  error={test.error}
-                  play
-                  empty={
-                    <div className="ds-test-status" data-state="untested">
-                      <span className="ds-status__dot" aria-hidden="true" />
-                      <div>
-                        <strong>{t("datasources.new.untested")}</strong>
-                        <p className="field__hint">{t("datasources.new.untestedText")}</p>
-                      </div>
+          <SettingsForm
+            key={kind.kind}
+            kind={kind}
+            initial={undefined}
+            prefill={prefill}
+            busy={create.isPending}
+            error={create.error}
+            submitLabel={t("datasources.form.create")}
+            title={t("datasources.new.connect", { kind: kind.name })}
+            onSubmit={(output) => create.mutate(output)}
+            offerDefault
+            // This page is for members who may add sources, which is what testing takes.
+            onTest={(output) => test.mutate(output)}
+            onEdited={test.reset}
+            testing={test.isPending}
+            certificate={test.data?.certificate}
+            status={
+              <HealthResult
+                health={test.data ?? null}
+                error={test.error}
+                play
+                empty={
+                  <div className="ds-test-status" data-state="untested">
+                    <span className="ds-status__dot" aria-hidden="true" />
+                    <div>
+                      <strong>{t("datasources.new.untested")}</strong>
+                      <FieldHint>{t("datasources.new.untestedText")}</FieldHint>
                     </div>
-                  }
-                />
-              }
-              cancel={
-                <Link to="/data-sources" search={{}} className="button button--ghost">
-                  {t("datasources.form.cancel")}
-                </Link>
-              }
-            />
-          </>
+                  </div>
+                }
+              />
+            }
+            cancel={
+              <Link to="/data-sources" search={{}} className={buttonClass({ variant: "ghost" })}>
+                {t("datasources.form.cancel")}
+              </Link>
+            }
+          />
         )}
       </div>
     </div>
@@ -503,19 +508,14 @@ export function ConflictDialog({
       onClose={onLoadStored}
       actions={
         <>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={onLoadStored}
-            data-autofocus
-          >
+          <Button onClick={onLoadStored} data-autofocus>
             {t("datasources.conflict.loadStored")}
-          </button>
-          <button type="button" className="button button--primary" onClick={onOverwrite}>
+          </Button>
+          <Button variant="primary" onClick={onOverwrite}>
             {deleting
               ? t("datasources.conflict.deleteAnyway")
               : t("datasources.conflict.overwrite")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -558,8 +558,7 @@ export function HealthWarnings({ warnings }: { warnings: HealthWarning[] }) {
   const { t } = useI18n();
   if (warnings.length === 0) return null;
   return (
-    <div className="notice ds-warnings">
-      <Icon name="alert" />
+    <Notice icon="alert" className="ds-warnings">
       <div className="ds-health">
         <strong>{t("datasources.health.warnings")}</strong>
         {warnings.map((warning) => (
@@ -572,7 +571,7 @@ export function HealthWarnings({ warnings }: { warnings: HealthWarning[] }) {
           </span>
         ))}
       </div>
-    </div>
+    </Notice>
   );
 }
 
@@ -596,20 +595,10 @@ export function HealthResult({
   const { t } = useI18n();
   let content = empty;
   if (error !== null) {
-    content = (
-      <div className="notice notice--danger">
-        <Icon name="alert" />
-        <span>{errorMessage(t, error)}</span>
-      </div>
-    );
+    content = <Notice tone="danger">{errorMessage(t, error)}</Notice>;
   } else if (health !== null) {
     content = (
-      <div className={health.ok ? "notice" : "notice notice--danger"}>
-        <Icon
-          name={health.ok ? "check" : "alert"}
-          className={health.ok ? "icon--success" : ""}
-          play={play}
-        />
+      <Notice tone={health.ok ? "success" : "danger"} playIcon={play}>
         <div className="ds-health">
           <strong>
             {health.ok
@@ -618,7 +607,7 @@ export function HealthResult({
           </strong>
           {healthText(t, health)}
         </div>
-      </div>
+      </Notice>
     );
     if (warnings) {
       content = (
@@ -645,7 +634,7 @@ export function UntestedNote() {
       <span className="ds-status__dot" aria-hidden="true" />
       <div>
         <strong>{t("datasources.new.untested")}</strong>
-        <p className="field__hint">{t("datasources.edit.untestedText")}</p>
+        <FieldHint>{t("datasources.edit.untestedText")}</FieldHint>
       </div>
     </div>
   );
@@ -770,7 +759,6 @@ export function SettingsForm({
   const [isDefault, setIsDefault] = useState(initial?.isDefault === true);
   // Sent only once changed here, so a save never undoes a default set elsewhere meanwhile.
   const [defaultTouched, setDefaultTouched] = useState(false);
-  const defaultId = useId();
   const [values, setValues] = useState<Record<string, string | boolean>>(() =>
     Object.fromEntries(plain.map((spec) => [spec.name, initialValue(spec, seed)])),
   );
@@ -1025,7 +1013,7 @@ export function SettingsForm({
   return (
     <form
       ref={formRef}
-      className="form ds-form ds-card"
+      className="ds-form ds-card"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -1044,7 +1032,7 @@ export function SettingsForm({
         </span>
       </div>
       <div className="ds-card__body">
-        <p className="field__hint ds-card__hint">{readOnlyHint(t, kind)}</p>
+        <Hint className="ds-card__hint">{readOnlyHint(t, kind)}</Hint>
         {readOnly ? (
           <p className="ds-locked">
             <Icon name="lock" />
@@ -1070,22 +1058,16 @@ export function SettingsForm({
           disabled={readOnly}
         />
         {offerDefault && !readOnly ? (
-          <div className="field">
-            <Checkbox
-              id={defaultId}
-              checked={isDefault}
-              aria-describedby={`${defaultId}-hint`}
-              onChange={(event) => {
-                setIsDefault(event.currentTarget.checked);
-                setDefaultTouched(true);
-                setDirty(true);
-              }}
-              label={t("datasources.default.field")}
-            />
-            <p id={`${defaultId}-hint`} className="field__hint">
-              {t("datasources.default.hint")}
-            </p>
-          </div>
+          <Checkbox
+            label={t("datasources.default.field")}
+            description={t("datasources.default.hint")}
+            checked={isDefault}
+            onChange={(event) => {
+              setIsDefault(event.currentTarget.checked);
+              setDefaultTouched(true);
+              setDirty(true);
+            }}
+          />
         ) : null}
       </div>
       {/* Per section, each in the kind's own order, so a password follows its user name. */}
@@ -1104,9 +1086,7 @@ export function SettingsForm({
             specs={specs}
             locked={readOnly || (targetLocked && specs.some((spec) => spec.target))}
           >
-            {section === "cache" ? (
-              <p className="field__hint">{t("datasources.cache.hint")}</p>
-            ) : null}
+            {section === "cache" ? <FieldHint>{t("datasources.cache.hint")}</FieldHint> : null}
             {section === "connection" && supportsConnectionString(kind.kind) && !readOnly ? (
               <ConnectionStringBlock
                 kind={kind}
@@ -1229,25 +1209,14 @@ export function SettingsForm({
             {saved && !dirty ? t("datasources.form.saved") : ""}
           </span>
           {onTest === undefined ? null : (
-            <button
-              type="button"
-              className="button button--secondary"
-              disabled={busy || testing}
-              aria-busy={testing || undefined}
-              onClick={testNow}
-            >
+            <Button disabled={busy || testing} aria-busy={testing || undefined} onClick={testNow}>
               <Icon name="refresh" />
               {testing ? t("datasources.health.testing") : t("datasources.health.test")}
-            </button>
+            </Button>
           )}
-          <button
-            type="submit"
-            className="button button--primary"
-            disabled={busy}
-            aria-disabled={busy}
-          >
+          <Button variant="primary" type="submit" disabled={busy} aria-disabled={busy}>
             {busy ? t("datasources.form.saving") : submitLabel}
-          </button>
+          </Button>
         </div>
       )}
     </form>
@@ -1293,7 +1262,6 @@ function FormSection({
   children: ReactNode;
 }) {
   const { t, language } = useI18n();
-  const id = useId();
   const shown = summary.slice(0, 3);
   const label = (name: string) => {
     const spec = specs.find((candidate) => candidate.name === name);
@@ -1304,75 +1272,62 @@ function FormSection({
     return key === undefined ? undefined : t(key);
   };
   return (
-    <section className="ds-section" aria-labelledby={`${id}-title`}>
-      <h3 className="ds-section__heading">
-        <button
-          type="button"
-          className="ds-section__toggle"
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={onToggle}
-        >
-          <span className="ds-section__chevron" aria-hidden="true">
-            <Icon name="chevron" />
+    <DisclosureSection
+      title={t(`datasources.section.${section}`)}
+      open={open}
+      onToggle={onToggle}
+      summary={
+        shown.length === 0 ? undefined : (
+          <>
+            {shown.map((part, index) => {
+              const short = part.type === "on" ? chipText(part.name) : undefined;
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the parts follow the fields' fixed order
+                <Fragment key={index}>
+                  {index > 0 ? " " : null}
+                  {part.type === "on" && short !== undefined ? (
+                    // The short text is what shows; the button's name and the tooltip keep the
+                    // option's full label.
+                    <span className="ds-chip" title={label(part.name)}>
+                      <span aria-hidden="true">{short}</span>
+                      <span className="visually-hidden">{label(part.name)}</span>
+                    </span>
+                  ) : (
+                    <span
+                      className={
+                        part.type === "value" && part.mono ? "ds-chip ds-chip--mono" : "ds-chip"
+                      }
+                    >
+                      {part.type === "value"
+                        ? part.text
+                        : part.type === "secret"
+                          ? t("datasources.section.secretSet", { name: label(part.name) })
+                          : label(part.name)}
+                    </span>
+                  )}
+                </Fragment>
+              );
+            })}
+            {summary.length > shown.length ? " " : null}
+            {summary.length > shown.length ? (
+              <span className="ds-chip">
+                {t("datasources.section.more", { count: summary.length - shown.length })}
+              </span>
+            ) : null}
+          </>
+        )
+      }
+      titleEnd={
+        locked ? (
+          <span className="ds-chip ds-chip--locked">
+            <Icon name="lock" />
+            {t("datasources.section.locked")}
           </span>
-          <span id={`${id}-title`} className="ds-section__title">
-            {t(`datasources.section.${section}`)}
-          </span>
-          {/* Spaces between the parts keep the button's name readable; flex layout drops them. */}
-          {open || shown.length === 0 ? null : " "}
-          {open || shown.length === 0 ? null : (
-            <span className="ds-section__summary">
-              {shown.map((part, index) => {
-                const short = part.type === "on" ? chipText(part.name) : undefined;
-                return (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: the parts follow the fields' fixed order
-                  <Fragment key={index}>
-                    {index > 0 ? " " : null}
-                    {part.type === "on" && short !== undefined ? (
-                      // The short text is what shows; the button's name and the tooltip keep the
-                      // option's full label.
-                      <span className="ds-chip" title={label(part.name)}>
-                        <span aria-hidden="true">{short}</span>
-                        <span className="visually-hidden">{label(part.name)}</span>
-                      </span>
-                    ) : (
-                      <span
-                        className={
-                          part.type === "value" && part.mono ? "ds-chip ds-chip--mono" : "ds-chip"
-                        }
-                      >
-                        {part.type === "value"
-                          ? part.text
-                          : part.type === "secret"
-                            ? t("datasources.section.secretSet", { name: label(part.name) })
-                            : label(part.name)}
-                      </span>
-                    )}
-                  </Fragment>
-                );
-              })}
-              {summary.length > shown.length ? " " : null}
-              {summary.length > shown.length ? (
-                <span className="ds-chip">
-                  {t("datasources.section.more", { count: summary.length - shown.length })}
-                </span>
-              ) : null}
-            </span>
-          )}
-          {locked ? " " : null}
-          {locked ? (
-            <span className="ds-chip ds-chip--locked">
-              <Icon name="lock" />
-              {t("datasources.section.locked")}
-            </span>
-          ) : null}
-        </button>
-      </h3>
-      <div id={`${id}-body`} className="ds-section__body" hidden={!open}>
-        {children}
-      </div>
-    </section>
+        ) : undefined
+      }
+    >
+      {children}
+    </DisclosureSection>
   );
 }
 
@@ -1483,9 +1438,9 @@ function ConnectionStringPreview({
   const id = useId();
   return (
     <div className="ds-connstring__preview">
-      <span className="field__label" id={`${id}-label`}>
+      <FieldLabel as="span" id={`${id}-label`}>
         {t("datasources.connString.asString")}
-      </span>
+      </FieldLabel>
       {hasHost(kind.kind, values) ? (
         <output className="ds-connstring__value" aria-labelledby={`${id}-label`}>
           {toConnectionString(kind.kind, values, kind.settings, passwordSet ? MASK : undefined)}
@@ -1493,7 +1448,7 @@ function ConnectionStringPreview({
       ) : (
         <p className="ds-connstring__empty">{t("datasources.connString.noHost")}</p>
       )}
-      <p className="field__hint">{t("datasources.connString.previewHint")}</p>
+      <FieldHint>{t("datasources.connString.previewHint")}</FieldHint>
     </div>
   );
 }
@@ -1531,34 +1486,27 @@ function SettingField({
   const help = settingHelp(t, spec, language);
   const errorText =
     error === undefined ? null : (
-      <p className="field__error" id={errorId}>
-        <Icon name="alert" />
-        <span>{error}</span>
-      </p>
+      <FieldError id={errorId} announce={false}>
+        {error}
+      </FieldError>
     );
 
   if (spec.type === "bool") {
     return (
-      <div className="field">
-        <Checkbox
-          id={id}
-          checked={value === true}
-          disabled={disabled}
-          onChange={(event) => onChange(event.currentTarget.checked)}
-          label={label}
-        />
-        {errorText}
-      </div>
+      <Checkbox
+        id={id}
+        label={label}
+        error={error}
+        checked={value === true}
+        disabled={disabled}
+        onChange={(event) => onChange(event.currentTarget.checked)}
+      />
     );
   }
   if (spec.type === "select") {
     return (
-      <div className="field">
-        <label className="field__label" htmlFor={id}>
-          {label}
-        </label>
+      <Field id={id} label={label}>
         <Select
-          id={id}
           value={String(value)}
           disabled={disabled}
           onChange={(next) => onChange(next)}
@@ -1576,19 +1524,16 @@ function SettingField({
         </Select>
         {help === undefined ? null : <Hint>{help}</Hint>}
         {errorText}
-      </div>
+      </Field>
     );
   }
   const fullLabel = spec.required ? label : t("datasources.form.optional", { label });
   if (spec.type === "text") {
     return (
-      <div className="field">
-        <label className="field__label" htmlFor={id}>
-          {fullLabel}
-        </label>
-        <textarea
-          id={id}
-          className="input input--mono ds-textarea"
+      <Field id={id} label={fullLabel}>
+        <Textarea
+          mono
+          className="ds-textarea"
           rows={5}
           value={String(value)}
           disabled={disabled}
@@ -1598,7 +1543,7 @@ function SettingField({
           aria-describedby={error === undefined ? undefined : errorId}
         />
         {errorText}
-      </div>
+      </Field>
     );
   }
   return (
@@ -1637,49 +1582,34 @@ function SecretField({
 
   if (state.mode !== "set") {
     return (
-      <div className="field">
-        <span className="field__label" id={`${id}-label`}>
-          {label}
-        </span>
+      <Field id={id} label={label} readOnlyValue>
         <div className="ds-secret">
           <span className="ds-secret__status" id={statusId}>
             {state.mode === "keep" ? t("datasources.secret.set") : t("datasources.secret.removed")}
           </span>
-          <button
-            type="button"
-            className="button button--secondary"
+          <Button
             aria-invalid={error === undefined ? undefined : true}
             aria-describedby={`${id}-label ${statusId}`}
             onClick={() => onChange({ mode: "set", value: "" })}
           >
             {t("datasources.secret.change")}
-          </button>
+          </Button>
           {state.mode === "keep" ? (
-            <button
-              type="button"
-              className="button button--ghost"
+            <Button
+              variant="ghost"
               aria-describedby={`${id}-label`}
               onClick={() => onChange({ mode: "remove" })}
             >
               {t("datasources.secret.remove")}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              className="button button--ghost"
-              onClick={() => onChange({ mode: "keep" })}
-            >
+            <Button variant="ghost" onClick={() => onChange({ mode: "keep" })}>
               {t("datasources.secret.keep")}
-            </button>
+            </Button>
           )}
         </div>
-        {error === undefined ? null : (
-          <p className="field__error">
-            <Icon name="alert" />
-            <span>{error}</span>
-          </p>
-        )}
-      </div>
+        {error === undefined ? null : <FieldError announce={false}>{error}</FieldError>}
+      </Field>
     );
   }
   return (
@@ -1697,13 +1627,9 @@ function SecretField({
         autoComplete="new-password"
       />
       {stored ? (
-        <button
-          type="button"
-          className="button button--ghost"
-          onClick={() => onChange({ mode: "keep" })}
-        >
+        <Button variant="ghost" onClick={() => onChange({ mode: "keep" })}>
           {t("datasources.secret.keep")}
-        </button>
+        </Button>
       ) : null}
     </div>
   );

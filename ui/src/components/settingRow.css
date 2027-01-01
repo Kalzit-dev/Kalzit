@@ -1,0 +1,231 @@
+/*
+ * Settings that apply at once (SettingRow.tsx, board SettingsRedesign2, frame 6): the name, its
+ * sentence and its state on the left, the control on the right. The width of the rows' box
+ * decides the layout, not the window's.
+ */
+@layer kit.composed {
+  .setting-rows {
+    container: setting-rows / inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .setting-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    min-width: 0;
+    padding-block: var(--space-3);
+    scroll-margin-block: var(--space-4);
+    transition: background-color var(--duration-normal) var(--easing);
+  }
+
+  .setting-rows--card > .setting-row {
+    padding-inline: var(--space-4);
+  }
+
+  .setting-row + .setting-row,
+  .card__head + .setting-rows--card,
+  .setting-card__lead + .setting-rows--card {
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  /* The tint of a found row follows the card's inner corners. */
+  .setting-rows--card:first-child > .setting-row:first-child {
+    border-start-start-radius: var(--radius-lg-inner);
+    border-start-end-radius: var(--radius-lg-inner);
+  }
+
+  .setting-rows--card:last-child > .setting-row:last-child {
+    border-end-start-radius: var(--radius-lg-inner);
+    border-end-end-radius: var(--radius-lg-inner);
+  }
+
+  .setting-row--found {
+    background: var(--bg-found);
+  }
+
+  .setting-row:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  .setting-row__text {
+    display: grid;
+    flex: 1 1 var(--size-row-detail-min);
+    gap: var(--space-1);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .setting-row__label {
+    margin: 0;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .setting-row__help {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .setting-row__state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  /* Empty it stays in the tree for screen readers and takes neither a line nor a gap. */
+  .setting-row__saved:empty {
+    position: absolute;
+  }
+
+  /* The icon's drawing, not its box, stands on the edge of the text above it. */
+  .setting-row__state > .icon {
+    flex: none;
+    align-self: center;
+    margin-inline-start: calc(-1 * var(--space-half));
+  }
+
+  .setting-row__state > .icon + span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* "Reset" and "Discard" are controls, not words in a text: a full target on touch. */
+  .setting-row :is(.setting-row__text, .setting-row__error) .link-button {
+    min-width: var(--size-tap);
+    min-height: var(--size-tap);
+  }
+
+  /* Under the control: across the row, or in the column of a control with a shared width. */
+  .setting-row__error {
+    display: grid;
+    flex: 1 1 100%;
+    gap: var(--space-1);
+    min-width: 0;
+    margin-block-start: calc(-1 * var(--space-2));
+  }
+
+  .setting-row__control {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* On a narrow card wide buttons that dropped below the text start on its edge. */
+  @container setting-rows (width < 32rem) {
+    .setting-row__control {
+      justify-content: flex-start;
+    }
+  }
+
+  .setting-row--field,
+  .setting-row--number,
+  .setting-row--stacked {
+    flex-wrap: nowrap;
+  }
+
+  /* The controls of a card share their width, so their left edges line up. */
+  .setting-row--field > .setting-row__control,
+  .setting-row--number > .setting-row__control,
+  .setting-row--stacked > .setting-row__control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .setting-row--field > .setting-row__control {
+    flex: 0 0 var(--size-settings-control);
+  }
+
+  .setting-row--number > .setting-row__control {
+    flex: 0 0 var(--size-settings-number);
+  }
+
+  .setting-row--stacked {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .setting-row--stacked > .setting-row__text,
+  .setting-row--stacked > .setting-row__control,
+  .setting-row--stacked > .setting-row__error {
+    flex: none;
+    max-width: none;
+  }
+
+  /*
+   * A refused value beside its text: the reason stands under the control, in its column.
+   * A stacked row has it there already, across the row.
+   */
+  @container setting-rows (width >= 32rem) {
+    .setting-row--field:not(.setting-row--stacked):has(> .setting-row__error),
+    .setting-row--number:not(.setting-row--stacked):has(> .setting-row__error) {
+      display: grid;
+      /* The second line takes what a long text needs: the reason stays under the control. */
+      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1fr) var(--size-settings-control);
+    }
+
+    .setting-row--number:not(.setting-row--stacked):has(> .setting-row__error) {
+      grid-template-columns: minmax(0, 1fr) var(--size-settings-number);
+    }
+
+    .setting-row:has(> .setting-row__error) > .setting-row__text {
+      grid-row: 1 / span 2;
+    }
+
+    .setting-row--field:not(.setting-row--stacked) > .setting-row__error,
+    .setting-row--number:not(.setting-row--stacked) > .setting-row__error {
+      grid-column: 2;
+      align-self: start;
+    }
+  }
+
+  /* The sentence of a card without a title; with one it stands under it (Card, `description`). */
+  .setting-card__lead,
+  .setting-card__footnote {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .setting-card__footnote {
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  /*
+   * A narrow card (a phone, a small window with the navigation open): a field goes below the text
+   * and takes the row; a switch or a button stays beside the text.
+   */
+  @container setting-rows (width < 32rem) {
+    .setting-row--field,
+    .setting-row--number {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .setting-row--field > .setting-row__text,
+    .setting-row--field > .setting-row__control,
+    .setting-row--field > .setting-row__error,
+    .setting-row--number > .setting-row__text,
+    .setting-row--number > .setting-row__control,
+    .setting-row--number > .setting-row__error {
+      flex: none;
+      max-width: none;
+    }
+  }
+}

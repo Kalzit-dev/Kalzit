@@ -1,13 +1,16 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { saveFile } from "../../../analysis/api";
 import type { ExportLanguage } from "../../../api/generated/shapes";
 import { Button } from "../../../components/Button";
+import { Dialog } from "../../../components/Dialog";
+import { Form } from "../../../components/Form";
 import { Hint } from "../../../components/Hint";
 import { Notice } from "../../../components/Notice";
+import { Radio, RadioGroup } from "../../../components/Radio";
 import { useI18n } from "../../../i18n/i18n";
 import { errorMessage } from "../../dashboards/ui/errors";
 import { type AuditExportFormat, type AuditFilter, exportAudit } from "../api";
-import { Dialog } from "./Dialog";
+import "../admin.css";
 import "../../dashboards/ui/shared.css";
 
 const FORMATS: readonly AuditExportFormat[] = ["csv", "json"];
@@ -27,7 +30,6 @@ export function AuditExportDialog({
   onClose: () => void;
 }) {
   const { t, language } = useI18n();
-  const id = useId();
   const [format, setFormat] = useState<AuditExportFormat>("csv");
   const [numbers, setNumbers] = useState<ExportLanguage>(language === "de" ? "de" : "en");
   const [busy, setBusy] = useState(false);
@@ -73,38 +75,18 @@ export function AuditExportDialog({
         </>
       }
     >
-      <div className="form">
-        <fieldset className="radio-group">
-          <legend className="field__label">{t("admin.audit.export.format")}</legend>
+      <Form>
+        <RadioGroup label={t("admin.audit.export.format")} value={format} onChange={setFormat}>
           {FORMATS.map((f) => (
-            <label key={f} className="radio">
-              <input
-                type="radio"
-                name={`${id}-format`}
-                value={f}
-                checked={format === f}
-                onChange={() => setFormat(f)}
-              />
-              <span>{t(`admin.audit.export.format.${f}`)}</span>
-            </label>
+            <Radio key={f} value={f} label={t(`admin.audit.export.format.${f}`)} />
           ))}
-        </fieldset>
+        </RadioGroup>
         {format === "csv" ? (
-          <fieldset className="radio-group">
-            <legend className="field__label">{t("analysis.export.language")}</legend>
+          <RadioGroup label={t("analysis.export.language")} value={numbers} onChange={setNumbers}>
             {LANGUAGES.map((l) => (
-              <label key={l} className="radio">
-                <input
-                  type="radio"
-                  name={`${id}-language`}
-                  value={l}
-                  checked={numbers === l}
-                  onChange={() => setNumbers(l)}
-                />
-                <span>{t(`analysis.export.language.${l}`)}</span>
-              </label>
+              <Radio key={l} value={l} label={t(`analysis.export.language.${l}`)} />
             ))}
-          </fieldset>
+          </RadioGroup>
         ) : null}
         <Hint>{t("admin.audit.export.hint")}</Hint>
         {error === null ? null : (
@@ -112,7 +94,7 @@ export function AuditExportDialog({
             {errorMessage(t, error)}
           </Notice>
         )}
-      </div>
+      </Form>
     </Dialog>
   );
 }

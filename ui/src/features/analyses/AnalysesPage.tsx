@@ -18,7 +18,9 @@ import {
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../components/ContextMenu";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
+import { Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { initialsOf } from "../../components/initials";
@@ -42,7 +44,6 @@ import { matchesShortcut } from "../../shortcuts/registry";
 import { type Folder, foldersQuery } from "../dashboards/api";
 import { FolderTree } from "../dashboards/FolderTree";
 import { newPanelId, type PanelModel } from "../dashboards/model";
-import { ConfirmDialog, Dialog } from "../dashboards/ui/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
 import { datasourcesQuery } from "../datasources/api";
 import { KindMark, kindSummary } from "../datasources/kindMarks";
@@ -64,6 +65,7 @@ import {
 import { analysisKind, explorationCounts } from "./kind";
 import { placeLabel } from "./places";
 import { SaveAnalysisDialog } from "./SaveAnalysisDialog";
+import "../dashboards/ui/shared.css";
 import "../dashboards/dashboards.css";
 import "./analyses.css";
 import { withBase } from "../../lib/basePath";
@@ -223,11 +225,27 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
     markSettled &&
     !awaitsFirstAnswer(folders) &&
     !awaitsFirstAnswer(sources);
+  // The filters that are set, by name, for the button on a phone; the order is not a filter.
+  const chosen = [
+    search.source === undefined
+      ? undefined
+      : (sources.data?.find((source) => source.id === search.source)?.name ??
+        t("analyses.list.source")),
+    search.mine === true ? t("analyses.list.me") : undefined,
+    search.ownerTeam === undefined
+      ? undefined
+      : (myTeams.find((team) => team.id === search.ownerTeam)?.name ?? t("analyses.list.owner")),
+    search.templates === true ? t("analyses.kind.template") : undefined,
+    search.explorations === true ? t("analyses.kind.exploration") : undefined,
+  ].filter((name) => name !== undefined);
+
+  // Without a folder the tree would be one bar saying "All analyses": the list takes the room.
+  const flat = folders.data?.length === 0 && search.folder === undefined;
 
   return (
     <div className="analyses-layout">
       <PageActions>
-        <Link to="/explore/saved/trash" className="button button--ghost">
+        <Link to="/explore/saved/trash" className={buttonClass({ variant: "ghost" })}>
           <Icon name="trash" />
           {t("analyses.trash.link")}
           {counts.data === undefined || counts.data.trashed === 0 ? null : (
@@ -243,33 +261,146 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
       </PageActions>
       {placed ? null : <p className="loading">{t("common.loading")}</p>}
       <Held until={placed}>
-        <div className="browser analyses-browser">
-          <aside className="browser__side">
-            {folders.isError ? (
-              <FormAlert>{errorMessage(t, folders.error)}</FormAlert>
-            ) : (
-              <FolderTree
-                folders={allFolders}
-                selected={search.folder}
-                onSelect={select}
-                storageKey={`kalzit.analysisTree.${me.id}`}
-                activeTeam={teams.scope}
-                allLabel={t("analyses.list.all")}
-                counts={
-                  counts.data === undefined
-                    ? undefined
-                    : { all: counts.data.total, folders: counts.data.folders }
-                }
-              />
-            )}
-          </aside>
+        <div
+          className={
+            flat ? "browser analyses-browser analyses-browser--flat" : "browser analyses-browser"
+          }
+        >
+          {flat ? null : (
+            <aside className="browser__side">
+              {folders.isError ? (
+                <FormAlert>{errorMessage(t, folders.error)}</FormAlert>
+              ) : (
+                <FolderTree
+                  folders={allFolders}
+                  selected={search.folder}
+                  onSelect={select}
+                  storageKey={`kalzit.analysisTree.${me.id}`}
+                  activeTeam={teams.scope}
+                  allLabel={t("analyses.list.all")}
+                  counts={
+                    counts.data === undefined
+                      ? undefined
+                      : { all: counts.data.total, folders: counts.data.folders }
+                  }
+                />
+              )}
+            </aside>
+          )}
           <section className="browser__main" aria-labelledby={`${searchId}-title`}>
-            <div className="browser__header">
-              <h2 className="section-title" id={`${searchId}-title`}>
+            {/* All analyses: the page's title already says it, so only screen readers get it. A
+                folder's row is there before its name is, so nothing moves when it arrives. */}
+            {search.folder === undefined ? (
+              <h2 className="visually-hidden" id={`${searchId}-title`}>
                 {where}
               </h2>
-            </div>
-            <ListToolbar>
+            ) : (
+              <div className="browser__header">
+                <h2 className="section-title" id={`${searchId}-title`}>
+                  {where}
+                </h2>
+              </div>
+            )}
+            <ListToolbar
+              filters={{
+                count: chosen.length,
+                chosen: chosen[0],
+                onReset: () =>
+                  void navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      source: undefined,
+                      mine: undefined,
+                      ownerTeam: undefined,
+                      templates: undefined,
+                      explorations: undefined,
+                    }),
+                    replace: true,
+                  }),
+                controls: (
+                  <>
+                    <LabelledSelect
+                      id={`${searchId}-source`}
+                      label={t("analyses.list.source")}
+                      value={search.source ?? ""}
+                      onChange={(value) => {
+                        void navigate({
+                          search: (prev) => ({ ...prev, source: value === "" ? undefined : value }),
+                          replace: true,
+                        });
+                      }}
+                    >
+                      <option value="">{t("analyses.list.any")}</option>
+                      {(sources.data ?? []).map((source) => (
+                        <option key={source.id} value={source.id}>
+                          {source.name}
+                        </option>
+                      ))}
+                    </LabelledSelect>
+                    <LabelledSelect
+                      id={`${searchId}-owner`}
+                      label={t("analyses.list.owner")}
+                      value={
+                        search.mine === true
+                          ? "me"
+                          : search.ownerTeam === undefined
+                            ? ""
+                            : `team:${search.ownerTeam}`
+                      }
+                      onChange={(value) => {
+                        const mine = value === "me" ? true : undefined;
+                        const ownerTeam = value.startsWith("team:") ? value.slice(5) : undefined;
+                        void navigate({
+                          search: (prev) => ({ ...prev, mine, ownerTeam }),
+                          replace: true,
+                        });
+                      }}
+                    >
+                      <option value="">{t("analyses.list.any")}</option>
+                      <option value="me">{t("analyses.list.me")}</option>
+                      {myTeams.map((team) => (
+                        <option key={team.id} value={`team:${team.id}`}>
+                          {t("analyses.list.teamOption", { team: team.name })}
+                        </option>
+                      ))}
+                    </LabelledSelect>
+                    <LazyPiece
+                      source={KIND_FILTER}
+                      props={{
+                        kind:
+                          search.templates === true
+                            ? "templates"
+                            : search.explorations === true
+                              ? "explorations"
+                              : "",
+                        onChange: (kind: SavedKind) =>
+                          void navigate({
+                            search: (prev) => ({
+                              ...prev,
+                              templates: kind === "templates" ? true : undefined,
+                              explorations: kind === "explorations" ? true : undefined,
+                            }),
+                            replace: true,
+                          }),
+                      }}
+                    />
+                    <LabelledSelect
+                      id={`${searchId}-sort`}
+                      label={t("analyses.list.sort")}
+                      value={search.sort ?? "updated"}
+                      onChange={(next) => {
+                        const sort = next === "title" || next === "opened" ? next : undefined;
+                        void navigate({ search: (prev) => ({ ...prev, sort }), replace: true });
+                      }}
+                    >
+                      <option value="updated">{t("analyses.list.sortUpdated")}</option>
+                      <option value="title">{t("analyses.list.sortTitle")}</option>
+                      <option value="opened">{t("analyses.list.sortOpened")}</option>
+                    </LabelledSelect>
+                  </>
+                ),
+              }}
+            >
               <ListSearch
                 id={searchId}
                 label={t("analyses.list.search")}
@@ -277,84 +408,6 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
                 value={query}
                 onChange={setQuery}
               />
-              <LabelledSelect
-                id={`${searchId}-source`}
-                label={t("analyses.list.source")}
-                value={search.source ?? ""}
-                onChange={(value) => {
-                  void navigate({
-                    search: (prev) => ({ ...prev, source: value === "" ? undefined : value }),
-                    replace: true,
-                  });
-                }}
-              >
-                <option value="">{t("analyses.list.any")}</option>
-                {(sources.data ?? []).map((source) => (
-                  <option key={source.id} value={source.id}>
-                    {source.name}
-                  </option>
-                ))}
-              </LabelledSelect>
-              <LabelledSelect
-                id={`${searchId}-owner`}
-                label={t("analyses.list.owner")}
-                value={
-                  search.mine === true
-                    ? "me"
-                    : search.ownerTeam === undefined
-                      ? ""
-                      : `team:${search.ownerTeam}`
-                }
-                onChange={(value) => {
-                  const mine = value === "me" ? true : undefined;
-                  const ownerTeam = value.startsWith("team:") ? value.slice(5) : undefined;
-                  void navigate({
-                    search: (prev) => ({ ...prev, mine, ownerTeam }),
-                    replace: true,
-                  });
-                }}
-              >
-                <option value="">{t("analyses.list.any")}</option>
-                <option value="me">{t("analyses.list.me")}</option>
-                {myTeams.map((team) => (
-                  <option key={team.id} value={`team:${team.id}`}>
-                    {t("analyses.list.teamOption", { team: team.name })}
-                  </option>
-                ))}
-              </LabelledSelect>
-              <LazyPiece
-                source={KIND_FILTER}
-                props={{
-                  kind:
-                    search.templates === true
-                      ? "templates"
-                      : search.explorations === true
-                        ? "explorations"
-                        : "",
-                  onChange: (kind: SavedKind) =>
-                    void navigate({
-                      search: (prev) => ({
-                        ...prev,
-                        templates: kind === "templates" ? true : undefined,
-                        explorations: kind === "explorations" ? true : undefined,
-                      }),
-                      replace: true,
-                    }),
-                }}
-              />
-              <LabelledSelect
-                id={`${searchId}-sort`}
-                label={t("analyses.list.sort")}
-                value={search.sort ?? "updated"}
-                onChange={(next) => {
-                  const sort = next === "title" || next === "opened" ? next : undefined;
-                  void navigate({ search: (prev) => ({ ...prev, sort }), replace: true });
-                }}
-              >
-                <option value="updated">{t("analyses.list.sortUpdated")}</option>
-                <option value="title">{t("analyses.list.sortTitle")}</option>
-                <option value="opened">{t("analyses.list.sortOpened")}</option>
-              </LabelledSelect>
             </ListToolbar>
             <AnalysisList
               orgId={orgId}
@@ -619,17 +672,9 @@ export function AnalysisList({
           actions={
             <>
               {folderId === undefined || elsewhere === 0 ? null : (
-                <button
-                  type="button"
-                  className="button button--secondary"
-                  onClick={onSearchEverywhere}
-                >
-                  {t("analyses.empty.everywhere")}
-                </button>
+                <Button onClick={onSearchEverywhere}>{t("analyses.empty.everywhere")}</Button>
               )}
-              <button type="button" className="button button--secondary" onClick={onReset}>
-                {t("analyses.empty.reset")}
-              </button>
+              <Button onClick={onReset}>{t("analyses.empty.reset")}</Button>
             </>
           }
         >
@@ -969,15 +1014,15 @@ export function AnalysisList({
                       {t("analyses.list.unused")}
                     </span>
                   ) : (
-                    <button
-                      type="button"
-                      className="button button--ghost button--small"
+                    <Button
+                      variant="ghost"
+                      size="small"
                       onClick={() => setDialog({ kind: "uses", analysis: item })}
                     >
                       {t(item.uses === 1 ? "analyses.list.usesOne" : "analyses.list.usesMany", {
                         count: item.uses,
                       })}
-                    </button>
+                    </Button>
                   )}
                 </td>
                 <td {...STACK_ROLES.cell} data-label={t("analyses.column.updated")}>
@@ -1001,7 +1046,7 @@ export function AnalysisList({
                         <Link
                           to="/explore"
                           search={{ analysis: item.id }}
-                          className="button button--secondary button--small"
+                          className={buttonClass({ variant: "secondary", size: "small" })}
                           aria-label={t("analyses.row.openNamed", { title: item.title })}
                         >
                           {t("analyses.row.openShort")}
@@ -1010,7 +1055,7 @@ export function AnalysisList({
                         <Link
                           to="/explore/saved/$analysisId"
                           params={{ analysisId: item.id }}
-                          className="button button--secondary button--small"
+                          className={buttonClass({ variant: "secondary", size: "small" })}
                           aria-label={t("analyses.row.openShortNamed", { title: item.title })}
                           title={readOnly}
                         >
@@ -1040,14 +1085,9 @@ export function AnalysisList({
         <span className="analysis-table__keys keyboard-only">{t("analyses.list.keys")}</span>
       </div>
       {list.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={() => void list.fetchNextPage()}
-          disabled={list.isFetchingNextPage}
-        >
+        <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
           {t("analyses.list.loadMore")}
-        </button>
+        </Button>
       ) : null}
       {dialog?.kind === "move" ? (
         <SaveAnalysisDialog
@@ -1276,15 +1316,14 @@ function MoveHereDialog({
                   {placeLabel(t, folders, item.folderId)}
                 </span>
               </span>
-              <button
-                type="button"
-                className="button button--secondary button--small"
+              <Button
+                size="small"
                 disabled={move.isPending}
                 aria-label={t("analyses.moveHere.moveNamed", { title: item.title })}
                 onClick={() => move.mutate(item)}
               >
                 {t("analyses.moveHere.move")}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -1293,14 +1332,13 @@ function MoveHereDialog({
   }
   return (
     <Dialog title={t("analyses.moveHere.title", { place })} onClose={onClose}>
-      <div className="field">
+      <div>
         <label className="visually-hidden" htmlFor={searchId}>
           {t("analyses.list.search")}
         </label>
-        <input
+        <Input
           id={searchId}
           type="search"
-          className="input"
           data-autofocus
           placeholder={t("analyses.list.searchPlaceholder")}
           value={typed}

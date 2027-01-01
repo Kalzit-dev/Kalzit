@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import baseline from "./rawBaseline.json";
+import { RAW_EXEMPT, withoutExempt } from "./rawExempt";
 import {
   grownAgainst,
   RAW_KINDS,
@@ -87,6 +88,12 @@ describe("raw elements", () => {
     expect(rawElementUses('<ul role="menu">')).toEqual({ "role=menu": 1 });
     expect(rawElementUses('<ul role={"listbox"}>')).toEqual({ "role=listbox": 1 });
     expect(rawElementUses('const props = { role: "menu" };')).toEqual({ "role=menu": 1 });
+    // A selector asks for a role and makes no element; an element next to it still counts.
+    expect(rawElementUses(`root.closest('[role="menu"], [role="dialog"]')`)).toEqual({});
+    expect(rawElementUses(`root.closest("button, [role='dialog']")`)).toEqual({});
+    expect(rawElementUses(`<ul role="menu" data-in={root.closest('[role="menu"]')}>`)).toEqual({
+      "role=menu": 1,
+    });
     // Kit components, menu items, other roles and prose do not count.
     expect(rawElementUses('<Button variant="primary">Speichern</Button>')).toEqual({});
     expect(rawElementUses('<li role="menuitem">')).toEqual({});
@@ -98,10 +105,25 @@ describe("raw elements", () => {
     expect(rawElementUses("/** Not a <textarea>: the kit's TextField. */")).toEqual({});
   });
 
-  const counts = scanRawElements(SRC);
+  const counts = withoutExempt(scanRawElements(SRC));
 
   it("leaves the kit out", () => {
     expect(Object.keys(counts).filter((module) => module.startsWith("components/"))).toEqual([]);
+  });
+
+  it("exempts exactly what is there, and counts one more of it", () => {
+    for (const [module, { counts: exempt }] of Object.entries(RAW_EXEMPT)) {
+      const uses = rawElementUses(readFileSync(resolve(SRC, module), "utf8"));
+      expect(uses, `${module} has other raw elements than its exemption names`).toEqual(exempt);
+      expect(withoutExempt({ [module]: exempt })).toEqual({});
+      const [kind, count = 0] = Object.entries(exempt)[0] ?? [];
+      expect(withoutExempt({ [module]: { ...exempt, [kind ?? ""]: count + 1 } })).toEqual({
+        [module]: { [kind ?? ""]: 1 },
+      });
+    }
+    expect(withoutExempt({ "features/other.tsx": { textarea: 1 } })).toEqual({
+      "features/other.tsx": { textarea: 1 },
+    });
   });
 
   it("records only known kinds", () => {

@@ -1,4 +1,5 @@
 import type { SettingKey } from "../../api/generated/shapes";
+import type { HandbookTarget } from "../../help/handbook";
 import type { MessageKey } from "../../i18n/i18n";
 import type { OrgPermissions } from "../../org/useOrg";
 
@@ -58,12 +59,27 @@ export interface SectionDef {
   group: SettingsGroup | "footer";
   kind: SectionKind;
   label: MessageKey;
+  /** At most one sentence, on one line beside the list at 1280 px. */
   lead: MessageKey;
+  /** What else there is to know, at the start of the settings' card. */
+  hint?: MessageKey;
+  /** The way into the handbook, at the end of the lead. */
+  help?: { label: MessageKey; target: HandbookTarget };
   /** Words people may search for, in the catalog of each language. */
   keywords: MessageKey;
   /** Registry rows, in display order. */
   keys?: readonly SettingKey[];
+  /**
+   * Those of `keys` that only kalzit.toml or the environment sets: they leave the rows for one
+   * card at the end of the section (board SettingsRedesign2, D5).
+   */
+  fileKeys?: readonly SettingKey[];
   visible: (access: SettingsAccess) => boolean;
+  /**
+   * Not in the product yet: no list, address or search knows it, like a section that does not
+   * exist. Without this line it is there for everyone `visible` names, and the UI sweep opens it.
+   */
+  hidden?: true;
 }
 
 const serverAdmin = (access: SettingsAccess) => access.permissions.isServerAdmin;
@@ -105,7 +121,34 @@ export const APPEARANCE_ROWS = [
   "signin.backdrop",
 ] as const;
 
-export const SECTIONS: readonly SectionDef[] = [
+/** Addresses, HTTPS and the proxies in front: the server reads all of them before its database. */
+const NETWORK_KEYS: readonly SettingKey[] = [
+  "server.public_url",
+  "server.http_addr",
+  "server.https_addr",
+  "server.redirect_http_to_https",
+  "server.base_path",
+  "tls.cert_file",
+  "tls.min_version",
+  "tls.reload_interval_secs",
+  "security.trusted_proxies",
+  "security.forwarded_headers",
+];
+
+/** Sessions, HSTS and the limits of sign-in attempts, all from the configuration. */
+const SECURITY_KEYS: readonly SettingKey[] = [
+  "sessions.lifetime_hours",
+  "sessions.idle_timeout_hours",
+  "security.hsts",
+  "security.hsts_max_age_secs",
+  "security.login_max_failures",
+  "security.login_window_secs",
+  "security.setup_max_failures",
+  "security.setup_window_secs",
+];
+
+/** Every section, also those not in the product yet. */
+export const ALL_SECTIONS: readonly SectionDef[] = [
   {
     id: "appearance",
     group: "server",
@@ -150,6 +193,13 @@ export const SECTIONS: readonly SectionDef[] = [
       "metrics.enabled",
       "metrics.allowed_networks",
     ],
+    fileKeys: [
+      "log.level",
+      "log.format",
+      "log.event_log",
+      "metrics.enabled",
+      "metrics.allowed_networks",
+    ],
     visible: serverAdmin,
   },
   {
@@ -159,18 +209,8 @@ export const SECTIONS: readonly SectionDef[] = [
     label: "settings.section.network.label",
     lead: "settings.section.network.lead",
     keywords: "settings.section.network.keywords",
-    keys: [
-      "server.public_url",
-      "server.http_addr",
-      "server.https_addr",
-      "server.redirect_http_to_https",
-      "server.base_path",
-      "tls.cert_file",
-      "tls.min_version",
-      "tls.reload_interval_secs",
-      "security.trusted_proxies",
-      "security.forwarded_headers",
-    ],
+    keys: NETWORK_KEYS,
+    fileKeys: NETWORK_KEYS,
     visible: serverAdmin,
   },
   {
@@ -215,16 +255,8 @@ export const SECTIONS: readonly SectionDef[] = [
     label: "settings.section.security.label",
     lead: "settings.section.security.lead",
     keywords: "settings.section.security.keywords",
-    keys: [
-      "sessions.lifetime_hours",
-      "sessions.idle_timeout_hours",
-      "security.hsts",
-      "security.hsts_max_age_secs",
-      "security.login_max_failures",
-      "security.login_window_secs",
-      "security.setup_max_failures",
-      "security.setup_window_secs",
-    ],
+    keys: SECURITY_KEYS,
+    fileKeys: SECURITY_KEYS,
     visible: serverAdmin,
   },
   {
@@ -242,6 +274,29 @@ export const SECTIONS: readonly SectionDef[] = [
       "sharing.snapshots_per_org",
       "sharing.snapshot_bytes_per_org",
     ],
+    visible: serverAdmin,
+  },
+  {
+    // The board docs/design/blueprint/Together092.dc.html, frame 4. Hidden until the
+    // pages these switches are for are there.
+    id: "collaboration",
+    group: "server",
+    kind: "settings",
+    label: "settings.section.collaboration.label",
+    lead: "settings.section.collaboration.lead",
+    keywords: "settings.section.collaboration.keywords",
+    keys: [
+      "collaboration.pictures_enabled",
+      "collaboration.pictures_from_sign_in",
+      "collaboration.picture_max_bytes",
+      "collaboration.presence_enabled",
+      "collaboration.presence_idle_minutes",
+      "collaboration.live_connections",
+      "collaboration.comments_enabled",
+      "collaboration.comments_keep_resolved_days",
+      "collaboration.comments_from_default",
+    ],
+    hidden: true,
     visible: serverAdmin,
   },
   {
@@ -462,6 +517,7 @@ export const SECTIONS: readonly SectionDef[] = [
       "usage.retention_days",
       "paths.plugins_dir",
     ],
+    fileKeys: ["paths.plugins_dir"],
     visible: serverAdmin,
   },
   {
@@ -501,6 +557,10 @@ export const SECTIONS: readonly SectionDef[] = [
     kind: "backups",
     label: "admin.updates.backups.title",
     lead: "settings.section.backups.lead",
+    help: {
+      label: "settings.section.backups.help",
+      target: { page: "backup", section: "restore-from-a-kalzit-backup" },
+    },
     keywords: "settings.section.backups.keywords",
     keys: [
       "backups.schedule_enabled",
@@ -558,8 +618,27 @@ export const SECTIONS: readonly SectionDef[] = [
     kind: "settings",
     label: "settings.section.orgSharing.label",
     lead: "settings.section.orgSharing.lead",
+    hint: "settings.section.orgSharing.hint",
     keywords: "settings.section.orgSharing.keywords",
     keys: ["sharing.org_public_enabled"],
+    visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
+  },
+  {
+    // The board docs/design/blueprint/Together092.dc.html, frame 4. Hidden until the
+    // pages these switches are for are there.
+    id: "org-collaboration",
+    group: "org",
+    kind: "settings",
+    label: "settings.section.orgCollaboration.label",
+    lead: "settings.section.orgCollaboration.lead",
+    keywords: "settings.section.orgCollaboration.keywords",
+    keys: [
+      "collaboration.org_pictures_enabled",
+      "collaboration.org_presence_enabled",
+      "collaboration.org_comments_enabled",
+      "collaboration.comments_from",
+    ],
+    hidden: true,
     visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
   },
   {
@@ -717,6 +796,11 @@ export const SECTIONS: readonly SectionDef[] = [
     visible: () => true,
   },
 ];
+
+/** The sections of the product. */
+export const SECTIONS: readonly SectionDef[] = ALL_SECTIONS.filter(
+  (section) => section.hidden !== true,
+);
 
 export function findSection(id: string): SectionDef | undefined {
   return SECTIONS.find((section) => section.id === id);

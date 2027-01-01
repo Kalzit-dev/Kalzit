@@ -1,6 +1,10 @@
 ---
 lead: "Ein kurzes Wort oder eine Zahl in einer Pille: eine Tatsache zu einer Zeile, eine Anzahl, ein Zustand. Es ist Text und wird vorgelesen, wo es steht."
 example: badge
+variantNotes:
+  - name: BadgeButton
+    since: "0.9.2"
+    text: "Ein Badge, das ein Button ist, siehe unten."
 accessibility:
   - term: "Vorlesen"
     text: "Seine Worte werden vorgelesen, wo sie stehen; es ist kein Button und keine Live-Region."
@@ -35,3 +39,7 @@ Badges nebeneinander, die umbrechen, als benannte Liste, etwa die Rollen eines T
 ## BadgeItem
 
 Ein Eintrag einer `BadgeList`, in den Tönen eines `Badge`.
+
+## BadgeButton
+
+Ein Badge, das öffnet, wofür es steht: die Alerts hinter „Feuert“, die Zeilen hinter „×12“. `target` sagt, wo es steht (`pad` in einer Titelzeile, `text` neben Text, `control` neben Bedienelementen); `bare` nimmt die Pille weg, für eine ruhige Notiz in einer Kopfzeile. Ein Wert, der filtert, ist ein `Tag`.

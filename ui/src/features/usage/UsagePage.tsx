@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
 import type { Frame } from "../../api/generated/shapes";
 import { CutText } from "../../components/CutText";
+import { Field } from "../../components/Field";
+import { Notice } from "../../components/Notice";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import type { FieldConfig } from "../../panels/fieldConfig/fieldConfig";
@@ -62,33 +64,26 @@ export function UsagePage() {
       ? undefined
       : { kind: "org", orgId: access.orgId };
   return (
-    <Section
-      title="usage.title"
-      lead="usage.lead"
-      allowed={allowedWhen(access, allowed)}
-      actions={
-        access.isServerAdmin ? (
-          <div className="field usage-org">
-            <label className="field__label" htmlFor={orgFilterId}>
-              {t("usage.org")}
-            </label>
-            <PagedSelect
-              id={orgFilterId}
-              value={serverOrg}
-              onChange={setOrgChoice}
-              anyLabel={t("usage.allOrgs")}
-              {...orgs.picker((org) => ({ id: org.id, label: org.name }))}
-            />
-          </div>
-        ) : undefined
-      }
-    >
+    <Section title="usage.title" lead="usage.lead" allowed={allowedWhen(access, allowed)}>
       {allowed && scope !== undefined ? (
         <UsageView
           scope={scope}
           currentOrgId={access.orgId}
           showOrg={scope.orgId === undefined}
           canChangeSettings={access.isServerAdmin}
+          filter={
+            access.isServerAdmin ? (
+              <Field label={t("usage.org")} id={orgFilterId} className="usage-org">
+                <PagedSelect
+                  id={orgFilterId}
+                  value={serverOrg}
+                  onChange={setOrgChoice}
+                  anyLabel={t("usage.allOrgs")}
+                  {...orgs.picker((org) => ({ id: org.id, label: org.name }))}
+                />
+              </Field>
+            ) : undefined
+          }
         />
       ) : null}
     </Section>
@@ -100,6 +95,7 @@ function UsageView({
   currentOrgId,
   showOrg,
   canChangeSettings,
+  filter,
 }: {
   scope: UsageScope;
   /** Rows of this organization link to their dashboard, panel or source. */
@@ -108,6 +104,8 @@ function UsageView({
   showOrg: boolean;
   /** Server administrators may turn recording on; only they get the link to its setting. */
   canChangeSettings: boolean;
+  /** Whose usage shows, beside the period: a filter of the page, not an action. */
+  filter: ReactNode;
 }) {
   const { dateLocale, t, timeZone } = useI18n();
   const periodId = useId();
@@ -124,27 +122,32 @@ function UsageView({
   const data = report.data;
   return (
     <div className="usage">
-      <p className="notice usage-privacy">{t("usage.privacy")}</p>
+      <Notice icon={null} className="usage-privacy">
+        {t("usage.privacy")}
+      </Notice>
       <div className="usage-toolbar">
-        <span className="usage-toolbar__label" id={periodId}>
-          {t("usage.period")}
-        </span>
-        <Segmented
-          labelled={{ "aria-labelledby": periodId }}
-          value={String(days)}
-          options={PERIODS.map((value) => ({
-            value: String(value),
-            label: value === 1 ? t("usage.period.day") : t("usage.period.days", { days: value }),
-          }))}
-          onChange={(value) => setDays(Number(value))}
-        />
+        <div className="usage-period">
+          <span className="usage-toolbar__label" id={periodId}>
+            {t("usage.period")}
+          </span>
+          <Segmented
+            labelled={{ "aria-labelledby": periodId }}
+            value={String(days)}
+            options={PERIODS.map((value) => ({
+              value: String(value),
+              label: value === 1 ? t("usage.period.day") : t("usage.period.days", { days: value }),
+            }))}
+            onChange={(value) => setDays(Number(value))}
+          />
+        </div>
+        {filter}
       </div>
       {data === undefined ? (
         <LoadState error={report.error} onRetry={() => void report.refetch()} />
       ) : (
         <>
           {data.recording ? null : (
-            <div className="notice" role="status">
+            <Notice icon={null} role="status">
               <span>{t("usage.recordingOff")}</span>
               {canChangeSettings ? (
                 <>
@@ -154,7 +157,7 @@ function UsageView({
                   </Link>
                 </>
               ) : null}
-            </div>
+            </Notice>
           )}
           {data.since !== null && data.since > data.from ? (
             <p className="usage-muted">

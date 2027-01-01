@@ -828,7 +828,6 @@ const NOT_PLACED_YET: Readonly<Partial<Record<IconName, string>>> = {
   folderOpen: "an open folder in the folder tree of dashboards",
   layers: "the layers of the map panel",
   mapPin: "a point on the map panel",
-  mail: "a mail contact point in alerting and the mail settings",
   webhook: "a webhook contact point in alerting",
   cloud: "a cloud deployment (Jira Cloud) next to a data centre one",
   server: "the server-wide sections of Verwaltung",
@@ -845,7 +844,7 @@ const FOREIGN_ICONS =
  * that grid is an icon and belongs in Icon.tsx.
  */
 const OWN_DRAWINGS: Readonly<Record<string, string>> = {
-  "features/datasources/kindMarks.tsx": "the logos of data sources: brands, not icons",
+  "components/SourceMark.tsx": "the logos of data sources: brands, not icons",
   "panels/graph/style/Swatch.tsx": "the node icons of style rules, chosen by people (D19)",
   "panels/graph/style/IconPicker.tsx": "the picker of those node icons (D19)",
   "panels/graph/layouts/LayoutGlyph.tsx": "a small picture of each graph layout",

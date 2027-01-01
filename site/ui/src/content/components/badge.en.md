@@ -1,6 +1,10 @@
 ---
 lead: "A short word or count in a pill: a fact about a row, a count, a state. It is text, read where it stands."
 example: badge
+variantNotes:
+  - name: BadgeButton
+    since: "0.9.2"
+    text: "A badge that is a button, see below."
 accessibility:
   - term: "Reading"
     text: "Its words are read where they stand; it is no button and no live region."
@@ -35,3 +39,7 @@ Badges side by side that wrap, as a named list, such as a team’s roles.
 ## BadgeItem
 
 One entry of a `BadgeList`, in the tones of a `Badge`.
+
+## BadgeButton
+
+A badge that opens what it stands for: the alerts behind “Firing”, the rows behind “×12”. `target` says where it stands (`pad` in a title line, `text` beside text, `control` beside controls); `bare` takes the pill away for a calm note in a header. A value that filters is a `Tag`.

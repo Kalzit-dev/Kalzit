@@ -595,7 +595,8 @@ async fn insert_version(
     Ok(())
 }
 
-/// Viewers' own state of panels the new version no longer has (`panel_state.rs`) goes with them.
+/// Viewers' own state of panels the new version no longer has (`panel_state.rs`) goes with them;
+/// comments on them stay, with the panel's last title (`comments::keep_titles`).
 pub(crate) async fn forget_removed_panels(
     conn: &mut sqlx::AnyConnection,
     dashboard_id: &str,
@@ -612,7 +613,7 @@ pub(crate) async fn forget_removed_panels(
         query = query.bind(id);
     }
     query.execute(&mut *conn).await?;
-    Ok(())
+    crate::comments::keep_titles(conn, dashboard_id, model).await
 }
 
 /// Deletes the dashboards of one folder with their versions and grants, inside the caller's

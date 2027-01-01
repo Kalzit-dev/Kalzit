@@ -662,6 +662,10 @@ pub(crate) async fn complete_sign_in(
         tx = crate::db::begin(&state.db).await?;
     }
     crate::db::commit(tx).await?;
+    if !linked.confirm_link {
+        let from = crate::pictures::Service { provider_id: &provider.id, slug: &provider.slug, issuer };
+        crate::pictures::after_sign_in(state, &linked.user.id, from, person.picture.clone());
+    }
     // Kalzit's own second factor, unless the provider's switch says to take its word for one
     // (`trust_provider_mfa` and the token's `amr`); never for a link by email that is not
     // confirmed yet, which proves the account first (`sso::signin`).

@@ -721,6 +721,20 @@ describe("the Grafana import", () => {
     await user.click(await screen.findByRole("button", { name: "See what changes" }));
   }
 
+  it("reads a chosen file and says at the drop target why it cannot", async () => {
+    const { user } = await openAdmin("/dashboards/import/grafana", { permissions: ADMIN });
+    const drop = await screen.findByLabelText(/^Drag a JSON file here/);
+    await user.upload(drop, new File(["no json"], "notes.json", { type: "application/json" }));
+    const why = await screen.findByText(t("provisioning.import.notJson"));
+    expect(why.closest("[role=alert]")).not.toBeNull();
+    expect(drop.getAttribute("aria-invalid")).toBe("true");
+    const file = new File([JSON.stringify(GRAFANA)], "lager.json", { type: "application/json" });
+    await user.upload(drop, file);
+    expect(await screen.findByText("lager.json")).toBeTruthy();
+    expect(drop.getAttribute("aria-invalid")).toBeNull();
+    expect(screen.getByRole("button", { name: "Next" })).toBeTruthy();
+  });
+
   it("asks for constants, proposes Grafana's folder and maps panels without a source", async () => {
     const { user, server } = await openAdmin("/dashboards/import/grafana", {
       // Dashboards may go into the folder.
@@ -785,7 +799,9 @@ describe("the Grafana import", () => {
       },
     });
     await toReport(user);
-    const again = await screen.findByRole("group", { name: "Already imported as “Lager alt”" });
+    const again = await screen.findByRole("radiogroup", {
+      name: "Already imported as “Lager alt”",
+    });
     const replace = within(again).getByRole("radio", { name: /^Replace it/ }) as HTMLInputElement;
     expect(replace.checked).toBe(true);
     expect(screen.getByText("Panels in the new version of “Lager alt”: 2")).toBeTruthy();
@@ -812,7 +828,7 @@ describe("the Grafana import", () => {
       },
     });
     await toReport(user);
-    await screen.findByRole("group", { name: "Already imported as “Lager alt”" });
+    await screen.findByRole("radiogroup", { name: "Already imported as “Lager alt”" });
     if (server.areas.provisioning.previous !== null) server.areas.provisioning.previous.version = 4;
     await user.click(screen.getByRole("button", { name: "Replace" }));
     expect(await screen.findByText(t("provisioning.import.replaceConflict"))).toBeTruthy();
@@ -843,7 +859,7 @@ describe("the Grafana import", () => {
       },
     });
     await toReport(user);
-    await screen.findByRole("group", { name: "Already imported as “Lager alt”" });
+    await screen.findByRole("radiogroup", { name: "Already imported as “Lager alt”" });
     await user.click(screen.getByRole("button", { name: "Replace" }));
     const refusal = (await screen.findByText(/Active public links on this dashboard: 2\./)).closest(
       ".notice",
@@ -876,7 +892,7 @@ describe("the Grafana import", () => {
       },
     });
     await toReport(user);
-    await screen.findByRole("group", { name: "Already imported as “Lager alt”" });
+    await screen.findByRole("radiogroup", { name: "Already imported as “Lager alt”" });
     await user.click(screen.getByRole("button", { name: "Back" }));
     await user.click(await screen.findByRole("button", { name: "Back" }));
     expect(

@@ -78,7 +78,8 @@ Einstellungen stehen unter Verwaltung > Server > Berichte (Server) und Verwaltun
 - **Format.** PDF, CSV oder beides. CSV-Dateien brauchen das Recht, Daten zu exportieren
   (`data:export`): Der Ersteller braucht es, und nur Empfänger, die es haben, bekommen die
   CSV-Dateien. Alle anderen und jede Adresse außerhalb der Organisation bekommen nur die PDF; der
-  Verlauf der Läufe zählt sie.
+  Verlauf der Läufe zählt sie. **Alle Abfragen in einer CSV-Datei** schreibt alles in eine einzige
+  Datei (unten); ohne die Option hat jede Abfrage ihre eigene.
 - **Sprache.** Deutsch oder Englisch, für die PDF und die E-Mail.
 - **Empfänger.** Mitglieder der Organisation und Adressen außerhalb, wo die Organisation sie
   erlaubt (unten). Standardmäßig höchstens 20 je Bericht.
@@ -116,6 +117,22 @@ als eine Zip-Datei. Ein Dokument-, Graph- oder Trace-Panel steht nur dann in den
 es einen Schritt hat, der eine Tabelle daraus macht („In Tabelle projizieren“, ein Graph-Schritt mit
 Tabellenergebnis oder „Spans als Tabelle“ (`spanTable`) bzw. „Traces als Tabelle“ (`traceTable`) bei Traces); sonst nennt die E-Mail es als
 ausgelassen.
+
+Mit **Alle Abfragen in einer CSV-Datei** schickt der Bericht eine `.csv` mit seinem Namen, egal wie viele
+Abfragen er hat:
+
+- Die Zeilen der Abfragen stehen untereinander, in der Reihenfolge der Panels und ihrer Abfragen.
+- Die erste Spalte, `Abfrage`, nennt die Abfrage, aus der eine Zeile kommt (A, B, …). Hat der Bericht
+  mehrere Panels, steht davor die Spalte `Panel` mit dem Titel des Panels; Panels mit gleichem Titel
+  bekommen eine Nummer.
+- Danach kommen die Spalten aller Abfragen. Spalten mit gleichem Namen sind eine Spalte; jeder Wert steht
+  darin wie in seiner eigenen Abfrage, auch wenn die Typen verschieden sind. Hat eine Abfrage eine Spalte
+  nicht, bleibt sie in ihren Zeilen leer. Eine Abfrage ohne Zeilen bringt nur ihre Spalten mit.
+- Heißt eine Spalte der Daten schon `Abfrage` oder `Panel`, behält sie ihren Namen, und die vorangestellte
+  bekommt eine Nummer (`Abfrage 2`).
+
+Die eine Datei ist nicht komprimiert und braucht in der E-Mail mehr Platz als die Zip-Datei mit mehreren.
+Ist sie größer, als eine E-Mail sein darf, schlägt der Lauf fehl wie bei jedem zu großen Bericht.
 
 Werte, die keine genauen Rohwerte der Quelle sind (Mittelwerte je Stunde aus Zabbix, geschätzte Zahlen
 aus Jira Cloud), sind gekennzeichnet wie auf dem Dashboard: in der PDF mit einer Zeile unter dem Panel,
@@ -217,11 +234,14 @@ Ein Bericht als Body:
   "schedule": { "kind": "weekly", "time": "07:00", "weekdays": ["mon"] },
   "timeZone": "Europe/Berlin",
   "formats": ["pdf", "csv"],
+  "csvOneFile": true,
   "language": "de",
   "recipients": [{ "userId": "0192..." }, { "email": "partner@example.com" }],
   "paused": false
 }
 ```
+
+`csvOneFile` schreibt alle Abfragen in eine CSV-Datei; ohne die Angabe hat jede ihre eigene.
 
 Zeitpläne: `{"kind": "daily", "time": "08:00"}`, `{"kind": "weekly", "time": "08:00", "weekdays":
 ["mon", "fri"]}`, `{"kind": "monthly", "time": "06:00", "day": 1}`, `{"kind": "cron",

@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { PHONE_QUERY } from "../styles/breakpoints";
 import { Disclosure } from "./Disclosure";
 import { Drawer } from "./Drawer";
 
@@ -24,6 +25,58 @@ function Details({ onClose }: { onClose?: () => void }) {
           Name <input />
         </label>
         <button type="button">Testen</button>
+      </Drawer>
+    </>
+  );
+}
+
+/** A window that is a phone or not, and may change. */
+function stubWindow(phone: boolean) {
+  let now = phone;
+  const target = new EventTarget();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    get matches() {
+      return query === PHONE_QUERY && now;
+    },
+    media: query,
+    addEventListener: target.addEventListener.bind(target),
+    removeEventListener: target.removeEventListener.bind(target),
+  }));
+  return (next: boolean) => {
+    now = next;
+    act(() => {
+      target.dispatchEvent(new Event("change"));
+    });
+  };
+}
+
+/** A drawer that can be pinned beside the page. */
+function History({ pinned = false }: { pinned?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [docked, setDocked] = useState(pinned);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open
+      </button>
+      <Drawer
+        title="History"
+        open={open}
+        docked={docked}
+        onDock={() => {
+          setDocked(!docked);
+          setOpen(docked);
+        }}
+        dockLabel={docked ? "Unpin" : "Pin"}
+        headerEnd={<button type="button">New</button>}
+        onClose={(from) => {
+          setOpen(false);
+          if (from === "column") {
+            setDocked(false);
+          }
+        }}
+      >
+        <button type="button">Chat 1</button>
       </Drawer>
     </>
   );
@@ -118,5 +171,128 @@ describe("Drawer", () => {
     const drawer = screen.getByRole("dialog", { name: "Ergebnis" });
     expect(drawer.className).toBe("drawer drawer--bottom result");
     expect(within(drawer).getAllByRole("button", { name: "Close" })).toHaveLength(1);
+  });
+
+  it("is a column in its place while docked: not modal, open on Escape, focus left alone", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const drawer = (docked: boolean) => (
+      <>
+        <input aria-label="Question" />
+        <Drawer title="History" open={false} docked={docked} onClose={onClose} footer="All chats">
+          <button type="button">Chat 1</button>
+        </Drawer>
+      </>
+    );
+    const { container, rerender } = render(drawer(true));
+    const column = screen.getByRole("complementary", { name: "History" });
+    expect(container.contains(column)).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelector(".drawer-scrim")).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+    expect(within(column).getByText("All chats").className).toBe("drawer__footer");
+    const question = screen.getByRole("textbox");
+    await user.click(question);
+    await user.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(within(column).getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledWith("column");
+    question.focus();
+    rerender(drawer(false));
+    expect(document.activeElement).toBe(question);
+  });
+
+  it("docks and floats again with its pin, which keeps the focus", async () => {
+    const user = userEvent.setup();
+    render(<History />);
+    const opener = screen.getByRole("button", { name: "Open" });
+    await user.click(opener);
+    const names = within(screen.getByRole("dialog"))
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+    expect(names).toEqual(["New", "Pin", "Close", "Chat 1"]);
+    await user.click(screen.getByRole("button", { name: "Pin" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Unpin" }));
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("dialog", { name: "History" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Pin" }));
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("covers nothing by itself on a phone: docked, it is modal only once it is opened", async () => {
+    const user = userEvent.setup();
+    const setPhone = stubWindow(true);
+    render(<History pinned />);
+    expect(screen.queryByText("Chat 1")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByRole("dialog", { name: "History" }).className).toBe("drawer");
+    expect(screen.queryByRole("button", { name: "Unpin" })).toBeNull();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Closing it on a phone did not unpin it.
+    setPhone(false);
+    expect(screen.getByRole("complementary", { name: "History" })).toBeTruthy();
+  });
+
+  it("closes a docked column with its X, and says that it was the column", async () => {
+    const user = userEvent.setup();
+    render(<History pinned />);
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("Chat 1")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByRole("dialog", { name: "History" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pin" })).toBeTruthy();
+  });
+
+  it("stays closed in a window that got narrow until open goes from false to true", () => {
+    const setPhone = stubWindow(false);
+    const onClose = vi.fn();
+    const drawer = (open: boolean) => (
+      <Drawer title="History" open={open} docked onClose={onClose}>
+        Text
+      </Drawer>
+    );
+    const { rerender } = render(drawer(true));
+    setPhone(true);
+    expect(screen.queryByText("Text")).toBeNull();
+    // It asks the caller to clear the `open` that is left over.
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledWith("modal");
+    rerender(drawer(false));
+    expect(screen.queryByText("Text")).toBeNull();
+    rerender(drawer(true));
+    expect(screen.getByRole("dialog", { name: "History" })).toBeTruthy();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens again with its button after it was open on a phone and the window widened and narrowed", async () => {
+    const user = userEvent.setup();
+    const setPhone = stubWindow(true);
+    render(<History pinned />);
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByRole("dialog", { name: "History" })).toBeTruthy();
+    setPhone(false);
+    expect(screen.getByRole("complementary", { name: "History" })).toBeTruthy();
+    setPhone(true);
+    expect(screen.queryByText("Chat 1")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByRole("dialog", { name: "History" })).toBeTruthy();
+  });
+
+  it("closes a docked column when the window narrows, and brings it back when it widens", async () => {
+    const user = userEvent.setup();
+    const setPhone = stubWindow(false);
+    render(<History />);
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    await user.click(screen.getByRole("button", { name: "Pin" }));
+    expect(screen.getByRole("complementary", { name: "History" })).toBeTruthy();
+    setPhone(true);
+    expect(screen.queryByText("Chat 1")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    setPhone(false);
+    expect(screen.getByRole("complementary", { name: "History" })).toBeTruthy();
   });
 });
