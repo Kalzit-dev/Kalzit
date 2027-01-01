@@ -50,7 +50,7 @@ test("a picture is uploaded, seen by someone else and removed by an administrato
   await page.keyboard.press("PageUp");
   await dialog.getByRole("button", { name: t("people.picture.save") }).click();
   await expect(dialog).toBeHidden();
-  const shown = card.locator(".avatar img");
+  const shown = card.locator(".own-picture .avatar img");
   await expect(shown).toHaveJSProperty("complete", true);
   await expect(shown).toHaveJSProperty("naturalWidth", 256);
   // The account button of the same page shows it at once.
@@ -73,7 +73,7 @@ test("a picture is uploaded, seen by someone else and removed by an administrato
   await page.reload();
   const removed = t("people.picture.removedByAdmin", { date: "|" }).split("|")[0] ?? "";
   await expect(card.getByText(removed)).toBeVisible();
-  await expect(card.locator(".avatar img")).toHaveCount(0);
+  await expect(card.locator(".own-picture .avatar img")).toHaveCount(0);
 });
 
 test("one of Kalzit's own pictures is picked and shows in the sidebar", async ({ page }) => {

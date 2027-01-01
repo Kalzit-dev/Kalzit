@@ -3,6 +3,7 @@ import { Avatar } from "../../components/Avatar";
 import { PictureTile } from "../../components/ChoiceCard";
 import { RadioGroup } from "../../components/Radio";
 import { useI18n } from "../../i18n/i18n";
+import { isComposingKey } from "../../lib/ime";
 import "../ownPicture.css";
 
 // Each is under the inline limit, so they are part of this chunk: nothing more is fetched.
@@ -51,7 +52,7 @@ export function BuiltInPictures({ value, disabled, onPick }: BuiltInPicturesProp
   // Space (the browser's own) or Enter chooses.
   function onKeys(event: KeyboardEvent<HTMLDivElement>) {
     const radio = event.target;
-    if (!(radio instanceof HTMLInputElement)) {
+    if (!(radio instanceof HTMLInputElement) || isComposingKey(event)) {
       return;
     }
     const step = STEPS[event.key];

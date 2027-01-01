@@ -83,6 +83,9 @@ describe("catalogs", () => {
     // here only when it is really used as is in German; translate everything else.
     const same = new Set([
       "Lasso",
+      "Amethyst",
+      "Panda",
+      "Wolf",
       "Server",
       "Admin",
       "Passkey",

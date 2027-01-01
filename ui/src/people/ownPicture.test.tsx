@@ -73,11 +73,11 @@ describe("the own picture", () => {
     await waitFor(() => expect(upload).toHaveBeenCalledWith(chosen, { x: 104, y: 0, size: 200 }));
     expect(await screen.findByText("Picture saved.")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(card.querySelector(".avatar img")?.getAttribute("src")).toContain("size=256&v=v1");
+    expect(card.querySelector(".own-picture .avatar img")?.getAttribute("src")).toContain("size=256&v=v1");
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(card.querySelector(".avatar img")).toBeNull());
+    await waitFor(() => expect(card.querySelector(".own-picture .avatar img")).toBeNull());
   });
 
   it("says before the last upload that the picture of now cannot come back, and offers no Undo", async () => {
@@ -135,7 +135,7 @@ describe("the own picture", () => {
     const { card } = await openCard({ ...MINE, enabled: false });
     expect(await within(card).findByText(/Profile pictures are off on this server/)).toBeTruthy();
     expect(within(card).queryByRole("button")).toBeNull();
-    expect(card.querySelector(".avatar img")).toBeNull();
+    expect(card.querySelector(".own-picture .avatar img")).toBeNull();
   });
 
   it("says where a picture came from, or that an administrator removed it", async () => {
@@ -228,6 +228,6 @@ describe("the built-in pictures", () => {
     const { card } = await openCard({ ...NONE, uploadsLeft: 0 });
     const fox = await within(card).findByRole("radio", { name: "Fox" });
     expect(fox).toHaveProperty("disabled", true);
-    expect(within(card).getByText(/You have uploaded 10 pictures/)).toBeTruthy();
+    expect(within(card).getByText(/You uploaded 10 pictures in an hour/)).toBeTruthy();
   });
 });

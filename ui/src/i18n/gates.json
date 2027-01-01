@@ -465,6 +465,7 @@
   ],
   "panels/trace/mini.tsx": ["core"],
   "people/CropDialog.tsx": ["people"],
+  "people/builtIn/BuiltInPictures.tsx": ["people"],
   "shell/AllOrgsDialog.tsx": ["shell"],
   "shell/ServerAdminBand.tsx": ["shell"],
   "shell/ShortcutsHelp.tsx": ["shortcuts"]
