@@ -234,7 +234,12 @@ describe("the layers of a map", () => {
       mapPanel.options,
       (options, onChange) => <Editor options={options} onChange={onChange} />,
     );
-    const layers = screen.getByRole("region", { name: en("map.editor.layers") });
+    // The map's editor loads on first use.
+    const layers = await screen.findByRole(
+      "region",
+      { name: en("map.editor.layers") },
+      { timeout: 4_000 },
+    );
     const [down] = within(layers).getAllByRole("button", { name: en("map.editor.down") });
     await user.click(down as HTMLElement);
     expect(numbers("map.editor.sizeTo").map((f) => f.value)).toEqual(["28", "10"]);
