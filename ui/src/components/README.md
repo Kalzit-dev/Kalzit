@@ -126,7 +126,7 @@ only, nothing that takes focus or a click of its own.
 | Running text, above all from a model              | `Prose` (`text` as Markdown, never HTML; `streaming`, `muted`, `announce="sentences"`)                                                                      | a renderer of its own                        |
 | Code or a query to read                           | `CodeBlock` (`caption`, `copyLabel`, `maxLines`, `wrap`); `QueryPreview` in a dialog that saves it                                                          | a local `<pre>`                              |
 | A person                                          | `Avatar`                                                                                                                                                    | initials or a picture in a circle of its own |
-| Who is here now, side by side | `AvatarRow` (`people`, `shown`, `onOpen` opens the list of everyone) | overlapping avatars of its own |
+| Who is here now, side by side                     | `AvatarRow` (`people`, `shown`, `onOpen` opens the list of everyone)                                                                                        | overlapping avatars of its own               |
 
 ### Structure
 

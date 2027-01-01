@@ -9,7 +9,10 @@ describe("placed", () => {
   const here = (key: string) => ({ item: { key }, phase: "here" as const });
 
   it("marks who came and keeps who left in their place", () => {
-    const next = placed([here("a"), here("b"), here("c")], [{ key: "d" }, { key: "a" }, { key: "c" }]);
+    const next = placed(
+      [here("a"), here("b"), here("c")],
+      [{ key: "d" }, { key: "a" }, { key: "c" }],
+    );
     expect(next.map((one) => `${one.item.key}:${one.phase}`)).toEqual([
       "d:new",
       "b:gone",
