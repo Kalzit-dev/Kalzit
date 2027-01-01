@@ -238,6 +238,7 @@
   "serverAdmin.auditField.themeLight": "Light theme",
   "serverAdmin.auditField.themeDark": "Dark theme",
   "serverAdmin.auditField.regionalFormat": "Date and number format",
+  "serverAdmin.auditField.selection": "Selection settings",
   "serverAdmin.auditField.weekStart": "First day of the week",
   "serverAdmin.auditField.startDashboard": "Start dashboard",
   "serverAdmin.auditField.isServerAdmin": "Server admin",
