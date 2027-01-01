@@ -95,8 +95,7 @@ function forFrame(frame: FrameFacts, facts: Facts): Rule[] {
 function forGraph({ graph }: Facts["graphs"][number]): Rule[] {
   const count = graph.nodes.length;
   const held = "held" in graph;
-  const network =
-    held || count === 0 ? say("network", "graph") : say("network", "nodes", count);
+  const network = held || count === 0 ? say("network", "graph") : say("network", "nodes", count);
   const paths = graph.paths?.length ?? 0;
   if (paths > 0) return [say("path", "paths", paths), network];
   return [
