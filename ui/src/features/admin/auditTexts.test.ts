@@ -78,6 +78,7 @@ function serverAudit() {
     }
     const text = readFileSync(file, "utf8").split(/#\[cfg\(test\)\]\s*mod \w+ \{/)[0] ?? "";
     add(actions, text, /\baction:\s*"([a-z_]+(?:\.[a-z_]+)+)"/g);
+    addKeys(text, /\bsummary\w*\s*=\s*summary\([^;]*?json!\(/g);
     addKeys(text, /\bsummary\w*(?::[^=;{}]*?=|:|\s*=)\s*(?:Some\()?(?:serde_json::)?json!\(/g);
     // A function that builds a summary may work something out before its `json!`.
     for (const fn of text.matchAll(/\bfn \w*summary\w*\([^{]*->\s*(?:serde_json::)?Value\s*\{/g)) {
@@ -121,7 +122,16 @@ describe("audit texts", () => {
 
   it("name every kind of resource and every recorded field, in both languages (SW-9)", () => {
     expect(audit.fields.size).toBeGreaterThan(200);
-    for (const field of ["seenTips", "contactPoints", "routing", "isServerAdmin"]) {
+    const known = [
+      "seenTips",
+      "contactPoints",
+      "routing",
+      "isServerAdmin",
+      "resolveByProxy",
+      "passwordChanged",
+      "escalations",
+    ];
+    for (const field of known) {
       expect(audit.fields).toContain(field);
     }
     expect(missing("serverAdmin.auditResource", audit.resources)).toEqual([]);
