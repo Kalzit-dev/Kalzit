@@ -1023,7 +1023,6 @@ export function Gallery() {
       <Forms />
       <CutLines />
       <Settings />
-      <WideLists />
       <Values />
       <Legends />
       <ChoiceCards />
@@ -1036,6 +1035,7 @@ export function Gallery() {
       <Toolbars />
       <EditorFrames />
       <Calendars />
+      <WideLists />
       <Popovers />
     </main>
   );

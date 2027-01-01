@@ -127,7 +127,8 @@
     color: var(--text-muted);
   }
 
-  .table__actions {
+  /* Named with its table: the cells' own alignment above would win over the class alone. */
+  .table .table__actions {
     white-space: nowrap;
     text-align: end;
   }
