@@ -1,6 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { keepDraft } from "./reportPage";
 import { translate } from "../../i18n/i18n";
 import { setTimeZone } from "../../lib/timeSettings";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
@@ -12,6 +11,7 @@ import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 import { changedParts, draftFromReport, inputOf } from "./model";
+import { keepDraft } from "./reportPage";
 import { FAKE_REPORTS_ON, fakeReport, fakeRun } from "./test/fakeReports";
 
 const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
