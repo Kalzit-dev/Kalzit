@@ -1,5 +1,6 @@
+import { join } from "node:path";
 import type { Locator } from "@playwright/test";
-import { Api, SQL, unique } from "./support/api";
+import { Api, fixturesDir, SQL, unique } from "./support/api";
 import { settle } from "./support/guard-pages";
 import { t } from "./support/i18n";
 import { readRouteSeed } from "./support/routeSeed";
@@ -186,11 +187,16 @@ test("the panel editor's query options never widen the list of queries (UT-2, UT
   expect(ring).toEqual({ outlineStyle: "solid", wide: true });
 });
 
-test("the data source tiles tell a cut note in full (UT-19)", async ({ page, world }) => {
-  // The tiles stand over the list once a source was tested.
+test("the data source tiles tell a cut note in full (UT-19)", async ({ page }) => {
+  // The tiles stand over the list once a source on its first page was tested; the name puts this
+  // one there, however many sources the other tests left.
   const owner = await Api.owner();
+  const sourceId = await owner.createSqliteSource(
+    unique("0 Tiles"),
+    join(fixturesDir(), "sales.db"),
+  );
   const tested = await owner.context.post(
-    `/api/orgs/${owner.orgId}/datasources/${world.sourceId}/health`,
+    `/api/orgs/${owner.orgId}/datasources/${sourceId}/health`,
     { data: {} },
   );
   expect(tested.ok()).toBe(true);

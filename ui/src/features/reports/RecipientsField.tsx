@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { TagInput } from "../../components/TagInput";
@@ -67,6 +67,8 @@ export function RecipientsField({
   });
   const [text, setText] = useState<TagInputDraft>("");
   const [own, setOwn] = useState<string | undefined>(undefined);
+  // What was to be added before the members were here, as it stands in the input since.
+  const waiting = useRef<TagInputDraft | null>(null);
   const chosen = new Set(recipients.map((recipient) => recipient.userId ?? recipient.email));
   const everyone = members.data ?? [];
   const open = everyone.filter((member) => !chosen.has(member.userId));
@@ -102,10 +104,14 @@ export function RecipientsField({
     return parts.flatMap((part) => valuesIn(part, weaker));
   }
 
-  /** Adds what may be added in one change; the rest stays in the input with the first reason. */
+  /**
+   * Adds what may be added in one change; the rest stays in the input with the first reason. Until
+   * the members are here, a text may be one of them: it waits in the input without a reason.
+   */
   function add(texts: readonly string[]) {
     const added: DraftRecipient[] = [];
     const refused: string[] = [];
+    let waits = false;
     let reason: string | undefined;
     const taken = new Set(chosen);
     for (const value of texts.flatMap((entry) => valuesIn(entry))) {
@@ -125,7 +131,11 @@ export function RecipientsField({
                 : undefined;
       if (problem !== undefined) {
         refused.push(value);
-        reason ??= problem;
+        if (!namesKnown && !taken.has(address)) {
+          waits = true;
+        } else {
+          reason ??= problem;
+        }
       } else {
         added.push(member ?? { email: address });
         taken.add(member?.userId ?? address);
@@ -134,9 +144,24 @@ export function RecipientsField({
     if (added.length > 0) {
       onChange([...recipients, ...added]);
     }
+    waiting.current = waits ? refused : null;
     setText(refused);
     setOwn(reason);
   }
+
+  const membersCame = useEffectEvent(() => {
+    const held = waiting.current;
+    waiting.current = null;
+    // Not when something else was typed since.
+    if (held !== null && held === text) {
+      add(draftValues(held));
+    }
+  });
+  useEffect(() => {
+    if (namesKnown) {
+      membersCame();
+    }
+  }, [namesKnown]);
 
   return (
     <Field id={id} label={t("reports.recipients.add")} error={own ?? error} announceError>
