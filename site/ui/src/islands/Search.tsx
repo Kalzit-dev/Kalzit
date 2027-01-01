@@ -1,4 +1,12 @@
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Dialog } from "../../../../ui/src/components/Dialog";
 import { Icon } from "../../../../ui/src/components/Icon";
 import { Kbd } from "../../../../ui/src/components/Kbd";
@@ -74,7 +82,8 @@ export function Search({ locale, text, overview, variant }: SearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
 
-  useEffect(() => {
+  // Before the button is painted: whoever sees it can use its shortcut.
+  useLayoutEffect(() => {
     if (variant !== "header") return;
     function onKey(event: globalThis.KeyboardEvent) {
       const ctrlK =
