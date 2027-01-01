@@ -482,7 +482,7 @@ impl Following {
 }
 
 /// The variables that `given`, the values of a request, sets to something else than the value the
-/// dashboard opens with, those whose options depend on such a one (an "All" of theirs is another
+/// dashboard opens with (one that opens with none counts only where `panel` may use it), those whose options depend on such a one (an "All" of theirs is another
 /// list), and the inputs of `panel`'s search template bound to one.
 fn changed_variables(model: &DashboardModel, panel: &Panel, given: &BTreeMap<String, Value>) -> BTreeSet<String> {
     let text = |value: &Value| value.as_str().map_or_else(|| value.to_string(), str::to_string);
@@ -495,10 +495,13 @@ fn changed_variables(model: &DashboardModel, panel: &Panel, given: &BTreeMap<Str
         texts
     };
     let variables = || model.variables.iter().filter(|v| v.kind != VariableType::Adhoc);
-    let mut changed: BTreeSet<String> = variables()
-        .filter(|v| given.get(&v.name).is_some_and(|g| opening_value(v).is_none_or(|o| texts(g) != texts(&o))))
-        .map(|v| v.name.clone())
-        .collect();
+    let used = used_variables(model, panel);
+    let differs = |v: &Variable, now: &Value| match opening_value(v) {
+        Some(opening) => texts(now) != texts(&opening),
+        None => used.contains_key(v.name.as_str()),
+    };
+    let mut changed: BTreeSet<String> =
+        variables().filter(|v| given.get(&v.name).is_some_and(|now| differs(v, now))).map(|v| v.name.clone()).collect();
     loop {
         let more: Vec<String> = variables()
             .filter(|v| !changed.contains(&v.name) && !mentioned_names(&json!(v)).is_disjoint(&changed))
@@ -565,6 +568,32 @@ pub async fn following(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Without a stored value nobody can say whether a value is another one, which matters only to
+    /// a panel that may use the variable.
+    #[test]
+    fn a_variable_that_opens_with_nothing_counts_where_the_panel_may_use_it() {
+        let changed = |query: Value| {
+            let model = json!({
+                "schemaVersion": 2, "title": "t", "timeRange": { "from": "now-6h", "to": "now" },
+                "variables": [
+                    { "name": "land", "type": "query", "datasourceId": "s", "query": { "sql": "SELECT land FROM l" } },
+                    { "name": "ort", "type": "query", "datasourceId": "s",
+                      "query": { "sql": "SELECT ort FROM o WHERE land = $land" } },
+                    { "name": "art", "type": "constant", "current": "a" }],
+                "panels": [{ "id": "p", "type": "table", "title": "p", "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+                             "targets": [{ "refId": "A", "datasourceId": "s", "query": query }] }]
+            });
+            let model = crate::dashboards::model::parse(model).unwrap();
+            let given = [("land", "AT"), ("ort", "Wien"), ("art", "b")];
+            let given = given.map(|(name, value)| (name.to_string(), json!(value))).into();
+            changed_variables(&model, &model.panels[0], &given).into_iter().collect::<Vec<_>>()
+        };
+        assert_eq!(changed(json!({ "sql": "SELECT name FROM kunden" })), ["art"]);
+        assert_eq!(changed(json!({ "sql": "SELECT name FROM kunden WHERE ort = $ort" })), ["art", "land", "ort"]);
+        assert_eq!(changed(json!({ "gsql": "INTERPRET QUERY (STRING land) { PRINT land; }" })), ["art", "land", "ort"]);
+        assert_eq!(changed(json!({ "installed": "umsatz" })), ["art", "land", "ort"]);
+    }
 
     /// A release falls with the stored value of a variable the query reads without `$` too.
     #[test]
