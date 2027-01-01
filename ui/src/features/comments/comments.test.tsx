@@ -1,12 +1,12 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { copyForImage } from "../../panels/image";
 import { installFakeLive } from "../../test/fakeLive";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { pickOption } from "../../test/select";
 import { emptyModel, type PanelModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
-import { copyForImage } from "../../panels/image";
 import { FOLLOW_AGAIN_MS } from "./CommentsSync";
 import { forgetKeptDrafts } from "./drafts";
 import { type FakeCommentsState, fakeComment, fakeThread, JONAS } from "./test/fakeComments";

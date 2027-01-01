@@ -55,8 +55,6 @@
    * it reaches to the drawer's edges, so that its text stands under the title.
    */
   .comment-thread {
-    --comment-indent: calc(var(--avatar-size) + var(--space-2));
-
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
@@ -93,7 +91,7 @@
 
   .comment-thread__actions,
   .comment-thread__more {
-    margin-inline-start: calc(var(--comment-indent) + var(--space-ghost-pull));
+    margin-inline-start: calc(var(--avatar-size) + var(--space-2) + var(--space-ghost-pull));
   }
 
   .comment-thread__actions {
@@ -120,7 +118,7 @@
   .comment--deleted,
   .comment-thread__resolved,
   .comment-thread > .comment-writer {
-    margin-inline-start: var(--comment-indent);
+    margin-inline-start: calc(var(--avatar-size) + var(--space-2));
   }
 
   .comment__author {
