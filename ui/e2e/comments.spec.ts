@@ -106,8 +106,17 @@ test("two people talk about a panel, and each sees the other's words at once", a
   await answer.press("Enter");
   await expect(side.getByText("Fan replaced")).toBeVisible();
 
-  // Resolved by one, gone from the other's open list.
+  // Resolved by one: no longer open for the other, who still has the thread selected and sees what
+  // became of it instead of losing it while reading. Once they look at all, it is gone.
   await side.getByRole("button", { name: t("comments.resolve") }).click();
+  await expect(
+    other.page.getByRole("button", { name: t("comments.toolbarCount", { count: 0 }) }),
+  ).toBeVisible();
+  await expect(
+    theirs.getByRole("article").getByRole("button", { name: t("comments.reopen") }),
+  ).toBeVisible();
+  await theirs.getByText(t("comments.filter.resolved", { count: 1 })).click();
+  await theirs.getByText(t("comments.filter.open", { count: 0 })).click();
   await expect(theirs.getByText(t("comments.empty.title"))).toBeVisible();
   await other.close();
 });
