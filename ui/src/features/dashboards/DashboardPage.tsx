@@ -2719,19 +2719,22 @@ function DashboardView({
               snap={draft === null ? undefined : { on: snapOn, onToggle: () => setSnapOn(!snapOn) }}
               pin={inTrash ? undefined : pin}
               add={
-                draft === null || !wideCanvas ? undefined : (
-                  <AddButton
-                    orgId={orgId}
-                    openRequest={addRequest}
-                    actions={{
-                      addPanel,
-                      addRow,
-                      addLibraryPanel: toolbarActions.addLibraryPanel,
-                      pastePanel,
-                      settings: toolbarActions.settings,
-                    }}
-                  />
-                )
+                draft === null || !wideCanvas
+                  ? undefined
+                  : (short) => (
+                      <AddButton
+                        orgId={orgId}
+                        short={short}
+                        openRequest={addRequest}
+                        actions={{
+                          addPanel,
+                          addRow,
+                          addLibraryPanel: toolbarActions.addLibraryPanel,
+                          pastePanel,
+                          settings: toolbarActions.settings,
+                        }}
+                      />
+                    )
               }
               reports={
                 inTrash

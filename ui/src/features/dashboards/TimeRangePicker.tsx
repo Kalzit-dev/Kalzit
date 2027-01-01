@@ -82,6 +82,8 @@ interface TimeRangePickerProps {
    * shows where the whole one has no room (toolbarFold.ts).
    */
   phoneRow?: boolean;
+  /** With the range's shorter name, where it has one (a row that folds, EditTools.tsx). */
+  brief?: boolean;
 }
 
 /**
@@ -99,6 +101,7 @@ export function TimeRangePicker({
   nowDelay,
   framed = false,
   phoneRow = false,
+  brief = false,
 }: TimeRangePickerProps) {
   const { dateLocale, language, t, timeZone } = useI18n();
   const [open, setOpen] = useState(false);
@@ -106,7 +109,9 @@ export function TimeRangePicker({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverId = useId();
   const label = rangeLabel(t, dateLocale, value, timeZone);
-  const short = phoneRow ? shortRangeLabel(t, language, value, dateLocale, timeZone) : undefined;
+  const shorter =
+    phoneRow || brief ? shortRangeLabel(t, language, value, dateLocale, timeZone) : undefined;
+  const short = phoneRow ? shorter : undefined;
   const zone = showZone ? zoneOffset(dateLocale, timeZone) : "";
   // The name holds what the button shows, the zone included.
   const shown = zone === "" ? label : `${label} ${zone}`;
@@ -136,7 +141,9 @@ export function TimeRangePicker({
             className={`time-picker__label ${phoneRow ? "time-picker__label--fit" : "truncate"}`}
             title={label}
           >
-            <span className={short === undefined ? undefined : "time-picker__whole"}>{label}</span>
+            <span className={short === undefined ? undefined : "time-picker__whole"}>
+              {(brief ? shorter : undefined) ?? label}
+            </span>
             {short === undefined ? null : <span className="time-picker__short">{short}</span>}
           </span>
           {/* A space, so the text reads as the name does: "Last 6 hours GMT+2". */}
@@ -219,6 +226,8 @@ interface TimeControlsProps {
   compact?: boolean;
   /** Compact in a row of framed buttons (a phone): the button has a frame as they do. */
   framed?: boolean;
+  /** Compact with a frame, among the tools while editing: `brief` with the range's shorter name. */
+  chip?: "whole" | "brief" | undefined;
   /** The dashboard's now delay, for the picker's preview. */
   nowDelay?: string | undefined;
 }
@@ -235,6 +244,7 @@ export function TimeControls({
   shortcuts = false,
   compact = false,
   framed = false,
+  chip,
   nowDelay,
 }: TimeControlsProps) {
   const { t } = useI18n();
@@ -269,7 +279,7 @@ export function TimeControls({
   }
   useTimeShortcuts(shortcuts, run);
 
-  if (compact) {
+  if (compact || chip !== undefined) {
     return (
       <TimeRangePicker
         value={value}
@@ -277,8 +287,9 @@ export function TimeControls({
         userId={userId}
         dashboardZone={dashboardZone}
         nowDelay={nowDelay}
-        framed={framed}
+        framed={framed || chip !== undefined}
         phoneRow={framed}
+        brief={chip === "brief"}
       />
     );
   }

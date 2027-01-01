@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * What the dashboard's toolbar row drops, in order, when its filters and tools do not fit in one
@@ -173,6 +173,66 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: 
       delete toolbar.dataset.fold;
     };
   }, [toolbarRef, wide]);
+}
+
+/** Whether the filters stand on a row of their own, below the tools. */
+function isStacked(toolbar: Element): boolean {
+  const start = toolbar.querySelector(":scope > .dash-toolbar__start");
+  const tools = toolbar.querySelector(":scope > .dash-toolbar__tools");
+  if (start === null || tools === null || widthOf(start) === 0) {
+    return false;
+  }
+  return start.getBoundingClientRect().top >= tools.getBoundingClientRect().bottom - 1;
+}
+
+/**
+ * Keeps the filters where they are when editing begins: the tools of edit mode are narrower, so
+ * filters that stood below the tools would jump up beside them, and the whole page with them. As
+ * long as the row is as wide as it was, they stay below (`data-stacked`).
+ *
+ * Returns whether they stand below, so the toolbar has them after the tools in the document too:
+ * Tab and screen readers then follow what one sees. Where they stand is up to the styles alone
+ * (`order` in toolbar.css), so the order in the document never changes the layout it is read from.
+ */
+export function useSameRows(
+  toolbarRef: RefObject<HTMLElement | null>,
+  active: boolean,
+  editing: boolean,
+): boolean {
+  const [below, setBelow] = useState(false);
+  const viewed = useRef<{ width: number; stacked: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!active || toolbar === null || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const check = () => {
+      const width = widthOf(toolbar);
+      if (!editing) {
+        viewed.current = { width, stacked: isStacked(toolbar) };
+      } else if (viewed.current?.stacked === true && Math.abs(viewed.current.width - width) < 1) {
+        toolbar.dataset.stacked = "";
+      } else {
+        delete toolbar.dataset.stacked;
+      }
+      setBelow(isStacked(toolbar));
+    };
+    check();
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(check);
+    };
+    // The row, and its two sides: filters that load later, words that fold.
+    const observer = new ResizeObserver(later);
+    for (const element of [toolbar, ...toolbar.children]) observer.observe(element);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      delete toolbar.dataset.stacked;
+    };
+  }, [toolbarRef, active, editing]);
+  return active && below;
 }
 
 /**

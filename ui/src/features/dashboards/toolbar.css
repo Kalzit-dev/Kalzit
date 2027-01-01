@@ -240,6 +240,11 @@
     }
   }
 
+  /* Around a control only for the code: no box of its own. */
+  .dash-toolbar__part {
+    display: contents;
+  }
+
   /*
    * Bordered groups in the row: the time range with its neighbors and the split buttons, each
    * one control with hairline dividers, as are Edit and the filters.
@@ -729,8 +734,8 @@
    * With room (not on a phone) the row stays one row, as on the blueprint: the filters at their
    * own width on the left, the tools together at the right. The filters ask for the width they
    * have in one line and no more, so one or two of them never push the tools away; without room
-   * for both, the tools drop to a row of their own, still at the right, and the filters wrap in
-   * theirs.
+   * for both, the filters get a row of their own below the tools, which stay at the top right
+   * (board DashboardTopbar, frame 5).
    */
   @media (width >= 48rem) {
     .dash-toolbar {
@@ -748,6 +753,30 @@
       flex-wrap: wrap;
       min-height: var(--control-height);
       margin-inline-start: auto;
+      /* After the filters in one line, whichever comes first in the document (useSameRows). */
+      order: 1;
+    }
+
+    /* Reversed, a second line is above the first; "end" is then the top of a line. */
+    .dash-toolbar:not(.dash-toolbar--panel) {
+      flex-wrap: wrap-reverse;
+      align-items: flex-end;
+    }
+
+    /*
+     * Editing: the tools take what the filters leave and fold to it (EditTools.tsx). Below the
+     * width of their shortest form the filters go to their own row.
+     */
+    .dash-toolbar:has(> .dash-toolbar__tools--edit) > .dash-toolbar__start {
+      flex: 0 1 auto;
+    }
+
+    .dash-toolbar__tools--edit {
+      flex: 1 1 var(--size-edit-tools);
+    }
+
+    .dash-toolbar[data-stacked] > .dash-toolbar__tools--edit {
+      flex-basis: 100%;
     }
   }
 

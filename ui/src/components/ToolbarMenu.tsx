@@ -34,6 +34,8 @@ interface ToolbarMenuProps {
   joinedStart?: boolean | undefined;
   /** A quiet line above the entries that says what they are about ("Saved 6 min ago by you"). */
   header?: ReactNode;
+  /** What the button stands for is running: its icon turns (`aria-busy`). */
+  busy?: boolean | undefined;
 }
 
 /**
@@ -55,6 +57,7 @@ export function ToolbarMenu({
   size,
   joinedStart,
   header,
+  busy = false,
 }: ToolbarMenuProps) {
   const headerId = useId();
   const menu = useMenuButton();
@@ -82,6 +85,7 @@ export function ToolbarMenu({
       aria-expanded={open}
       aria-controls={open ? menuId : undefined}
       aria-label={label}
+      aria-busy={busy || undefined}
       onClick={(event) => {
         pickHost(event.currentTarget);
         menu.toggle();
