@@ -25,13 +25,16 @@ interface Difference {
 
 const PICTURE = /-(expected|actual|diff)\.png$/;
 
+/** The same with the number Playwright gives a picture taken again (reversed style sheets). */
+const ENDING = /(?:-\d+)?-(?:expected|actual|diff)\.png$/;
+
 /**
- * The pictures behind the files of one test, each once: a test takes several, and a picture that
- * differs has up to three files.
+ * The pictures behind the files of one test, each once: a test takes several, each in both orders
+ * of the style sheets, and one that differs has up to three files.
  */
 export function picturesOf(files: readonly string[]): string[] {
   return [
-    ...new Set(files.map((file) => file.slice(file.lastIndexOf("/") + 1).replace(PICTURE, ""))),
+    ...new Set(files.map((file) => file.slice(file.lastIndexOf("/") + 1).replace(ENDING, ""))),
   ];
 }
 
