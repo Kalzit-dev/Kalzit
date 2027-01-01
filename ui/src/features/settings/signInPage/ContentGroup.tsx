@@ -47,6 +47,7 @@ import {
 } from "./links";
 import { type PageContext, PageRow, pageError } from "./page";
 import { otherLanguage, TEXT_ROWS, type TextRow, textEdits, textsOf } from "./texts";
+import "../../../appearance/appearance.css";
 import "./signInPage.css";
 
 const LINKS_KEY = "signin.links";
