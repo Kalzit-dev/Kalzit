@@ -13,9 +13,9 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use sqlparser::ast::{
-    BinaryOperator, Distinct, Expr, Function, GroupByExpr, Ident, InTarget, ObjectName, ObjectNamePart, OrderBy, Query,
-    Select, SelectItem, SetExpr, Statement, TableAlias, TableFactor, TableWithJoins, Visit, Visitor,
-    WildcardAdditionalOptions, WindowType, visit_expressions,
+    BinaryOperator, Distinct, Expr, Function, GroupByExpr, Ident, InTarget, Join, JoinConstraint, JoinOperator,
+    LimitClause, ObjectName, ObjectNamePart, OrderBy, Query, Select, SelectItem, SetExpr, Statement, TableAlias,
+    TableFactor, TableWithJoins, TopQuantity, Visit, Visitor, WildcardAdditionalOptions, WindowType, visit_expressions,
 };
 use sqlparser::dialect::{
     BigQueryDialect, ClickHouseDialect, DatabricksDialect, Dialect, MsSqlDialect, MySqlDialect, OracleDialect,
@@ -658,7 +658,7 @@ pub fn plain_column(sql: &str, engine: Engine, shown: &str) -> Result<String, Re
 }
 
 /// `DataSourcePlugin::only_a_value` of the SQL kinds: the statement does not use `$variable`, or only
-/// compares with it in a `WHERE` or `HAVING`, or limits the rows by it. A bound value can name
+/// compares with it in a `WHERE`, `HAVING` or `JOIN ... ON`, or it alone limits the rows. A bound value can name
 /// something too (`IDENTIFIER($x)`, a table function, the text of another query), so every other
 /// place is none.
 pub fn only_a_value(query: &serde_json::Value, engine: Engine, variable: &str) -> bool {
@@ -706,7 +706,20 @@ fn markers(sql: &impl std::fmt::Display) -> usize {
 /// How often `query` has the value marker where it only decides which rows pass (`only_a_value`).
 fn compared_in_query(query: &Query) -> usize {
     let with: usize = query.with.iter().flat_map(|w| &w.cte_tables).map(|t| compared_in_query(&t.query)).sum();
-    with + compared_in_set(&query.body) + query.limit_clause.as_ref().map_or(0, markers)
+    let fetch = query.fetch.as_ref().and_then(|f| f.quantity.as_ref());
+    let limits = match &query.limit_clause {
+        Some(LimitClause::LimitOffset { limit, offset, .. }) => {
+            [limit.as_ref(), offset.as_ref().map(|o| &o.value), fetch]
+        }
+        Some(LimitClause::OffsetCommaLimit { offset, limit }) => [Some(offset), Some(limit), fetch],
+        None => [None, None, fetch],
+    };
+    with + compared_in_set(&query.body) + limits.into_iter().flatten().filter(|l| is_the_value(l)).count()
+}
+
+/// Whether `limit` is the value marker and nothing else.
+fn is_the_value(limit: &Expr) -> bool {
+    matches!(limit, Expr::Identifier(name) if name.value == VALUE_MARKER)
 }
 
 fn compared_in_set(set: &SetExpr) -> usize {
@@ -716,7 +729,9 @@ fn compared_in_set(set: &SetExpr) -> usize {
         SetExpr::Select(select) => {
             let conditions = [&select.selection, &select.prewhere, &select.having];
             let from: usize = select.from.iter().map(compared_in_from).sum();
-            from + conditions.into_iter().flatten().map(compared_in_condition).sum::<usize>()
+            let top = select.top.as_ref().and_then(|t| t.quantity.as_ref());
+            let top = usize::from(matches!(top, Some(TopQuantity::Expr(limit)) if is_the_value(limit)));
+            from + top + conditions.into_iter().flatten().map(compared_in_condition).sum::<usize>()
         }
         _ => 0,
     }
@@ -728,7 +743,23 @@ fn compared_in_from(from: &TableWithJoins) -> usize {
         TableFactor::NestedJoin { table_with_joins, .. } => compared_in_from(table_with_joins),
         _ => 0,
     };
-    inside(&from.relation) + from.joins.iter().map(|join| inside(&join.relation)).sum::<usize>()
+    let joined = |join: &Join| inside(&join.relation) + join_condition(join).map_or(0, compared_in_condition);
+    inside(&from.relation) + from.joins.iter().map(joined).sum::<usize>()
+}
+
+/// What stands after the `ON` of `join`.
+fn join_condition(join: &Join) -> Option<&Expr> {
+    use JoinOperator::{FullOuter, Inner, Left, LeftOuter, Right, RightOuter};
+    match &join.join_operator {
+        JoinOperator::Join(JoinConstraint::On(condition))
+        | Inner(JoinConstraint::On(condition))
+        | Left(JoinConstraint::On(condition))
+        | LeftOuter(JoinConstraint::On(condition))
+        | Right(JoinConstraint::On(condition))
+        | RightOuter(JoinConstraint::On(condition))
+        | FullOuter(JoinConstraint::On(condition)) => Some(condition),
+        _ => None,
+    }
 }
 
 fn compared_in_condition(condition: &Expr) -> usize {
@@ -856,7 +887,7 @@ fn selected_column(
     rows_stand_alone(select, order_by, places_known && !star, engine, is_column).then_some(name)
 }
 
-/// Functions that read nothing but their arguments. Any other may be an aggregate, one a user
+/// Functions that read nothing but their arguments and the clock. Any other may be an aggregate, one a user
 /// made included, or count rows.
 const ROW_FUNCTIONS: &[&str] = &[
     "abs",
@@ -869,11 +900,18 @@ const ROW_FUNCTIONS: &[&str] = &[
     "char_length",
     "character_length",
     "chr",
+    "clock_timestamp",
     "coalesce",
     "concat",
     "concat_ws",
     "convert",
     "cos",
+    "curdate",
+    "current_date",
+    "current_datetime",
+    "current_time",
+    "current_timestamp",
+    "curtime",
     "date",
     "date_add",
     "date_diff",
@@ -899,6 +937,8 @@ const ROW_FUNCTIONS: &[&str] = &[
     "format_datetime",
     "format_timestamp",
     "from_unixtime",
+    "getdate",
+    "getutcdate",
     "greatest",
     "hex",
     "hour",
@@ -915,6 +955,8 @@ const ROW_FUNCTIONS: &[&str] = &[
     "len",
     "length",
     "ln",
+    "localtime",
+    "localtimestamp",
     "log",
     "log10",
     "log2",
@@ -925,6 +967,8 @@ const ROW_FUNCTIONS: &[&str] = &[
     "minute",
     "mod",
     "month",
+    "now",
+    "now64",
     "nullif",
     "nvl",
     "nvl2",
@@ -947,10 +991,16 @@ const ROW_FUNCTIONS: &[&str] = &[
     "sin",
     "split_part",
     "sqrt",
+    "statement_timestamp",
     "str_to_date",
     "strftime",
     "substr",
     "substring",
+    "sysdate",
+    "sysdatetime",
+    "sysdatetimeoffset",
+    "systimestamp",
+    "sysutcdatetime",
     "tan",
     "timestamp_diff",
     "timestamp_trunc",
@@ -960,6 +1010,7 @@ const ROW_FUNCTIONS: &[&str] = &[
     "to_timestamp",
     "tochar",
     "todate",
+    "today",
     "tofloat64",
     "tohour",
     "toint64",
@@ -972,6 +1023,7 @@ const ROW_FUNCTIONS: &[&str] = &[
     "tostring",
     "tounixtimestamp",
     "toyear",
+    "transaction_timestamp",
     "translate",
     "trim",
     "trunc",
@@ -982,10 +1034,13 @@ const ROW_FUNCTIONS: &[&str] = &[
     "ucase",
     "unix_timestamp",
     "upper",
+    "utc_date",
+    "utc_time",
+    "utc_timestamp",
     "week",
     "weekday",
     "year",
-    NAME_MARKER,
+    "yesterday",
 ];
 
 /// Whether each row of the result comes from rows that hold one value of the column (`is_column`)
@@ -3376,6 +3431,31 @@ mod tests {
             "SELECT * FROM kunden WHERE ort = $x AND",
         ] {
             assert!(!value(sql, Engine::Postgres), "{sql}");
+        }
+        for (sql, engine) in [
+            ("SELECT * FROM a LEFT JOIN b ON b.id = a.id AND b.ort = $x", Engine::Postgres),
+            ("SELECT * FROM a WHERE ort = $x AND tag >= current_date AND zeit < now()", Engine::Postgres),
+            ("SELECT * FROM a WHERE zeit > date_sub(utc_timestamp(), INTERVAL $x DAY) LIMIT $x", Engine::MySql),
+            ("SELECT TOP ($x) * FROM a WHERE zeit < getdate()", Engine::MsSql),
+            ("SELECT * FROM a ORDER BY id OFFSET $x ROWS FETCH NEXT $x ROWS ONLY", Engine::MsSql),
+            ("SELECT * FROM a WHERE zeit < SYSDATE FETCH FIRST $x ROWS ONLY", Engine::Oracle),
+            ("SELECT * FROM a WHERE ort = $x AND tag = today()", Engine::ClickHouse),
+        ] {
+            assert!(value(sql, engine), "{sql}");
+        }
+        for (sql, engine) in [
+            ("SELECT * FROM a JOIN lese($x) b ON b.id = a.id", Engine::Postgres),
+            ("SELECT * FROM a JOIN b ON geheim($x) = b.id", Engine::Postgres),
+            ("SELECT * FROM a JOIN b ON b.id = (SELECT max(id) FROM lese($x))", Engine::Postgres),
+            ("SELECT * FROM a WHERE zeit < now() AND id = geheim(now(), $x)", Engine::Postgres),
+            ("SELECT * FROM a LIMIT geheim($x)", Engine::Postgres),
+            ("SELECT * FROM a LIMIT (SELECT gehalt FROM b WHERE id = $x)", Engine::Postgres),
+            ("SELECT * FROM a LIMIT 5 OFFSET $x + 1", Engine::Postgres),
+            ("SELECT TOP (geheim($x)) * FROM a", Engine::MsSql),
+            ("SELECT * FROM a ORDER BY id OFFSET 0 ROWS FETCH NEXT (SELECT $x) ROWS ONLY", Engine::MsSql),
+            ("SELECT * FROM a LIMIT 1 BY $x", Engine::ClickHouse),
+        ] {
+            assert!(!value(sql, engine), "{sql}");
         }
         assert!(!value("SELECT * FROM IDENTIFIER($x)", Engine::Databricks));
         assert!(!value("SELECT * FROM `p.d.verkauf_*` WHERE _TABLE_SUFFIX = $x", Engine::BigQuery));
