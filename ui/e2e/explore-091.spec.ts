@@ -141,7 +141,7 @@ for (const variant of [
         // The way to a dashboard is a word at every width, with its whole name.
         const add = row.getByRole("button", { name: say("explore.addToDashboard"), exact: true });
         await expect(add).toBeVisible();
-        await expect(add, `${width} px`).toHaveText(/\S/);
+        await expect(add, `${width} px`).toHaveText(/\S/, { useInnerText: true });
         expect((await findOverflow(page)).offenders, `${width} px`).toEqual([]);
       }
     });

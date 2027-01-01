@@ -54,10 +54,10 @@
   }
 
   /*
-   * Explore is a canvas and keeps the whole width (`Page width="full"`), but the projection
-   * notice of a documents result, which is read, stops at the content width (final UI run FR-1).
+   * The projection of a documents result spans the page like every other box (board FullWidth);
+   * its texts and fields keep a width that reads well.
    */
-  .explore .pipeline__projection {
+  .explore .pipeline__projection > * {
     max-width: var(--content-max-width);
   }
 
