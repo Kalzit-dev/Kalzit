@@ -1,4 +1,5 @@
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import { forgetKeptDrafts } from "../features/comments/keptDrafts";
 import { forgetDrafts } from "../features/dashboards/draftStore";
 import { withBase } from "../lib/basePath";
 import { resetLiveClients } from "../live/client";
@@ -302,8 +303,9 @@ export const meQuery = queryOptions({
 export function forgetAccountData(queryClient: QueryClient): void {
   const keep = new Set<unknown>([meQuery.queryKey[0], setupStatusQuery.queryKey[0]]);
   queryClient.removeQueries({ predicate: (query) => !keep.has(query.queryKey[0]) });
-  // Unsaved dashboard drafts kept in this tab belong to the account that made them.
+  // Unsaved dashboard and comment drafts kept in this tab belong to the account that made them.
   forgetDrafts();
+  forgetKeptDrafts();
   // The next sign-in loads the sidebar's data before its first frame again.
   forgetPrimed();
   // Live connections ran with the session that ended.
