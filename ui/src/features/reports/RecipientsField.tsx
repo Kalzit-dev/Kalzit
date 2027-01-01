@@ -6,6 +6,7 @@ import { TagInput } from "../../components/TagInput";
 import { draftValues, type TagInputDraft } from "../../components/tagInputDraft";
 import { useI18n } from "../../i18n/i18n";
 import { useOrgPermissions } from "../../org/useOrg";
+import { PersonAvatar } from "../../people/PersonAvatar";
 import { listPickableMembers, MAX_PAGE_SIZE } from "../admin/api";
 import { REPORTS_KEY, type ReportsStatus } from "./api";
 import { type DraftRecipient, initials, looksLikeEmail } from "./model";
@@ -150,7 +151,12 @@ export function RecipientsField({
                 key: keyOf(recipient),
                 text: name,
                 title: recipient.email || undefined,
-                lead: recipient.userId === undefined ? "@" : initials(name),
+                lead:
+                  recipient.userId === undefined ? (
+                    "@"
+                  ) : (
+                    <PersonAvatar id={recipient.userId} name={name} size="small" />
+                  ),
                 refused: index === errorIndex ? t("reports.recipients.refused") : undefined,
                 removeLabel: t("reports.recipients.remove", { name }),
               };

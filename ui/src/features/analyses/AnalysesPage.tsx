@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Avatar } from "../../components/Avatar";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../components/ContextMenu";
@@ -23,7 +24,6 @@ import { EmptyState } from "../../components/EmptyState";
 import { Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
-import { initialsOf } from "../../components/initials";
 import { LazyPiece, pieceSource, usePieceSettled } from "../../components/LazyPiece";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Page, PageActions } from "../../components/Page";
@@ -39,6 +39,7 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useTeamContext } from "../../org/teamContext";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
+import { PersonAvatar } from "../../people/PersonAvatar";
 import { relativeTime } from "../../shell/startData";
 import { matchesShortcut } from "../../shortcuts/registry";
 import { type Folder, foldersQuery } from "../dashboards/api";
@@ -989,21 +990,22 @@ export function AnalysisList({
                   {item.ownerTeam !== null ? (
                     // A team that owns the analysis is its owner, before whoever created it.
                     <span className="analysis-row__owner">
-                      <span className="analysis-row__avatar" aria-hidden="true">
-                        {initialsOf(item.ownerTeam.name)}
-                      </span>
+                      <Avatar name={item.ownerTeam.name} size="small" className="analysis-row__avatar" />
                       {item.ownerTeam.name}
                       <span className="visually-hidden">{`, ${t("analyses.list.ownerTeam")}`}</span>
                     </span>
                   ) : item.createdBy === null ? null : (
                     <span className="analysis-row__owner">
-                      <span className="analysis-row__avatar" aria-hidden="true">
-                        {initialsOf(
+                      <PersonAvatar
+                        id={item.createdBy}
+                        name={
                           item.createdBy === meId
                             ? meName
-                            : (item.createdByName ?? t("analyses.list.unknownPerson")),
-                        )}
-                      </span>
+                            : (item.createdByName ?? t("analyses.list.unknownPerson"))
+                        }
+                        size="small"
+                        className="analysis-row__avatar"
+                      />
                       {nameOf(item.createdBy, item.createdByName)}
                     </span>
                   )}

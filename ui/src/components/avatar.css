@@ -8,6 +8,7 @@
     display: inline-grid;
     flex: none;
     place-items: center;
+    vertical-align: middle;
     width: var(--avatar-size);
     height: var(--avatar-size);
     border-radius: var(--radius-pill);

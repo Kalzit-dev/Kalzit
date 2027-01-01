@@ -1,0 +1,258 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import type { Me } from "../api/auth";
+import { fetchOwnFile } from "../api/client";
+import { Avatar } from "../components/Avatar";
+import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import type { CropSquare } from "../components/cropSquare";
+import { FileButton } from "../components/FileButton";
+import { FormAlert } from "../components/FormAlert";
+import { Hint } from "../components/Hint";
+import { LazyPiece, pieceSource } from "../components/LazyPiece";
+import { errorText } from "../features/admin/errors";
+import { errorReason, reasonText } from "../features/datasources/reasons";
+import { type Translate, useI18n } from "../i18n/i18n";
+import { formatLimitBytes } from "../lib/bytes";
+import { dateTimeFormat } from "../lib/regionalFormat";
+import { zoneOption } from "../lib/timeSettings";
+import { showErrorToast, showToast } from "../lib/toasts";
+import {
+  fetchOwnPicture,
+  type OwnPicture,
+  type Person,
+  pictureUrl,
+  removePicture,
+  uploadPicture,
+} from "./api";
+import { personQuery } from "./people";
+import {
+  type ChosenPicture,
+  PICTURE_TYPES,
+  type PictureProblem,
+  readPicture,
+} from "./readPicture";
+import "./ownPicture.css";
+
+export const OWN_PICTURE_KEY = ["own-picture"] as const;
+
+const CROP = pieceSource(() => import("./CropDialog").then((m) => ({ default: m.CropDialog })));
+
+function problemText(
+  t: Translate,
+  problem: PictureProblem,
+  maxBytes: number,
+  language: string,
+): string {
+  switch (problem.reason) {
+    case "pictures.too_large":
+      return t("admin.picture.tooLarge", {
+        max: formatLimitBytes(maxBytes, language),
+        size: formatLimitBytes(problem.size, language),
+      });
+    case "pictures.format":
+      return t("admin.picture.format");
+    case "pictures.pixels":
+      return t("admin.picture.pixels");
+    case "pictures.dimensions":
+      return t("admin.picture.sides");
+    case "pictures.unreadable":
+      return t("datasources.reason.pictures.unreadable");
+  }
+}
+
+/** Why the server refused, in its own reason's words where it gives one. */
+function failureText(t: Translate, error: unknown): string {
+  const reason = errorReason(error);
+  return (reason === undefined ? undefined : reasonText(t, reason)) ?? errorText(t, error);
+}
+
+/** What to do with the own picture; `back` is the file to bring back with Undo, if there was one. */
+type Change = { kind: "save"; file: Blob; square?: CropSquare } | { kind: "remove" };
+
+/**
+ * Konto > Profil, card "Profilbild" (board Together092, frames 1 and 2): the person's picture or
+ * their initials, uploaded with a part chosen first, or removed. Both apply at once and can be
+ * undone: the server keeps no original, so Undo sends back the copy that showed before.
+ */
+export function OwnPictureCard({ me }: { me: Me }) {
+  const { t, language, dateLocale, timeZone } = useI18n();
+  const queryClient = useQueryClient();
+  const own = useQuery({
+    queryKey: OWN_PICTURE_KEY,
+    queryFn: ({ signal }) => fetchOwnPicture(signal),
+  });
+  const [problem, setProblem] = useState<string | null>(null);
+  // The file of this visit: its part can be chosen again, which a stored copy does not allow.
+  const [chosen, setChosen] = useState<ChosenPicture | null>(null);
+  const [cropping, setCropping] = useState(false);
+  const url = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      if (url.current !== null) {
+        URL.revokeObjectURL(url.current);
+      }
+    },
+    [],
+  );
+
+  const change = useMutation({
+    mutationFn: async ({ change: next }: { change: Change; undo: boolean }) => {
+      const before = own.data;
+      const kept =
+        before?.origin === "own" && before.picture !== null
+          ? await fetchOwnFile(pictureUrl(me.id, before.picture, 256))
+          : null;
+      const answer =
+        next.kind === "save" ? await uploadPicture(next.file, next.square) : await removePicture();
+      const back: Change | null =
+        before?.origin !== "own"
+          ? { kind: "remove" }
+          : kept === null
+            ? null
+            : { kind: "save", file: kept };
+      return { answer, back };
+    },
+    onSuccess: ({ answer, back }, { change: next, undo }) => {
+      queryClient.setQueryData<OwnPicture>(OWN_PICTURE_KEY, answer);
+      // Everywhere the person shows on this page, at once.
+      queryClient.setQueryData<Person>(personQuery(me.id).queryKey, (known) =>
+        known === undefined ? undefined : { ...known, picture: answer.picture },
+      );
+      setCropping(false);
+      setProblem(null);
+      const message = t(next.kind === "save" ? "admin.picture.saved" : "admin.picture.removed");
+      showToast(
+        undo || back === null
+          ? { message }
+          : { message, undo: () => change.mutate({ change: back, undo: true }) },
+      );
+    },
+    onError: (error, { change: next, undo }) => {
+      // The dialog shows its own error; the rest has no place to stand in.
+      if (next.kind === "remove" || undo) {
+        showErrorToast(failureText(t, error));
+      }
+      if (errorReason(error)?.reason === "pictures.off") {
+        void queryClient.invalidateQueries({ queryKey: OWN_PICTURE_KEY });
+      }
+    },
+  });
+
+  async function choose(file: File, maxBytes: number) {
+    setProblem(null);
+    change.reset();
+    const read = await readPicture(file, maxBytes);
+    if ("reason" in read) {
+      setProblem(problemText(t, read, maxBytes, language));
+      return;
+    }
+    if (url.current !== null) {
+      URL.revokeObjectURL(url.current);
+    }
+    url.current = read.url;
+    setChosen(read);
+    setCropping(true);
+  }
+
+  const data = own.data;
+  if (own.isError) {
+    // Nothing to do about a failure here; the card comes back with the next visit.
+    return null;
+  }
+  const title = t("admin.picture.title");
+  const avatar = (
+    <Avatar
+      name={me.name}
+      person={me.id}
+      size="profile"
+      src={data?.enabled === true && data.picture !== null ? pictureUrl(me.id, data.picture, 256) : null}
+    />
+  );
+  if (data === undefined || !data.enabled) {
+    return (
+      <Card title={title} padded>
+        <div className="own-picture">
+          {avatar}
+          <div className="own-picture__text">
+            {data === undefined ? null : <Hint>{t("admin.picture.off")}</Hint>}
+          </div>
+        </div>
+      </Card>
+    );
+  }
+  const busy = change.isPending;
+  return (
+    <Card title={title} description={t("admin.picture.lead")} padded>
+      <div className="own-picture">
+        {avatar}
+        <div className="own-picture__text">
+          <Hint>
+            {t("admin.picture.hint", { max: formatLimitBytes(data.maxBytes, language) })}
+          </Hint>
+          {data.origin === "provider" ? <Hint>{t("admin.picture.fromProvider")}</Hint> : null}
+          {data.removedAt !== null && data.origin !== "own" ? (
+            <Hint>
+              {t("admin.picture.removedByAdmin", {
+                date: dateTimeFormat(dateLocale, {
+                  dateStyle: "medium",
+                  ...zoneOption(timeZone),
+                }).format(data.removedAt),
+              })}
+            </Hint>
+          ) : null}
+          <div className="own-picture__actions">
+            <FileButton
+              accept={PICTURE_TYPES}
+              aria-disabled={busy}
+              onFile={(file) => void choose(file, data.maxBytes)}
+            >
+              {t("admin.picture.upload")}
+            </FileButton>
+            {chosen !== null && data.origin === "own" ? (
+              <Button
+                aria-disabled={busy}
+                onClick={() => {
+                  if (!busy) {
+                    change.reset();
+                    setCropping(true);
+                  }
+                }}
+              >
+                {t("admin.picture.changePart")}
+              </Button>
+            ) : null}
+            {data.origin === "own" ? (
+              <Button
+                aria-disabled={busy}
+                onClick={() => {
+                  if (!busy) {
+                    change.mutate({ change: { kind: "remove" }, undo: false });
+                  }
+                }}
+              >
+                {t("admin.picture.remove")}
+              </Button>
+            ) : null}
+          </div>
+          <FormAlert>{problem}</FormAlert>
+        </div>
+      </div>
+      {cropping && chosen !== null ? (
+        <LazyPiece
+          source={CROP}
+          props={{
+            picture: chosen,
+            busy,
+            error: change.error === null ? null : failureText(t, change.error),
+            onSave: (square: CropSquare) => {
+              setChosen({ ...chosen, square });
+              change.mutate({ change: { kind: "save", file: chosen.file, square }, undo: false });
+            },
+            onClose: () => setCropping(false),
+          }}
+        />
+      ) : null}
+    </Card>
+  );
+}

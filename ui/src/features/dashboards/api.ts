@@ -230,6 +230,7 @@ function parseLinkedPanels(value: unknown): Record<string, LinkedPanel> {
 export interface DashboardVersion {
   version: number;
   createdAt: number;
+  authorId: string | null;
   /** Current name of the author; null once the account is removed. */
   authorName: string | null;
   message: string;
@@ -652,6 +653,7 @@ function parseVersion(value: unknown): DashboardVersion | null {
   return {
     version: value.version,
     createdAt: num(value.createdAt),
+    authorId: typeof value.authorId === "string" ? value.authorId : null,
     authorName: typeof value.authorName === "string" ? value.authorName : null,
     message: str(value.message),
     restoredFrom: nullableNum(value.restoredFrom),

@@ -13,6 +13,7 @@ import { HandbookLink } from "../../help/handbook";
 import { useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { OwnPictureCard } from "../../people/OwnPictureCard";
 import { LanguageRegionCard } from "../../preferences/PreferencesSection";
 import { PREFERENCES_KEY } from "../../preferences/preferences";
 import { ShortcutsList } from "../../shell/ShortcutsHelp";
@@ -320,6 +321,7 @@ function SectionBody({ section }: { section: SectionDef }) {
     case "profile":
       return (
         <div className="settings-profile">
+          <OwnPictureCard me={me} />
           <ProfileCard />
           <LanguageRegionCard />
           <AccountSections />
