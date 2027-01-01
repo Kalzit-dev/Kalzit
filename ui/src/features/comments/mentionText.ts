@@ -83,6 +83,20 @@ export function toStored(draft: MentionDraft): string {
   return (out + draft.text.slice(at)).trim();
 }
 
+/** What was typed behind a text that was sent meanwhile; `null` for nothing. */
+export function withoutSent(draft: MentionDraft, sent: MentionDraft): MentionDraft | null {
+  if (!draft.text.startsWith(sent.text)) {
+    // Changed in its middle: nobody can tell the parts apart, so all of it stays.
+    return draft.text.trim() === "" ? null : draft;
+  }
+  const text = draft.text.slice(sent.text.length).trimStart();
+  const cut = draft.text.length - text.length;
+  const mentions = draft.mentions
+    .filter((mention) => mention.start >= cut)
+    .map((mention) => ({ ...mention, start: mention.start - cut, end: mention.end - cut }));
+  return text === "" ? null : { text, mentions };
+}
+
 /** How many characters it has for the server: a mention counts as one. */
 export function draftLength(draft: MentionDraft): number {
   const names = draft.mentions.reduce(

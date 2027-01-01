@@ -141,6 +141,15 @@ export async function refreshThread(
   }
 }
 
+/** Drops what was read; what is on screen asks again and shows why it gets nothing. */
+export function forgetAll(client: QueryClient, scope: CommentsScope): Promise<void> {
+  return client.resetQueries({
+    queryKey: all(scope),
+    // One that holds nothing was refused already: asking again would go round in circles.
+    predicate: (query) => query.state.data !== undefined,
+  });
+}
+
 export function refreshAll(client: QueryClient, scope: CommentsScope): Promise<void> {
   return client.invalidateQueries({ queryKey: all(scope) });
 }

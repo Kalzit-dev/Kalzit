@@ -6,6 +6,7 @@ import {
   mentionQuery,
   toDraft,
   toStored,
+  withoutSent,
 } from "./mentionText";
 
 const ID = "0b7c1f3e-5a77-4a53-9d0e-1f2a3b4c5d6e";
@@ -29,6 +30,17 @@ describe("mentions in a text being written", () => {
 
   it("turns a mention into text once its name is changed", () => {
     expect(toStored(changeDraft(draft, "Ask @Jonas Brand now"))).toBe("Ask @Jonas Brand now");
+  });
+
+  it("keeps what was typed behind a text that was sent, with its mentions", () => {
+    const sent = { text: "Fan replaced", mentions: [] };
+    const more = toDraft(`Fan replaced\n${stored}`, [{ kind: "user", id: ID, name: "Jo" }], WORDS);
+    const left = withoutSent(more, sent);
+    expect(left?.text).toBe("Ask @Jo now");
+    expect(left === null ? null : toStored(left)).toBe(stored);
+    expect(withoutSent({ text: "Fan replaced ", mentions: [] }, sent)).toBeNull();
+    const changed = { text: "Fans replaced", mentions: [] };
+    expect(withoutSent(changed, sent)).toBe(changed);
   });
 
   it("names a deleted person and a hidden team", () => {

@@ -1,6 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { CommentAccess, CommentCounts, ThreadFilter, TimeSpan } from "./api";
-import type { MentionDraft } from "./mentionText";
+import { CommentDrafts } from "./drafts";
 
 /**
  * What the parts of a dashboard share about its comments: the counts for the marks on the panels
@@ -20,8 +20,6 @@ export interface CommentsState {
   place: { panelId: string; span: TimeSpan | null } | null;
   /** What a new thread is about: a panel, or the whole dashboard (`null`). */
   target: string | null;
-  /** The time a new thread carries. */
-  span: TimeSpan | null;
   /** Asks the drawer to take the focus: a new number per request. */
   focus: { at: "compose" | "list" | "thread"; request: number };
   /** Comments were switched off while the dashboard was open. */
@@ -36,7 +34,6 @@ const START: CommentsState = {
   selected: null,
   place: null,
   target: null,
-  span: null,
   focus: { at: "list", request: 0 },
   off: false,
 };
@@ -44,11 +41,12 @@ const START: CommentsState = {
 export class CommentsHub {
   private state = START;
   private readonly listeners = new Set<() => void>();
-  /**
-   * What was typed and not sent, by place (`new`, `answer:<thread>`, `edit:<comment>`): it stays
-   * while the drawer is closed and while a save draws the dashboard anew.
-   */
-  readonly drafts = new Map<string, MentionDraft>();
+  /** What was typed and not sent. */
+  readonly drafts: CommentDrafts;
+
+  constructor(drafts = new CommentDrafts()) {
+    this.drafts = drafts;
+  }
 
   get = (): CommentsState => this.state;
 
@@ -78,7 +76,6 @@ export class CommentsHub {
       selected: null,
       place: null,
       target: null,
-      span: null,
       focus: this.focused("list"),
     });
   }
@@ -91,9 +88,13 @@ export class CommentsHub {
       selected: null,
       place: { panelId, span: null },
       target: panelId,
-      span: null,
       focus: this.focused(at),
     });
+  }
+
+  /** Writes about something else; what was typed about the one before stays there. */
+  compose(target: string | null): void {
+    this.set({ target, focus: this.focused("compose") });
   }
 
   /** One thread, from a link. */
@@ -104,7 +105,6 @@ export class CommentsHub {
       selected: threadId,
       place: null,
       target: null,
-      span: null,
       focus: this.focused("thread"),
     });
   }

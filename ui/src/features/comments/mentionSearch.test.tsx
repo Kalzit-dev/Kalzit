@@ -2,9 +2,11 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installFakeLive } from "../../test/fakeLive";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
+import { forgetKeptDrafts } from "./drafts";
 import type { FakeCommentsState } from "./test/fakeComments";
 import { JONAS } from "./test/fakeComments";
 
@@ -19,9 +21,13 @@ beforeEach(() => {
 });
 afterEach(() => {
   live.reset();
+  forgetKeptDrafts();
 });
 
-async function openField(arrange: (state: FakeCommentsState) => void = () => {}) {
+async function openField(
+  arrange: (state: FakeCommentsState) => void = () => {},
+  role: "complementary" | "dialog" = "complementary",
+) {
   const server = installFakeServer({
     signedIn: true,
     user: { ...TEST_USER, isServerAdmin: false, orgs: [{ id: "o1", name: "Org", role: "viewer" }] },
@@ -36,7 +42,7 @@ async function openField(arrange: (state: FakeCommentsState) => void = () => {})
   addDashboard(server.areas.dashboards, "d-main", emptyModel("Main"));
   const { user } = renderApp("/dashboards/d-main");
   await user.click(await screen.findByRole("button", { name: "Comments, 0 open" }));
-  const side = await screen.findByRole("complementary", { name: "Comments" });
+  const side = await screen.findByRole(role, { name: "Comments" });
   const field = within(side).getByRole("textbox", { name: "Comment on the whole dashboard" });
   return { user, comments, side, field: field as HTMLTextAreaElement };
 }
@@ -61,6 +67,19 @@ it("finds people and teams after an @ and stores the one chosen by key", async (
   await waitFor(() =>
     expect(comments.written).toEqual([{ text: `Ask @[team:${TEAM.id}] please` }]),
   );
+});
+
+it("takes Escape before the sheet of a phone does", async () => {
+  stubPhone();
+  const { user, side, field } = await openField(undefined, "dialog");
+  await user.type(field, "@jon");
+  await within(side).findByRole("listbox");
+  await user.keyboard("{Escape}");
+  expect(within(side).queryByRole("listbox")).toBeNull();
+  expect(screen.getByRole("dialog", { name: "Comments" })).toBe(side);
+  expect(field.value).toBe("@jon");
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Comments" })).toBeNull());
 });
 
 it("closes with Escape, keeps the text and sends it as text", async () => {

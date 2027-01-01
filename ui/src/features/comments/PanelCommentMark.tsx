@@ -25,6 +25,8 @@ export function PanelCommentMark({
       variant="ghost"
       size="small"
       icon="channel"
+      // A note between people, no part of the panel's picture.
+      data-no-image=""
       aria-label={t(count === 1 ? "comments.mark.one" : "comments.mark.many", { count, title })}
       onClick={() => hub.showPanel(panelId)}
     >
