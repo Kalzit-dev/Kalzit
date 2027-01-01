@@ -1,4 +1,4 @@
-<!-- source: sha256:40dc1a91bf601b66c64711a34a2b8e45c8c20399621e18f69741d2a5b7b14281 -->
+<!-- source: sha256:976f68fdf9dcccdc0fa35ee6c36d73a201ec2fde00fc9adae4d08280a52837ae -->
 # Das Kit von Kalzit
 
 Jeder Bildschirm von Kalzit ist aus den Komponenten in diesem Ordner gebaut. In M9 wird daraus das
@@ -273,6 +273,12 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **NumberStepper**, **NumberInput**: Tippen und die Pfeiltasten ändern nur den Text; er gilt mit
   Eingabe oder beim Verlassen des Felds. Eingabe sendet das umgebende Formular nicht. Die zwei Buttons
   bewegen sofort um eins und behalten an einer Grenze den Fokus (`aria-disabled`).
+- **useNumberText**: ein `Input` für eine Zahl, die schon beim Tippen gilt, für eine Option mit
+  Vorschau. Der Text bleibt, bis du das Feld verlässt oder Eingabe drückst; außerhalb der Grenzen
+  gilt die nächste erlaubte Zahl, und `note` nennt sie (gib sie dem Feld als `hint`), `said`
+  dasselbe für eine höfliche Live-Region. `settleNumberDrafts()` übernimmt das Getippte, bevor ein
+  Tastenkürzel speichert.
+- **Input** vom Typ number: Das Mausrad scrollt die Seite und ändert nie die Zahl.
 - **ValueButton**, **LegendKey**: Buttons; `pressed` und `shown` werden als gedrückt angesagt.
 - **ChoiceCard**, **PictureTile**: Radiobuttons ihrer `RadioGroup`; ein Doppelklick auf eine Karte
   bestätigt nur mit `onConfirm`, was für die Tastatur der Hauptbutton des Dialogs tut. Eine

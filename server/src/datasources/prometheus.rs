@@ -208,6 +208,37 @@ impl DataSourcePlugin for Prometheus {
         true
     }
 
+    async fn filter_key(&self, conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
+        if !shown.released {
+            let expr = shown.query.get("expr").and_then(Value::as_str).unwrap_or_default();
+            return plain_label(expr, shown.name, shown.label, true);
+        }
+        // A matcher on a label nobody has finds nothing, which is no answer to a filter.
+        let read = || async {
+            let (labels, _) = client(conn).await?.api("api/v1/labels", &[], MAX_SMALL_RESPONSE, None).await?;
+            let labels = labels.as_array().into_iter().flatten().filter_map(|v| v.as_str().map(String::from)).collect();
+            Ok::<_, SourceError>(SourceSchema::Metrics { metrics: Vec::new(), labels })
+        };
+        match &*conn.filter_schema((0, 0), read).await? {
+            SourceSchema::Metrics { labels, .. } if labels.iter().any(|l| l == shown.name) => {
+                Ok(shown.name.to_string())
+            }
+            _ => Err(SourceError::rejected(
+                "prometheus.filter_no_label",
+                format!("no series has a label {:?}", shown.name),
+            )
+            .with("key", shown.name)),
+        }
+    }
+
+    fn filter_key_asks(&self, released: bool) -> bool {
+        released
+    }
+
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        query.get("expr").and_then(Value::as_str).is_some_and(|expr| only_a_value(expr, variable))
+    }
+
     fn check_settings(&self, settings: &Value) -> Result<(), FieldError> {
         let s = Settings::deserialize(settings)
             .map_err(|e| FieldError::new("settings", "settings.invalid", e.to_string()).with("detail", e))?;
@@ -671,6 +702,65 @@ fn read_name(expr: &str, i: usize) -> Option<(&str, usize)> {
     (len > 0 && !rest.starts_with(|c: char| c.is_ascii_digit())).then(|| (&rest[..len], i + 1 + len))
 }
 
+/// `DataSourcePlugin::only_a_value` for PromQL and LogQL: `$variable` stands only inside a string
+/// that is compared with (the matcher of a label other than `__name__`, a line filter), or by
+/// itself as a length or number (`expand` takes nothing else outside quotes).
+pub(crate) fn only_a_value(expr: &str, variable: &str) -> bool {
+    let in_a_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
+    let mut quote: Option<char> = None;
+    let mut compared = false;
+    let mut braces = 0i32;
+    let mut i = 0;
+    while i < expr.len() {
+        let c = expr[i..].chars().next().expect("i is on a char boundary");
+        match quote {
+            Some(q) if c == '\\' && q != '`' => i += expr[i + 1..].chars().next().map_or(0, char::len_utf8),
+            Some(q) if c == q => quote = None,
+            None if matches!(c, '"' | '\'' | '`') => {
+                quote = Some(c);
+                compared = is_compared_with(&expr[..i], braces > 0);
+            }
+            None if c == '{' => braces += 1,
+            None if c == '}' => braces -= 1,
+            None if c == '#' => i += expr[i..].find('\n').unwrap_or(expr.len() - i) - 1,
+            _ => {}
+        }
+        if c == '$'
+            && let Some((name, end)) = read_name(expr, i)
+        {
+            // Next to another variable it is part of what the two make together.
+            let alone = || {
+                !expr[..i].ends_with(|c: char| in_a_name(c) || matches!(c, '}' | '$'))
+                    && !expr[end..].starts_with(|c: char| in_a_name(c) || c == '$')
+                    && braces == 0
+            };
+            if name == variable && !(if quote.is_some() { compared } else { alone() }) {
+                return false;
+            }
+            i = end;
+            continue;
+        }
+        i += c.len_utf8();
+    }
+    true
+}
+
+/// Whether the string after `before` is only compared with: in a selector (`matcher`) with a label
+/// written out, elsewhere with the lines of a log or a label of theirs. A `=` there names
+/// something new (`label_format`, `json`).
+fn is_compared_with(before: &str, matcher: bool) -> bool {
+    let before = before.trim_end();
+    if !matcher {
+        return ["=~", "!~", "!=", "|=", "|~"].iter().any(|op| before.ends_with(op));
+    }
+    let Some(label) = ["=~", "!~", "!=", "="].iter().find_map(|op| before.strip_suffix(op)) else { return false };
+    let label = label.trim_end();
+    let label = label.strip_suffix(['"', '\'', '`']).unwrap_or(label);
+    let start = label.rfind(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).map_or(0, |at| at + 1);
+    let (rest, name) = label.split_at(start);
+    !name.is_empty() && name != "__name__" && !rest.ends_with('\\')
+}
+
 /// What a value outside quotes is: a duration (`5m`, `1h30m`, `250ms`) or a plain number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Bare {
@@ -837,6 +927,64 @@ const KEYWORDS: &[&str] = &["and", "or", "unless", "atan2", "bool", "offset", "i
 /// Keywords followed by a list of label names in parentheses.
 const GROUPING: &[&str] = &["by", "without", "on", "ignoring", "group_left", "group_right"];
 
+/// Words of an expression after which a label of the result need not be the same label of every
+/// series it was made from: they write labels, or match series whose labels differ, where a
+/// filter would also change the other side (the total in a share).
+const RELABELS: &[&str] = &[
+    "label_replace",
+    "label_join",
+    "count_values",
+    "info",
+    "on",
+    "ignoring",
+    "group_left",
+    "group_right",
+    "scalar",
+    "absent",
+    "absent_over_time",
+];
+
+/// Stages of a LogQL query that make labels out of the line, or rename them.
+const LOG_LABELS: &[&str] =
+    &["json", "logfmt", "pattern", "regexp", "unpack", "label_format", "label_replace", "line_format"];
+
+/// The label a filter on the result's `name` narrows: one the series carry (`label`), in an
+/// expression that hands labels on as they are (`RELABELS`, `LOG_LABELS`).
+pub(crate) fn plain_label(expr: &str, name: &str, label: bool, promql: bool) -> Result<String, SourceError> {
+    let kind = if promql { "prometheus.filter_not_plain" } else { "loki.filter_not_plain" };
+    let refused = || {
+        SourceError::rejected(kind, format!("the query does not show that {name:?} is a label of its series"))
+            .with("key", name)
+    };
+    if !label || !is_label_name(name) || name.starts_with("__") {
+        return Err(refused());
+    }
+    let relabels = |word: &str| {
+        let word = word.to_ascii_lowercase();
+        RELABELS.contains(&word.as_str()) || (!promql && LOG_LABELS.contains(&word.as_str()))
+    };
+    let mut word = String::new();
+    let mut i = 0;
+    while i < expr.len() {
+        let c = expr[i..].chars().next().expect("i is on a char boundary");
+        let end = match c {
+            '"' | '\'' | '`' => skip_quoted(expr, i)?,
+            '#' => expr[i..].find('\n').map_or(expr.len(), |p| i + p),
+            _ => i + c.len_utf8(),
+        };
+        if c.is_ascii_alphanumeric() || c == '_' || c == ':' {
+            word.push(c);
+        } else {
+            if relabels(&word) {
+                return Err(refused());
+            }
+            word.clear();
+        }
+        i = end;
+    }
+    if relabels(&word) { Err(refused()) } else { Ok(name.to_string()) }
+}
+
 /// Ad hoc filters as label matchers (`key="value"`): a key must be a label name, the value goes
 /// escaped into a double-quoted string, and `<` and `>` have no PromQL or LogQL matcher.
 fn filter_matchers(filters: &[crate::shapes::AdhocFilter], language: &str) -> Result<String, SourceError> {
@@ -853,18 +1001,28 @@ fn filter_matchers(filters: &[crate::shapes::AdhocFilter], language: &str) -> Re
             )
             .with("key", &f.key));
         }
+        // One of several values is an alternation: PromQL and LogQL match the whole label, and each
+        // value is escaped as text. A label without a value is one that is not there.
+        if matches!(f.operator, FilterOperator::In | FilterOperator::NotIn) {
+            let one_of: Vec<String> = f.values.iter().map(|v| regex_escape(v.as_deref().unwrap_or_default())).collect();
+            let op = if f.operator == FilterOperator::In { "=~" } else { "!~" };
+            parts.push(format!("{}{op}\"{}\"", f.key, escape_for('"', &f.key, &one_of.join("|"))?));
+            continue;
+        }
         let op = match f.operator {
             FilterOperator::Equal => "=",
             FilterOperator::NotEqual => "!=",
             FilterOperator::Matches => "=~",
             FilterOperator::NotMatches => "!~",
-            FilterOperator::Less | FilterOperator::Greater => {
+            FilterOperator::Less | FilterOperator::Greater | FilterOperator::Between => {
                 return Err(SourceError::rejected(
                     "query.filter_operator",
                     format!("{language} labels have no {} comparison; use =, !=, =~ or !~", f.operator.as_str()),
                 )
-                .with("operator", f.operator.as_str()));
+                .with("operator", f.operator.as_str())
+                .with("key", &f.key));
             }
+            FilterOperator::In | FilterOperator::NotIn => unreachable!("handled above"),
         };
         parts.push(format!("{}{op}\"{}\"", f.key, escape_for('"', &f.key, &f.value)?));
     }
@@ -1254,6 +1412,106 @@ mod tests {
 
     fn param<'a>(call: &'a HelperRequest, name: &str) -> Option<&'a str> {
         call.params.iter().find(|(k, _)| *k == name).map(|(_, v)| v.as_str())
+    }
+
+    #[test]
+    fn filters_with_lists_match_each_value_as_text() {
+        let run = |filter: Value| {
+            let filters: Vec<crate::shapes::AdhocFilter> = serde_json::from_value(json!([filter])).unwrap();
+            inject_filters("up", &filters, true)
+        };
+        let list = |op: &str, values: Value| json!({ "key": "job", "operator": op, "value": "", "values": values });
+        assert_eq!(run(list("in", json!(["a.b", "c|d"]))).unwrap(), r#"up{job=~"a\\.b|c\\|d"}"#);
+        assert_eq!(run(list("not_in", json!(["x\"} or up{a=\""]))).unwrap(), r#"up{job!~"x\"\\} or up\\{a=\""}"#);
+        assert_eq!(run(list("in", json!([null, "a"]))).unwrap(), r#"up{job=~"|a"}"#);
+        let SourceError::Rejected(e) = run(list("between", json!(["1", "2"]))).unwrap_err() else { panic!() };
+        assert_eq!((e.reason, e.params["key"].as_str()), ("query.filter_operator", "job"));
+    }
+
+    /// Only a value that is compared with, a length or a number leaves what the query reads.
+    #[test]
+    fn a_variable_is_a_value_where_it_is_only_compared_with() {
+        for expr in [
+            r#"up{job="$x"}"#,
+            r#"up{a='b', job=~"web-${x}.*"}"#,
+            r#"rate(up{job!="$x"}[$x]) > $x"#,
+            r#"{app="a"} |= "$x" | json | level != "$x""#,
+            r#"up # {__name__="$x"}"#,
+            r#"{__name__="$y"}"#,
+            r#"up{job="$xy"}"#,
+            "topk($x, verkauf) offset $x",
+            "verkauf_$xy",
+            r#"verkauf_${j}{job="${j}$x"} > $x"#,
+        ] {
+            assert!(only_a_value(expr, "x"), "{expr}");
+        }
+        for expr in [
+            r#"{__name__="$x"}"#,
+            r#"{ "__name__" =~ "$x"}"#,
+            r#"{"$x", job="a"}"#,
+            "verkauf_$x",
+            "sum(rate(${x}_total[5m]))",
+            "job:$x",
+            "verkauf_${j}$x",
+            "verkauf_${j}${x}",
+            "$x$j",
+            "${x}${j}",
+            "${x}:rate5m",
+            r#"{"\u005f_name__"="$x"}"#,
+            r#"label_replace(up{job="$x"}, "job", "$1", "$x", "(.*)")"#,
+            r#"{app="a"} | json ort="$x""#,
+            r#"{app="a\"$x"} | label_format ort="${x}""#,
+        ] {
+            assert!(!only_a_value(expr, "x"), "{expr}");
+        }
+    }
+
+    /// Only a released label is looked up at the source, so only that takes a query slot.
+    #[test]
+    fn only_a_released_label_asks_the_source() {
+        assert!(!Prometheus.filter_key_asks(false));
+        assert!(Prometheus.filter_key_asks(true));
+    }
+
+    /// A label of the result is a label of the series only where the query hands labels on.
+    #[test]
+    fn a_label_is_plain_where_the_query_hands_it_on() {
+        let find = |expr: &str, label: bool| plain_label(expr, "job", label, true).is_ok();
+        for expr in [
+            "up",
+            "sum by (job) (rate(http_requests_total{path=~\"on|info\"}[5m]))",
+            "rate(errors[5m]) / rate(requests[5m])",
+            "up # label_replace",
+        ] {
+            assert!(find(expr, true), "{expr}");
+            assert!(!find(expr, false), "a column, no label: {expr}");
+        }
+        for expr in [
+            r#"label_replace(up, "job", "$1", "instance", "(.*)")"#,
+            r#"label_join(up, "job", "-", "a", "b")"#,
+            r#"count_values("job", build)"#,
+            "a / on (job) group_left (team) b",
+            "sum by (job) (a) / ignoring (job) group_left sum(b)",
+            "sum by (job) (a) / scalar(sum(a))",
+            "Label_Replace(up)",
+        ] {
+            assert!(!find(expr, true), "{expr}");
+        }
+        assert!(plain_label("up", "__name__", true, true).is_err());
+        assert!(plain_label("up", "job\"} or up{a=\"", true, true).is_err());
+        let log = |stages: &str| plain_label(&format!("{{a=\"b\"}} {stages}"), "job", true, false).is_ok();
+        assert!(log("") && log("|= \"json\"") && log("| level=\"error\""));
+        for stage in [
+            "| json",
+            "| logfmt",
+            "| pattern `<job> <_>`",
+            "| regexp `(?P<job>x)`",
+            "| unpack",
+            "| label_format job=x",
+            "| line_format `{{.job}}`",
+        ] {
+            assert!(!log(stage), "{stage}");
+        }
     }
 
     /// The four helpers ask the read-only label and query endpoints, with the selector built

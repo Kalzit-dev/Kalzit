@@ -3,14 +3,18 @@ import type { DashboardModel, PanelModel } from "./model";
 /**
  * Unsaved work on one dashboard, kept in this tab's session storage so a reload (or the panel
  * editor's address opened again in the same tab) comes back to it: the draft, and the panel the
- * editor holds that is not in the draft yet. Kept per account, organization and dashboard, and
- * only for the version it was made on; a newer saved version starts clean. Signing out forgets
+ * editor holds that is not in the draft yet. Kept per account, organization and dashboard, with
+ * the version it was made on: a newer saved version does not drop it (heldDashboard.ts). Signing out forgets
  * every kept draft (`forgetDrafts`), so the next person in the tab never sees one. Only the few
  * latest drafts are kept. Storage can be missing or full; then nothing is kept, nothing breaks.
  */
 export interface KeptDraft {
   version: number;
   model: DashboardModel;
+  /** The saved dashboard the draft was made on, of `version`; absent while nothing changed. */
+  base?: DashboardModel | undefined;
+  /** Edit mode was open with nothing changed: there is no work to miss. */
+  unchanged?: boolean | undefined;
   /** The open editor: the panel's id, or `new` for one being added, and the panel as edited. */
   editor?: { key: string; panel: PanelModel } | undefined;
   /**
@@ -59,10 +63,11 @@ function keys(store: Storage): string[] {
   return found;
 }
 
+/** The draft kept for the dashboard; with `version`, only one made on that version. */
 export function readDraft(
   owner: DraftOwner,
   dashboardId: string,
-  version: number,
+  version?: number,
 ): KeptDraft | null {
   try {
     const raw = storage()?.getItem(key(owner, dashboardId)) ?? null;
@@ -76,10 +81,9 @@ export function readDraft(
       // Written by this account in this organization, for this version.
       kept.userId !== owner.userId ||
       kept.orgId !== owner.orgId ||
-      kept.version !== version ||
-      typeof kept.model !== "object" ||
-      kept.model === null ||
-      !Array.isArray(kept.model.panels)
+      typeof kept.version !== "number" ||
+      (version !== undefined && kept.version !== version) ||
+      !isModel(kept.model)
     ) {
       return null;
     }
@@ -91,12 +95,25 @@ export function readDraft(
       kept.editor.panel !== null
         ? kept.editor
         : undefined;
-    return kept.fromView === true && editor !== undefined
-      ? { version, model: kept.model, editor, fromView: true }
-      : { version, model: kept.model, editor };
+    const made = { version: kept.version, model: kept.model, editor };
+    if (kept.fromView === true && editor !== undefined) {
+      return { ...made, fromView: true };
+    }
+    if (kept.unchanged === true) {
+      return { ...made, unchanged: true };
+    }
+    return isModel(kept.base) ? { ...made, base: kept.base } : made;
   } catch {
     return null;
   }
+}
+
+function isModel(value: unknown): value is DashboardModel {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Array.isArray((value as Partial<DashboardModel>).panels)
+  );
 }
 
 /** Keeps `draft` for the dashboard, or forgets it with `null`. */
@@ -111,7 +128,12 @@ export function writeDraft(owner: DraftOwner, dashboardId: string, draft: KeptDr
       return;
     }
     const stored: Stored = { ...draft, userId: owner.userId, orgId: owner.orgId, at: Date.now() };
-    store.setItem(key(owner, dashboardId), JSON.stringify(stored));
+    try {
+      store.setItem(key(owner, dashboardId), JSON.stringify(stored));
+    } catch {
+      // No room for both: the draft matters more than what it was made on.
+      store.setItem(key(owner, dashboardId), JSON.stringify({ ...stored, base: undefined }));
+    }
     // Only the latest few: this one and the newest others; older drafts of this tab go.
     const mine = key(owner, dashboardId);
     const ages = keys(store)

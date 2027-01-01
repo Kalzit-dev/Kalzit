@@ -213,6 +213,8 @@ pub struct Held {
     /// What a panel's result was read for (`request_key`): a snapshot keeps the levels worked
     /// out on it only for the same range and values.
     pub request: Option<String>,
+    /// What became of the selection it was read with, for every answer that shows it.
+    pub selection: Option<crate::shapes::SelectionOutcome>,
     /// The community and component levels worked out on it, by `Level::partition_key`, at most
     /// `MAX_PARTITIONS`; 4 bytes per node each, counted in `bytes` from the start.
     partitions: Mutex<Vec<(String, Arc<groups::Partition>)>>,
@@ -256,6 +258,7 @@ impl Held {
             read_ms,
             source: None,
             request: None,
+            selection: None,
             partitions: Mutex::default(),
             computing: tokio::sync::Mutex::new(()),
             idle_ms: 0,
@@ -291,6 +294,12 @@ impl Held {
         self
     }
 
+    /// What became of the selection (`selection`).
+    pub fn with_selection(mut self, selection: Option<crate::shapes::SelectionOutcome>) -> Self {
+        self.selection = selection;
+        self
+    }
+
     /// A level's partition worked out before.
     pub fn partition(&self, key: &str) -> Option<Arc<groups::Partition>> {
         self.partitions.lock_or_recover().iter().find(|(k, _)| k == key).map(|(_, p)| p.clone())
@@ -317,16 +326,17 @@ impl Held {
 }
 
 /// What a panel's query is read for: what the panel reads (its kind, queries, steps and time
-/// overrides), its range and the values of the dashboard's variables
-/// (`sharing::current_variables`), as one key.
+/// overrides), its range, the values of the dashboard's variables
+/// (`sharing::current_variables`) and the filters of a selection, as one key.
 pub fn request_key(
     panel: &crate::dashboards::model::Panel,
     range: &crate::shapes::TimeRange,
     variables: &std::collections::BTreeMap<String, serde_json::Value>,
+    filters: &[crate::shapes::AdhocFilter],
 ) -> String {
     use sha2::Digest;
     let reads = (&panel.kind, &panel.targets, &panel.transformations, &panel.time_from, &panel.time_shift);
-    let content = serde_json::to_vec(&(reads, range.from, range.to, variables)).unwrap_or_default();
+    let content = serde_json::to_vec(&(reads, range.from, range.to, variables, filters)).unwrap_or_default();
     hex::encode(sha2::Sha256::digest(&content))
 }
 

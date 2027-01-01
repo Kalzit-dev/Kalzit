@@ -2,11 +2,12 @@ import type { SettingKey } from "../../api/generated/shapes";
 import { catalogs, hasMessage, type MessageKey, type Translate } from "../../i18n/i18n";
 import type { Setting } from "./api";
 import * as shared from "./catalog";
+import * as settings from "./settingTexts";
 
 /**
- * The names of settings and audit actions for the administration: those of catalog.ts, whose texts
- * are in the start catalog, and those of the sign-in page, which only these pages show and which
- * load with them (area signInPage). Nothing of the first page load may import this module.
+ * The names of settings and audit actions for the administration: those of settingTexts.ts and
+ * catalog.ts, and those of the sign-in page, which only these pages show and which load with them
+ * (area signInPage). Nothing of the first page load may import this module.
  */
 
 /** The settings with their texts in the area signInPage, by their name there. */
@@ -51,26 +52,26 @@ export function signInPageReason(
 export function settingMessage(key: SettingKey, part: "label" | "description"): MessageKey {
   return ofSignInPage(key)
     ? `signInPage.setting.${SIGN_IN_PAGE[key]}.${part}`
-    : shared.settingMessage(key, part);
+    : settings.settingMessage(key, part);
 }
 
 /** Whether the UI has texts for a setting; a newer server may send keys this UI does not know. */
 export function isKnownSetting(key: string): key is SettingKey {
-  return ofSignInPage(key) || shared.isKnownSetting(key);
+  return ofSignInPage(key) || settings.isKnownSetting(key);
 }
 
 /** A setting's label and description in the user's language, the server's text as fallback. */
 export function settingText(
   t: Translate,
   setting: Pick<Setting, "key" | "description">,
-): shared.SettingText {
+): settings.SettingText {
   return ofSignInPage(setting.key)
     ? {
         label: t(settingMessage(setting.key, "label")),
         description: t(settingMessage(setting.key, "description")),
         fromServer: false,
       }
-    : shared.settingText(t, setting);
+    : settings.settingText(t, setting);
 }
 
 /** A setting's name in notices and dialogs: its label, or the key for a setting not known here. */

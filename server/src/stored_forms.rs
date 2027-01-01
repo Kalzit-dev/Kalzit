@@ -78,6 +78,17 @@ const NEW: &[New] = &[
     New { form: "start/settings.rs LearnSettings", since: "0.9.2", before: "as `StoredView`" },
     New { form: "start/settings.rs FirstStepsSettings", since: "0.9.2", before: "as `StoredView`" },
     New {
+        form: "selection/settings.rs StoredSelection",
+        since: "0.9.2",
+        before: "does not know the table `dashboard_selection` (an addition) and leaves it as it is",
+    },
+    New { form: "selection/settings.rs StoredPanelSelection", since: "0.9.2", before: "as `StoredSelection`" },
+    New { form: "selection/settings.rs MatchBy", since: "0.9.2", before: "as `StoredSelection`" },
+    New { form: "selection/settings.rs Role", since: "0.9.2", before: "as `StoredSelection`" },
+    New { form: "selection/settings.rs Release", since: "0.9.2", before: "as `StoredSelection`" },
+    New { form: "selection/settings.rs ValueType", since: "0.9.2", before: "as `StoredSelection`" },
+    New { form: "selection/settings.rs Mapping", since: "0.9.2", before: "as `StoredSelection`" },
+    New {
         form: "sign_in_page/mod.rs Texts",
         since: "0.9.2",
         before: "does not know the settings of the sign-in page's design, leaves them as they are and shows the \
@@ -115,6 +126,8 @@ const NOT_STORED: &[&str] = &[
     "graph_hold/groups.rs SummaryRequest",
     "graph_hold/rows.rs",
     "reports/model.rs ReportInput",
+    "selection/settings.rs SentPanel",
+    "selection/settings.rs SentSelection",
     "shapes.rs",
     "start/document.rs SentBlock",
     "start/document.rs SentGrid",
@@ -138,6 +151,8 @@ const ALSO_STORED: &[&str] = &[
     "routes/playlists.rs Item",
     "routes/saml.rs Draft",
     "routes/sso.rs Draft",
+    "selection/settings.rs StoredPanelSelection",
+    "selection/settings.rs StoredSelection",
     // The results in snapshots.
     "shapes.rs QueryResult",
     "start/document.rs StoredView",

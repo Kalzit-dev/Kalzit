@@ -382,6 +382,8 @@ export const ALL_SECTIONS: readonly SectionDef[] = [
       "datasources.sqlite_dirs",
       "datasources.file_dirs",
       "datasources.query_timeout_secs",
+      "cross_filter.enabled",
+      "cross_filter.requests_per_minute",
       "datasources.max_rows",
       "datasources.max_response_bytes",
       "datasources.max_parallel_queries",
@@ -627,6 +629,7 @@ export const ALL_SECTIONS: readonly SectionDef[] = [
       "appearance.regional_format",
       "dashboards.default_time_range",
       "dashboards.new_in_team_space",
+      "cross_filter.org_enabled",
       // Organizations may only be stricter than the server: inherit, or off for their members.
       "signin.local_password" as string as SettingKey,
       "security.two_factor_required",

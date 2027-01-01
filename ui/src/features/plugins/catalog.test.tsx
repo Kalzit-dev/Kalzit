@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FakeServer } from "../../test/fakeServer";
+import { pickOption } from "../../test/select";
 import { openAdmin } from "../admin/test/openAdmin";
 import { CATALOG_AT, catalogItem } from "./test/fakeCatalog";
 import { fakePlugin } from "./test/fakePlugins";
@@ -46,6 +47,92 @@ function ready(server: FakeServer, items = [catalogItem()]) {
 }
 
 describe("Plugins, catalog", () => {
+  const ADDRESS = "/api/admin/settings/plugins.catalog_url";
+
+  async function address(): Promise<HTMLInputElement> {
+    return (await screen.findByRole("textbox", {
+      name: "Address of the catalog",
+    })) as HTMLInputElement;
+  }
+
+  it("saves an address once when Enter and leaving the field both ask for it", async () => {
+    const { user, server } = await openCatalog();
+    const field = await address();
+    const release = server.holdNext(ADDRESS);
+    await user.type(field, "https://mirror.intern/index.json{Enter}");
+    await user.tab();
+    release();
+    expect(await screen.findByText("The catalog address is saved.")).toBeTruthy();
+    expect(calls(server, "PATCH", ADDRESS)).toHaveLength(1);
+    expect(screen.queryByText(/Enter an https:\/\/ address/)).toBeNull();
+    expect(screen.queryByText(/saved a newer version/)).toBeNull();
+  });
+
+  it("saves an address entered while another is being saved after it, on its version", async () => {
+    const { user, server } = await openCatalog();
+    const field = await address();
+    const release = server.holdNext(ADDRESS);
+    await user.type(field, "https://one.intern/index.json{Enter}");
+    await user.clear(field);
+    await user.type(field, "https://two.intern/index.json");
+    await user.tab();
+    release();
+    await waitFor(() =>
+      expect(server.areas.pluginCatalog.url).toBe("https://two.intern/index.json"),
+    );
+    expect(calls(server, "PATCH", ADDRESS).map((call) => call.body)).toEqual([
+      { value: "https://one.intern/index.json", version: 0 },
+      { value: "https://two.intern/index.json", version: 1 },
+    ]);
+    await waitFor(() => expect(field.value).toBe("https://two.intern/index.json"));
+  });
+
+  it("sends the address entered meanwhile after an Undo or another setting's save too", async () => {
+    const { user, server } = await openCatalog();
+    const field = await address();
+    await user.type(field, "https://one.intern/index.json{Enter}");
+    await screen.findByText("The catalog address is saved.");
+    let release = server.holdNext(ADDRESS);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await user.clear(field);
+    await user.type(field, "https://two.intern/index.json{Enter}");
+    release();
+    await waitFor(() =>
+      expect(server.areas.pluginCatalog.url).toBe("https://two.intern/index.json"),
+    );
+
+    release = server.holdNext(ADDRESS);
+    await user.clear(field);
+    await user.type(field, "https://three.intern/index.json{Enter}");
+    await pickOption(user, screen.getByRole("combobox", { name: "Load again every" }), "6");
+    await waitFor(() => expect(server.areas.pluginCatalog.refreshHours).toBe(6));
+    await user.clear(field);
+    await user.type(field, "https://four.intern/index.json{Enter}");
+    release();
+    await waitFor(() =>
+      expect(server.areas.pluginCatalog.url).toBe("https://four.intern/index.json"),
+    );
+    expect(calls(server, "PATCH", ADDRESS).map((call) => call.body)).toEqual([
+      { value: "https://one.intern/index.json", version: 0 },
+      { value: "", version: 1 },
+      { value: "https://two.intern/index.json", version: 2 },
+      { value: "https://three.intern/index.json", version: 3 },
+      { value: "https://four.intern/index.json", version: 4 },
+    ]);
+    await waitFor(() => expect(field.value).toBe("https://four.intern/index.json"));
+  });
+
+  it("does not call an address invalid when its save failed for another reason", async () => {
+    const { user, server } = await openCatalog();
+    const field = await address();
+    server.failNext(ADDRESS, 503, "busy", "PATCH");
+    await user.type(field, "https://mirror.intern/index.json{Enter}");
+    await waitFor(() => expect(calls(server, "PATCH", ADDRESS)).toHaveLength(1));
+    expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Enter an https:\/\/ address/)).toBeNull();
+    expect(field.value).toBe("https://mirror.intern/index.json");
+  });
+
   it("is off by default, says it connects nowhere, and turns on with its address", async () => {
     const { user, server } = await openCatalog();
     expect(await screen.findByRole("heading", { name: "The catalog is off" })).toBeTruthy();

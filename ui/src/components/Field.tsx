@@ -395,6 +395,19 @@ export interface InputProps extends Without<InputHTMLAttributes<HTMLInputElement
   ref?: Ref<HTMLInputElement> | undefined;
 }
 
+/**
+ * The wheel over a focused number field scrolls the page and leaves the number alone. A browser
+ * steps the number right after the event unless the field is read-only, which it is until then;
+ * the event itself stays, so the page scrolls on.
+ */
+function keepNumber(input: HTMLInputElement) {
+  if (input.type !== "number" || input.readOnly) return;
+  input.readOnly = true;
+  setTimeout(() => {
+    input.readOnly = false;
+  }, 0);
+}
+
 /** A text input in the kit's look; inside a `<Field>` it is labelled and described by it. */
 export function Input({
   mono = false,
@@ -402,12 +415,20 @@ export function Input({
   className,
   id,
   ref,
+  onWheel,
   ...rest
 }: InputProps) {
   const base = mono ? "input input--mono" : "input";
   const field = useFieldControl();
   return (
-    <input ref={ref} {...controlProps(standalone ? null : field, rest, base, className, id)} />
+    <input
+      ref={ref}
+      {...controlProps(standalone ? null : field, rest, base, className, id)}
+      onWheel={(event) => {
+        keepNumber(event.currentTarget);
+        onWheel?.(event);
+      }}
+    />
   );
 }
 

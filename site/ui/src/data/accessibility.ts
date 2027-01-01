@@ -47,6 +47,8 @@ export const KEYBOARD_EXAMPLES: Readonly<Record<string, string>> = {
   FocusPointField: "focus-point-field",
   RangeSlider: "range-slider",
   "NumberStepper, **NumberInput**": "number-stepper",
+  useNumberText: "text-field",
+  "Input of type number": "text-field",
   "ValueButton, **LegendKey**": "value-button",
   "ChoiceCard, **PictureTile**": "choice-card",
   "RowButton, **BadgeButton**, **AddPlace**, **NextStepButton**": "row-button",
