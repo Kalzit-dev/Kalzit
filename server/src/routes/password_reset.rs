@@ -388,6 +388,7 @@ async fn complete(
     };
     crate::audit::record(&mut tx, &event).await?;
     crate::db::commit(tx).await?;
+    crate::live::check_person(&state, &found.user_id).await;
     // Whoever locked the account out with wrong passwords has no say over the new one.
     state.account_limiter.reset(&account_key(&found.email));
     Ok(StatusCode::NO_CONTENT)

@@ -192,7 +192,7 @@ test("every page's header, toolbar, content and save bar share the page's edges"
   expect(wrong, wrong.join("\n")).toEqual([]);
 });
 
-/** Where a list's columns begin, each is at its narrowest. */
+/** Each column is at its narrowest where the columns begin (72rem of the list's own width). */
 test("the accounts at 1160 px: no address and no word breaks", async ({ page }) => {
   await signInOwner(page);
   // One account with a long name, organization and address, as in a German company.
@@ -209,12 +209,12 @@ test("the accounts at 1160 px: no address and no word breaks", async ({ page }) 
     }
     await route.fulfill({ response: answer, json: body });
   });
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize({ width: 1920, height: 1000 });
   await page.goto("/admin/server/users");
   const list = page.locator(".list--columns");
   await expect(list.getByText("maria.kesselring@basalt-operations.example")).toBeVisible();
   const ownWidth = () => page.locator("[data-list-room]").evaluate((area) => area.clientWidth);
-  await page.setViewportSize({ width: 1440 + 1160 - (await ownWidth()), height: 1000 });
+  await page.setViewportSize({ width: 1920 + 1160 - (await ownWidth()), height: 1000 });
   await expect.poll(ownWidth).toBe(1160);
   await settle(page);
   const broken = await list.evaluate((node) => {

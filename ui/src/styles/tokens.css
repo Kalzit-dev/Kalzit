@@ -1204,6 +1204,8 @@
 
     --font-size-display: 2rem;
     --size-picker-card: 7rem;
+    /* A tile of the chart picker: two beside each other in the options at their first width. */
+    --size-picker-tile: 8.75rem;
     --size-bar-gauge: 1.5rem;
   }
 }

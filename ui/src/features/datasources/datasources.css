@@ -207,8 +207,8 @@
   }
 
   /*
-   * Once a kind is chosen the form takes the page; what the kind is and "Change kind" stand over
-   * it, on a wide window in a card beside it that ends where the steps above end.
+   * Once a kind is chosen the form takes the page; what the kind is and "Change kind" stand in a
+   * card over it, on a wide window beside it, where the card ends where the steps above end.
    */
   .ds-new.ds-new--chosen {
     grid-template-columns: minmax(0, 1fr);
@@ -218,10 +218,10 @@
     display: grid;
     gap: var(--space-2);
     min-width: 0;
-  }
-
-  .ds-new__kind > .ds-side__title {
-    display: none;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-raised);
   }
 
   @media (min-width: 72rem) {
@@ -232,14 +232,6 @@
     .ds-new__kind {
       grid-row: 1;
       grid-column: 2;
-      padding: var(--space-4);
-      border: var(--border-width) solid var(--border);
-      border-radius: var(--radius-lg);
-      background: var(--bg-raised);
-    }
-
-    .ds-new__kind > .ds-side__title {
-      display: block;
     }
   }
 

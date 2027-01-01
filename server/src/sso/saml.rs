@@ -378,7 +378,13 @@ pub struct Asserted {
     /// Attribute values by `Name`, and by `FriendlyName` where the provider sends one.
     pub attributes: BTreeMap<String, Vec<String>>,
     pub authn_contexts: Vec<String>,
+    /// The first value of an attribute that holds a picture (`PICTURE_ATTRIBUTES`): an address, or
+    /// the picture in base64, which is longer than what `attributes` keeps.
+    pub picture: Option<String>,
 }
+
+/// Attributes with the person's picture, by their usual names and the OID of `jpegPhoto`.
+const PICTURE_ATTRIBUTES: &[&str] = &["picture", "thumbnailPhoto", "jpegPhoto", "urn:oid:0.9.2342.19200300.100.1.60"];
 
 /// Checks a SAML Response completely: structure, signatures with the pinned certificates, the
 /// consumed assertion and its conditions. A replayed assertion ID is the caller's check
@@ -694,6 +700,7 @@ fn check_assertion(doc: &Document<'_>, assertion: NodeId, expected: &Expected<'_
         }
     }
     let mut attributes: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut picture = None;
     for statement in children(doc, assertion, ASSERTION, "AttributeStatement") {
         for a in children(doc, statement, ASSERTION, "Attribute") {
             let values: Vec<String> = children(doc, a, ASSERTION, "AttributeValue")
@@ -702,7 +709,11 @@ fn check_assertion(doc: &Document<'_>, assertion: NodeId, expected: &Expected<'_
                 .filter(|v| v.chars().count() <= 1024)
                 .take(500)
                 .collect();
-            for key in [attr(doc, a, "Name"), attr(doc, a, "FriendlyName")].into_iter().flatten() {
+            let names = [attr(doc, a, "Name"), attr(doc, a, "FriendlyName")];
+            if picture.is_none() && names.iter().flatten().any(|n| PICTURE_ATTRIBUTES.contains(n)) {
+                picture = child(doc, a, ASSERTION, "AttributeValue").and_then(|v| text(doc, v));
+            }
+            for key in names.into_iter().flatten() {
                 attributes.entry(key.to_string()).or_default().extend(values.iter().cloned());
             }
         }
@@ -715,6 +726,7 @@ fn check_assertion(doc: &Document<'_>, assertion: NodeId, expected: &Expected<'_
         name_id_format,
         attributes,
         authn_contexts,
+        picture,
     })
 }
 
@@ -757,6 +769,7 @@ pub fn person(config: &SamlConfig, asserted: &Asserted) -> Person {
         groups,
         mfa_done,
         auth_time: None,
+        picture: asserted.picture.as_deref().and_then(crate::pictures::Source::parse),
     }
 }
 
@@ -1001,6 +1014,7 @@ mod tests {
                 vec!["CN=Vertrieb,OU=Gruppen,DC=example".to_string(), " ".to_string()],
             )]),
             authn_contexts: vec!["urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport".into()],
+            picture: None,
         };
         let p = person(&config, &asserted);
         assert_eq!(p.email.as_deref(), Some("lea@example.de"));

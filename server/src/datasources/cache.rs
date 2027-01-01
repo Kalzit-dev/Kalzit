@@ -529,7 +529,11 @@ pub struct QueryCache {
     /// Tells the other servers on the same database about a rights change (`cluster`); unset
     /// for a single server.
     publisher: std::sync::OnceLock<crate::cluster::Publisher>,
+    /// Told about every rights change this server makes or hears of (`on_rights_change`).
+    listener: std::sync::OnceLock<RightsListener>,
 }
+
+type RightsListener = Box<dyn Fn(Option<&str>) + Send + Sync>;
 
 impl QueryCache {
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
@@ -557,6 +561,12 @@ impl QueryCache {
         let _ = self.publisher.set(publisher);
     }
 
+    /// Calls `listener` with the organization (`None`: the whole server) at every rights change,
+    /// here or on another server: live connections check their access again then.
+    pub fn on_rights_change(&self, listener: impl Fn(Option<&str>) + Send + Sync + 'static) {
+        let _ = self.listener.set(Box::new(listener));
+    }
+
     /// Rights changed in an organization (`None`: on the whole server): its kept answers are no
     /// longer served, here and on the other servers on the same database.
     pub fn rights_changed(&self, org_id: Option<&str>) {
@@ -572,6 +582,10 @@ impl QueryCache {
         match org_id {
             Some(org_id) => *g.orgs.entry(org_id.to_string()).or_default() += 1,
             None => g.global += 1,
+        }
+        drop(g);
+        if let Some(listener) = self.listener.get() {
+            listener(org_id);
         }
     }
 
