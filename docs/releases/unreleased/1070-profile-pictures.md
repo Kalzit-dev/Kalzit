@@ -1,7 +1,8 @@
 ## Improved
 
 - Profile pictures: when a server admin allows them, everyone can upload a picture in their account,
-  choose the round part that shows, and remove it again. It appears wherever Kalzit shows a person:
+  choose the round part that shows, and remove it again, with Undo while the ten uploads of an hour
+  last; the card says so before the last one. It appears wherever Kalzit shows a person:
   members, teams, the audit log, dashboards, versions, saved analyses and reports. Without one, the
   initials have a quiet tint that stays the same for each person. Pictures are kept in Kalzit's own
   database; nothing is asked of a service on the internet.
