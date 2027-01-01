@@ -4,9 +4,7 @@
  */
 @layer kit.parts {
   .avatar-row {
-    /* What an avatar stands on: the gap between two that overlap, and the veil of an idle one. */
-    --avatar-ground: var(--bg);
-
+    isolation: isolate;
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -29,7 +27,7 @@
 
   /* The one pointed at or focused lies over its neighbors, whole. */
   .avatar-row__item:is(:hover, :focus-within) {
-    z-index: 1;
+    z-index: var(--z-over-neighbor);
   }
 
   .avatar-row__button {
@@ -37,9 +35,9 @@
     padding: 0;
     border: 0;
     border-radius: var(--radius-pill);
-    background: var(--avatar-ground);
+    background: var(--bg);
     /* The ground between two avatars, not a frame of the picture. */
-    box-shadow: 0 0 0 var(--size-avatar-gap) var(--avatar-ground);
+    box-shadow: 0 0 0 var(--size-avatar-gap) var(--bg);
     color: inherit;
     font: inherit;
     cursor: pointer;

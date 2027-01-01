@@ -190,6 +190,8 @@
     /* Layers, lowest first. Below: under the content of its own element (a key cap's surface). */
     --z-below: -1;
     --z-base: 0;
+    /* One of a row that overlaps, over the one beside it (AvatarRow). */
+    --z-over-neighbor: 1;
     /* The first column of a wide table, which stays put while the others scroll under it. */
     --z-sticky-column: 5;
     --z-sticky: 10;

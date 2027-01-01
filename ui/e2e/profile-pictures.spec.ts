@@ -61,7 +61,9 @@ test("a picture is uploaded, seen by someone else and removed by an administrato
   await other.goto("/admin/org/members");
   const row = other.getByRole("row", { name: member.name });
   await expect(row.locator(".avatar img")).toHaveJSProperty("naturalWidth", 64);
-  await row.getByRole("button", { name: t("admin.members.moreFor", { name: member.name }) }).click();
+  await row
+    .getByRole("button", { name: t("admin.members.moreFor", { name: member.name }) })
+    .click();
   await other.getByRole("menuitem", { name: t("people.picture.removeOfAsk") }).click();
   const ask = other.getByRole("dialog", { name: t("people.picture.removeOf") });
   await ask.getByRole("button", { name: t("admin.common.remove") }).click();

@@ -25,14 +25,9 @@ import {
   removePicture,
   uploadPicture,
 } from "./api";
-import { personQuery } from "./people";
 import type { CropDialogProps } from "./CropDialog";
-import {
-  type ChosenPicture,
-  PICTURE_TYPES,
-  type PictureProblem,
-  readPicture,
-} from "./readPicture";
+import { personQuery } from "./people";
+import { type ChosenPicture, PICTURE_TYPES, type PictureProblem, readPicture } from "./readPicture";
 import "./ownPicture.css";
 
 export const OWN_PICTURE_KEY = ["own-picture"] as const;
@@ -169,7 +164,11 @@ export function OwnPictureCard({ me }: { me: Me }) {
       name={me.name}
       person={me.id}
       size="profile"
-      src={data?.enabled === true && data.picture !== null ? pictureUrl(me.id, data.picture, 256) : null}
+      src={
+        data?.enabled === true && data.picture !== null
+          ? pictureUrl(me.id, data.picture, 256)
+          : null
+      }
     />
   );
   if (data === undefined || !data.enabled) {
