@@ -11,7 +11,8 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
-use crate::shapes::Unread;
+use super::units;
+use crate::shapes::{Field, Unread};
 
 pub type Rgb = (u8, u8, u8);
 
@@ -113,6 +114,8 @@ pub struct Options {
     pub min: Option<f64>,
     pub max: Option<f64>,
     pub comparison: bool,
+    /// The unit and decimals values are written with; an unknown stored unit is left out.
+    pub style: units::Style,
 }
 
 impl Options {
@@ -160,6 +163,14 @@ impl Options {
             min: map.get("min").and_then(Value::as_f64),
             max: map.get("max").and_then(Value::as_f64),
             comparison: map.get("comparison").and_then(Value::as_bool) == Some(true),
+            style: units::Style {
+                unit: map.get("unit").and_then(Value::as_str).filter(|u| !u.is_empty()).map(str::to_string),
+                decimals: map
+                    .get("decimals")
+                    .and_then(Value::as_f64)
+                    .filter(|d| d.fract() == 0.0)
+                    .map(|d| d.clamp(0.0, units::MAX_DECIMALS as f64) as usize),
+            },
         }
     }
 
@@ -304,21 +315,43 @@ impl FieldConfig {
         }
     }
 
-    /// The options in effect for a field (`fieldOptionsFor`); `also` is a further name the
-    /// overrides may match, such as a pie slice's category (`rowOptions`).
-    pub fn options_for(&self, name: &str, labels: Option<&BTreeMap<String, String>>, also: Option<&str>) -> Options {
+    /// The options in effect for a field (`fieldOptionsFor`), the unit its source sent the lowest;
+    /// `also` is a further name the overrides may match, such as a pie slice's category
+    /// (`rowOptions`).
+    pub fn for_field(&self, field: &Field, also: Option<&str>) -> Options {
+        self.options_for(&field.name, field.labels.as_ref(), field.unit.as_deref(), also)
+    }
+
+    fn options_for(
+        &self,
+        name: &str,
+        labels: Option<&BTreeMap<String, String>>,
+        unit: Option<&str>,
+        also: Option<&str>,
+    ) -> Options {
         let full = ui_series_name(name, labels);
         let mut names = vec![name, full.as_str()];
         if let Some(also) = also {
             names.push(also);
         }
-        let mut options = self.defaults.clone();
+        // A unit Kalzit does not know (an id another tool stored) counts as none (`shownFieldConfig`).
+        let unknown =
+            |key: &str, value: &Value| key == "unit" && value.as_str().is_some_and(|u| !units::is_known(u));
+        let mut options = Map::new();
+        if let Some(unit) = unit.filter(|u| !u.is_empty()) {
+            options.insert("unit".into(), unit.into());
+        }
+        for (key, value) in &self.defaults {
+            if !unknown(key, value) {
+                options.insert(key.clone(), value.clone());
+            }
+        }
         for (matcher, properties) in &self.overrides {
             if Self::matches(matcher, &names) {
                 for (key, value) in properties {
                     if value.is_null() {
                         options.remove(key);
-                    } else {
+                    } else if !unknown(key, value) {
                         options.insert(key.clone(), value.clone());
                     }
                 }
@@ -355,14 +388,35 @@ mod tests {
                 { "matcher": { "type": "regex", "value": "(" }, "properties": { "color": "ok" } }
             ]
         }));
-        let a = config.options_for("a", None, None);
+        let a = config.options_for("a", None, None, None);
         assert_eq!((a.color, a.display_name.as_deref()), (Some(PALETTE[2]), Some("Alle")));
-        assert_eq!(config.options_for("b", None, None).color, Some((0, 255, 0)));
+        assert_eq!(config.options_for("b", None, None, None).color, Some((0, 255, 0)));
         let labels = BTreeMap::from([("host".to_string(), "x".to_string())]);
-        let c = config.options_for("cpu", Some(&labels), None);
+        let c = config.options_for("cpu", Some(&labels), None, None);
         assert_eq!((c.color, c.display_name.as_deref()), (None, Some("X")));
         // A slice's name matches too.
-        assert_eq!(config.options_for("value", None, Some("b")).color, Some((0, 255, 0)));
+        assert_eq!(config.options_for("value", None, None, Some("b")).color, Some((0, 255, 0)));
+    }
+
+    #[test]
+    fn units_follow_the_overrides_and_unknown_ones_count_as_none() {
+        let config = FieldConfig::parse(&json!({
+            "defaults": { "unit": "currencyEUR", "decimals": 1 },
+            "overrides": [
+                { "matcher": { "type": "name", "value": "size" }, "properties": { "unit": "bytes", "decimals": null } },
+                { "matcher": { "type": "name", "value": "bare" }, "properties": { "unit": null } },
+                { "matcher": { "type": "name", "value": "odd" }, "properties": { "unit": "kbytes" } }
+            ]
+        }));
+        let of = |name: &str| {
+            let o = config.options_for(name, None, Some("ms"), None);
+            (o.style.unit, o.style.decimals)
+        };
+        // The source's own unit stays in effect where the stored one is unknown.
+        assert_eq!(of("any"), (Some("ms".into()), Some(1)));
+        assert_eq!(of("odd"), (Some("ms".into()), Some(1)));
+        assert_eq!(of("size"), (Some("bytes".into()), None));
+        assert_eq!(of("bare"), (None, Some(1)));
     }
 
     #[test]
@@ -373,7 +427,7 @@ mod tests {
             ] },
             "mappings": [{ "type": "value", "value": "7", "tone": "chart-2" }, { "type": "regex", "pattern": "^x", "tone": "neutral" }]
         } }));
-        let o = config.options_for("v", None, None);
+        let o = config.options_for("v", None, None, None);
         let at = |v: Value| o.value_color(&v, (0.0, 100.0));
         assert_eq!(at(json!(7)), Some(PALETTE[1]));
         assert_eq!(at(json!(10)), Some(OK));
@@ -384,18 +438,18 @@ mod tests {
         let any = FieldConfig::parse(&json!({ "defaults": { "mappings": [
             { "type": "value", "value": "(binary, 2 B)", "tone": "warn" }, { "type": "regex", "pattern": ".", "tone": "ok" }
         ] } }));
-        let mapped = |v: &str| any.options_for("v", None, None).value_color(&json!(v), (0.0, 1.0));
+        let mapped = |v: &str| any.options_for("v", None, None, None).value_color(&json!(v), (0.0, 1.0));
         assert_eq!((mapped("a"), mapped("(binary, 9 B)"), mapped("(binary, 2 B)")), (Some(OK), None, Some(WARN)));
         assert_eq!(at(Value::Null), None);
         let percent = FieldConfig::parse(&json!({ "defaults": { "max": 200,
             "thresholds": { "mode": "percentage", "steps": [{ "value": null, "tone": "ok" }, { "value": 50, "tone": "warn" }] } } }));
-        let p = percent.options_for("v", None, None);
+        let p = percent.options_for("v", None, None, None);
         assert_eq!(
             (p.value_color(&json!(90), (0.0, 100.0)), p.value_color(&json!(110), (0.0, 100.0))),
             (Some(OK), Some(WARN))
         );
         assert_eq!(
-            FieldConfig::parse(&json!({})).options_for("v", None, None).value_color(&json!(1), (0.0, 1.0)),
+            FieldConfig::parse(&json!({})).options_for("v", None, None, None).value_color(&json!(1), (0.0, 1.0)),
             None
         );
     }
@@ -411,6 +465,6 @@ mod tests {
         assert_eq!((ramp.series_color(0, 3, false), ramp.series_color(2, 3, false)), (RAMP_BLUES[0], RAMP_BLUES[4]));
         let config = FieldConfig::parse(&json!({ "defaults": { "colorScheme": "thresholds",
             "thresholds": { "mode": "absolute", "steps": [{ "value": null, "tone": "warn", "color": "#123456" }] } } }));
-        assert_eq!(config.options_for("x", None, None).series_color(0, 2, false), (0x12, 0x34, 0x56));
+        assert_eq!(config.options_for("x", None, None, None).series_color(0, 2, false), (0x12, 0x34, 0x56));
     }
 }
