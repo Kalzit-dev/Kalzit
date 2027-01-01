@@ -22,7 +22,7 @@
   }
 
   .avatar-row__item + .avatar-row__item {
-    margin-inline-start: calc(-1 * var(--size-avatar-overlap));
+    margin-inline-start: var(--space-avatar-overlap);
   }
 
   /* The one pointed at or focused lies over its neighbors, whole. */
@@ -73,16 +73,13 @@
 
   @keyframes avatar-row-in {
     from {
-      width: 0;
-      opacity: 0;
-      transform: translateX(var(--space-3));
+      transform: translateX(var(--space-3)) scale(0.5);
     }
   }
 
   @keyframes avatar-row-out {
     to {
-      width: 0;
-      opacity: 0;
+      transform: scale(0);
     }
   }
 

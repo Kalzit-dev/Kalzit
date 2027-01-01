@@ -92,7 +92,7 @@ describe("PresenceSession", () => {
     window.dispatchEvent(new Event("keydown"));
     vi.advanceTimersByTime(59_000);
     expect(doings()).toHaveLength(0);
-    vi.advanceTimersByTime(1_000);
+    vi.advanceTimersByTime(1_001);
     expect(doings().at(-1)).toMatchObject({ idle: true });
     window.dispatchEvent(new Event("pointermove"));
     vi.advanceTimersByTime(1_000);

@@ -79,6 +79,7 @@ test("two people talk about a panel, and each sees the other's words at once", a
   await expect(drawer(other.page).getByText(t("comments.empty.title"))).toBeVisible();
 
   // The owner writes about the panel from its menu.
+  await page.getByRole("article", { name: "Inlet", exact: true }).hover();
   await page
     .getByRole("button", { name: t("dashboards.panel.menuNamed", { title: "Inlet" }) })
     .click();
