@@ -43,6 +43,8 @@ export interface FakeSsoState {
   passwordForm: PasswordFormMode;
   localPassword: "on" | "off";
   localVersion: number;
+  /** Whether the sign-in page shows a provider; without one the local sign-in is the last way in. */
+  providersShown: boolean;
   breakGlass: { userId: string; name: string; email: string } | null;
   readOnly: boolean;
   checks: LocalChecks;
@@ -247,6 +249,7 @@ function initialState(): FakeSsoState {
     passwordForm: "collapsed",
     localPassword: "on",
     localVersion: 0,
+    providersShown: true,
     breakGlass: null,
     readOnly: false,
     passkeySignIn: false,
@@ -1013,6 +1016,9 @@ export function handleSsoRoute(
     }
     if (input.version !== state.localVersion) {
       return error(409, "version_conflict");
+    }
+    if (input.localPassword === "off" && !state.providersShown) {
+      return refusal(409, "conflict", "sign_in_page.last_method");
     }
     state.localPassword = input.localPassword as "on" | "off";
     state.passwordForm = input.passwordForm as PasswordFormMode;

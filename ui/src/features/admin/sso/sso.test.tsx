@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setLanguage } from "../../../i18n/i18n";
 import { leavePage } from "../../../lib/leavePage";
 import type { FakeServer } from "../../../test/fakeServer";
 import { openAdmin } from "../test/openAdmin";
@@ -8,6 +9,7 @@ import { sampleMapping, sampleProvider } from "./test/fakeSso";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  act(() => setLanguage("en"));
 });
 
 async function openSignIn(path: string, arrange: (server: FakeServer) => void = () => {}) {
@@ -280,6 +282,25 @@ describe("sign-in administration, local sign-in", () => {
     await waitFor(() => expect(server.areas.sso.localPassword).toBe("off"));
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() => expect(server.areas.sso.localPassword).toBe("on"));
+  });
+
+  it("says in German that the last way in stays on the sign-in page", async () => {
+    const { user, server } = await openSignIn("/admin/server/signin#local", (server) => {
+      server.areas.sso.providers = [sampleProvider()];
+      server.areas.sso.providersShown = false;
+      server.areas.sso.checks = {
+        providerReady: { ok: true, name: "Müller SSO" },
+        breakGlassReady: { ok: true },
+        selfViaProvider: { ok: true },
+        passwordOnlyAccounts: 0,
+      };
+    });
+    act(() => setLanguage("de"));
+    await user.click(await screen.findByRole("switch", { name: "Anmeldung mit lokalem Passwort" }));
+    expect(
+      await screen.findByText("Nicht übernommen. Mindestens ein Weg muss auf der Seite stehen."),
+    ).toBeTruthy();
+    expect(server.areas.sso.localPassword).toBe("on");
   });
 
   it("leads to the sign-in page's settings for the place of the password form", async () => {

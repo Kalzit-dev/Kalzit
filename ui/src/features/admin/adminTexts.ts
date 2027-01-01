@@ -28,9 +28,23 @@ const SIGN_IN_PAGE = {
 export type SignInPageSetting = keyof typeof SIGN_IN_PAGE;
 
 const AUDIT = "signInPage.audit.";
+const SERVER_REASON = "sign_in_page.";
 
 function ofSignInPage(key: string): key is SignInPageSetting {
   return Object.hasOwn(SIGN_IN_PAGE, key);
+}
+
+/**
+ * The text of a refusal that concerns the sign-in page (`sign_in_page.last_method`): its texts are
+ * not among the shared reasons. Undefined for every other reason.
+ */
+export function signInPageReason(
+  t: Translate,
+  reason: string,
+  params?: Record<string, string | number>,
+): string | undefined {
+  const key = `signInPage.reason.${reason.slice(SERVER_REASON.length)}`;
+  return reason.startsWith(SERVER_REASON) && hasMessage(key) ? t(key, params) : undefined;
 }
 
 /** The catalog key of a setting's label or description. */

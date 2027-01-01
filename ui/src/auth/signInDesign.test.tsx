@@ -252,6 +252,43 @@ describe("own text pages", () => {
       "<div><p># One</p><ol><li>a</li><li><em>b</em></li></ol><ul><li>c</li></ul><p>end</p></div>",
     );
   });
+
+  it("reads the marks around a link and inside its text", () => {
+    const html = (text: string) => {
+      const { container, unmount } = render(<LimitedMarkdown text={text} />);
+      const line = container.querySelector("p")?.innerHTML;
+      unmount();
+      return line;
+    };
+    const link = (text: string, href = "https://status.test/a*b") =>
+      `<a href="${href}" rel="noopener noreferrer" target="_blank">${text}</a>`;
+    expect(html("**[Status](https://status.test/a*b)**")).toBe(
+      `<strong>${link("Status")}</strong>`,
+    );
+    expect(html("*[Status](https://status.test/a*b)*")).toBe(`<em>${link("Status")}</em>`);
+    expect(html("***[Status](https://status.test/a*b)***")).toBe(
+      `<em><strong>${link("Status")}</strong></em>`,
+    );
+    expect(html("See **our [Status](https://status.test/a*b) page**, *now*.")).toBe(
+      `See <strong>our ${link("Status")} page</strong>, <em>now</em>.`,
+    );
+    expect(html("[**Status** of *all*](https://status.test/a*b)")).toBe(
+      link("<strong>Status</strong> of <em>all</em>"),
+    );
+    // Marks that do not belong together across a link's edge stay as typed.
+    expect(html("**a [b** c](mailto:it@status.test)")).toBe(
+      `**a ${link("b** c", "mailto:it@status.test")}`,
+    );
+  });
+
+  it("makes no link of another scheme, with marks around it or not", () => {
+    const { container } = render(
+      <LimitedMarkdown text={"**[a](javascript:alert(1))** [*b*](data:text/html,x) <b>c</b>"} />,
+    );
+    expect(container.querySelector("a")).toBeNull();
+    expect(container.querySelector("b")).toBeNull();
+    expect(container.textContent).toBe("[a](javascript:alert(1)) [*b*](data:text/html,x) <b>c</b>");
+  });
 });
 
 describe("the ways to sign in, in the admin's order", () => {
