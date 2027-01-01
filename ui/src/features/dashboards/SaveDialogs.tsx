@@ -78,12 +78,18 @@ export function SaveDialog({
     <Dialog
       title={t("dashboards.save.title")}
       onClose={onClose}
+      // A save on its way cannot be taken back, so nothing here offers to.
+      locked={busy}
       size="large"
       footer={
         <>
-          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button onClick={onClose} disabled={busy}>
+            {t("dashboards.dialog.cancel")}
+          </Button>
           {onSaveCopy === undefined ? null : (
-            <Button onClick={onSaveCopy}>{t("dashboards.save.copy")}</Button>
+            <Button onClick={onSaveCopy} disabled={busy}>
+              {t("dashboards.save.copy")}
+            </Button>
           )}
           <Button
             variant="primary"
@@ -140,7 +146,7 @@ export function SaveDialog({
       <Form
         id={formId}
         onSubmit={() => {
-          if (nothing) return;
+          if (nothing || busy) return;
           onSave(message.trim(), {
             range: rangeChanged && keepRange,
             values: valuesChanged && keepValues,
@@ -345,15 +351,20 @@ export function ConflictDialog({
     <Dialog
       title={t("dashboards.conflict.title")}
       onClose={onClose}
+      locked={busy}
       size="large"
       footer={
         <>
-          <Button onClick={onClose} data-autofocus>
+          <Button onClick={onClose} disabled={busy} data-autofocus>
             {t("dashboards.conflict.keepEditing")}
           </Button>
-          <Button onClick={onTakeTheirs}>{t("dashboards.conflict.takeTheirs")}</Button>
+          <Button onClick={onTakeTheirs} disabled={busy}>
+            {t("dashboards.conflict.takeTheirs")}
+          </Button>
           {onSaveCopy === undefined ? null : (
-            <Button onClick={onSaveCopy}>{t("dashboards.conflict.saveCopy")}</Button>
+            <Button onClick={onSaveCopy} disabled={busy}>
+              {t("dashboards.conflict.saveCopy")}
+            </Button>
           )}
           <Button variant="primary" onClick={onOverwrite} disabled={busy}>
             {t("dashboards.conflict.overwrite")}

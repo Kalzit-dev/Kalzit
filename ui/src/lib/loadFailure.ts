@@ -8,6 +8,12 @@ export interface LoadFailure {
   retry: () => void;
 }
 
+/** What the rules below need of a read: the answer of `useQuery` or `useInfiniteQuery`. */
+type Read = Pick<
+  UseQueryResult<unknown, unknown>,
+  "data" | "isError" | "error" | "errorUpdateCount"
+> & { refetch: () => unknown };
+
 /**
  * Why `read` has no data, once it failed; null while it loads for the first time, and once it
  * answered (a later failure keeps what is there). It lasts from the first failure until an answer
@@ -15,15 +21,25 @@ export interface LoadFailure {
  * another part of the page mounts), and a page that gave way to the wait each time would flash,
  * or mount and unmount its parts without end.
  */
-export function loadFailure(
-  read: Pick<
-    UseQueryResult<unknown, unknown>,
-    "data" | "isError" | "error" | "errorUpdateCount" | "refetch"
-  >,
-): LoadFailure | null {
+export function loadFailure(read: Read): LoadFailure | null {
   return read.data === undefined && (read.isError || read.errorUpdateCount > 0)
     ? { error: read.error, retry: () => void read.refetch() }
     : null;
+}
+
+/**
+ * The failure that takes a page's place, or null while the page stays. One rule for every page
+ * (bug hunt 0.9.2: SHELL-4, DASH-3, DASH-26): what was read once stays on screen when reading it
+ * again fails, for someone may be working in it; only the server's word that it is gone or closed
+ * to the person takes it away. Ask this before `isPending`, in place of `isError`.
+ */
+export function pageFailure(read: Read): LoadFailure | null {
+  return (
+    loadFailure(read) ??
+    (read.isError && isMissing(read.error)
+      ? { error: read.error, retry: () => void read.refetch() }
+      : null)
+  );
 }
 
 /** Whether what was asked for is gone or closed to the person: asking again changes nothing. */

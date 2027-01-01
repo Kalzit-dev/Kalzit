@@ -13,6 +13,8 @@
   "dashboards.notFound.title": "Dashboard nicht gefunden",
   "dashboards.notFound.text": "Es wurde vielleicht gelöscht oder liegt in einem Ordner, auf den du keinen Zugriff hast.",
   "dashboards.loadFailed": "Das Dashboard konnte nicht geladen werden",
+  "dashboards.loadAgain": "Erneut versuchen",
+  "dashboards.newerVersion": "Es gibt eine neuere gespeicherte Version dieses Dashboards. Deine Änderungen bleiben hier; beim Speichern wirst du gefragt, welche Version gelten soll.",
   "dashboards.backToList": "Zurück zu den Dashboards",
   "dashboards.untitled": "Dashboard ohne Titel",
   "dashboards.updatedBy": "von {name}",

@@ -104,6 +104,16 @@ function kindProblem(variable: VariableModel): MessageKey | null {
   }
 }
 
+/** `var1`, `var2` and so on: the first name from the list's length on that no variable has. */
+function freeName(list: readonly VariableModel[]): string {
+  const taken = new Set(list.map((v) => v.name));
+  let n = list.length + 1;
+  while (taken.has(`var${n}`)) {
+    n += 1;
+  }
+  return `var${n}`;
+}
+
 /** Variable names become bind parameters ($name); the server accepts identifiers only. */
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -135,8 +145,10 @@ interface DashboardSettingsPageProps {
   dashboardId: string;
   /** The dashboard as it is now: the edit draft when there is one, else the saved version. */
   model: DashboardModel;
-  /** The newest saved version, for the Versions section. */
+  /** The saved version the page's changes are made on. */
   version: number;
+  /** The newest saved version: above `version` when someone else saved meanwhile. */
+  newest: number;
   section: SettingsSection;
   /** The way to the dashboard, for the breadcrumbs. */
   trail: Crumb[];
@@ -178,6 +190,7 @@ export function DashboardSettingsPage({
   dashboardId,
   model,
   version,
+  newest,
   section,
   trail,
   canEdit,
@@ -213,8 +226,6 @@ export function DashboardSettingsPage({
   const [checked, setChecked] = useState(false);
   const [time, setTime] = useState(() => timeOptionsDraft(model));
   const [dirty, setDirty] = useState(false);
-  // The version this page started from; one saved elsewhere since is said, and Save asks.
-  const [base] = useState(version);
   useEffect(() => {
     onDirtyChange(dirty);
   }, [dirty, onDirtyChange]);
@@ -379,7 +390,7 @@ export function DashboardSettingsPage({
   function save() {
     const next = build();
     if (next !== null) {
-      onSave(next, base, folder);
+      onSave(next, version, folder);
     }
   }
 
@@ -528,7 +539,7 @@ export function DashboardSettingsPage({
                     onClick={() => {
                       setVariables((list) => [
                         ...list,
-                        { name: `var${list.length + 1}`, type: "custom", options: [] },
+                        { name: freeName(list), type: "custom", options: [] },
                       ]);
                       setKeys((list) => [...list, crypto.randomUUID()]);
                       setDirty(true);
@@ -585,7 +596,7 @@ export function DashboardSettingsPage({
     case "versions":
       body = (
         <div className="dash-settings__versions">
-          <FieldHint>{t("dashboards.settingsPage.versionsText", { version })}</FieldHint>
+          <FieldHint>{t("dashboards.settingsPage.versionsText", { version: newest })}</FieldHint>
           <LazyPiece
             source={VERSION_HISTORY}
             props={{ orgId, dashboardId, embedded: true, unsaved: dirty || unsaved }}
@@ -695,7 +706,7 @@ export function DashboardSettingsPage({
             {canEdit || !editable ? null : (
               <FieldHint>{t("dashboards.settingsPage.readOnly")}</FieldHint>
             )}
-            {version === base || !dirty ? null : (
+            {newest === version || !dirty ? null : (
               <Notice icon="alert" role="status">
                 {t("dashboards.settingsPage.changedElsewhere")}
               </Notice>

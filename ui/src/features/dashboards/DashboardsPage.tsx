@@ -34,6 +34,7 @@ import { TextField } from "../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { pageFailure } from "../../lib/loadFailure";
 import { stillOnRoute } from "../../lib/stillOnRoute";
 import { readPreference, writePreference } from "../../lib/storage";
 import { showToast } from "../../lib/toasts";
@@ -755,11 +756,12 @@ function DashboardList({
   const relative = new Intl.RelativeTimeFormat(language, { numeric: "auto", style: "short" });
   const now = Date.now();
 
-  if (list.isPending) {
-    return <p className="loading">{t("common.loading")}</p>;
+  const failure = pageFailure(list);
+  if (failure !== null && failure.error !== null) {
+    return <FormAlert>{errorMessage(t, failure.error)}</FormAlert>;
   }
-  if (list.isError) {
-    return <FormAlert>{errorMessage(t, list.error)}</FormAlert>;
+  if (list.data === undefined) {
+    return <p className="loading">{t("common.loading")}</p>;
   }
   const items = list.data.pages.flatMap((page) => page.items);
   if (items.length === 0) {
@@ -1041,6 +1043,9 @@ function DashboardList({
           </table>
         </div>
       )}
+      {list.isFetchNextPageError ? (
+        <FormAlert>{errorMessage(t, list.error)}</FormAlert>
+      ) : null}
       {list.hasNextPage ? (
         <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
           {t("dashboards.loadMore")}

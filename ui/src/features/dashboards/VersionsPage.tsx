@@ -12,6 +12,7 @@ import { FormAlert } from "../../components/FormAlert";
 import { Page } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
+import { pageFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import {
@@ -119,11 +120,12 @@ export function VersionHistory({
     (dashboard.data?.access?.write ?? permissions.has("dashboards:write")) &&
     dashboard.data?.deletedAt === null;
 
-  if (versions.isPending) {
-    return <p className="loading">{t("common.loading")}</p>;
+  const failure = pageFailure(versions);
+  if (failure !== null && failure.error !== null) {
+    return <FormAlert>{errorMessage(t, failure.error)}</FormAlert>;
   }
-  if (versions.isError) {
-    return <FormAlert>{errorMessage(t, versions.error)}</FormAlert>;
+  if (versions.data === undefined) {
+    return <p className="loading">{t("common.loading")}</p>;
   }
   const items = versions.data.pages.flatMap((page) => page.items);
   const currentVersion = dashboard.data?.version;
@@ -238,6 +240,9 @@ export function VersionHistory({
           embedded={embedded}
         />
       )}
+      {versions.isFetchNextPageError ? (
+        <FormAlert>{errorMessage(t, versions.error)}</FormAlert>
+      ) : null}
       {versions.hasNextPage ? (
         <Button onClick={() => void versions.fetchNextPage()}>{t("dashboards.loadMore")}</Button>
       ) : null}

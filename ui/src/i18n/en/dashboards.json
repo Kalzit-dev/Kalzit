@@ -13,6 +13,8 @@
   "dashboards.notFound.title": "Dashboard not found",
   "dashboards.notFound.text": "It may have been deleted, or it is in a folder you have no access to.",
   "dashboards.loadFailed": "The dashboard could not be loaded",
+  "dashboards.loadAgain": "Try again",
+  "dashboards.newerVersion": "There is a newer saved version of this dashboard. Your changes stay here; when you save, you are asked which version to keep.",
   "dashboards.backToList": "Back to dashboards",
   "dashboards.untitled": "Untitled dashboard",
   "dashboards.updatedBy": "by {name}",

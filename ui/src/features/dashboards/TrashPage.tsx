@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "../../components/Table";
 import { useI18n } from "../../i18n/i18n";
+import { pageFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
@@ -126,8 +127,12 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
   if (dashboards.isPending || (canFolders && (folders.isPending || liveFolders.isPending))) {
     return <p className="loading">{t("common.loading")}</p>;
   }
-  if (dashboards.isError || folders.isError) {
-    return <FormAlert>{errorMessage(t, dashboards.error ?? folders.error)}</FormAlert>;
+  const failure = pageFailure(dashboards) ?? (canFolders ? pageFailure(folders) : null);
+  if (failure !== null) {
+    return <FormAlert>{errorMessage(t, failure.error)}</FormAlert>;
+  }
+  if (dashboards.data === undefined) {
+    return <p className="loading">{t("common.loading")}</p>;
   }
   // A folder is trashed with everything below it at one moment and restored the same way. A
   // dashboard goes with a listed folder when both were trashed at that moment and its folder is
@@ -216,6 +221,9 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
           ))}
         </TableBody>
       </Table>
+      {dashboards.isFetchNextPageError ? (
+        <FormAlert>{errorMessage(t, dashboards.error)}</FormAlert>
+      ) : null}
       {dashboards.hasNextPage ? (
         <Button
           onClick={() => void dashboards.fetchNextPage()}

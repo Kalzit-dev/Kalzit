@@ -1043,7 +1043,7 @@ export function newPanelId(): string {
   return crypto.randomUUID();
 }
 
-function overlaps(a: GridPos, b: GridPos): boolean {
+export function overlaps(a: GridPos, b: GridPos): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 

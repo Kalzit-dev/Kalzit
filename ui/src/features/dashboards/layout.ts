@@ -3,6 +3,7 @@ import {
   GRID_COLUMNS,
   type GridPos,
   MIN_PANEL_WIDTH,
+  overlaps,
   type PanelModel,
   placePanel,
   type RowModel,
@@ -218,6 +219,50 @@ export function arrangeInSection(
   }
   const placed = new Map(arranged.map((p) => [p.id, p]));
   return panels.map((p) => placed.get(p.id) ?? p);
+}
+
+/**
+ * Puts panels back where they stood before a panel came between them (Undo of a duplicate or a
+ * paste): `before` and `after` are the panels without and with it. Only what still stands where
+ * it was pushed to goes back, and only where its old place is free; what was arranged since stays.
+ */
+export function putBack(
+  panels: readonly PanelModel[],
+  before: readonly PanelModel[],
+  after: readonly PanelModel[],
+): PanelModel[] {
+  const was = new Map(before.map((p) => [p.id, p]));
+  const pushed = new Map(after.map((p) => [p.id, p]));
+  const result = [...panels];
+  const moved = panels
+    .filter((p) => {
+      const old = was.get(p.id);
+      const then = pushed.get(p.id);
+      return (
+        old !== undefined &&
+        then !== undefined &&
+        old.rowId === p.rowId &&
+        !samePlace(old.grid, then.grid) &&
+        samePlace(then.grid, p.grid)
+      );
+    })
+    .map((p) => p.id);
+  // The uppermost first: each one that goes back makes room for the next.
+  for (const old of before.filter((p) => moved.includes(p.id)).sort((a, b) => a.grid.y - b.grid.y)) {
+    const taken = result.some(
+      (p) => p.id !== old.id && p.rowId === old.rowId && overlaps(p.grid, old.grid),
+    );
+    const at = result.findIndex((p) => p.id === old.id);
+    const now = result[at];
+    if (!taken && now !== undefined) {
+      result[at] = { ...now, grid: old.grid };
+    }
+  }
+  return result;
+}
+
+function samePlace(a: GridPos, b: GridPos): boolean {
+  return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 }
 
 /** The first free line of a section, where a panel added to it goes. */
