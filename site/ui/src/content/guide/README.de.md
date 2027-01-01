@@ -1,4 +1,4 @@
-<!-- source: sha256:f98ed2f4000835d29ac3691f4e1ae2892c28f08b23becef8e76d83acaf232c39 -->
+<!-- source: sha256:c18b2680f51b4dbde5b71cf3f13c26360ca8a68a7174af966a282fc0c64c513a -->
 # Das Kit von Kalzit
 
 Jeder Bildschirm von Kalzit ist aus den Komponenten in diesem Ordner gebaut. In M9 wird daraus das
