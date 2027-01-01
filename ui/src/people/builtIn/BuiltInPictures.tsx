@@ -6,7 +6,7 @@ import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import "../ownPicture.css";
 
-// Each is under the inline limit, so they are part of this chunk: nothing more is fetched.
+// Most are under the inline limit and part of this chunk; the rest are files of the server itself.
 const FILES = import.meta.glob<string>("./*.svg", {
   eager: true,
   query: "?url",

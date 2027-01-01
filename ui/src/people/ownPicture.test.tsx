@@ -73,7 +73,9 @@ describe("the own picture", () => {
     await waitFor(() => expect(upload).toHaveBeenCalledWith(chosen, { x: 104, y: 0, size: 200 }));
     expect(await screen.findByText("Picture saved.")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(card.querySelector(".own-picture .avatar img")?.getAttribute("src")).toContain("size=256&v=v1");
+    expect(card.querySelector(".own-picture .avatar img")?.getAttribute("src")).toContain(
+      "size=256&v=v1",
+    );
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));

@@ -24,7 +24,9 @@
     margin-block-start: var(--space-4);
   }
 
+  /* The click goes to the radio under the picture. */
   .built-in-pictures__face {
+    pointer-events: none;
     display: flex;
     justify-content: center;
   }
