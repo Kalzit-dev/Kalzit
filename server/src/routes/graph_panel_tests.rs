@@ -358,7 +358,6 @@ async fn a_report_draws_a_large_graph_as_its_saved_groups() {
         kind: "network".into(),
         options,
         field_config: Value::Null,
-        unit: None,
         content: Content::Results(Results { graphs: vec![("A".into(), graph.clone())], ..Results::default() }),
     };
     let mut saved = out(
