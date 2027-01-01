@@ -103,6 +103,8 @@
   .setting-row :is(.setting-row__text, .setting-row__error) .link-button {
     min-width: var(--size-tap);
     min-height: var(--size-tap);
+    /* A short word stays on the text's edge; the target grows to the other side. */
+    text-align: start;
   }
 
   /* Under the control: across the row, or in the column of a control with a shared width. */

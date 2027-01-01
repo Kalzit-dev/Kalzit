@@ -2,6 +2,7 @@ import type { Browser, Page } from "@playwright/test";
 import { Api, baseUrl, type Member, unique } from "./support/api";
 import { seriousViolations } from "./support/axe";
 import { t } from "./support/i18n";
+import { onOwnServer } from "./support/ownServer";
 import { expect, signInByRequest, signInOwner, test } from "./support/test";
 
 /**
@@ -13,7 +14,8 @@ const SWITCH = "collaboration.comments_enabled";
 let owner: Api;
 let viewer: Member;
 
-// One switch of the server for all of these.
+// The switch is the whole server's: these run on one of their own.
+onOwnServer("comments");
 test.describe.configure({ mode: "serial" });
 
 async function setSwitch(value: boolean): Promise<void> {
@@ -34,7 +36,6 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  await setSwitch(false);
   await owner.dispose();
 });
 

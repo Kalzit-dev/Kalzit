@@ -1,5 +1,6 @@
 import { Api, type Member, unique } from "./support/api";
 import { t } from "./support/i18n";
+import { onOwnServer } from "./support/ownServer";
 import { expect, signIn, test } from "./support/test";
 
 /**
@@ -9,7 +10,8 @@ import { expect, signIn, test } from "./support/test";
 
 const PRESENCE = "collaboration.presence_enabled";
 
-// One after the other: they turn the same switch of the one server on and off.
+// The switch is the whole server's: these run on one of their own, one after the other.
+onOwnServer("presence");
 test.describe.configure({ mode: "default" });
 
 let anna: Member;

@@ -1,11 +1,16 @@
 import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
+import { onOwnServer } from "./support/ownServer";
 import { expect, signIn, test } from "./support/test";
 
 /**
  * Profile pictures (board Together092, frames 1 to 4): a person uploads one and chooses its part,
  * another one sees it in the list of members, and an administrator takes it away again.
  */
+// They switch pictures on for the whole server: they run on one of their own.
+onOwnServer("pictures");
+test.describe.configure({ mode: "default" });
+
 test("a picture is uploaded, seen by someone else and removed by an administrator", async ({
   page,
   pageAs,
