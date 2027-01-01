@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::eval::{EvalError, Event, Labels, Notification, ResolveReason, State};
+use super::group_message::MAX_ALERTS;
 use super::rule::{Beyond, Condition, DocumentMode, GraphCount, GraphMeasure, Op, Reduce};
 use crate::mail::message::Content;
 use crate::mail::templates::{self, Brand, Details, Lang, Mail, Row, Table, Tone};
@@ -250,8 +251,14 @@ impl Message {
             facts.push(("Labels".to_string(), plain_labels(&self.rule.labels)));
         }
         // What changed for the worse first; resolved instances in a table of their own.
-        let (resolved, active): (Vec<&Instance>, Vec<&Instance>) =
+        let (mut resolved, mut active): (Vec<&Instance>, Vec<&Instance>) =
             self.instances.iter().partition(|i| i.event == Event::Resolved);
+        // As many as a group's mail holds: Gmail cuts off what is over 102 KB, the button and the
+        // footer with it. Firing ones stay before all others.
+        active.sort_by_key(|i| i.state != State::Firing);
+        active.truncate(MAX_ALERTS);
+        resolved.truncate(MAX_ALERTS - active.len());
+        let more = self.omitted_instances + self.instances.len() - active.len() - resolved.len();
         let both = !resolved.is_empty() && !active.is_empty();
         let tables = [(active, word("Instanzen", "Instances")), (resolved, word("Behoben", "Resolved"))]
             .into_iter()
@@ -269,10 +276,12 @@ impl Message {
             })
             .collect();
         let mut after = Vec::new();
-        if self.omitted_instances > 0 {
-            after.push(match lang {
-                Lang::De => format!("Dazu {} weitere Instanzen.", self.omitted_instances),
-                Lang::En => format!("And {} more instances.", self.omitted_instances),
+        if more > 0 {
+            after.push(match (more, lang) {
+                (1, Lang::De) => "Dazu 1 weitere Instanz.".to_string(),
+                (1, Lang::En) => "And 1 more instance.".to_string(),
+                (n, Lang::De) => format!("Dazu {n} weitere Instanzen."),
+                (n, Lang::En) => format!("And {n} more instances."),
             });
         }
         after.extend(templates::paragraphs(&self.rule.description));
@@ -844,6 +853,53 @@ pub(crate) mod tests {
         let test = Message { event: TEST_EVENT.into(), ..m };
         let c = test.mail(Lang::En, None, &brand, None);
         assert!(c.html.contains("The values are examples.") && c.html.contains("class=\"k-quiet\""), "{}", c.html);
+    }
+
+    /// Gmail cuts a mail off at 102 KB: 20 instances at most, firing ones first, the rest counted.
+    #[test]
+    fn a_rule_with_many_instances_keeps_its_button_and_footer() {
+        let brand = Brand::kalzit("kalzit.example");
+        let mut m = sample();
+        let (firing, over) = (m.instances[0].clone(), m.instances[1].clone());
+        let named = |base: &Instance, kind: &str, n: usize| {
+            let long = |key: &str| (key.to_string(), format!("{kind}-{n:03}-{}", "n".repeat(190)));
+            Instance { labels: [long("host"), long("job"), long("path")].into(), ..base.clone() }
+        };
+        let lost = Instance { event: Event::NoData, state: State::NoData, value: None, ..firing.clone() };
+        // Resolved ones stand first in the message, 15 fire.
+        m.instances = (0..80).map(|n| named(&over, "over", n)).collect();
+        m.instances.extend((0..5).map(|n| named(&lost, "lost", n)));
+        m.instances.extend((0..15).map(|n| named(&firing, "fires", n)));
+        for (lang, more, footer) in [
+            (Lang::De, "Dazu 80 weitere Instanzen.", "lädt nichts aus dem Netz nach."),
+            (Lang::En, "And 80 more instances.", "loads nothing from the network."),
+        ] {
+            let c = m.mail(lang, None, &brand, Some("Bereitschaft"));
+            assert!(c.html.len() < 100 * 1000, "{} bytes", c.html.len());
+            assert_eq!(c.html.matches("<tr class=\"k-row").count(), 20);
+            assert!(c.html.contains(more) && flat(&c.text).contains(more), "{}", c.text);
+            assert!(c.html.contains("class=\"k-btn\" href=\"https://kalzit.example/alerting/rules/r\""));
+            assert!(c.html.contains("href=\"https://kalzit.example/alerting/silences/new?ruleId=r\""));
+            assert!(c.html.contains(footer) && c.html.ends_with("</html>\n"));
+            for part in [&c.html, &c.text] {
+                let (last_firing, first_lost) =
+                    (part.rfind("host=fires-014").unwrap(), part.find("host=lost-000").unwrap());
+                assert!(last_firing < first_lost && !part.contains("host=over-"), "{part}");
+            }
+        }
+        // What fires leaves room for resolved ones; the message's own count is added.
+        m.instances.truncate(81);
+        m.omitted_instances = 3;
+        let c = m.mail(Lang::De, None, &brand, None);
+        assert!(c.html.contains("host=lost-000") && c.html.contains("host=over-018"), "{}", c.html);
+        assert!(!c.html.contains("host=over-019") && c.html.contains("Dazu 64 weitere Instanzen."), "{}", c.html);
+        m.instances.truncate(21);
+        m.omitted_instances = 0;
+        assert!(m.mail(Lang::De, None, &brand, None).html.contains("Dazu 1 weitere Instanz."));
+        assert!(m.mail(Lang::En, None, &brand, None).html.contains("And 1 more instance."));
+        // The webhook's body still holds every instance.
+        let body: Value = serde_json::from_slice(&m.webhook_body(1024 * 1024)).unwrap();
+        assert_eq!(body["instances"].as_array().unwrap().len(), 21);
     }
 
     #[test]

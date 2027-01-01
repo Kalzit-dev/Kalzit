@@ -7,6 +7,7 @@
 
 - Mails in classic Outlook for Windows: the mail stays 560 pixels wide instead of filling the window, buttons keep their coloured surface, texts use Segoe UI instead of Times New Roman, and spacing and line heights are as in other mail programs.
 - The mail about a report that was not sent gives the reason in the report's language, and names the panel it is about.
+- The alert mail of a rule with many instances names at most 20, firing ones first, and counts the rest, so mail programs such as Gmail no longer cut off its button and footer.
 
 ## Checklist for Windows (manual)
 
