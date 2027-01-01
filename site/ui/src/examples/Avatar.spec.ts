@@ -10,7 +10,13 @@ export const spec: ExampleSpec = {
     {
       id: "size",
       label: { en: "Size", de: "Größe" },
-      values: [{ value: "small" }, { value: "medium" }, { value: "large" }, { value: "xlarge" }, { value: "profile" }],
+      values: [
+        { value: "small" },
+        { value: "medium" },
+        { value: "large" },
+        { value: "xlarge" },
+        { value: "profile" },
+      ],
       default: "medium",
     },
     {

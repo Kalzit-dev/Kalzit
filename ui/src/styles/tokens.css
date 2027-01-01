@@ -117,6 +117,10 @@
      */
     --map-tile-veil: color-mix(in oklch, var(--bg-surface) 45%, transparent);
 
+    /* Over the picture of someone idle, and over what a picture loses outside its round part. */
+    --person-veil: color-mix(in oklch, var(--bg) 50%, transparent);
+    --picture-veil: color-mix(in oklch, var(--bg-raised) 70%, transparent);
+
     /*
      * Typography: the website's faces, bundled with the app (see the @font-face rules at the end of
      * this file), so nothing is fetched from another host; system fonts stand in while they load.
@@ -1040,7 +1044,7 @@
     --size-avatar-small: 1.25rem;
     --size-avatar-xlarge: 2rem;
     --size-avatar-profile: 6rem;
-    --size-avatar-pen: 0.875rem;
+    --size-avatar-pen: 1.125rem;
     /* People side by side (AvatarRow.tsx): how far one covers the next, and the ground between. */
     --size-avatar-overlap: 0.3125rem;
     --size-avatar-gap: 0.125rem;

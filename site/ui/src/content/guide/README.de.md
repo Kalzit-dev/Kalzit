@@ -1,4 +1,4 @@
-<!-- source: sha256:8c1c73eb9a98106419d10db4999f9f79eb0e6532ad01ceed9d76ea55ed7414b2 -->
+<!-- source: sha256:ac4d5301666d11fad5b45b7202a8bd7ca03aff832d57bb7c602bb662e8d3f2fc -->
 # Das Kit von Kalzit
 
 Jeder Bildschirm von Kalzit ist aus den Komponenten in diesem Ordner gebaut. In M9 wird daraus das
@@ -268,7 +268,7 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **Slider**: der des Systems: Die Pfeiltasten bewegen um einen Schritt, Bild auf und Bild ab
   weiter, Pos1 und Ende an die Grenzen; `valueText` wird statt der Zahl vorgelesen.
 - **PictureCrop**: ein Tab-Halt; die Pfeiltasten verschieben den Ausschnitt, mit Umschalt weiter,
-  „+“ und „-“ machen das Bild größer und kleiner. `describedBy` nennt den Text, der das sagt.
+  Bild auf und Bild ab machen das Bild größer und kleiner. `describedBy` nennt den Text, der das sagt.
 - **AvatarRow**: eine benannte Gruppe; jeder Avatar und „+n“ ist ein Tab-Halt, der dieselbe Liste
   öffnet, und sein Name sagt, wer es ist und was die Person tut. Kommt oder geht jemand, wird nichts
   vorgelesen.

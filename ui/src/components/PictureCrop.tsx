@@ -1,21 +1,25 @@
-import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
+import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef } from "react";
 import { type CropSquare, movedSquare, type PictureSides, resizedSquare } from "./cropSquare";
 import "./pictureCrop.css";
 
 /** An arrow key moves the part by this share of its side; with Shift by five times as much. */
 const MOVE = 0.02;
-/** "+" and "-" change the side by this factor. */
+/** Page Up and Page Down change the side by this factor. */
 const ZOOM = 1.1;
 
 /** Lays the picture so that the square fills the box around it, whatever size the box has. */
-function laidOut(sides: PictureSides, { x, y, size }: CropSquare): CSSProperties {
-  const share = (pixels: number) => `${(pixels / size) * 100}%`;
-  return {
-    width: share(sides.width),
-    height: share(sides.height),
-    left: share(-x),
-    top: share(-y),
-  };
+function Laid({ src, sides, square }: CroppedProps) {
+  const ref = useRef<HTMLImageElement>(null);
+  const { x, y, size } = square;
+  useLayoutEffect(() => {
+    const share = (pixels: number) => `${(pixels / size) * 100}%`;
+    const style = ref.current?.style;
+    style?.setProperty("width", share(sides.width));
+    style?.setProperty("height", share(sides.height));
+    style?.setProperty("left", share(-x));
+    style?.setProperty("top", share(-y));
+  }, [sides.width, sides.height, x, y, size]);
+  return <img ref={ref} className="picture-crop__picture" src={src} alt="" draggable={false} />;
 }
 
 interface CroppedProps {
@@ -40,7 +44,7 @@ export interface PictureCropProps extends CroppedProps {
 
 /**
  * The round part of a picture that is kept: the picture moves under a fixed circle, dragged with
- * the pointer or moved with the arrow keys; "+" and "-" make it larger and smaller, as a `Slider`
+ * the pointer or moved with the arrow keys; Page Up and Page Down make it larger and smaller, as a `Slider`
  * beside it does (`resizedSquare`). What will show is what is inside the circle.
  */
 export function PictureCrop({
@@ -62,9 +66,10 @@ export function PictureCrop({
     else if (event.key === "ArrowRight") next = movedSquare(sides, square, step, 0);
     else if (event.key === "ArrowUp") next = movedSquare(sides, square, 0, -step);
     else if (event.key === "ArrowDown") next = movedSquare(sides, square, 0, step);
-    else if (event.key === "+" || event.key === "=")
+    else if (event.key === "PageUp")
       next = resizedSquare(sides, square, square.size / ZOOM, smallest);
-    else if (event.key === "-") next = resizedSquare(sides, square, square.size * ZOOM, smallest);
+    else if (event.key === "PageDown")
+      next = resizedSquare(sides, square, square.size * ZOOM, smallest);
     else return;
     event.preventDefault();
     onChange(next);
@@ -109,13 +114,7 @@ export function PictureCrop({
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
     >
-      <img
-        className="picture-crop__picture"
-        src={src}
-        alt=""
-        draggable={false}
-        style={laidOut(sides, square)}
-      />
+      <Laid src={src} sides={sides} square={square} />
       <span className="picture-crop__outside" aria-hidden="true" />
     </div>
   );
@@ -130,13 +129,7 @@ export interface CropPreviewProps extends CroppedProps {
 export function CropPreview({ src, sides, square, size }: CropPreviewProps) {
   return (
     <span className={`crop-preview crop-preview--${size}`} aria-hidden="true">
-      <img
-        className="picture-crop__picture"
-        src={src}
-        alt=""
-        draggable={false}
-        style={laidOut(sides, square)}
-      />
+      <Laid src={src} sides={sides} square={square} />
     </span>
   );
 }

@@ -250,7 +250,7 @@ Each component brings its keyboard handling; a screen adds none of its own.
   its `target`.
 - **Slider**: the system's: the arrow keys move by a step, Page Up and Page Down further, Home and
   End to the limits; `valueText` is read instead of the number.
-- **PictureCrop**: one tab stop; the arrow keys move the part, with Shift further, "+" and "-" make
+- **PictureCrop**: one tab stop; the arrow keys move the part, with Shift further, Page Up and Page Down make
   the picture larger and smaller. `describedBy` names the text that says so.
 - **AvatarRow**: a named group; every avatar and "+n" is a tab stop that opens the same list, and its
   name says who it is and what they do. Nothing in it is read out when someone comes or goes.

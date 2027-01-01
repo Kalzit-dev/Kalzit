@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import * as api from "./api";
 import { usePerson, useWithPicture } from "./people";
 
@@ -25,11 +25,12 @@ const person = (userId: string): api.Person => ({
 });
 
 describe("people", () => {
-  const fetchPeople = vi.spyOn(api, "fetchPeople");
+  let fetchPeople: MockInstance<typeof api.fetchPeople>;
   beforeEach(() => {
-    fetchPeople.mockImplementation(async (ids) => ids.filter((id) => id !== "gone").map(person));
+    fetchPeople = vi
+      .spyOn(api, "fetchPeople")
+      .mockImplementation(async (ids) => ids.filter((id) => id !== "gone").map(person));
   });
-  afterEach(() => fetchPeople.mockReset());
 
   it("asks about everyone on the page in one request, each person once", async () => {
     show(

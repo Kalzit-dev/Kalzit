@@ -5,12 +5,12 @@ export const PICTURE_CROP_TEXT = {
   en: {
     label: "Visible part",
     size: "Size",
-    keys: "Drag the picture, or use the arrow keys. “+” and “-” change the size.",
+    keys: "Drag the picture, or use the arrow keys. Page Up and Page Down change the size.",
   },
   de: {
     label: "Ausschnitt",
     size: "Größe",
-    keys: "Zieh das Bild oder nimm die Pfeiltasten. „+“ und „-“ ändern die Größe.",
+    keys: "Zieh das Bild oder nimm die Pfeiltasten. Bild auf und Bild ab ändern die Größe.",
   },
 };
 

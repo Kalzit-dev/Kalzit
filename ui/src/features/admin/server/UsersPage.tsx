@@ -292,7 +292,7 @@ export function UsersPage() {
     if (!self && pictured.has(user.id)) {
       entries.push({
         key: "picture",
-        label: t("admin.picture.removeOfAsk"),
+        label: t("people.picture.removeOfAsk"),
         onSelect: () => setPictureOf({ id: user.id, name: user.name }),
       });
     }

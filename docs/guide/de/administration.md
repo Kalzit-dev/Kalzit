@@ -26,7 +26,7 @@ Server-Admins, `/admin/server/<abschnitt>`). Deine eigenen Einstellungen stehen 
 
 - **Profilbild** (wenn der Server Bilder erlaubt): **Bild hochladen** nimmt eine Datei als PNG, JPEG
   oder WebP, dann wählst du den runden Ausschnitt: mit Ziehen, mit dem Schieberegler oder mit den
-  Pfeiltasten, **+** und **-**. Es gilt sofort, mit Rückgängig; **Entfernen** bringt deine
+  Pfeiltasten, **Bild auf** und **Bild ab**. Es gilt sofort, mit Rückgängig; **Entfernen** bringt deine
   Initialen zurück oder das Bild deines Anmeldedienstes. Kalzit behält nur eine kleine Kopie, in
   der eigenen Datenbank.
 - **Profil**: dein Name und deine **Aufgabe**, ein kurzer Satz, den andere sehen, wenn sie auf dein

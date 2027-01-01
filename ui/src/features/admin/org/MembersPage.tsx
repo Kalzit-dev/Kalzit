@@ -358,7 +358,7 @@ export function MembersPage() {
         ? [
             {
               key: "picture",
-              label: t("admin.picture.removeOfAsk"),
+              label: t("people.picture.removeOfAsk"),
               onSelect: () => setPictureOf({ id: member.userId, name: member.name }),
             },
           ]
@@ -431,7 +431,7 @@ export function MembersPage() {
               <tbody {...STACK_ROLES.rowgroup} {...keys.listProps}>
                 {members.map((member, index) => {
                   const managed = member.idpManaged === true;
-                  const { canChange, canRemove } = rightsOf(member);
+                  const { canChange } = rightsOf(member);
                   return (
                     <tr
                       key={member.userId}
