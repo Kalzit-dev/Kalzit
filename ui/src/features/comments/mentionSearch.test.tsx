@@ -8,7 +8,7 @@ import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { forgetKeptDrafts } from "./drafts";
 import type { FakeCommentsState } from "./test/fakeComments";
-import { JONAS } from "./test/fakeComments";
+import { fakeComment, fakeThread, JONAS } from "./test/fakeComments";
 
 /** Mentioning people and teams while writing, through the whole app. */
 
@@ -40,8 +40,12 @@ async function openField(
   };
   arrange(comments);
   addDashboard(server.areas.dashboards, "d-main", emptyModel("Main"));
-  const { user } = renderApp("/dashboards/d-main");
-  await user.click(await screen.findByRole("button", { name: "Comments, 0 open" }));
+  // On a phone the button is in a menu; a link opens the sheet.
+  const linked = role === "dialog" ? "?comment=t0" : "";
+  const { user } = renderApp(`/dashboards/d-main${linked}`);
+  if (linked === "") {
+    await user.click(await screen.findByRole("button", { name: "Comments, 0 open" }));
+  }
   const side = await screen.findByRole(role, { name: "Comments" });
   const field = within(side).getByRole("textbox", { name: "Comment on the whole dashboard" });
   return { user, comments, side, field: field as HTMLTextAreaElement };
@@ -71,7 +75,9 @@ it("finds people and teams after an @ and stores the one chosen by key", async (
 
 it("takes Escape before the sheet of a phone does", async () => {
   stubPhone();
-  const { user, side, field } = await openField(undefined, "dialog");
+  const { user, side, field } = await openField((state) => {
+    state.threads = [fakeThread("t0", [fakeComment("t0", "About everything")])];
+  }, "dialog");
   await user.type(field, "@jon");
   await within(side).findByRole("listbox");
   await user.keyboard("{Escape}");
