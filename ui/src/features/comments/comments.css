@@ -10,9 +10,21 @@
     gap: var(--space-4);
   }
 
+  /* What is shown, in one line as far as the drawer allows: the panels take what is left. */
   .comments-drawer__filters {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
+  }
+
+  .comments-drawer__states {
+    flex: none;
+  }
+
+  .comments-drawer__filters > :not(.comments-drawer__states) {
+    flex: 1 1 var(--size-label);
+    min-width: 0;
   }
 
   .comments-drawer__group {
@@ -38,13 +50,27 @@
     min-width: 0;
   }
 
+  /*
+   * A thread has no frame of its own inside the drawer's: a hairline parts it from the next, and
+   * it reaches to the drawer's edges, so that its text stands under the title.
+   */
   .comment-thread {
+    --comment-indent: calc(var(--avatar-size) + var(--space-2));
+
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
+    gap: var(--space-2);
+    margin-inline: calc(-1 * var(--space-5));
+    padding: var(--space-3) var(--space-5);
+  }
+
+  .comment-thread + .comment-thread {
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  /* Its edges are the drawer's: a ring outside them would be cut. */
+  .comment-thread:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
   /* The thread whose panel and time the dashboard shows: a quiet tint, no colour. */
@@ -52,7 +78,6 @@
     background: var(--bg-hover);
   }
 
-  .comment-thread__head,
   .comment-thread__actions,
   .comment__head {
     display: flex;
@@ -61,19 +86,41 @@
     min-width: 0;
   }
 
+  /* Words without a frame stand on the edge of the text, not their inset. */
+  .comment-thread__range {
+    margin-inline-start: var(--space-ghost-pull);
+  }
+
+  .comment-thread__actions,
+  .comment-thread__more {
+    margin-inline-start: calc(var(--comment-indent) + var(--space-ghost-pull));
+  }
+
   .comment-thread__actions {
     flex-wrap: wrap;
   }
 
   .comment-thread__menu,
   .comment__menu {
-    margin-inline-start: auto;
+    margin-inline: auto var(--space-ghost-pull);
   }
 
   .comment {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
+  }
+
+  /* As high with its menu as without, so that the lines of a talk keep one rhythm. */
+  .comment__head {
+    min-height: max(calc(var(--control-height) - var(--space-2)), var(--size-tap));
+  }
+
+  /* Under the name, beside the picture. */
+  .comment__body,
+  .comment--deleted,
+  .comment-thread__resolved,
+  .comment-thread > .comment-writer {
+    margin-inline-start: var(--comment-indent);
   }
 
   .comment__author {

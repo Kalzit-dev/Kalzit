@@ -170,8 +170,8 @@ export function CommentThreadView({
       tabIndex={-1}
       onFocus={select}
     >
-      <div className="comment-thread__head">
-        {span === null ? null : (
+      {span === null ? null : (
+        <div className="comment-thread__range">
           <Button
             variant="ghost"
             size="small"
@@ -187,20 +187,15 @@ export function CommentThreadView({
               timeZone,
             )}
           </Button>
-        )}
-        <ToolbarMenu
-          label={t("comments.threadMenu", { name: firstName })}
-          icon="more"
-          size="small"
-          className="comment-thread__menu"
-          entries={entries}
-        />
-      </div>
+        </div>
+      )}
       {first === undefined ? null : line(first)}
       {folded === 0 ? null : (
-        <Button variant="ghost" size="small" onClick={() => setUnfolded(true)}>
-          {t(folded === 1 ? "comments.moreAnswerOne" : "comments.moreAnswers", { count: folded })}
-        </Button>
+        <div className="comment-thread__more">
+          <Button variant="ghost" size="small" onClick={() => setUnfolded(true)}>
+            {t(folded === 1 ? "comments.moreAnswerOne" : "comments.moreAnswers", { count: folded })}
+          </Button>
+        </div>
       )}
       {shown.map(line)}
       {resolved && thread.resolvedAt !== null ? (
@@ -211,7 +206,7 @@ export function CommentThreadView({
           <When at={thread.resolvedAt} now={now} />
         </p>
       ) : null}
-      {!access.mayWrite ? null : answering && !resolved ? (
+      {access.mayWrite && answering && !resolved ? (
         <CommentWriter
           hub={hub}
           place={`answer:${thread.id}`}
@@ -240,19 +235,35 @@ export function CommentThreadView({
         />
       ) : (
         <div className="comment-thread__actions">
-          {resolved ? null : (
+          {!access.mayWrite || resolved ? null : (
             <Button ref={answerRef} variant="ghost" size="small" onClick={() => setAnswering(true)}>
               {t("comments.answer")}
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="small"
-            loading={resolve.isPending}
-            onClick={() => resolve.mutate(!resolved)}
-          >
-            {t(resolved ? "comments.reopen" : "comments.resolve")}
-          </Button>
+          {access.mayWrite ? (
+            <Button
+              variant="ghost"
+              size="small"
+              loading={resolve.isPending}
+              onClick={() => resolve.mutate(!resolved)}
+            >
+              {t(resolved ? "comments.reopen" : "comments.resolve")}
+            </Button>
+          ) : null}
+          {access.mayWrite || entries.length > 1 ? (
+            <ToolbarMenu
+              label={t("comments.threadMenu", { name: firstName })}
+              icon="more"
+              size="small"
+              className="comment-thread__menu"
+              entries={entries}
+            />
+          ) : (
+            // All that is left to a reader: no menu for a single entry.
+            <Button variant="ghost" size="small" onClick={() => void copyLink()}>
+              {t("comments.copyLink")}
+            </Button>
+          )}
         </div>
       )}
     </article>
@@ -354,33 +365,35 @@ function CommentView({
           />
         )}
       </div>
-      {editing ? (
-        <CommentWriter
-          hub={hub}
-          place={place}
-          label={t("comments.editLabel")}
-          submitLabel={t("comments.save")}
-          initial={toDraft(comment.text, comment.mentions, words)}
-          focusOnOpen
-          onSend={async (text) =>
-            onAnswer(await changeComment(orgId, dashboardId, comment.id, text))
-          }
-          onSent={stopEditing}
-          controls={
-            <Button variant="ghost" size="small" onClick={stopEditing}>
-              {t("common.dialog.cancel")}
-            </Button>
-          }
-        />
-      ) : (
-        <Prose
-          text={comment.text}
-          mention={(kind, id) => {
-            const known = comment.mentions.find((m) => m.kind === kind && m.id === id);
-            return known?.name ?? (kind === "team" ? words.team : words.person);
-          }}
-        />
-      )}
+      <div className="comment__body">
+        {editing ? (
+          <CommentWriter
+            hub={hub}
+            place={place}
+            label={t("comments.editLabel")}
+            submitLabel={t("comments.save")}
+            initial={toDraft(comment.text, comment.mentions, words)}
+            focusOnOpen
+            onSend={async (text) =>
+              onAnswer(await changeComment(orgId, dashboardId, comment.id, text))
+            }
+            onSent={stopEditing}
+            controls={
+              <Button variant="ghost" size="small" onClick={stopEditing}>
+                {t("common.dialog.cancel")}
+              </Button>
+            }
+          />
+        ) : (
+          <Prose
+            text={comment.text}
+            mention={(kind, id) => {
+              const known = comment.mentions.find((m) => m.kind === kind && m.id === id);
+              return known?.name ?? (kind === "team" ? words.team : words.person);
+            }}
+          />
+        )}
+      </div>
       {deleting ? (
         <ConfirmDialog
           title={t("comments.deleteTitle")}
