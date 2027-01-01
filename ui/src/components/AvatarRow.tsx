@@ -130,7 +130,6 @@ export function AvatarRow({
         phase === "gone" ? (
           <span
             key={item.key}
-            ref={itemRef(item.key)}
             className="avatar-row__item avatar-row__item--gone"
             aria-hidden="true"
           >
@@ -139,6 +138,7 @@ export function AvatarRow({
         ) : (
           <span
             key={item.key}
+            ref={itemRef(item.key)}
             className={
               phase === "new" ? "avatar-row__item avatar-row__item--new" : "avatar-row__item"
             }
