@@ -289,11 +289,6 @@ const STATUS_ORDER: Record<StatusFilter, number> = {
   untested: 4,
 };
 
-/** Whether the shown rows depend on every source, not only on the loaded pages. */
-export function needsAllPages(filter: ListFilter): boolean {
-  return isFiltered(filter) || filter.sort !== "name";
-}
-
 /**
  * The rows to show: matching the search (name, kind key or kind name, any case) and the filters,
  * sorted. Ties keep the name order, so the list never jumps between equal rows.
