@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { setTimeZone } from "../../lib/timeSettings";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
@@ -11,6 +11,7 @@ import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 import { changedParts, draftFromReport } from "./model";
+import { keepDraft } from "./reportPage";
 import { FAKE_REPORTS_ON, fakeReport, fakeRun } from "./test/fakeReports";
 
 const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
@@ -45,6 +46,10 @@ function addSales(server: ReturnType<typeof installFakeServer>) {
   addDashboard(server.areas.dashboards, "d1", model);
 }
 
+// A draft a test leaves unsaved is kept for the next page of the same report.
+beforeEach(() => {
+  for (const id of ["new", "r1"]) keepDraft(id, null);
+});
 afterEach(() => window.localStorage.clear());
 
 describe("what the save bar counts as a change", () => {
