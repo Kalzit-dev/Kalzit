@@ -30,13 +30,12 @@ const REQUIRED_LABEL: Record<Requirement, MessageKey> = {
   everyone: "sso.strip.requiredEveryone",
 };
 
-/** Setting rows of the tabs, so a search result (`#signin.password_form`) opens the right one. */
+/** Setting rows of the tabs, so a search result (`#signin.local_password`) opens the right one. */
 const ROW_TAB: Record<string, SignInTab> = {
   "signin.unmapped": "mappings",
   "signin.default_org": "mappings",
   "signin.default_role": "mappings",
   "signin.local_password": "local",
-  "signin.password_form": "local",
   "signin.break_glass_user": "local",
   "security.two_factor_required": "local",
   "security.two_factor_methods": "local",

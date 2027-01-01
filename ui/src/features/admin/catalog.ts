@@ -7,6 +7,7 @@
 import { ORG_ROLES, type OrgRole } from "../../api/auth";
 import type { Permission, SettingKey } from "../../api/generated/shapes";
 import { catalogs, hasMessage, type MessageKey, type Translate } from "../../i18n/i18n";
+import type { SignInPageSetting } from "./adminTexts";
 import type { GrantLevel, ResourceType, Role, Setting, SubjectType } from "./api";
 
 export const PERMISSION_TEXT: Record<Permission, MessageKey> = {
@@ -225,17 +226,20 @@ export function knownAuditActions(): string[] {
     .map((key) => key.slice(prefix.length));
 }
 
+/** The settings whose texts are here; those of the sign-in page load with it (adminTexts.ts). */
+type SharedSetting = Exclude<SettingKey, SignInPageSetting>;
+
 /**
  * The catalog key of a setting's label or description (`admin.settings.<key>.label`). Typed
  * against the generated registry keys, so a setting the server adds fails the typecheck until
  * both texts exist.
  */
-export function settingMessage(key: SettingKey, part: "label" | "description"): MessageKey {
+export function settingMessage(key: SharedSetting, part: "label" | "description"): MessageKey {
   return `admin.settings.${key}.${part}`;
 }
 
 /** Whether the UI has texts for a setting; a newer server may send keys this UI does not know. */
-export function isKnownSetting(key: string): key is SettingKey {
+export function isKnownSetting(key: string): key is SharedSetting {
   return hasMessage(`admin.settings.${key}.label`);
 }
 

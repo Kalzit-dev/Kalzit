@@ -8,7 +8,7 @@ import { Hint } from "../../components/Hint";
 import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
 import { useCurrentOrg } from "../../org/useOrg";
-import { settingName } from "../admin/catalog";
+import { settingName } from "../admin/adminTexts";
 import { useNotice } from "../admin/components/Notice";
 import { errorText } from "../admin/errors";
 import {

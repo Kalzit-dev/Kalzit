@@ -1,0 +1,53 @@
+/*
+ * A picture with the point that stays visible when it is cropped (FocusPointField.tsx). The mark
+ * is two rings, light and dark, so it shows on any picture; the whole picture is the control.
+ */
+@layer kit.parts {
+  .focus-point {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    min-width: 0;
+  }
+
+  .focus-point__area {
+    position: relative;
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    overflow: clip;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    cursor: crosshair;
+    touch-action: manipulation;
+  }
+
+  .focus-point__area[aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  .focus-point__img {
+    display: block;
+    max-width: 100%;
+    max-height: var(--size-focus-point);
+  }
+
+  .focus-point__mark {
+    position: absolute;
+    inset-block-start: var(--focus-y);
+    inset-inline-start: var(--focus-x);
+    width: var(--space-5);
+    height: var(--space-5);
+    border: var(--border-width-strong) solid var(--bg);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 0 0 var(--border-width-strong) var(--text);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .focus-point__numbers {
+    display: flex;
+    gap: var(--space-2);
+  }
+}

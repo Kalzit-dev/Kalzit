@@ -5,6 +5,7 @@ import {
   languageOf,
 } from "../../lib/regionalFormat";
 import { getTimeZone, zoneOption } from "../../lib/timeSettings";
+import { wallOf } from "../../lib/zonedTime";
 
 /**
  * The unit catalog of the field options: how a number is written with its unit, per language.
@@ -207,17 +208,47 @@ function isTime(value: number): boolean {
 
 const relativeFormats = new Map<string, Intl.RelativeTimeFormat>();
 
-/** "3 hours ago" / "vor 3 Stunden", from a Unix ms time. */
-export function fromNow(time: number, language: string, now = Date.now()): string {
-  if (!isTime(time)) {
-    return formatNumber(time, undefined, language);
-  }
+function relativeFormat(language: string): Intl.RelativeTimeFormat {
   let format = relativeFormats.get(language);
   if (format === undefined) {
     format = new Intl.RelativeTimeFormat(languageOf(language), { numeric: "auto" });
     relativeFormats.set(language, format);
   }
-  const seconds = (time - now) / 1000;
+  return format;
+}
+
+/** "3 hours ago" / "vor 3 Stunden", from a Unix ms time. */
+export function fromNow(time: number, language: string, now = Date.now()): string {
+  if (!isTime(time)) {
+    return formatNumber(time, undefined, language);
+  }
+  return inLargestUnit(relativeFormat(language), (time - now) / 1000, "second");
+}
+
+/**
+ * "today" / "heute", "3 days ago": a calendar day without a time, given as its midnight in UTC,
+ * counted in whole days from the day it is now in `zone`.
+ */
+export function fromToday(
+  day: number,
+  language: string,
+  zone: string | null = getTimeZone(),
+  now = Date.now(),
+): string {
+  if (!isTime(day)) {
+    return formatNumber(day, undefined, language);
+  }
+  const wall = wallOf(now, zone);
+  const today = Date.UTC(wall.year, wall.month - 1, wall.day);
+  const days = Math.round((day - today) / 86_400_000);
+  return inLargestUnit(relativeFormat(language), days * 86_400, "day");
+}
+
+function inLargestUnit(
+  format: Intl.RelativeTimeFormat,
+  seconds: number,
+  smallest: "day" | "second",
+): string {
   const units: [Intl.RelativeTimeFormatUnit, number][] = [
     ["year", 365 * 86_400],
     ["month", 30 * 86_400],
@@ -228,7 +259,7 @@ export function fromNow(time: number, language: string, now = Date.now()): strin
     ["second", 1],
   ];
   for (const [unit, size] of units) {
-    if (Math.abs(seconds) >= size || unit === "second") {
+    if (Math.abs(seconds) >= size || unit === smallest) {
       return format.format(Math.round(seconds / size), unit);
     }
   }

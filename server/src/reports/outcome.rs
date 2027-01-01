@@ -128,7 +128,6 @@ mod tests {
             kind: kind.into(),
             options: Value::Null,
             field_config: Value::Null,
-            unit: None,
             content,
         }
     }

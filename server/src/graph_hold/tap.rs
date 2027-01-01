@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::datasources::frame::Loan;
 use crate::locks::MutexExt;
-use crate::shapes::GraphSet;
+use crate::shapes::{GraphSet, SelectionOutcome};
 
 tokio::task_local! {
     static STREAM: Arc<StreamTap>;
@@ -83,6 +83,8 @@ pub struct RefTap {
     salvage: Mutex<Vec<(u64, GraphSet)>>,
     /// What its graph builders may read; `None` for a query of a kind without graphs.
     read: Mutex<Option<GraphRead>>,
+    /// What the selection does to the query as it reads now (`selected`).
+    selection: Mutex<Option<SelectionOutcome>>,
 }
 
 /// A new id for a graph builder, so its salvage replaces only its own.
@@ -148,6 +150,21 @@ impl RefTap {
         }
         best.map(|(_, g)| g)
     }
+
+    /// What the selection does to what `take_salvage` hands over.
+    pub fn selection(&self) -> Option<SelectionOutcome> {
+        self.selection.lock_or_recover().clone()
+    }
+}
+
+/// Says what a selection does to the query `ref_id` of this stream before it is read, so that a
+/// read that ends early still tells; what an earlier round of it read, with other filters, goes.
+pub fn selected(ref_id: &str, selection: SelectionOutcome) {
+    let _ = STREAM.try_with(|stream| {
+        let tap = stream.ref_tap(ref_id);
+        tap.take_salvage();
+        *tap.selection.lock_or_recover() = Some(selection);
+    });
 }
 
 /// Runs `f` as a streamed request with `tap`.

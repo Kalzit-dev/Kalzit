@@ -201,6 +201,7 @@ async fn run_one(
         interval_ms: None,
         max_data_points: None,
         variables,
+        filters: Vec::new(),
         refresh: Some(refresh),
     };
     let ran =
@@ -788,6 +789,7 @@ pub(super) async fn current_graph(
         interval_ms: None,
         max_data_points: None,
         variables: BTreeMap::new(),
+        filters: Vec::new(),
         refresh: Some(false),
     };
     let ran =
@@ -1044,7 +1046,13 @@ mod tests {
             labels: None,
         };
         let frame = crate::shapes::Frame::new(vec![field]).unwrap();
-        QueryOutcome::Ok { result: QueryResult::Frame { frame }, steps: None, cache: None, elapsed_ms: None }
+        QueryOutcome::Ok {
+            result: QueryResult::Frame { frame },
+            steps: None,
+            cache: None,
+            elapsed_ms: None,
+            selection: None,
+        }
     }
 
     #[test]

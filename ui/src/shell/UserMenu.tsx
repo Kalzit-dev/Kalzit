@@ -24,7 +24,7 @@ import { usePreferenceChange } from "../preferences/preferences";
 import { THEMES, useTheme } from "../theme/theme";
 import { mayLeave } from "./mayLeave";
 import { apiErrorText } from "./shellErrors";
-import { useHelpEntries } from "./TopBar";
+import { useHelpEntries, useLegalEntries } from "./TopBar";
 import { useMenuButton } from "./useMenuButton";
 
 /**
@@ -58,6 +58,8 @@ export function UserMenu({
   const languageLabelId = useId();
   const helpLabelId = useId();
   const help = useHelpEntries();
+  const legal = useLegalEntries();
+  const legalLabelId = useId();
 
   // Theme and language are preferences of the account, so they follow the user to other browsers.
   const change = usePreferenceChange(me.id, {
@@ -181,6 +183,18 @@ export function UserMenu({
                     />
                   ))}
                 </MenuGroup>
+                {legal.length === 0 ? null : (
+                  <MenuGroup labelId={legalLabelId} label={t("access.legal.label")}>
+                    {legal.map((entry) => (
+                      <MenuItem
+                        key={entry.key}
+                        icon={entry.icon}
+                        label={entry.label}
+                        onSelect={() => choose(entry.onSelect)}
+                      />
+                    ))}
+                  </MenuGroup>
+                )}
                 <MenuSeparator />
               </>
             ) : null}

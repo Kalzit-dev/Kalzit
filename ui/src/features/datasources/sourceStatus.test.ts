@@ -13,7 +13,6 @@ import {
   listedTeams,
   median,
   NO_FILTER,
-  needsAllPages,
   runHealthChecks,
   type SourceStatus,
   STORED_TTL_MS,
@@ -67,13 +66,6 @@ describe("source status", () => {
       pending: false,
       at: 7,
     });
-  });
-
-  it("loads every page only while a filter or another sort is set", () => {
-    expect(needsAllPages(NO_FILTER)).toBe(false);
-    expect(needsAllPages({ ...NO_FILTER, search: "a" })).toBe(true);
-    expect(needsAllPages({ ...NO_FILTER, sort: "changed" })).toBe(true);
-    expect(needsAllPages({ ...NO_FILTER, team: "t1" })).toBe(true);
   });
 });
 

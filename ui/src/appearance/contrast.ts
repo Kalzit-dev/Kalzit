@@ -109,3 +109,15 @@ export function checkAccent(value: string): AccentCheck | null {
       label >= MIN_TEXT_CONTRAST,
   };
 }
+
+/** Whether an accent reads well enough on one side alone, light or dark, with its label. */
+export function accentShowsOn(value: string, side: "light" | "dark"): boolean {
+  const l = hexLuminance(value);
+  const check = checkAccent(value);
+  return (
+    l !== null &&
+    check !== null &&
+    contrast(l, LIGHT_DARK_SURFACE_LUMINANCE[side]) >= MIN_UI_CONTRAST &&
+    check.label >= MIN_TEXT_CONTRAST
+  );
+}

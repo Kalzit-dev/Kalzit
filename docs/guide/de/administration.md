@@ -325,8 +325,29 @@ Zeitzone, ersten Wochentag und regionales Format setzen oder dem Server folgen (
 das ändern nur Org-Admins, und jede Person kann auf der Kontoseite trotzdem ihr eigenes
 Format wählen.
 
-Die **Anmeldeseite** kann einen eigenen **Begrüßungstext** (bis zu 280 Zeichen) und einen
-**Hinweis** (bis zu 2.000) zeigen, mit Fett, Kursiv und Links.
+### Anmeldeseite
+
+**Verwaltung > Server > Anmeldeseite** gestaltet die Seiten vor der Anmeldung, mit einer Vorschau
+daneben (auf dem Telefon hinter **Vorschau zeigen**). Jede Änderung gilt sofort und lässt sich
+rückgängig machen. Alles hier ist öffentlich sichtbar.
+
+- **Bild und Farben**: ein eigenes Bild (PNG, JPEG oder WebP bis 2 MB und 4.096 Pixel je Kante) mit
+  Schwerpunkt und Abdunkeln, dazu Akzentfarbe und hell oder dunkel nur für diese Seiten. Das Bild
+  liegt in Kalzits Datenbank; Ort, Kamera und andere Angaben in der Datei werden entfernt. Eine
+  Farbe mit zu wenig Kontrast nimmt Kalzit nicht an.
+- **Aufbau**: Formular links, mittig oder rechts; Bild daneben, dahinter oder gar nicht; Größe und
+  Platz des Logos.
+- **Inhalt und Links**: Impressum, Datenschutz, Support und bis zu zwei eigene Links im Fuß, bis zu
+  fünf eigene Textseiten, eine Ankündigung mit Ende (höchstens 90 Tage) und die Texte auf Deutsch
+  und Englisch. Fehlt ein Text in einer Sprache, zeigt die Seite den in der anderen. **Begrüßungstext**
+  (bis zu 280 Zeichen) und **Hinweis** (bis zu 2.000) können fett, kursiv und Links enthalten.
+- **Anmeldewege**: Reihenfolge, Beschriftung und was auf der Seite steht. Einen Weg nicht zu zeigen
+  ist kein Schutz: Wer die Adresse kennt, meldet sich weiter damit an. Abschalten geht unter
+  **Anmeldung**. Der letzte Weg lässt sich nicht entfernen, und `/anmelden/lokal` ist immer
+  erreichbar ([wenn die Anmeldung nicht geht](account-security.md)).
+
+Gehst du auf Version 0.9.1 zurück, zeigt sie wieder ihre eigene Anmeldeseite mit allen Wegen und
+deinem Text in der Standardsprache; deine Gestaltung bleibt gespeichert.
 
 Auf Bildschirmen ab 1024 px Breite steht neben dem Anmeldeformular eine Fläche mit einem Bild: ein
 Kalzit-Kristall mit den Linien einer Tabelle, eines Dokuments und eines Graphen. Hinter dem

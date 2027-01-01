@@ -2550,6 +2550,9 @@ gets its result; when the read ends with something not held (a small or failed a
 the panel reads itself. A shared result stays readable through any of the panels that showed it,
 with the read right on the dashboard.
 
+A panel's stream takes the `filters` of a selection like the panel route ("Selection"): a query
+that refuses them runs again without, before its `end`. Another selection is another held result.
+
 Lines, each with `type` and the `refId` of its query:
 
 | `type` | fields | meaning |
@@ -2561,7 +2564,7 @@ Lines, each with `type` and the `refId` of its query:
 | `paths`, `suggested` | `items` | as in the graph shape, also for a held answer |
 | `notice` | the notice | as in the graph shape |
 | `held` | `resultId`, `expiresInS` | the answer is held on the server instead of sent |
-| `end` | `nodes`, `edges`, `ms`, `complete`, `schema`, `held`, `truncated`, `steps`, `cache`, `elapsedMs`, `resultId` (held) | the query is done |
+| `end` | `nodes`, `edges`, `ms`, `complete`, `schema`, `held`, `truncated`, `steps`, `cache`, `elapsedMs`, `selection`, `resultId` (held) | the query is done; `selection` as in "Selection" |
 | `result` | `outcome` | a query that answers no graph: the outcome as in `POST /query` |
 | `error` | `error` | the query failed (as in `POST /query`) or the whole request was refused (no `refId`) |
 | `done` | | the last line |
@@ -2668,7 +2671,8 @@ asks a data source.
   (`value`, `count`; the 200 most frequent) and `distinct` for text. Both scan the whole result
   within the query timeout and stop when the request goes away (`504` with `steps.timeout`, `422`
   with `steps.cancelled` on `property`).
-- `POST …/export` `{"format", "language", "levels", "filters", "expand", "nodes", "title"}`
+- `POST …/export` `{"format", "language", "levels", "filters", "expand", "nodes", "title",
+  "acceptUnfiltered"}`
   (needs `data:export`): the result as a file, made on the server from what it holds, with the
   export limits, slots and audit entry of every export (`data.exported`, without ids or values).
   `format` `graphml`, `json`, `csvNodes` or `csvEdges` writes the whole result, or with `nodes`
@@ -2676,7 +2680,8 @@ asks a data source.
   between them ("Nur Gezeichnetes"); groups never stand in it as nodes. `csvGroups` and
   `csvBundles` write the groups or bundles of the view (`levels`, `filters`, `expand`) as a
   table. A result whose read ended early says
-  "Incomplete" in a GraphML file's header. A public link's result is never exported.
+  "Incomplete" in a GraphML file's header. One a dashboard's selection did not narrow needs
+  `acceptUnfiltered` ("Selection"). A public link's result is never exported.
 
 `filters` are the panel's graph filters (`docs/api/dashboards.md`), node and edge filters alike;
 lifetimes (`until`) and values read as times (`format`) are worked out only in the browser and
@@ -2783,7 +2788,8 @@ rules of the panel route below for variables and dashboards the caller cannot re
 links a library panel or a saved analysis answers for the linked queries. Body
 `PanelDistributionRequest`: `refId`, `timeRange`, optional `intervalMs`, `variables`, `path`,
 `top`, `bins`. An unknown panel or `refId`, and a hidden target that no analysis step reads (the
-panel route does not run it either), is `404 not_found`.
+panel route does not run it either), is `404 not_found`. It takes no `filters` of a selection
+("Selection" below): while one narrows the panel, its values are counted in the rows shown.
 
 A saved analysis has its own: `POST /orgs/{orgId}/analyses/{analysisId}/distribution`, with the
 rights of its query route (docs/api/analyses.md).
@@ -2903,10 +2909,125 @@ filters answer `query.filters_unsupported`. AI summaries and the AI chat refuse 
 filter names a field excluded from AI (`ai.query_names_excluded_field`), as they refuse a query
 that names one.
 
+**Comparisons with a list** belong to the selection (below). An ad hoc variable does not offer them:
+sent for one they are `422 validation` (`field: variables`, `variables.filter_operator` with
+`operator`), and a public link, a snapshot or a report with one in `variables` answers
+`variables.filter_list_kept`. `in`, `not_in` and `between` take `values` (texts, or `null` for no
+value) and an empty `value`: 1 to 1,000 for `in` and `not_in`, exactly two for `between`, none of
+them `null`. All values of a request's filters together have at most 64 KiB. `between` takes the
+lower end in and leaves the upper one out; `upperIncluded: true` takes it in too, for the last bar
+of a histogram. `not_in` keeps rows without a value unless `null` is in the list.
+
+- SQL: `key IN (?, ...)`, `IS NULL` for `null`, `key >= ? AND key < ?`, every value bound. More
+  values than the engine binds in one statement answer `sql.filter_too_many_values` with `max`:
+  SQL Server 2,098, Databricks 255, ClickHouse 950, BigQuery 10,000. In Oracle an empty text is `NULL`.
+- Prometheus and Loki: one anchored regular expression of the escaped values; `null` is the empty
+  label. `between` is refused (`query.filter_operator`), as labels are texts.
+- Elasticsearch and OpenSearch: `terms`, `exists` for `null`, and `range`.
+
+### Selection
+
+While `cross_filter.enabled` (server) and `cross_filter.org_enabled` (organization) are on, a
+panel's run takes `filters` of its own: what someone marked in another panel. The queries stay
+the stored ones; reading the dashboard is enough, as for the run itself. The panel route below,
+the panel's graph stream, its export, its AI summary and the live connection (docs/api/live.md)
+take them; public links and snapshots refuse the field. A summary whose selection names a field
+excluded from AI is refused (`ai.query_names_excluded_field`), whether the query would take the
+filter or not.
+
+A file must not look filtered when it is not: an export with a filter that does not narrow every
+query of the panel is refused (`422 validation`, `field: filters`, `selection.export_unfiltered`
+with the names in `fields`), and so is the export of a held graph result that was read that way.
+With `"acceptUnfiltered": true` it is made: its audit entry lists the queries concerned
+(`filtersNotApplied`), JSON files have a notice for each such filter
+(`selection.filter_not_applied`), and Excel files a second sheet that names them. CSV, NDJSON and
+the graph formats have no place for that note.
+
+`filters` are ad hoc filters as above, whose `key` is a field **of the query's own result**, before
+the panel's transformations: a column's name, a document's path, or a label of a series. They
+narrow the query in addition to the dashboard's own ad hoc filters. A key counts where
+
+- the query's last whole result had a field of that name (kept in memory per query, its variable
+  values and the source's version; `selection.fields_unknown` before the first one), **and** the
+  query shows that this field is a column of the source and nothing else; or
+- an editor released it on the panel (docs/api/settings-dashboards.md, "Selection"). The query need
+  not show it, but the source must have it: a released name goes through the same mapping
+  (`sql.filter_key`, `prometheus.filter_no_label`, `loki.filter_no_stream_label`,
+  `elasticsearch.filter_unmapped`, `elasticsearch.filter_words`, `mongodb.filter_unmapped`).
+
+What Kalzit reads of a source for this (its columns, fields or labels; for MongoDB whether any
+document has the released field, looked for at most 5 seconds) is kept for 30 seconds in
+memory, per source, and takes one of the caller's query slots. A result without rows does not
+replace the names an earlier one had.
+
+| Source | Shown by the query where |
+|---|---|
+| SQL kinds | `$__filter` stands in the `WHERE` of the outermost `SELECT`, joined with `AND`, and its list has the bare column (`kunde`, `t.kunde` over one table) or `*` over one table. `FROM` names only tables or views. An alias, an expression, an aggregate, a name with a table over a join, a subquery, `WITH` and `UNION` are `sql.filter_not_plain`, and so is a value over rows the filter would take away: an aggregate, a window function or a function Kalzit does not know, unless the column is named in `GROUP BY` or in the window's `PARTITION BY`; without `$__filter` it is `sql.filter_missing` |
+| Prometheus | the label comes from the series: no `label_replace`, `label_join`, `count_values`, `group_left`, `group_right`, `scalar`, `vector`, `absent` and the like (`prometheus.filter_not_plain`) |
+| Loki | the label is one of the stream's (`loki.filter_no_stream_label`), and the query has no parser or label stage such as `json`, `logfmt`, `pattern`, `regexp`, `unpack`, `label_format`, `line_format` (`loki.filter_not_plain`) |
+| Elasticsearch, OpenSearch | a hit's `_source` field, or a `terms` aggregation named like its field; the field is no analyzed text without a `keyword` of its own (`elasticsearch.filter_not_plain`, `elasticsearch.filter_unmapped`, `elasticsearch.filter_words`) |
+| MongoDB | every stage hands the field on: `$match`, `$sort`, `$limit`, `$skip`, `$search`, `$vectorSearch`, and `$project`, `$set`, `$addFields`, `$unset`, `$lookup`, `$graphLookup`, `$unwind`, `$geoNear` that do not touch it. After `$group`, `$replaceRoot`, `$facet`, `$unionWith` and any other stage, and for a computed or renamed field or one inside an array, it is `mongodb.filter_not_plain` |
+| Neo4j, Memgraph, TigerGraph | only through a parameter an editor named, see below |
+| all others | not at the source: `query.filters_unsupported` |
+
+**MongoDB.** The filters become one `$match` before the stored stages (after a leading `$search`,
+`$vectorSearch`, `$geoNear` and the query's own first `$match`), or join a find's filter, as
+`$in`, `$nin`, `$gte` and `$lt` with typed values: a value stands for every type the result shows
+that way (`"7"` for the text and the number, also dates, object ids and booleans), the ends of a
+range for numbers, times or text. Keys with `$` are refused (`mongodb.filter_key`), patterns
+are `query.filter_operator`. An ad hoc variable still cannot name a MongoDB source.
+
+**Cypher and GSQL.** Kalzit does not change these queries. A released field may name a
+`parameter`: a constant variable of the dashboard whose value is a list, such as `[]`. The query
+reads it as a list and says itself what the dashboard's own value means:
+
+```cypher
+MATCH (o:Ort) WHERE size($orte) = 0 OR o.name IN $orte RETURN o
+```
+
+With a selection the list holds its values (as numbers with `"values": "number"`), sent as a Bolt
+or REST++ parameter; without one the query runs with the dashboard's own value, also in public
+links, reports and version 0.9.1. Only `=` and `in` without `null` fit
+(`selection.parameter_values`). The parameter must stand for values, not for a label, type or
+property (`cypher.filter_parameter`, `cypher.filter_names`, `cypher.filter_not_a_value`), and in GSQL be declared as a `SET`, `BAG` or `LIST` of a
+type that fits (`tigergraph.filter_parameter`). A variable that is no such constant, or that
+another filter already has, is `selection.parameter`. A graph pattern takes no selection.
+
+Each outcome with a result then has `selection`:
+
+```json
+{ "filters": [
+    { "key": "land", "status": "applied" },
+    { "key": "betrag", "status": "not_applied", "reason": "selection.field_not_shown",
+      "message": "the panel shows no field of this name" }
+  ], "cut": false }
+```
+
+`filters` has one entry per filter sent, in that order. The result holds exactly the filters that
+are `applied`; one that is `not_applied` narrowed nothing. `cut` says that a limit cut the result,
+so narrowing its rows afterwards would miss some. A filter never fails the run: only a malformed
+one does (`422 validation`, `field: filters`, `query.filters_invalid`). When a source refuses the
+query with the filters, it runs again without the one it names, or without any.
+
+Further reasons: `selection.off` (a switch or the dashboard's own is off),
+`selection.loaded_rows_only` (the dashboard keeps the selection out of its queries),
+`selection.not_following` (the panel's role), `selection.field_not_shown` (the same words whether
+the source has such a field or not), `selection.steps` (a graph step changes what the query
+reads), `selection.refused` (the source refused; its own words, as `detail`, only for people who
+may see them, see below), and `sql.filter_key`, `sql.filter_value`, `sql.filter_operator`,
+`query.filter_operator` and `sql.filter_too_many_values` as for ad hoc filters. The other routes
+answer `selection.not_here`.
+
+One person may make `cross_filter.requests_per_minute` different selections a minute on a
+dashboard (`429 rate_limited`, `selection.too_many`). Counted are different sets of filters: the
+panels that follow one selection under the same names count once, and so does going back to one.
+Answers are cached with their filters.
+
 ### Panel: `POST /orgs/{orgId}/dashboards/{dashboardId}/panels/{panelId}/query`
 
 Body `PanelQueryRequest`: `timeRange`, optional `intervalMs`, `maxDataPoints`, `limit` (rows per
-target), `cursors` (per `refId`, for document results, M2) and `variables`. Answer `QueryResponse`
+target), `cursors` (per `refId`, for document results, M2), `variables` and `filters`
+("Selection"). Answer `QueryResponse`
 with one outcome per stored target of the panel (empty `results` for a panel without targets);
 with `cursors`, only the targets they name run, each continuing its set.
 Per-target errors are as for free queries, including `query_rejected` for a stored statement that
@@ -3106,8 +3227,8 @@ browser-side export would need the data in the browser first and could not be re
   needs `datasources:query` (role or grant); one the caller may not query refuses the whole
   export (`403` or `404`).
 - `POST /orgs/{orgId}/dashboards/{dashboardId}/panels/{panelId}/export`, body
-  `PanelExportRequest` (`timeRange`, `intervalMs`, `maxDataPoints`, `variables`, `format`,
-  `language`, `frame`, `timeZone`, `weekStart`): the panel's stored queries and stored steps, with
+  `PanelExportRequest` (`timeRange`, `intervalMs`, `maxDataPoints`, `variables`, `filters` and
+  `acceptUnfiltered` ("Selection"), `format`, `language`, `frame`, `timeZone`, `weekStart`): the panel's stored queries and stored steps, with
   the rules of the panel query route (`dashboards:read` on the dashboard, variables checked
   against it). Named after the panel's title, or the dashboard's. A failing query's error keeps
   the source's own text only for callers who may read or query that source, as on the panel
@@ -3166,7 +3287,7 @@ went away. The statement as sent to the database
   starts with `=`, `+`, `-`, `@` (also full-width, and after leading spaces, line breaks or
   invisible characters), tab or carriage return gets a leading `'`, field names and `int64` cells
   that are not plain digits too, so a spreadsheet never runs it as a formula (DDE included).
-- `xlsx`: one sheet, bold frozen header row, typed cells: numbers, booleans and times (UTC, shown
+- `xlsx`: one sheet (and a second one when a selection did not narrow it, "Selection"), bold frozen header row, typed cells: numbers, booleans and times (UTC, shown
   as `yyyy-mm-dd hh:mm:ss.000`). `int64` beyond 2^53 and times before 1900-03-01 are text; text is
   cut at Excel's 32,767 UTF-16 units, never inside a character; at most 1,048,575 rows and 16,384
   columns. The sheet is named after the table, never Excel's reserved "History". Written with
@@ -3414,6 +3535,40 @@ at the end of the queue.
 | `query.filters_invalid` | `detail` | `422 validation` (`field: queries`): more than 20 filters, an empty or overlong key, an overlong value |
 | `query.filter_key` | `key` | an ad hoc filter's key that is no label name (Prometheus, Loki) or field name (Elasticsearch: no wildcards) |
 | `query.filter_operator` | `operator` | `<` or `>` on Prometheus or Loki labels |
+| `sql.filter_not_plain` | `key` | selection: the query does not show that the field is a bare column of its table |
+| `sql.filter_too_many_values` | `max` | a filter with more values than the engine binds in one statement |
+| `prometheus.filter_not_plain` | `key` | selection: the query does not hand the label on unchanged |
+| `prometheus.filter_no_label` | `key` | selection: no series has the released label |
+| `loki.filter_not_plain` | `key` | selection: the query has a parser or label stage |
+| `loki.filter_no_stream_label` | `key` | selection: no label of the log streams |
+| `elasticsearch.filter_not_plain` | `key` | selection: neither a hit's field nor an aggregation named like its field |
+| `elasticsearch.filter_unmapped` | `key` | selection: the index has no such field |
+| `elasticsearch.filter_words` | `key` | selection: an analyzed text without a `keyword` |
+| `variables.filter_operator` | `operator` | `422 validation`: an ad hoc variable does not offer the operator (`in`, `not_in`, `between`) |
+| `variables.filter_list_kept` | `operator` | `422 validation`: a public link, snapshot or report would keep a filter with `in`, `not_in` or `between` |
+| `mongodb.filter_not_plain` | `key` | selection: a stage of the pipeline makes, renames or groups the field |
+| `mongodb.filter_key` | `key` | selection: a key with `$` or an empty part |
+| `mongodb.filter_unmapped` | `key` | selection: no document of the collection has the released field |
+| `cypher.filter_parameter` | `name` | selection: the query reads no parameter of this name |
+| `cypher.filter_names` | `name` | selection: the query reads names (`labels`, `type`, `keys`, `properties`), and a parameter is handed on or compared with something else than a property |
+| `cypher.filter_not_a_value` | `name` | selection: a parameter of the query may be more than a value (`CALL`, a dynamic label, type or property key, `CASE`, a function that may read by name) |
+| `tigergraph.filter_parameter` | `name` | selection: the query declares no `SET`, `BAG` or `LIST` of this name that fits |
+| `selection.parameter` | `name` | the parameter is no constant with a list, or another filter has it |
+| `selection.parameter_values` | | the parameter takes only `=` and `in` without `null`, of its kind of values |
+| `selection.filter_not_applied` | `key` | notice in an export: the filter does not narrow this result |
+| `selection.export_unfiltered` | `fields` | export: these filters do not narrow it, and the request does not accept that |
+| `selection.off` | | a switch or the dashboard's own is off |
+| `selection.loaded_rows_only` | | the dashboard keeps the selection out of its queries |
+| `selection.not_following` | | the panel's role does not follow |
+| `selection.fields_unknown` | | the server has not seen a whole result of the query yet; the same request works after this run |
+| `selection.field_not_shown` | | the result has no field of this name, whether the source has one or not |
+| `selection.steps` | | a graph step changes what the query reads |
+| `selection.refused` | `detail` | the source refused the query with the filter; `detail` only for people who may see its words |
+| `selection.not_here` | | `422 validation`: a route that takes no selection |
+| `selection.too_many` | `max` | `429 rate_limited`: more different selections in a minute |
+| `selection.panel_unknown` | | `422 validation`: settings for a panel the dashboard does not have |
+| `selection.names` | `max`, `chars` | `422 validation`: too many field names, or an empty or overlong one |
+| `selection.release_forbidden` | | `403 forbidden`: releasing a field needs `datasources:query` on the panel's sources |
 | `query.filter_no_selector` | | a PromQL or LogQL query without a selector the filters could narrow |
 | `query.unbalanced` | | unbalanced brackets in a PromQL or LogQL query with ad hoc filters |
 | `query.filter_comment` | | a PromQL or LogQL selector with a `#` comment inside its braces, while ad hoc filters apply |

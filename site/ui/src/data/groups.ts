@@ -40,6 +40,7 @@ export const GROUPS: readonly Group[] = [
       "NumberStepper",
       "Slider",
       "RangeSlider",
+      "FocusPointField",
       "TagInput",
       "ColorInput",
       "FileDrop",

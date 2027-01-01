@@ -260,6 +260,12 @@ fn answer(c: &Document, b: &Behaviour) -> Document {
             let skip = c.get("skip").and_then(|v| v.as_i64().or(v.as_i32().map(i64::from))).unwrap_or(0) as usize;
             let limit = c.get("limit").and_then(|v| v.as_i64().or(v.as_i32().map(i64::from)));
             let mut docs: Vec<Document> = b.documents.iter().skip(skip).cloned().collect();
+            // Looking for a field; no other filter is applied here.
+            for (path, test) in c.get_document("filter").into_iter().flatten() {
+                if test.as_document().is_some_and(|t| t.contains_key("$exists")) {
+                    docs.retain(|d| d.contains_key(path));
+                }
+            }
             if let Some(l) = limit {
                 docs.truncate(l as usize);
             }

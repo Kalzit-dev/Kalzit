@@ -50,10 +50,8 @@ pub struct PanelOut {
     pub kind: String,
     /// The panel's options (a stat's reducer, ...).
     pub options: Value,
-    /// The panel's field options (`fieldConfig`): the series' names and colours.
+    /// The panel's field options (`fieldConfig`): the series' names and colours, units, decimals.
     pub field_config: Value,
-    /// The unit values are shown with: the panel's `unit` option or its field default.
-    pub unit: Option<String>,
     pub content: Content,
 }
 
@@ -253,7 +251,6 @@ async fn panel_or_gap(
             kind: String::new(),
             options: Value::Null,
             field_config: Value::Null,
-            unit: None,
             content: unavailable("reports.panel_removed", "this panel is no longer on the dashboard"),
         },
         Ok(panel) => panel_out(state, ctx, model, panel, opened, range, zone, now, timeout).await,
@@ -283,7 +280,6 @@ async fn panel_out(
                 kind: panel.kind.clone(),
                 options: Value::Null,
                 field_config: Value::Null,
-                unit: None,
                 content: unavailable("reports.panel_link_missing", e.message),
             };
         }
@@ -291,22 +287,34 @@ async fn panel_out(
     let shown = linked.as_ref().unwrap_or(panel);
     let title = if panel.title.trim().is_empty() { shown.title.clone() } else { panel.title.clone() };
     let content = content_of(state, ctx, model, shown, opened, range, zone, now, timeout).await;
-    let unit = shown
-        .options
-        .get("unit")
-        .or_else(|| shown.field_config.pointer("/defaults/unit"))
-        .and_then(Value::as_str)
-        .filter(|u| !u.is_empty())
-        .map(str::to_string);
     PanelOut {
         id: panel.id.clone(),
         title,
         kind: shown.kind.clone(),
         options: shown.options.clone(),
-        field_config: shown.field_config.clone(),
-        unit,
+        field_config: with_legacy_unit(&shown.options, &shown.field_config),
         content,
     }
+}
+
+/// The field options with the free-text unit panels kept in their options before the field options
+/// existed: a plain suffix, unless a default unit is set (`legacyUnit` in `upgrade.ts`).
+fn with_legacy_unit(options: &Value, field_config: &Value) -> Value {
+    use super::units::CUSTOM_PREFIX;
+    let mut config = field_config.clone();
+    let Some(unit) = options.get("unit").and_then(Value::as_str).filter(|u| !u.is_empty()) else { return config };
+    if config.pointer("/defaults/unit").is_some() {
+        return config;
+    }
+    if !config.is_object() {
+        config = serde_json::json!({});
+    }
+    if !config["defaults"].is_object() {
+        config["defaults"] = serde_json::json!({});
+    }
+    let suffix = if unit.starts_with(CUSTOM_PREFIX) { unit.to_string() } else { format!("{CUSTOM_PREFIX}{unit}") };
+    config["defaults"]["unit"] = suffix.into();
+    config
 }
 
 #[expect(clippy::too_many_arguments, reason = "the parts of one panel's run, passed through")]
@@ -710,5 +718,15 @@ mod tests {
         // The marker of a variable that offers no "All" is still refused.
         let not_offered = BTreeMap::from([("host".to_string(), json!("$__all"))]);
         assert!(variables(&m, &not_offered).is_err());
+    }
+
+    #[test]
+    fn a_unit_from_before_the_field_options_is_a_suffix() {
+        use serde_json::json;
+        let unit = |options: Value, config: Value| with_legacy_unit(&options, &config)["defaults"]["unit"].clone();
+        assert_eq!(unit(json!({ "unit": "ms" }), Value::Null), json!("suffix:ms"));
+        assert_eq!(unit(json!({ "unit": "suffix:x" }), json!({ "defaults": {} })), json!("suffix:x"));
+        assert_eq!(unit(json!({ "unit": "ms" }), json!({ "defaults": { "unit": "s" } })), json!("s"));
+        assert_eq!(with_legacy_unit(&json!({}), &Value::Null), Value::Null);
     }
 }

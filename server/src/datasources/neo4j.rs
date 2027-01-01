@@ -26,7 +26,7 @@ use serde_json::{Value, json};
 
 use super::Detail;
 use super::bolt::{self, BoltConn, BoltError, Bv, PullEnd};
-use super::cypher::Checked;
+use super::cypher::{Checked, Doubt};
 use super::frame::{Column, FrameBuilder};
 use super::graph::{GraphBuilder, GraphLimits, float_value, int_value};
 use super::graph_schema::{self, GraphSchemaSource, GraphSourceSchema};
@@ -488,6 +488,20 @@ impl DataSourcePlugin for GraphDb {
 
     fn capabilities(&self) -> &'static [super::Capability] {
         &[super::Capability::Pushdown]
+    }
+
+    async fn filter_parameter(
+        &self,
+        _conn: &Connection,
+        query: &Value,
+        name: &str,
+        _values: &Value,
+    ) -> Result<(), SourceError> {
+        takes_a_list(query, name)
+    }
+
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        only_a_value(query, variable)
     }
 
     fn algorithm_library(&self) -> Option<Library> {
@@ -1580,6 +1594,38 @@ fn parameters(checked: &Checked, req: &SourceQuery, utc: bool) -> Result<Vec<(St
         out.push((name.clone(), value));
     }
     Ok(out)
+}
+
+/// Whether the Cypher of `query` reads the parameter `name` as a value. Bolt sends the list; one
+/// that names a label, a type or a property there would let the reader choose what is read.
+fn takes_a_list(query: &Value, name: &str) -> Result<(), SourceError> {
+    let refused = |reason, message: String| Err(SourceError::rejected(reason, message).with("name", name));
+    let missing = || refused("cypher.filter_parameter", format!("the query has no parameter ${name}"));
+    let Ok(query) = CypherQuery::deserialize(query) else { return missing() };
+    let checked = super::cypher::check(&query.cypher).map_err(SourceError::Rejected)?;
+    if !checked.params.contains(name) {
+        return missing();
+    }
+    match checked.doubt {
+        None => Ok(()),
+        Some(Doubt::Names) => refused(
+            "cypher.filter_names",
+            format!(
+                "the query reads names (labels, type, keys, properties) and compares a parameter with more than a property, so ${name} could be more than a value"
+            ),
+        ),
+        Some(Doubt::Use) => refused(
+            "cypher.filter_not_a_value",
+            "a parameter of the query could be more than a value: through CALL, CASE, a dynamic label, type or property key, or a function that reads by name".into(),
+        ),
+    }
+}
+
+/// `DataSourcePlugin::only_a_value`: the query does not use `$name`, or takes no parameter as
+/// anything but a value (`cypher::Checked::doubt`). A pattern shows no names here.
+fn only_a_value(query: &Value, name: &str) -> bool {
+    let Ok(query) = CypherQuery::deserialize(query) else { return false };
+    super::cypher::check(&query.cypher).is_ok_and(|c| !c.params.contains(name) || c.doubt.is_none())
 }
 
 /// A UTC DateTime: Bolt 5's structure, or 4.4's with offset 0 (where local time is UTC).
@@ -2721,6 +2767,86 @@ mod tests {
             })
             .collect();
         assert_eq!(kinds, ["list", "drop", "project", "stream", "drop", "list", "drop", "project", "stream", "drop"]);
+    }
+
+    /// A selection reaches only a parameter for values, never one that names something.
+    #[test]
+    fn a_selection_takes_only_parameters_for_values() {
+        let takes = |cypher: &str| takes_a_list(&json!({ "cypher": cypher }), "orte").is_ok();
+        assert!(takes("MATCH (n) WHERE size($orte) = 0 OR n.name IN $orte RETURN n"));
+        for cypher in [
+            "MATCH (n) RETURN n",
+            "MATCH (n) WHERE n.name = '$orte' RETURN n // $orte",
+            "MATCH (n) WHERE n.name IN $orte2 RETURN n",
+            "MATCH (n:$any($orte)) RETURN n",
+            "MATCH (n) WHERE n[$orte] = 1 RETURN n",
+            "WITH $orte AS t MATCH (n:$any(t)) RETURN n",
+            "MATCH (n) WHERE n.name IN $orte DELETE n",
+        ] {
+            assert!(!takes(cypher), "{cypher}");
+        }
+        let reason = |cypher: &str| takes_a_list(&json!({ "cypher": cypher }), "orte").unwrap_err().detail().reason;
+        assert_eq!(reason("MATCH (n) RETURN n"), "cypher.filter_parameter");
+        assert_eq!(reason("MATCH (n) WHERE labels(n)[0] IN $orte RETURN n"), "cypher.filter_names");
+        assert_eq!(reason("MATCH (n:$any($orte)) RETURN n"), "cypher.filter_not_a_value");
+        assert!(takes_a_list(&json!({ "pattern": {} }), "orte").is_err());
+    }
+
+    /// A release holds while a reader changes only values.
+    #[test]
+    fn a_parameter_is_a_value_where_none_can_name_something() {
+        let value = |cypher: &str| only_a_value(&json!({ "cypher": cypher }), "x");
+        for cypher in [
+            "MATCH (n:Kunde {ort: $x}) WHERE n.ort = $x OR toLower(n.ort) IN $orte RETURN n LIMIT 5",
+            "MATCH (n) WHERE size($x) = 0 OR n.ort IN [$x] WITH n RETURN labels(n), n",
+            "MATCH (n:$($art)) RETURN n",
+            "MATCH (n) WHERE n.ort IN $x WITH n, labels(n)[0] AS art RETURN elementId(n) AS id, art",
+            "MATCH (a {ort: $x})-[r:KAUFT]->(b), (c:Ort {name: $x}) WITH a, type(r) AS art, b RETURN a, art, b",
+            "MATCH (n) WHERE size($x) = 0 OR toLower(n.ort) CONTAINS toLower($x) WITH n, keys(n)[0..3] AS k RETURN n, k",
+            "MATCH (n) WHERE $x IS NULL OR n.ort = $x AND 'A' IN labels(n) RETURN n SKIP 5 LIMIT $x",
+            "MATCH (n)-[r]-(m) WHERE elementId(n) = $x AND n.zeit >= $__timeFrom WITH m, type(r) AS t RETURN m, t",
+            "MATCH (n) WHERE n.ort = $x RETURN CASE WHEN n.alter > 5 THEN 'alt' ELSE 'neu' END AS stufe",
+            "MATCH (n) WHERE n.tag > date.truncate('month', date($x)) RETURN duration.between(n.a, n.b), timestamp()",
+            "MATCH (n) WHERE point.distance(n.ort, point({latitude: toFloat($x), longitude: 9})) < sqrt(4) RETURN n",
+            "MATCH (n) WHERE toBoolean($x) RETURN reduce(s = 0, w IN n.werte | s + w) AS summe, n.werte[0], n.werte[1..-1]",
+            "UNWIND $x AS ort MATCH (n {ort: ort}) RETURN labels(n), n",
+        ] {
+            assert!(value(cypher), "{cypher}");
+        }
+        for cypher in [
+            "MATCH (n:$($x)) RETURN n",
+            "WITH $x AS t MATCH (n:$(t)) RETURN n",
+            "WITH $x AS k MATCH (n) WHERE n[k] = 1 RETURN n",
+            "MATCH (n:$x) RETURN n",
+            "MATCH (n)-[:KAUFT|$x]->(m) RETURN n",
+            "MATCH (n) WHERE $x IN labels(n) RETURN n",
+            "MATCH (n)-[r]->(m) WHERE type(r) = $x RETURN n",
+            "MATCH (n) WHERE apoc.any.property(n, $x) = 1 RETURN n",
+            "CALL db.index.fulltext.queryNodes($x, 'a') YIELD node RETURN node",
+            "MATCH (n) WHERE n.ort = $x DELETE n",
+            "WITH $x AS t MATCH (n) WHERE t IN labels(n) RETURN n",
+            "MATCH (n) WITH n, labels(n) AS l WHERE $x IN l RETURN n",
+            "MATCH (n)-[r]->() WITH n, type(r) AS t WHERE t = $x RETURN n",
+            "MATCH ()-[r]->(n) WITH n, {ort: type(r)} AS m WHERE m.ort = $x RETURN n",
+            "MATCH ()-[r]->(n) WHERE any(m IN [{ort: type(r)}] WHERE m.ort = $x) RETURN n",
+            "MATCH (n) WITH n {.name, ort: $x} AS m MATCH (k) WHERE m.ort IN labels(k) RETURN k",
+            "MATCH (n) WITH n, (n {ort: $x}) AS m MATCH (k) WHERE m.ort IN labels(k) RETURN k",
+            "MATCH ()-[r]->(n) WHERE type(r) + n.ort = $x RETURN n",
+            "MATCH ()-[r]->(n) WHERE n.ort = $x + type(r) RETURN n",
+            "MATCH ()-[r]->(n) WHERE type(r) = n.ort = $x RETURN n",
+            "MATCH (n) WHERE labels(n)[0] = $x RETURN n",
+            "WITH $x AS t MATCH (n) RETURN t IN labels(n), n",
+            "MATCH (n) RETURN CASE $x WHEN 'a' THEN n.a ELSE n.b END",
+            "MATCH (n) RETURN CASE WHEN n.ort = $x THEN n.a ELSE n.b END",
+            "WITH $x AS s MATCH (n) RETURN CASE s WHEN 'a' THEN n.a ELSE n.b END",
+            "MATCH (n) RETURN [n.a, n.b][$x]",
+            "WITH $x AS i MATCH (n) RETURN [n.a, n.b][i], n.werte[0]",
+            "MATCH (n) WHERE apoc.node.degree(n, $x) > 1 RETURN n",
+            "MATCH (n) WITH collect(n) AS l RETURN apoc.coll.sortNodes(l, $x)",
+        ] {
+            assert!(!value(cypher), "{cypher}");
+        }
+        assert!(!only_a_value(&json!({ "pattern": {} }), "x"));
     }
 
     #[test]

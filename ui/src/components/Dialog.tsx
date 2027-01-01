@@ -50,6 +50,11 @@ export interface DialogProps {
    * leaving the page). Off for the dialogs a router blocker opens to ask about leaving.
    */
   backGuard?: boolean;
+  /**
+   * A change is on its way and cannot be taken back: the close button, Escape and Back do
+   * nothing until it is answered. The dialog's own Cancel waits too (`disabled`).
+   */
+  locked?: boolean;
   /** Off for a dialog whose own close handler asks about unsaved changes (Escape reaches it). */
   escapeKeepsInput?: boolean;
   /**
@@ -85,6 +90,7 @@ export function Dialog({
   alert = false,
   backGuard = true,
   escapeKeepsInput = true,
+  locked = false,
   onSubmit,
   className,
   fit = false,
@@ -99,9 +105,26 @@ export function Dialog({
       tone: "info",
     });
 
-  useEscapeLayer(open, () => (backGuard && escapeKeepsInput && typed.has() ? keep() : onClose()));
+  useEscapeLayer(open, () => {
+    if (locked) {
+      return;
+    }
+    if (backGuard && escapeKeepsInput && typed.has()) {
+      keep();
+    } else {
+      onClose();
+    }
+  });
   // The Back button closes the dialog (or keeps typed input) rather than leaving the page.
-  useBackGuard(open && backGuard, { onClose, hasInput: typed.has, onKept: keep });
+  useBackGuard(open && backGuard, {
+    onClose,
+    hasInput: () => locked || typed.has(),
+    onKept: () => {
+      if (!locked) {
+        keep();
+      }
+    },
+  });
 
   const initial = initialFocus;
   useLayoutEffect(() => {
@@ -197,6 +220,7 @@ export function Dialog({
             icon="close"
             label={t("common.dialog.close")}
             className="dialog__close"
+            disabled={locked}
             onClick={onClose}
           />
         </div>

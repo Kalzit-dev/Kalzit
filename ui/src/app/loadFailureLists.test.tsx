@@ -63,7 +63,7 @@ describe("pages that decide by permissions, while the organization does not answ
 
 it("Explore does not say “no access” while the sources did not answer", async () => {
   setup("viewer");
-  const outage = failWhile(/\/datasources$/);
+  const outage = failWhile(/\/datasources(\?|$)/);
   const { user } = renderApp("/explore");
   const failed = "The data sources could not be loaded";
   expect(await screen.findByRole("heading", { name: failed })).toBeTruthy();

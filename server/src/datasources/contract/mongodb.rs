@@ -7,7 +7,7 @@ use mongodb::bson::{Document, doc};
 use reqwest::Url;
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin, documents};
+use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Selected, Source, T, WrongLogin, documents};
 use crate::shapes::Shape;
 
 pub(super) struct MongoDb;
@@ -101,6 +101,56 @@ impl Endpoint for Database {
     fn shaped(&self, _shape: Shape) -> Vec<(Asked, Value)> {
         let find = json!({ "collection": "orte", "projection": "{\"_id\": 0}", "sort": "{\"lage.hoehe\": -1}" });
         vec![(self.asked(find), documents())]
+    }
+
+    fn selections(&self) -> Vec<Selected> {
+        let list = |operator: &str, values: Value| json!({ "operator": operator, "value": "", "values": values });
+        let piped = |stages: Value| self.asked(json!({ "collection": "orte", "pipeline": stages.to_string() }));
+        let by_name = || {
+            vec![
+                (json!({ "operator": "=", "value": "Österreich" }), Ok(1)),
+                (list("in", json!(["Österreich", "{\"$gt\": \"\"}"])), Ok(1)),
+                (list("in", json!(["{\"$gt\": \"\"}", "$ort", "$$ROOT", "' || '1'=='1"])), Ok(0)),
+                (list("in", json!([null])), Ok(1)),
+                (list("not_in", json!(["Österreich"])), Ok(1)),
+                (list("not_in", json!([null, "Österreich"])), Ok(0)),
+                (json!({ "operator": "=~", "value": ".*" }), Err("query.filter_operator")),
+            ]
+        };
+        vec![
+            Selected {
+                asked: self.asked(json!({ "collection": "orte", "filter": "{\"lage.hoehe\": {\"$gt\": 1}}" })),
+                key: "ort",
+                parameter: None,
+                checks: by_name(),
+            },
+            Selected {
+                asked: piped(json!([{ "$sort": { "ort": 1 } }, { "$project": { "ort": 1, "lage.hoehe": 1 } }])),
+                key: "ort",
+                parameter: None,
+                checks: by_name(),
+            },
+            Selected {
+                asked: piped(json!([{ "$sort": { "ort": 1 } }])),
+                key: "lage.hoehe",
+                parameter: None,
+                checks: vec![
+                    (list("between", json!(["7.25", "12.5"])), Ok(1)),
+                    (
+                        json!({ "operator": "between", "value": "", "values": ["7.25", "12.5"], "upperIncluded": true }),
+                        Ok(2),
+                    ),
+                    (list("in", json!(["7.25"])), Ok(1)),
+                ],
+            },
+            // Another field under this name.
+            Selected {
+                asked: piped(json!([{ "$project": { "ort": "gezeigt" } }])),
+                key: "ort",
+                parameter: None,
+                checks: vec![(list("in", json!(["Österreich"])), Err("mongodb.filter_not_plain"))],
+            },
+        ]
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {

@@ -62,6 +62,7 @@
   "analysis.field.fields": "Felder",
   "analysis.field.stats": "Kennzahlen",
   "analysis.field.percentiles": "Perzentile, etwa 90, 99",
+  "analysis.field.percentilesUnread": "Nicht gelesen: {parts}. Perzentile sind Zahlen von 0 bis 100.",
   "analysis.stat.count": "Anzahl",
   "analysis.stat.sum": "Summe",
   "analysis.stat.mean": "Mittelwert",

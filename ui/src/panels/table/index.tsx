@@ -1199,6 +1199,7 @@ function TableEditor({ options, onChange, tableColumns = [] }: PanelEditorProps<
           min={MIN_PAGE_SIZE}
           max={MAX_PAGE_SIZE}
           step={1}
+          required
           onChange={(pageSize) =>
             pageSize !== undefined && Number.isInteger(pageSize)
               ? onChange({ ...options, pageSize })

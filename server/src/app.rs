@@ -121,8 +121,12 @@ pub struct AppState {
     pub backups: Arc<crate::backups::Backups>,
     /// The rate limits of public links and snapshots (`sharing`).
     pub sharing: Arc<crate::sharing::Sharing>,
+    /// What the selection of dashboards remembers and counts.
+    pub selection: Arc<crate::selection::Memory>,
     /// Map images: their cache, the limits of fetching them and the state of their source (`map`).
     pub map: Arc<crate::map::Map>,
+    /// The picture of the sign-in page as it was served last (`sign_in_page::picture`).
+    pub sign_in_picture: Arc<crate::sign_in_page::picture::Cache>,
     /// Large graph results held in this process's memory for the people who read them (`graph_hold`).
     pub graph_results: Arc<crate::graph_hold::HeldResults>,
     /// Profile pictures: the limit of uploads and the one place for reading a picture (`pictures`).
@@ -240,6 +244,7 @@ impl AppState {
             plugins,
             acme,
             mail: Arc::default(),
+            sign_in_picture: Arc::default(),
             graph_results: Arc::new(crate::graph_hold::HeldResults::new(cluster.id())),
             cluster,
             usage: Arc::default(),
@@ -250,6 +255,7 @@ impl AppState {
             registration: Arc::default(),
             backups: Arc::default(),
             sharing: Arc::default(),
+            selection: Arc::default(),
             map: Arc::default(),
             pictures: Arc::default(),
             presence: Arc::default(),

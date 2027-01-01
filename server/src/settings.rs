@@ -1028,6 +1028,28 @@ pub const REGISTRY: &[SettingDef] = &[
                       only who may edit it.",
     },
     SettingDef {
+        key: "cross_filter.enabled",
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Selections at the data source: what someone marks in one panel of a dashboard narrows the \
+                      queries of the others. Off, no panel's query takes a selection.",
+    },
+    SettingDef {
+        key: "cross_filter.org_enabled",
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Selections at the data source in this organization, while the server allows them.",
+    },
+    SettingDef {
+        key: "cross_filter.requests_per_minute",
+        scope: Scope::Server,
+        default: || json!(120),
+        ui_editable: true,
+        description: "Selections one person may make in a minute. The panels that follow one count once.",
+    },
+    SettingDef {
         key: "paths.plugins_dir",
         scope: Scope::Server,
         // The folder in use is shown, so the default is `plugins` in the default data directory.
@@ -1398,6 +1420,93 @@ pub const REGISTRY: &[SettingDef] = &[
         ui_editable: true,
         description: "Whether the panel next to the sign-in form shows its picture, the calcite crystal with a \
                       table, a document and a graph. Off, the panel is a plain surface.",
+    },
+    SettingDef {
+        key: "signin.layout",
+        scope: Scope::Server,
+        default: || json!("split"),
+        ui_editable: true,
+        description: "What stands next to the sign-in form: split (a picture area beside it), full (the picture behind it) or \
+                      none.",
+    },
+    SettingDef {
+        key: "signin.form_side",
+        scope: Scope::Server,
+        default: || json!("left"),
+        ui_editable: true,
+        description: "Where the sign-in form stands: left, center (not with the split layout) or right.",
+    },
+    SettingDef {
+        key: "signin.picture_focus",
+        scope: Scope::Server,
+        default: || json!({ "x": 50, "y": 50 }),
+        ui_editable: true,
+        description: "The point of the background picture that stays visible when it is cropped, in percent.",
+    },
+    SettingDef {
+        key: "signin.picture_dim",
+        scope: Scope::Server,
+        default: || json!(30),
+        ui_editable: true,
+        description: "How much the background picture is dimmed (lightened in light themes), 0 to 80 percent.",
+    },
+    SettingDef {
+        key: "signin.scheme",
+        scope: Scope::Server,
+        default: || json!("visitor"),
+        ui_editable: true,
+        description: "Colors of the pages before sign-in: visitor (as each visitor has it), light or dark.",
+    },
+    SettingDef {
+        key: "signin.accent",
+        scope: Scope::Server,
+        default: || json!(""),
+        ui_editable: true,
+        description: "Accent color of the pages before sign-in; empty follows the server.",
+    },
+    SettingDef {
+        key: "signin.logo_size",
+        scope: Scope::Server,
+        default: || json!("small"),
+        ui_editable: true,
+        description: "Size of the logo on the pages before sign-in: small, medium or large.",
+    },
+    SettingDef {
+        key: "signin.logo_position",
+        scope: Scope::Server,
+        default: || json!("form"),
+        ui_editable: true,
+        description: "Place of the logo: form (above the form), corner or panel (in the picture area of the split layout).",
+    },
+    SettingDef {
+        key: "signin.links",
+        scope: Scope::Server,
+        default: || json!({}),
+        ui_editable: true,
+        description: "Footer links of the pages before sign-in, public links and the Help menu: imprint, privacy, support and \
+                      up to two of your own.",
+    },
+    SettingDef {
+        key: "signin.banner",
+        scope: Scope::Server,
+        default: || json!({}),
+        ui_editable: true,
+        description: "An announcement above the sign-in page, with a start and an end at most 90 days ahead; empty for none.",
+    },
+    SettingDef {
+        key: "signin.texts",
+        scope: Scope::Server,
+        default: || json!({}),
+        ui_editable: true,
+        description: "Welcome text, notice, organization and server name of the sign-in page per language.",
+    },
+    SettingDef {
+        key: "signin.methods",
+        scope: Scope::Server,
+        default: || json!([]),
+        ui_editable: false,
+        description: "Order, labels and visibility of the sign-in methods on the sign-in page. Hiding a method does not turn it \
+                      off.",
     },
     SettingDef {
         key: "appearance.accent",
@@ -2011,6 +2120,9 @@ fn rule(key: &str) -> Option<Rule> {
             Rule::Int { min: 10, max: 3 * crate::http_limits::MAX_CONNECTIONS as i64 / 4 }
         }
         crate::pictures::MAX_BYTES => Rule::Int { min: 100 * 1024, max: 20 * 1024 * 1024 },
+        // An organization may only turn the selection off; the server's switch decides first.
+        "cross_filter.enabled" | "cross_filter.org_enabled" => Rule::Bool,
+        "cross_filter.requests_per_minute" => Rule::Int { min: 1, max: 100_000 },
         "sharing.max_expiry_days" => Rule::Int { min: 1, max: 3_650 },
         "sharing.snapshot_max_bytes" => Rule::Int { min: 64 * 1024, max: 256 * 1024 * 1024 },
         "sharing.snapshots_per_org" => Rule::Int { min: 1, max: 100_000 },
@@ -2052,6 +2164,19 @@ fn rule(key: &str) -> Option<Rule> {
         "signin.notice" => Rule::Text { max_chars: 2000, multiline: true, required: false },
         "signin.organization" | "signin.server_name" => Rule::Text { max_chars: 80, multiline: false, required: false },
         "signin.product_line" | "signin.backdrop" => Rule::Bool,
+        // The freely designed sign-in page; what depends on two of them: `sign_in_page::check_change`.
+        "signin.layout" => Rule::OneOf(crate::sign_in_page::LAYOUTS),
+        "signin.form_side" => Rule::OneOf(crate::sign_in_page::FORM_SIDES),
+        "signin.picture_focus" => Rule::Custom(crate::sign_in_page::check_focus),
+        "signin.picture_dim" => Rule::Int { min: 0, max: crate::sign_in_page::MAX_DIM },
+        "signin.scheme" => Rule::OneOf(crate::sign_in_page::SCHEMES),
+        "signin.accent" => Rule::Custom(crate::sign_in_page::check_accent),
+        "signin.logo_size" => Rule::OneOf(crate::sign_in_page::LOGO_SIZES),
+        "signin.logo_position" => Rule::OneOf(crate::sign_in_page::LOGO_POSITIONS),
+        "signin.links" => Rule::Custom(crate::sign_in_page::check_links),
+        "signin.banner" => Rule::Custom(crate::sign_in_page::check_banner),
+        "signin.texts" => Rule::Custom(crate::sign_in_page::check_texts),
+        "signin.methods" => Rule::Custom(crate::sign_in_page::methods::check_value),
         "updates.channel" => Rule::OneOf(&["stable", "preview"]),
         "updates.check_daily" => Rule::Bool,
         "updates.window" => Rule::TimeWindow,

@@ -1,6 +1,7 @@
 import { isApiError, isRecord } from "../../../api/client";
 import type { Translate } from "../../../i18n/i18n";
 import { reasonText } from "../../datasources/reasons";
+import { signInPageReason } from "../adminTexts";
 import { roleLabel } from "../catalog";
 import { type ErrorTexts, errorText } from "../errors";
 import type { Outcome, OutcomeOrg } from "./api";
@@ -38,11 +39,14 @@ export function ssoReason(
 export function ssoErrorText(t: Translate, error: unknown, texts: ErrorTexts = {}): string {
   const reason = ssoReason(error);
   if (reason !== undefined) {
-    const text = reasonText(t, {
-      reason: reason.reason,
-      params: reason.params,
-      fallback: reason.message,
-    });
+    // The local sign-in and the sign-in page refuse the same thing: the last way in goes.
+    const text =
+      signInPageReason(t, reason.reason, reason.params) ??
+      reasonText(t, {
+        reason: reason.reason,
+        params: reason.params,
+        fallback: reason.message,
+      });
     if (text !== undefined) {
       return text;
     }

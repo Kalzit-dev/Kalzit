@@ -28,6 +28,7 @@ import { fake075, handle075Route } from "../features/settings/test/fake075";
 import { acmeFake, handleAcmeRoute } from "../features/settings/test/fakeAcme";
 import { handleMapRoute, mapFake } from "../features/settings/test/fakeMap";
 import { handleNetworkRoute, networkFake } from "../features/settings/test/fakeNetwork";
+import { handleSignInPageRoute, signInPageFake } from "../features/settings/test/fakeSignInPage";
 import { handleSharingPublicRoute, sharingFake } from "../features/sharing/test/fakeSharing";
 import { handleUsageAdminRoute, usageFake } from "../features/usage/test/fakeUsage";
 import { shellFake } from "../shell/test/fakeShell";
@@ -165,6 +166,8 @@ const AREA_FAKES = {
   server075: fake075,
   // Map images: Verwaltung > Karte and what a map asks (server routes only).
   map: mapFake,
+  // The sign-in page's picture, own pages and methods (server routes only).
+  signInPage: signInPageFake,
   // Outbound connections: the admin routes below, the organization's profiles here.
   network: networkFake,
   sso: ssoFake,
@@ -217,6 +220,8 @@ export interface FakeServer {
     preferences: FakePreferences;
     /** `GET /api/branding`, before and after sign-in (docs/api/settings-dashboards.md). */
     branding: Record<string, unknown>;
+    /** `GET /api/pages/{slug}`: own text pages (docs/api/sign-in-page.md). */
+    pages: Record<string, { slug: string; title: string; text: string }>;
     /** `GET /api/orgs/{orgId}/appearance` for every organization. */
     appearance: Record<string, unknown>;
     /**
@@ -328,6 +333,7 @@ export function installFakeServer(options: FakeServerOptions = {}): FakeServer {
         fontSize: 14,
         handbook: true,
       },
+      pages: {},
       appearance: {
         accent: "copper",
         density: "balanced",
@@ -517,6 +523,13 @@ export function installFakeServer(options: FakeServerOptions = {}): FakeServer {
         return json(200, { secondFactor: await answer.json() });
       }
     }
+    const signInPage =
+      state.signedIn && state.user.isServerAdmin
+        ? handleSignInPageRoute(areaStates.signInPage, path, method, input)
+        : undefined;
+    if (signInPage !== undefined) {
+      return signInPage;
+    }
     const sso = handleSsoRoute(areaStates.sso, server, path, method, input, password);
     if (sso !== undefined) {
       return sso;
@@ -587,8 +600,12 @@ export function installFakeServer(options: FakeServerOptions = {}): FakeServer {
       }
       return preferences(method, input);
     }
-    if (path === "/api/branding" && method === "GET") {
+    if (path.split("?")[0] === "/api/branding" && method === "GET") {
       return json(200, state.branding);
+    }
+    if (path.startsWith("/api/pages/") && method === "GET") {
+      const page = state.pages[path.slice("/api/pages/".length).split("?")[0] ?? ""];
+      return page === undefined ? error(404, "not_found") : json(200, page);
     }
     if (path === "/api/about" && method === "GET") {
       if (!state.signedIn) {

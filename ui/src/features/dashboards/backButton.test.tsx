@@ -125,7 +125,7 @@ describe("signing out of a dashboard with unsaved changes", () => {
     expect(logoutAt).toBeGreaterThanOrEqual(0);
     const after = server.calls
       .slice(logoutAt + 1)
-      .map((call) => call.path)
+      .map((call) => call.path.split("?")[0] ?? "")
       .filter(
         (path) =>
           !["/api/me", "/api/setup", "/api/branding"].includes(path) &&

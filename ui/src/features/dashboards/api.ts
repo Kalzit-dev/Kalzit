@@ -579,11 +579,11 @@ export async function saveDashboard(
     message: string;
     folderId?: string | null | undefined;
   },
-): Promise<void> {
+): Promise<Dashboard | null> {
   const body: Record<string, unknown> = { model: storedModel(input.model), version: input.version };
   if (input.message !== "") body.message = input.message;
   if (input.folderId !== undefined) body.folderId = input.folderId;
-  await send("PUT", orgPath(orgId, "dashboards", id), body);
+  return dashboardFromBody(await send("PUT", orgPath(orgId, "dashboards", id), body));
 }
 
 /** What saving one panel answers: the new version, and the newer one it went onto, if any. */
