@@ -8,7 +8,7 @@ import { pickOption } from "../../test/select";
 import { emptyModel, type PanelModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { FOLLOW_AGAIN_MS } from "./CommentsSync";
-import { forgetKeptDrafts } from "./drafts";
+import { forgetKeptDrafts } from "./keptDrafts";
 import { type FakeCommentsState, fakeComment, fakeThread, JONAS } from "./test/fakeComments";
 
 /** The comments of a dashboard through the whole app, the live socket played by the test. */

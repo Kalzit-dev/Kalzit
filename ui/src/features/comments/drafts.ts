@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { TimeSpan } from "./api";
+import { kept } from "./keptDrafts";
 import { type MentionDraft, withoutSent } from "./mentionText";
 
 /** One text being written: what was typed, the time that goes with it, and how sending stands. */
@@ -95,17 +96,10 @@ export function useWriting<T>(
 /** Whether something is typed, or on its way, at a place. */
 export const isWriting = (writing: Writing) => writing !== NOTHING;
 
-const kept = new Map<string, CommentDrafts>();
-
 /** A person's drafts on a dashboard, for as long as this tab is open: leaving it loses no text. */
 export function keptDrafts(userId: string, orgId: string, dashboardId: string): CommentDrafts {
   const key = `${userId} ${orgId} ${dashboardId}`;
   const known = kept.get(key) ?? new CommentDrafts();
   kept.set(key, known);
   return known;
-}
-
-/** For tests, which share this module. */
-export function forgetKeptDrafts(): void {
-  kept.clear();
 }
