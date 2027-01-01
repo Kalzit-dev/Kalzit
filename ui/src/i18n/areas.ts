@@ -46,6 +46,7 @@ export const AREAS = [
   "sharing",
   "shell",
   "shortcuts",
+  "signInPage",
   "sso",
   "toolbar",
   "traces",
@@ -60,6 +61,7 @@ export const START_ONLY_AREAS: readonly string[] = [];
  * their keys are in the start catalog, so one it lacks does not exist.
  */
 export const START_FAMILIES: readonly string[] = [
+  "access.legal.*",
   "admin.auditAction.*",
   "admin.role.*",
   "admin.settings.*.*",
@@ -120,6 +122,7 @@ export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/sharing.json") &
   typeof import("./en/shell.json") &
   typeof import("./en/shortcuts.json") &
+  typeof import("./en/signInPage.json") &
   typeof import("./en/sso.json") &
   typeof import("./en/toolbar.json") &
   typeof import("./en/traces.json") &

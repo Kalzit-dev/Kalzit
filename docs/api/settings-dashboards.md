@@ -165,6 +165,7 @@ Server settings:
 | `signin.server_name` | `""` | text up to 80 characters, one line: the server name next to it, such as its address |
 | `signin.product_line` | `true` | boolean: whether the pages before sign-in say one line about Kalzit while no notice is set |
 | `signin.backdrop` | `true` | boolean: whether the panel next to the sign-in form shows its picture (the calcite crystal with a table, a document and a graph); off, the panel is a plain surface |
+| the other `signin.*` keys | | [Sign-in page](sign-in-page.md) |
 | `server.http_addr`, `server.https_addr`, `server.public_url`, `server.redirect_http_to_https`, `server.base_path`, `tls.cert_file`, `tls.min_version`, `tls.reload_interval_secs`, `security.trusted_proxies`, `security.forwarded_headers`, `security.hsts`, `security.hsts_max_age_secs`, `security.login_max_failures`, `security.login_window_secs`, `security.setup_max_failures`, `security.setup_window_secs`, `log.level`, `log.format`, `log.event_log`, `metrics.enabled`, `metrics.allowed_networks`, `paths.plugins_dir` | as `kalzit.toml` (`paths.plugins_dir`: the plugin folder in use, `plugins` in the data directory when not set; [plugins](../guide/plugins.md#plugin-folder); `server.base_path`: [reverse proxy](../guide/reverse-proxy.md); `metrics.*`: [monitoring](../guide/monitoring.md); the metrics token is never shown) | read-only (configuration), source `file`, `env` or `default` |
 
 The product name and the sign-in texts refuse invisible direction and format characters (bidi
@@ -435,7 +436,7 @@ database's clock.
 ### `GET /branding`
 
 Public: what the sign-in page shows anyway. Answers `{productName, logo: {contentType, sha256} |
-null, signIn: {welcome, notice, organization, serverName, productLine, backdrop, maxFailures, lockMinutes},
+null, signIn: {welcome, notice, organization, serverName, productLine, backdrop, maxFailures, lockMinutes, ...},
 defaultTheme, defaultThemeLight, defaultThemeDark, accent, density, fontSize, handbook}` with the
 server's values; `handbook` is `appearance.handbook`. `organization` and
 `serverName` (`signin.organization`, `signin.server_name`, empty unless an administrator sets
@@ -444,7 +445,9 @@ one line about the product while no notice is set: `signin.product_line`, and al
 a server with its own product name or logo; `backdrop` says whether the panel next to the form
 shows its picture (`signin.backdrop`); `maxFailures` and `lockMinutes` are
 `security.login_max_failures` and `security.login_window_secs` in minutes, for the texts about
-the lockout. The sign-in page applies `defaultTheme`, `defaultThemeLight` and `defaultThemeDark` where the visitor
+the lockout. With `?lang=de` or `?lang=en` the texts come in that language; layout, picture, colors,
+footer links and announcement of the page are described in [Sign-in page](sign-in-page.md).
+The sign-in page applies `defaultTheme`, `defaultThemeLight` and `defaultThemeDark` where the visitor
 chose none of them in this browser;
 the language stays the browser's until sign-in.
 

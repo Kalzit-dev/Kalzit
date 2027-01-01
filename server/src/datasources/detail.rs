@@ -62,6 +62,8 @@ mod tests {
         "reports",
         // The password sign-in (docs/api/access.md, "Sign-in rate limits").
         "sign_in",
+        // The freely designed sign-in page (docs/api/sign-in-page.md).
+        "sign_in_page",
         "datasource",
         "settings",
         "secrets",
@@ -333,6 +335,7 @@ mod tests {
         "sso.mapping_deleted",
         "sso.mapping_updated",
         "sso.memberships_changed",
+        "sso.methods_changed",
         "sso.provider_created",
         "sso.provider_deleted",
         "sso.provider_identities_removed",
@@ -532,6 +535,7 @@ mod tests {
             "explorations.md",
             "network.md",
             "start.md",
+            "sign-in-page.md",
             "profiles.md",
             "comments.md",
         ] {

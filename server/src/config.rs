@@ -36,6 +36,8 @@ const OTHER_VARIABLES: &[&str] = &[
     // `kalzit db copy`: the PostgreSQL database to copy into.
     "DB_COPY_TARGET",
 ];
+/// `KALZIT_SIGNIN_PAGE=default`: the way back from a sign-in page nobody can use.
+const SIGNIN_PAGE: &str = "SIGNIN_PAGE";
 /// The credential (systemd `LoadCredential=`, a Docker secret under `/run/secrets` with
 /// `CREDENTIALS_DIRECTORY` set) that holds the URL of Kalzit's own database, so its password is
 /// in no environment variable.
@@ -87,6 +89,10 @@ pub struct Config {
     /// `kalzit-database-url`), if any. Data sources may never read it.
     #[serde(skip)]
     pub database_url_file: Option<PathBuf>,
+    /// `KALZIT_SIGNIN_PAGE=default`: the settings of the sign-in page are ignored while the
+    /// variable is set, so a page nobody can use is repaired without signing in (`sign_in_page`).
+    #[serde(skip)]
+    pub sign_in_page_default: bool,
 }
 
 /// The layer a configuration value came from.
@@ -643,10 +649,19 @@ impl Config {
         let defaults = toml::Table::try_from(Config::default()).context("serializing the defaults")?;
         let mut env_keys = BTreeSet::new();
         let mut env_routes = Vec::new();
+        let mut sign_in_page_default = false;
         for (name, raw) in env {
             let Some(rest) = name.strip_prefix(ENV_PREFIX) else { continue };
             // Runtime settings (`KALZIT_SETTING_<KEY>`) are checked by `settings::check_environment`.
             if OTHER_VARIABLES.contains(&rest) || rest.to_ascii_uppercase().starts_with(SETTING_PREFIX) {
+                continue;
+            }
+            if rest == SIGNIN_PAGE {
+                sign_in_page_default = match raw.trim() {
+                    "" => false,
+                    "default" => true,
+                    other => bail!("{name} is \"{other}\"; the only value is default, unset it otherwise"),
+                };
                 continue;
             }
             if let Some(key) = rest.to_ascii_uppercase().strip_prefix(NETWORK_ROUTE_PREFIX) {
@@ -679,6 +694,7 @@ impl Config {
         let mut config: Config = toml::Value::Table(doc).try_into().context("reading settings")?;
         config.file_keys = file_keys;
         config.env_keys = env_keys;
+        config.sign_in_page_default = sign_in_page_default;
         for (key, profile) in env_routes {
             config.env_keys.insert(format!("network.routes.{key}"));
             config.network.routes.insert(key, profile);
@@ -1179,6 +1195,15 @@ pub fn error_for_shared_log(e: &anyhow::Error) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_sign_in_page_is_put_back_only_by_the_one_value() {
+        let page = |value: &str| Config::from_sources("", env(&[("KALZIT_SIGNIN_PAGE", value)]));
+        assert!(page("default").unwrap().sign_in_page_default);
+        assert!(!page("").unwrap().sign_in_page_default);
+        assert!(!Config::from_sources("", env(&[])).unwrap().sign_in_page_default);
+        assert!(format!("{:#}", page("off").unwrap_err()).contains("KALZIT_SIGNIN_PAGE"));
+    }
 
     #[test]
     fn a_configuration_error_for_the_event_log_keeps_the_position_but_not_the_line() {

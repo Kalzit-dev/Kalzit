@@ -42,6 +42,9 @@ export interface FakeSsoState {
   redirectBase: string;
   passwordForm: PasswordFormMode;
   localPassword: "on" | "off";
+  localVersion: number;
+  /** Whether the sign-in page shows a provider; without one the local sign-in is the last way in. */
+  providersShown: boolean;
   breakGlass: { userId: string; name: string; email: string } | null;
   readOnly: boolean;
   checks: LocalChecks;
@@ -72,6 +75,8 @@ export interface FakeSsoState {
   syncs: Record<string, FakeSync>;
   /** Whether a passkey alone signs in (`passkeySignIn` of `GET /auth/providers`). */
   passkeySignIn: boolean;
+  /** The methods an admin put in order, as the public list names them (docs/api/sso.md). */
+  publicMethods?: { kind: string; slug?: string; label: string }[];
   /** How `POST /auth/passkey` answers: `ok` signs the test user in, `refused` refuses. */
   passkeyAnswer: "ok" | "refused";
   /** The bodies of `POST /auth/passkey`, and how many dialogs were started. */
@@ -243,6 +248,8 @@ function initialState(): FakeSsoState {
     redirectBase: "https://kalzit.example",
     passwordForm: "collapsed",
     localPassword: "on",
+    localVersion: 0,
+    providersShown: true,
     breakGlass: null,
     readOnly: false,
     passkeySignIn: false,
@@ -753,6 +760,9 @@ export function handleSsoRoute(
       passwordForm: state.passwordForm,
       localSignIn: state.localPassword === "on",
       passkeySignIn: state.passkeySignIn,
+      ...(state.publicMethods === undefined
+        ? {}
+        : { arranged: true, methods: state.publicMethods }),
     });
   }
   if (path === "/api/auth/passkey/options" && method === "POST") {
@@ -995,6 +1005,7 @@ export function handleSsoRoute(
       localPassword: state.localPassword,
       passwordForm: state.passwordForm,
       breakGlass: state.breakGlass,
+      version: state.localVersion,
       readOnly: state.readOnly,
       checks: state.checks,
     });
@@ -1003,9 +1014,16 @@ export function handleSsoRoute(
     if (state.readOnly) {
       return refusal(409, "conflict", "sso.settings_read_only");
     }
+    if (input.version !== state.localVersion) {
+      return error(409, "version_conflict");
+    }
+    if (input.localPassword === "off" && !state.providersShown) {
+      return refusal(409, "conflict", "sign_in_page.last_method");
+    }
     state.localPassword = input.localPassword as "on" | "off";
     state.passwordForm = input.passwordForm as PasswordFormMode;
-    return new Response(null, { status: 204 });
+    state.localVersion += 1;
+    return handleSsoRoute(state, server, path, "GET", {}, password);
   }
   return error(404, "not_found");
 }

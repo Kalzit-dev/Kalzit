@@ -69,6 +69,8 @@ export const FILLED_BY_API = new Map([
   ["report_csv_options", "POST /reports"],
   ["analysis_stars", "PUT /analyses/{analysisId}/star"],
   ["start_views", "POST /start/views"],
+  ["sign_in_pictures", "PUT /admin/branding/sign-in-picture"],
+  ["sign_in_pages", "PUT /admin/pages/{slug}"],
 ]);
 
 /** Every hash is of a made-up text, never of something that was a token. */
