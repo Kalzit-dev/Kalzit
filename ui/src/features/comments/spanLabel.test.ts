@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { type SpanWords, spanLabel } from "./spanLabel";
 
-const words: SpanWords = { t: (key) => key, language: "en", dateLocale: "en-GB", timeZone: "UTC" };
+const words: SpanWords = { t: (key) => key, language: "en", dateLocale: "de-DE", timeZone: "UTC" };
 const noon = Date.UTC(2026, 11, 30, 12);
 const HOUR = 3_600_000;
 

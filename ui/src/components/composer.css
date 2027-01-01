@@ -51,7 +51,7 @@
     padding-block: var(--space-1);
   }
 
-  .composer__box[data-line] > .composer__field {
+  .composer .composer__box[data-line] > .composer__field {
     --input-rows-low: 1;
     --input-frame: var(--space-4);
 

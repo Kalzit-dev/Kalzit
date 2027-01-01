@@ -97,6 +97,7 @@ describe("catalogs", () => {
       "Badge",
       // A context menu's kind line: the panel type follows, or the dashboard's folder.
       "Panel · {type}",
+      "Panel: {title}",
       "Dashboard · {folder}",
       // The heading of a panel menu's alert entries (board ContextMenus086, frame 3).
       "Alerts",

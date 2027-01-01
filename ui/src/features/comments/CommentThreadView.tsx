@@ -216,7 +216,9 @@ export function CommentThreadView({
               aria-expanded={open}
               onClick={() => (selected ? hub.set({ selected: null, place: null }) : select())}
             >
-              <span className="truncate">{about}</span>
+              <span className="truncate" title={about}>
+                {about}
+              </span>
             </Button>
           </h3>
           {span === null ? null : (

@@ -75,7 +75,7 @@
   .comment-thread__about > h3 {
     display: grid;
     min-width: 0;
-    font-size: inherit;
+    font-size: var(--font-size-sm);
   }
 
   .comment-thread__more {
@@ -136,7 +136,7 @@
   /* Only where somebody is: the keyboard and a screen reader reach it all the same. */
   @media (hover: hover) {
     .comment:not(:hover, :focus-within) .comment__menu:not(:has([aria-expanded="true"])) {
-      opacity: 0;
+      clip-path: inset(50%);
     }
   }
 
