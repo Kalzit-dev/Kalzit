@@ -14,12 +14,25 @@ vier Formen, und ein Panel sagt, welche Formen es versteht:
 
 **Text** braucht keine Abfrage.
 
-Im Panel-Editor zeigt die Auswahl **Visualisierung** jede Art mit einer kleinen Zeichnung und
-einer kurzen Beschreibung und bietet die Arten, die zum Ergebnis passen, zuerst an; **N weitere
-zeigen, die nicht zu diesem Ergebnis passen** listet den Rest. Dokumente werden nur durch einen
-ausdrücklichen Schritt zur Tabelle (siehe
-[Dokumente als Tabelle](calculated-fields.md#dokumente-als-tabelle)); nichts wird hinter deinem
-Rücken umgewandelt. Wie Panels platziert, bearbeitet und gespeichert werden, steht auf der Seite
+Im Panel-Editor nennt **Visualisierung** oben in den Optionen den Typ des Panels; **Ändern** öffnet
+die Diagramm-Auswahl. Sie zeichnet jeden passenden Typ mit dem Ergebnis, das dein Panel schon hat: Du
+siehst deine eigenen Daten, bevor du wählst, und dafür läuft keine Abfrage. Ein Klick gilt sofort.
+
+- **Vorschläge** zeigt bis zu sechs Typen, die zum Ergebnis passen, und sagt, warum, etwa „Ein
+  Balken je Zeitpunkt“. **Alle Typen** listet jeden Typ in Gruppen.
+- Was nicht passt, ist ausgegraut und nennt den Grund, etwa „Braucht ein Zeitfeld. Dein Ergebnis hat
+  keins.“ Hilft ein Schritt, fügt ihn eine Schaltfläche darunter hinzu, etwa **Schritt „Typ
+  umwandeln“ hinzufügen**. Dokumente werden nur durch einen solchen Schritt zur Tabelle (siehe
+  [Dokumente als Tabelle](calculated-fields.md#dokumente-als-tabelle)); nichts wird hinter deinem
+  Rücken umgewandelt.
+- Die Suche findet Typen nach Namen und nach dem, was sie zeigen, auf Deutsch und Englisch. Mit der
+  Tastatur springt `/` in die Suche, die Pfeiltasten gehen durch die Typen, und Escape leert die
+  Suche und schließt dann die Auswahl.
+- Bei einem langen Ergebnis zeigen die Bilder eine Stichprobe, ohne Achsen. Vor dem ersten Lauf und
+  wenn die Abfrage scheitert, zeigen sie Beispiele.
+
+Panels aus Plugins behalten eine feste Zeichnung.
+Wie Panels platziert, bearbeitet und gespeichert werden, steht auf der Seite
 [Dashboards](dashboards.md).
 
 ![Text, gruppiertes Balkendiagramm, Balkenanzeige und Kreisdiagramm](../../screenshots/dashboard-panels-light.png)
