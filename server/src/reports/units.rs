@@ -355,8 +355,16 @@ fn iso(ms: i64, format: &str) -> Option<String> {
     DateTime::<Utc>::from_timestamp_millis(ms).map(|t| t.format(format).to_string())
 }
 
+/// Whether a moment is one a calendar can name; a source may send any number.
+fn in_range(ms: i64) -> bool {
+    ms.unsigned_abs() <= MAX_TIME as u64
+}
+
 /// A time under a date unit; none for any other unit, which says nothing about a time.
 pub fn time(ms: i64, unit: &str, at: At) -> Option<String> {
+    if !in_range(ms) {
+        return None;
+    }
     match unit {
         "dateIso" => iso(ms, "%Y-%m-%dT%H:%M:%S%.3fZ"),
         "fromNow" => Some(in_largest_unit((ms - at.now) as f64 / 1000.0, "second", at.lang)),
@@ -368,6 +376,9 @@ pub fn time(ms: i64, unit: &str, at: At) -> Option<String> {
 /// A calendar day (its midnight in UTC) under a date unit: whole days from the day it is in the
 /// report's time zone. "Date and time" adds nothing to a day without a time.
 pub fn day(ms: i64, unit: &str, at: At) -> Option<String> {
+    if !in_range(ms) {
+        return None;
+    }
     match unit {
         "dateIso" => iso(ms, "%Y-%m-%d"),
         "fromNow" => {
@@ -612,6 +623,11 @@ mod tests {
         assert_eq!(on(chrono_tz::America::New_York, 27, En), "today");
         assert_eq!(on(Tz::UTC, -49, En), "in 3 days");
         assert_eq!(day(day_ms, "dateIso", at(En)).unwrap(), "2026-03-01");
+        // A source may send any number: no moment, no text, and no overflow.
+        for ms in [i64::MIN, i64::MAX, 8_640_000_000_000_001] {
+            assert_eq!(time(ms, "fromNow", at(En)), None);
+            assert_eq!(day(ms, "fromNow", at(En)), None);
+        }
     }
 
     #[test]
