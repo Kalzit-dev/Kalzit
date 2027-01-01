@@ -231,7 +231,10 @@ fn rate(v: f64, symbol: &str, decimals: Option<usize>, lang: ReportLanguage) -> 
 
 fn percent(v: f64, decimals: Option<usize>, lang: ReportLanguage) -> Formatted {
     let text = number(v, decimals, lang);
-    Formatted { text: if lang == ReportLanguage::De { format!("{text}{NBSP}%") } else { format!("{text}%") }, suffix: String::new() }
+    Formatted {
+        text: if lang == ReportLanguage::De { format!("{text}{NBSP}%") } else { format!("{text}%") },
+        suffix: String::new(),
+    }
 }
 
 const CURRENCIES: [&str; 11] = ["EUR", "USD", "GBP", "CHF", "JPY", "CNY", "SEK", "NOK", "DKK", "PLN", "CZK"];
@@ -464,7 +467,8 @@ pub fn ticks(values: &[f64], unit: Option<&str>, at: At) -> Option<Vec<String>> 
     let unit = unit.filter(|u| *u != "none" && !u.starts_with(CUSTOM_PREFIX))?;
     let english = At { lang: ReportLanguage::En, ..at };
     catalog(0.0, unit, None, at)?;
-    let text = |v: f64, decimals: Option<usize>| catalog(v, unit, decimals, at).map(Formatted::join).unwrap_or_default();
+    let text =
+        |v: f64, decimals: Option<usize>| catalog(v, unit, decimals, at).map(Formatted::join).unwrap_or_default();
     if matches!(unit, "dateTime" | "dateIso" | "fromNow") {
         return Some(values.iter().map(|v| text(*v, None)).collect());
     }
@@ -472,11 +476,9 @@ pub fn ticks(values: &[f64], unit: Option<&str>, at: At) -> Option<Vec<String>> 
         .iter()
         .map(|v| {
             let reference = catalog(*v, unit, None, english);
-            let fewest = (0..=MAX_TICK_DIGITS).find(|d| {
-                match (catalog(*v, unit, Some(*d), english), &reference) {
-                    (Some(a), Some(b)) => a.suffix == b.suffix && number_in(&a.text) == number_in(&b.text),
-                    _ => false,
-                }
+            let fewest = (0..=MAX_TICK_DIGITS).find(|d| match (catalog(*v, unit, Some(*d), english), &reference) {
+                (Some(a), Some(b)) => a.suffix == b.suffix && number_in(&a.text) == number_in(&b.text),
+                _ => false,
             });
             text(*v, fewest)
         })
@@ -602,7 +604,8 @@ mod tests {
         assert_eq!(time(NOW, "bytes", at(En)), None);
         // A day is counted by the calendar of the report's zone.
         let day_ms = 1_772_323_200_000; // 2026-03-01
-        let on = |zone: Tz, hours: i64, lang| day(day_ms, "fromNow", At { zone, lang, now: day_ms + hours * hour }).unwrap();
+        let on =
+            |zone: Tz, hours: i64, lang| day(day_ms, "fromNow", At { zone, lang, now: day_ms + hours * hour }).unwrap();
         assert_eq!(on(Tz::UTC, 22, En), "today");
         assert_eq!(on(Tz::UTC, 22, De), "heute");
         assert_eq!(on(chrono_tz::Europe::Berlin, 23, En), "yesterday");

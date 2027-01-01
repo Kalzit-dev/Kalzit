@@ -790,7 +790,7 @@ fn body<'g>(panel: &'g PanelOut, zone: Tz, w: &Words) -> Body<'g> {
         }
         // The schema and distribution panels read a projection too; a table result is a table.
         if !results.frames.is_empty() {
-            return table(results, &config, None);
+            return table(results, &look::FieldConfig::parse(&panel.field_config), None);
         }
     } else if FRAME_KINDS.contains(&kind) && !results.frames.is_empty() {
         return frame_body(kind, panel, results, zone, w);
@@ -798,7 +798,7 @@ fn body<'g>(panel: &'g PanelOut, zone: Tz, w: &Words) -> Body<'g> {
     if !FRAME_KINDS.contains(&kind) && !DOCUMENT_KINDS.contains(&kind) && !GRAPH_KINDS.contains(&kind) {
         // A plugin's panel or a type the renderer does not know.
         if !results.frames.is_empty() {
-            return table(results, &config, Some(w.not_drawn));
+            return table(results, &look::FieldConfig::parse(&panel.field_config), Some(w.not_drawn));
         }
     }
     Body::Placeholder {
@@ -1744,15 +1744,11 @@ fn draw_card(
         pen.text(bx, y + h - 4.0, 7.5, Weight::Regular, MUTED, &fitted);
     }
     match body {
-        Body::Lines { series, more } => {
-            draw_lines(pen, series, *more, bx, by, bw, bh, at, words)
-        }
+        Body::Lines { series, more } => draw_lines(pen, series, *more, bx, by, bw, bh, at, words),
         Body::Bars(b) => draw_bars(pen, b, bx, by, bw, bh, at, words),
         Body::Pie { slices, donut } => draw_pie(pen, slices, *donut, bx, by, bw, at),
         Body::Stats(stats) => draw_stats(pen, stats, bx, by, bw, at),
-        Body::Table { tables, more, note } => {
-            draw_tables(pen, tables, lines, *more, *note, bx, by, bw, bh, at, words)
-        }
+        Body::Table { tables, more, note } => draw_tables(pen, tables, lines, *more, *note, bx, by, bw, bh, at, words),
         Body::Documents { lines: all, more } => {
             let more = if lines.end >= all.len() { *more } else { 0 };
             draw_documents(pen, &all[lines], more, bx, by, bw, words)
@@ -2044,16 +2040,7 @@ const BAR_VALUE_SIZE: f32 = 7.0;
 const BAR_VALUE_ROOM: f32 = 11.0;
 
 #[expect(clippy::too_many_arguments, reason = "a chart's place and what it needs to draw")]
-fn draw_bars(
-    pen: &mut Pen<'_, '_>,
-    b: &BarData,
-    x: f32,
-    y: f32,
-    w: f32,
-    h: f32,
-    at: At,
-    words: &Words,
-) {
+fn draw_bars(pen: &mut Pen<'_, '_>, b: &BarData, x: f32, y: f32, w: f32, h: f32, at: At, words: &Words) {
     let legend_h = legend_height(pen.fonts, b.drawn().iter().map(|s| s.name.as_str()), w);
     let chart_h = (h - legend_h - bar_notes_h(b)).max(60.0);
     let n = b.categories.len();
@@ -2175,15 +2162,7 @@ fn slice_path(cx: f32, cy: f32, r: f32, hole: f32, a0: f32, a1: f32) -> Option<P
 
 /// The pie (or ring) on the left, starting at the top and running clockwise, and beside it a
 /// legend with each slice's value and share.
-fn draw_pie(
-    pen: &mut Pen<'_, '_>,
-    slices: &[Slice],
-    donut: bool,
-    x: f32,
-    y: f32,
-    w: f32,
-    at: At,
-) {
+fn draw_pie(pen: &mut Pen<'_, '_>, slices: &[Slice], donut: bool, x: f32, y: f32, w: f32, at: At) {
     let total: f64 = slices.iter().map(|s| s.value).sum();
     let r = PIE_SIZE / 2.0 - 6.0;
     let (cx, cy) = (x + r + 4.0, y + r + 4.0);

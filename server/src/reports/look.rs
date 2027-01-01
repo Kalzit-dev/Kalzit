@@ -335,8 +335,7 @@ impl FieldConfig {
             names.push(also);
         }
         // A unit Kalzit does not know (an id another tool stored) counts as none (`shownFieldConfig`).
-        let unknown =
-            |key: &str, value: &Value| key == "unit" && value.as_str().is_some_and(|u| !units::is_known(u));
+        let unknown = |key: &str, value: &Value| key == "unit" && value.as_str().is_some_and(|u| !units::is_known(u));
         let mut options = Map::new();
         if let Some(unit) = unit.filter(|u| !u.is_empty()) {
             options.insert("unit".into(), unit.into());
