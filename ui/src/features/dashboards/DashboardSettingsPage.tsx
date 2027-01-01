@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -147,6 +148,8 @@ interface DashboardSettingsPageProps {
   model: DashboardModel;
   /** The saved version the page's changes are made on. */
   version: number;
+  /** Counts the saves of this page that arrived while it stayed open. */
+  arrived?: number;
   /** The newest saved version: above `version` when someone else saved meanwhile. */
   newest: number;
   section: SettingsSection;
@@ -190,6 +193,7 @@ export function DashboardSettingsPage({
   dashboardId,
   model,
   version,
+  arrived = 0,
   newest,
   section,
   trail,
@@ -229,6 +233,29 @@ export function DashboardSettingsPage({
   useEffect(() => {
     onDirtyChange(dirty);
   }, [dirty, onDirtyChange]);
+  // What the last Save sent: when that save arrives late, the page has changes only if something
+  // differs from it.
+  const content = JSON.stringify([
+    title,
+    refresh,
+    variables,
+    tags,
+    links,
+    annotations,
+    time,
+    folder,
+  ]);
+  const sent = useRef<string | null>(null);
+  const takeSaved = useEffectEvent(() => {
+    if (sent.current === content) {
+      setDirty(false);
+    }
+  });
+  useEffect(() => {
+    if (arrived > 0) {
+      takeSaved();
+    }
+  }, [arrived]);
   // Gone from the page (to the dashboard or elsewhere): nothing of it is pending any more.
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   const annotationsBad = annotations.some((a) => a.datasourceId === "" || a.name.trim() === "");
@@ -390,6 +417,7 @@ export function DashboardSettingsPage({
   function save() {
     const next = build();
     if (next !== null) {
+      sent.current = content;
       onSave(next, version, folder);
     }
   }

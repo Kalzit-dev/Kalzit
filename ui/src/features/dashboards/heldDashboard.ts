@@ -21,18 +21,26 @@ export function useHeldDashboard(
   shown: Dashboard | undefined;
   /** Keeps `base` on the page, or lets it go with `null`. */
   hold: (base: Dashboard | null) => void;
+  /** The view's key: a version of its own starts from a clean state. */
+  viewKey: string;
+  /**
+   * The view `key` goes on, as it is, on the version its own late save stored: nothing open in
+   * it closes, and what was changed since counts against that version.
+   */
+  goOnWith: (saved: Dashboard, key: string) => void;
 } {
   const { t } = useI18n();
   const [held, setHeld] = useState<Dashboard | null>(null);
+  const [kept, setKept] = useState<{ version: string; key: string } | null>(null);
   // The dashboard whose kept draft was looked at: once per opening, and again when it comes back
   // after it was gone or closed to the person.
   const [looked, setLooked] = useState<string | null>(null);
   const [missed, setMissed] = useState(false);
   if (latest !== undefined && looked !== latest.id) {
-    const kept = readDraft(owner, latest.id);
+    const draft = readDraft(owner, latest.id);
     setLooked(latest.id);
-    setHeld(keptBase(kept, latest));
-    setMissed(isLost(kept, latest));
+    setHeld(keptBase(draft, latest));
+    setMissed(isLost(draft, latest));
   } else if (latest === undefined && looked !== null) {
     setLooked(null);
     setHeld(null);
@@ -48,8 +56,19 @@ export function useHeldDashboard(
     latest === undefined || held === null || held.id !== latest.id
       ? latest
       : onVersion(held, latest);
-  return { shown, hold: setHeld };
+  const version = shown === undefined ? "" : versionKey(shown);
+  return {
+    shown,
+    hold: setHeld,
+    viewKey: kept?.version === version ? kept.key : version,
+    goOnWith: (saved, key) => {
+      setHeld((current) => (current === null ? null : saved));
+      setKept({ version: versionKey(saved), key });
+    },
+  };
 }
+
+const versionKey = (dashboard: Dashboard) => `${dashboard.id}:${dashboard.version}`;
 
 /**
  * The held version with what is not part of it as the newest answer says: rights, folder, trash,

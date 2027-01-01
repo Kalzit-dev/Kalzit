@@ -225,12 +225,86 @@ describe("a save on its way", () => {
     await waitFor(() => expect(screen.queryByRole("article", { name: "Orders" })).toBeNull());
     release();
     await waitFor(() => expect(stored.versions).toHaveLength(2));
-    await waitFor(() => expect(newerNotice()).not.toBeNull());
+    // The change counts against the version just stored: saving it asks nobody.
+    await waitFor(() => expect(readDraft(OWNER, "d-main")?.version).toBe(2));
+    expect(newerNotice()).toBeNull();
     expect(screen.queryByRole("article", { name: "Orders" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Save dashboard" })).toHaveProperty(
-      "disabled",
-      false,
+    await submitSave(user);
+    await waitFor(() => expect(stored.versions).toHaveLength(3));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(latest(stored).model.panels).toEqual([]);
+  });
+
+  it("does not conflict with its own earlier save, whichever is answered first", async () => {
+    const { server, stored } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const first = server.holdNext(PATH);
+    const dialog = await submitSave(user);
+    await pass(16_000);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    within(screen.getByRole("article", { name: "Orders" }))
+      .getByRole("button", { name: "Panel menu of “Orders”" })
+      .focus();
+    await user.keyboard("{Delete}");
+    await waitFor(() => expect(screen.queryByRole("article", { name: "Orders" })).toBeNull());
+    const second = server.holdNext(PATH);
+    await submitSave(user);
+    first();
+    await waitFor(() => expect(readDraft(OWNER, "d-main")?.version).toBe(2));
+    expect(screen.getByRole("dialog", { name: "Save dashboard" })).toBeTruthy();
+    second();
+    await waitFor(() => expect(stored.versions).toHaveLength(3));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(latest(stored).model.panels).toEqual([]);
+  });
+
+  it("leaves another dialog open when the late answer comes", async () => {
+    const { server, stored } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const release = server.holdNext(PATH);
+    const dialog = await submitSave(user);
+    await pass(16_000);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Finish editing" }));
+    const other = screen.getByRole("dialog");
+    release();
+    await waitFor(() => expect(stored.versions).toHaveLength(2));
+    await waitFor(() => expect(readDraft(OWNER, "d-main")?.version).toBe(2));
+    expect(screen.getByRole("dialog")).toBe(other);
+  });
+
+  it("leaves the settings page open, with nothing unsaved, when the late answer comes", async () => {
+    const { server, stored } = setup();
+    const { app, user, location } = await openEditing();
+    await deleteStock(user);
+    await act(() =>
+      app.router.navigate({
+        to: "/dashboards/$dashboardId/settings",
+        params: { dashboardId: "d-main" },
+      }),
     );
+    const title = await screen.findByRole("textbox", { name: "Title" });
+    await user.clear(title);
+    await user.paste("Main again");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const release = server.holdNext(PATH);
+    await user.click(screen.getByRole("button", { name: "Save…" }));
+    const dialog = screen.getByRole("dialog", { name: "Save dashboard" });
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await pass(16_000);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    release();
+    await waitFor(() => expect(stored.versions).toHaveLength(2));
+    await waitFor(() => expect(readDraft(OWNER, "d-main")?.version).toBe(2));
+    expect(location().pathname).toBe("/dashboards/d-main/settings");
+    expect(title).toHaveProperty("value", "Main again");
+    // Leaving asks nothing: what the page holds is what was stored.
+    void app.router.navigate({ to: "/dashboards" });
+    await waitFor(() => expect(location().pathname).toBe("/dashboards"));
   });
 
   it("fails at once without a connection, and nothing is sent after Cancel", async () => {

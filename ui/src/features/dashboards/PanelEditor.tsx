@@ -158,6 +158,8 @@ interface PanelEditorProps {
   panel: PanelModel;
   /** The dashboard's panel, when `panel` was kept from a reload; changes count against it. */
   original?: PanelModel | undefined;
+  /** The panel as a save stored it while the editor stayed open: changes count against it now. */
+  savedAs?: PanelModel | undefined;
   /** Bumped by the dashboard's Refresh: the preview runs again. */
   refresh?: number;
   /** The dashboard's time range and refresh controls, shown in the editor's bar. */
@@ -319,6 +321,7 @@ export function PanelEditor({
   isNew = false,
   panel: initial,
   original,
+  savedAs,
   refresh = 0,
   toolbar,
   variablesBar,
@@ -348,7 +351,8 @@ export function PanelEditor({
   // Panels saved before the field options existed move their old options to the new place.
   const [opened] = useState(() => upgradePanel(initial));
   // What "changed" is measured against: the dashboard's panel, also after a reload.
-  const [baseline] = useState(() => (original === undefined ? opened : upgradePanel(original)));
+  const [first] = useState(() => (original === undefined ? opened : upgradePanel(original)));
+  const baseline = savedAs ?? first;
   // The preview as a plain table of what the queries return.
   const [tableView, setTableView] = useState(false);
   // The look: everything but the queries and steps, whose copies in it are not read.

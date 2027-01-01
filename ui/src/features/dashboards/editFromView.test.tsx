@@ -131,6 +131,29 @@ describe("a panel's save on its way", () => {
     expect(latest(stored).model.panels[0]?.title).toBe("Orders tomorrow");
   });
 
+  it("stays in the editor, with nothing unsaved, when the late answer comes", async () => {
+    const { server, stored } = setup();
+    const { user, location } = renderApp("/dashboards/d-main");
+    const editor = await editFromView(user, "Orders");
+    await retitle(user, editor, "Orders today");
+    await user.click(within(editor).getByRole("button", { name: /Main/ }));
+    const ask = await screen.findByRole("dialog", { name: "Save the change to “Orders today”?" });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const release = server.holdNext(PANEL_PATH);
+    await user.click(within(ask).getByRole("button", { name: "Save" }));
+    await waits(ask, "Discard");
+    await user.click(within(ask).getByRole("button", { name: "Close" }));
+    release();
+    expect(await screen.findByText("Panel “Orders today” saved · version 2")).toBeTruthy();
+    await waitFor(() => expect(latest(stored).version).toBe(2));
+    expect(location().pathname).toBe("/dashboards/d-main/panels/p1/edit");
+    expect(within(editor).getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
+    // Nothing is unsaved any more, so leaving asks nothing.
+    await user.click(within(editor).getByRole("button", { name: /Main/ }));
+    await waitFor(() => expect(location().pathname).toBe("/dashboards/d-main"));
+    expect(await screen.findByRole("article", { name: "Orders today" })).toBeTruthy();
+  });
+
   it("holds the comparison until it is answered or late", async () => {
     const { server, stored } = setup();
     const { user } = renderApp("/dashboards/d-main");
