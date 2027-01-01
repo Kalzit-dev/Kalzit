@@ -591,7 +591,8 @@ async function seed(at, work) {
         dashboardId: made.dashboard,
         schedule: { kind: "weekly", time: "07:00", weekdays: ["mon", "fri"] },
         timeZone: "Europe/Berlin",
-        formats: ["pdf"],
+        // The release before does not know the option: it reads the report as one with CSV files.
+        ...(since("0.9.2") ? { formats: ["pdf", "csv"], csvOneFile: true } : { formats: ["pdf"] }),
         language: "de",
         recipients: [{ userId: made.owner }],
       })
