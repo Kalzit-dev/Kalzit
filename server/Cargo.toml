@@ -22,7 +22,10 @@ futures-util = "0.3.34"
 # that a step looks up once per edge end; already in the tree through hashbrown.
 foldhash = "0.2.0"
 http-body = "1.1.0"
+http-body-util = "0.1.5"
 hex = "0.4.3"
+# Profile pictures (`pictures`): reads PNG, JPEG and WebP and writes JPEG, pure Rust, no other format.
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
 # ACME (RFC 8555) for automatic certificates: the protocol client, with its requests going through
 # Kalzit's own HTTP client (`acme::transport`). rcgen makes the certificate requests and the
 # TLS-ALPN-01 answers, x509-parser reads the validity of issued certificates.
@@ -167,7 +170,6 @@ rcgen = "0.14.10"
 # Property tests: the hand-written parsers never panic on arbitrary input. No fork or timeout
 # support, so the cases run in the test process.
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
-http-body-util = "0.1.5"
 # The software authenticator of the passkey tests: P-256 keys and ECDSA signatures (ES256).
 p256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "std"] }
 # Packages the example plugin in the plugin contract tests.

@@ -1,6 +1,6 @@
 import type { MessageKey } from "../../i18n/i18n";
 import type { OrgPermissions } from "../../org/useOrg";
-import { findSection, type SettingsAccess } from "./sections";
+import { ALL_SECTIONS, findSection, type SettingsAccess } from "./sections";
 
 /**
  * The two places of the settings (board SettingsRedesign2, frames 3 and 16, step 1): Konto for
@@ -49,7 +49,7 @@ const inOrg =
 
 /** The rule of a settings section, so the list and the section page share it. */
 function settingsVisible(id: string): (access: SettingsAccess) => boolean {
-  const section = findSection(id);
+  const section = ALL_SECTIONS.find((candidate) => candidate.id === id);
   if (section === undefined) {
     throw new Error(`unknown settings section ${id}`);
   }
@@ -84,7 +84,7 @@ const SERVER_BASICS: MessageKey = "settings.frame.group.basics";
 const SERVER_FEATURES: MessageKey = "settings.frame.group.features";
 const SERVER_OPERATIONS: MessageKey = "settings.frame.group.operations";
 
-export const FRAME_SECTIONS: readonly FrameSection[] = [
+const ALL_FRAME_SECTIONS: readonly FrameSection[] = [
   // Verwaltung > Organisation: people and permissions, settings, operations.
   {
     level: "org",
@@ -120,6 +120,13 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
   },
   settings("org", "general", "organization", "settings.section.general.label", ORG_SETTINGS),
   settings("org", "sharing", "org-sharing", "settings.section.sharing.label", ORG_SETTINGS),
+  settings(
+    "org",
+    "collaboration",
+    "org-collaboration",
+    "settings.section.orgCollaboration.label",
+    ORG_SETTINGS,
+  ),
   settings("org", "alerting", "org-alerting", "settings.section.alerting.label", ORG_SETTINGS),
   settings("org", "reports", "org-reports", "settings.section.reports.label", ORG_SETTINGS),
   settings("org", "ai", "org-ai", "settings.section.ai.label", ORG_SETTINGS),
@@ -229,6 +236,13 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
   settings("server", "graph", "graph", "settings.section.graph.label", SERVER_FEATURES),
   settings("server", "map", "map", "settings.section.map.label", SERVER_FEATURES),
   settings("server", "sharing", "sharing", "settings.section.sharing.label", SERVER_FEATURES),
+  settings(
+    "server",
+    "collaboration",
+    "collaboration",
+    "settings.section.collaboration.label",
+    SERVER_FEATURES,
+  ),
   settings("server", "alerting", "alerting", "settings.section.alerting.label", SERVER_FEATURES),
   settings("server", "reports", "reports", "settings.section.reports.label", SERVER_FEATURES),
   settings("server", "ai", "ai", "settings.section.ai.label", SERVER_FEATURES),
@@ -313,6 +327,11 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
   settings("account", "shortcuts", "shortcuts", "settings.section.shortcuts.label", undefined),
   settings("account", "shares", "my-shares", "settings.section.myShares.label", undefined, "list"),
 ];
+
+/** The sections of the product: a hidden settings section (sections.ts) has no place here. */
+export const FRAME_SECTIONS: readonly FrameSection[] = ALL_FRAME_SECTIONS.filter(
+  (section) => section.settings === undefined || findSection(section.settings) !== undefined,
+);
 
 /** The address of a section. */
 export function framePath(section: Pick<FrameSection, "level" | "slug">): string {

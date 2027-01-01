@@ -195,6 +195,7 @@ async fn patch(
     record_update(&mut tx, user, info, org_id, key, version, now, false).await?;
     crate::db::commit(tx).await?;
     settings::cache(state).invalidate(org_id);
+    crate::live::setting_changed(state, org_id, key);
     // Built from what was just stored, without another read: once the change is committed,
     // nothing may fail as "busy, nothing changed". The value comes from the database now, since
     // the environment and the file were ruled out above.
@@ -559,6 +560,7 @@ async fn batch(
     }
     crate::db::commit(tx).await?;
     settings::cache(state).invalidate(org_id);
+    checked.iter().for_each(|(def, _)| crate::live::setting_changed(state, org_id, def.key));
     Ok(Json(Page { items: saved, next_cursor: None }))
 }
 

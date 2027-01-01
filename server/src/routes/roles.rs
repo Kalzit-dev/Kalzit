@@ -12,7 +12,7 @@ use super::support::{Actor, QueryParams, audit, clean_text, conflict, is_unique_
 use super::table::{RouteDef, route};
 use crate::app::AppState;
 use crate::authz::{
-    Access, BuiltinRole, OrgCtx, Permission, RoleInfo, ensure_holds, lock_org, lock_role, resolve_role,
+    Access, BuiltinRole, OrgCtx, Permission, RoleInfo, ensure_holds, ensure_may_add, lock_org, lock_role, resolve_role,
 };
 use crate::error::{ApiError, ApiResult};
 use crate::extract::JsonBody;
@@ -167,7 +167,7 @@ async fn create(
     let description =
         clean_text(&req.description, "description", MAX_DESCRIPTION_CHARS).map_err(|e| e.with_field("description"))?;
     let permissions = parse_permissions(&req.permissions)?;
-    ensure_holds(&ctx.permissions, &permissions)?;
+    ensure_may_add(&ctx.permissions, &BTreeSet::new(), &permissions)?;
 
     let id = super::new_id();
     let now = state.clock.now_ms();
@@ -260,7 +260,7 @@ async fn update(
         fields.push("description");
     }
     if let Some(permissions) = &permissions {
-        ensure_holds(&ctx.permissions, permissions)?;
+        ensure_may_add(&ctx.permissions, &current.permissions, permissions)?;
         write_permissions(&mut tx, &role_id, permissions).await?;
         fields.push("permissions");
     }

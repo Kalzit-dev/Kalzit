@@ -43,8 +43,8 @@ pub fn text(code: &str, language: ReportLanguage) -> Option<&'static str> {
 }
 
 /// The lines of the mail about the CSV files, whose columns stay as they are: per kind of value,
-/// the panels whose tables hold it.
-pub fn csv_lines(g: &Gathered, language: ReportLanguage) -> Vec<String> {
+/// the panels whose tables hold it. `one_file`: the report has one CSV file, not several.
+pub fn csv_lines(g: &Gathered, language: ReportLanguage, one_file: bool) -> Vec<String> {
     let mut lines = Vec::new();
     for code in VALUE_NOTICES {
         let has = |p: &&PanelOut| match &p.content {
@@ -59,9 +59,11 @@ pub fn csv_lines(g: &Gathered, language: ReportLanguage) -> Vec<String> {
             .collect();
         let Some(text) = text(code, language).filter(|_| !panels.is_empty()) else { continue };
         let panels = panels.join(", ");
-        lines.push(match language {
-            ReportLanguage::De => format!("Zu den Werten in den CSV-Dateien ({panels}): {text}"),
-            ReportLanguage::En => format!("About the values in the CSV files ({panels}): {text}"),
+        lines.push(match (language, one_file) {
+            (ReportLanguage::De, false) => format!("Zu den Werten in den CSV-Dateien ({panels}): {text}"),
+            (ReportLanguage::De, true) => format!("Zu den Werten in der CSV-Datei ({panels}): {text}"),
+            (ReportLanguage::En, false) => format!("About the values in the CSV files ({panels}): {text}"),
+            (ReportLanguage::En, true) => format!("About the values in the CSV file ({panels}): {text}"),
         });
     }
     lines
