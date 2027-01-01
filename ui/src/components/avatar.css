@@ -96,7 +96,6 @@
 
   .avatar__pen {
     position: absolute;
-    z-index: 1;
     right: calc(-1 * var(--space-1));
     bottom: calc(-1 * var(--space-1));
     display: grid;
