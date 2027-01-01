@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 import type { PresentPerson } from "../../../api/generated/shapes";
 import { Toaster } from "../../../components/Toaster";
 import PresenceBar from "./PresenceBar";
-import { NOBODY, type Present, type PresenceSession } from "./session";
+import { NOBODY, type PresenceSession, type Present } from "./session";
 
 // What is on comes from the organization, which needs the app's routes; pictures are off here.
 vi.mock("../../../org/useTogether", () => ({
@@ -75,7 +75,9 @@ it("shows nobody where nobody else is, and says so where the window has no prese
 it("shows two on a phone and counts the others", () => {
   const fake = fakeSession({ ...on(person("A A"), person("B B"), person("C C")), total: 8 });
   render(bar(fake.session, false, true));
-  expect(screen.getByRole("group", { name: "8 other people have this dashboard open" })).toBeTruthy();
+  expect(
+    screen.getByRole("group", { name: "8 other people have this dashboard open" }),
+  ).toBeTruthy();
   expect(screen.getByText("+6")).toBeTruthy();
 });
 
