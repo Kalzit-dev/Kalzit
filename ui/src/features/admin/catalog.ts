@@ -130,6 +130,12 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
  */
 export const HIDDEN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>(["comments:write"]);
 
+/** How many permissions of a role there are to see: without the hidden ones. */
+export function shownPermissionCount(permissions: readonly string[]): number {
+  return permissions.filter((permission) => !HIDDEN_PERMISSIONS.has(permission as Permission))
+    .length;
+}
+
 export function isKnownPermission(value: string): value is Permission {
   return Object.hasOwn(PERMISSION_TEXT, value);
 }
