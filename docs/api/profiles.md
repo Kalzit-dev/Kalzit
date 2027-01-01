@@ -50,6 +50,7 @@ interface OwnPicture {
   removedAt: number | null;  // an administrator removed the last one (Unix ms); null after an upload
   maxBytes: number;
   maxUploadsPerHour: number;
+  uploadsLeft: number;       // of these, now; refused files count too
 }
 ```
 
@@ -71,7 +72,8 @@ The kind is read from the content (PNG, JPEG or WebP, not animated); the file's 
 most 40 megapixels. One picture is read at a time, with a memory limit; an upload that waits
 longer than 10 seconds answers `503 busy`. Kalzit stores three copies of 64, 128 and 256 pixels, encoded
 again as JPEG on white, without anything else of the file. The file itself is not kept, so a different
-square needs the file again. To undo a change, send the 256 pixel copy of before.
+square needs the file again. To undo a change, send the 256 pixel copy of before;
+that is an upload too, so with `uploadsLeft` at 0 a change cannot be undone.
 
 **`DELETE /me/picture`** removes the person's own picture; the one of the sign-in service shows again.
 Without an own one it removes the service's, until the service has a different one.

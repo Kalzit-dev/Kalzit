@@ -55,6 +55,8 @@ export interface OwnPicture {
   removedAt: number | null;
   maxBytes: number;
   maxUploadsPerHour: number;
+  /** How many of them are left now; bringing a picture back takes one too. */
+  uploadsLeft: number;
 }
 
 function isOwnPicture(value: unknown): value is OwnPicture {
@@ -65,7 +67,8 @@ function isOwnPicture(value: unknown): value is OwnPicture {
     (value.origin === null || value.origin === "own" || value.origin === "provider") &&
     (value.removedAt === null || typeof value.removedAt === "number") &&
     typeof value.maxBytes === "number" &&
-    typeof value.maxUploadsPerHour === "number"
+    typeof value.maxUploadsPerHour === "number" &&
+    typeof value.uploadsLeft === "number"
   );
 }
 

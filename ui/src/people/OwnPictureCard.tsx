@@ -65,6 +65,16 @@ function failureText(t: Translate, error: unknown): string {
   return (reason === undefined ? undefined : reasonText(t, reason)) ?? errorText(t, error);
 }
 
+/** What the hour's uploads still allow, where a change would use up the last one or none is left. */
+function uploadsText(t: Translate, { origin, uploadsLeft, maxUploadsPerHour }: OwnPicture) {
+  if (uploadsLeft === 0) {
+    return t(origin === "own" ? "people.picture.noUploadsOwn" : "people.picture.noUploads", {
+      max: maxUploadsPerHour,
+    });
+  }
+  return uploadsLeft === 1 && origin === "own" ? t("people.picture.lastUpload") : null;
+}
+
 /** What to do with the own picture; `back` is the file to bring back with Undo, if there was one. */
 type Change = { kind: "save"; file: Blob; square?: CropSquare } | { kind: "remove" };
 
@@ -103,10 +113,11 @@ export function OwnPictureCard({ me }: { me: Me }) {
           : null;
       const answer =
         next.kind === "save" ? await uploadPicture(next.file, next.square) : await removePicture();
+      // Without an upload left the picture cannot come back: the card said so before.
       const back: Change | null =
         before?.origin !== "own"
           ? { kind: "remove" }
-          : kept === null
+          : kept === null || answer.uploadsLeft === 0
             ? null
             : { kind: "save", file: kept };
       return { answer, back };
@@ -131,9 +142,8 @@ export function OwnPictureCard({ me }: { me: Me }) {
       if (next.kind === "remove" || undo) {
         showErrorToast(failureText(t, error));
       }
-      if (errorReason(error)?.reason === "pictures.off") {
-        void queryClient.invalidateQueries({ queryKey: OWN_PICTURE_KEY });
-      }
+      // Pictures may be off now, and a refused file counts as an upload.
+      void queryClient.invalidateQueries({ queryKey: OWN_PICTURE_KEY });
     },
   });
 
@@ -154,7 +164,7 @@ export function OwnPictureCard({ me }: { me: Me }) {
   }
 
   const data = own.data;
-  if (own.isError) {
+  if (own.isError && data === undefined) {
     // Nothing to do about a failure here; the card comes back with the next visit.
     return null;
   }
@@ -184,6 +194,7 @@ export function OwnPictureCard({ me }: { me: Me }) {
     );
   }
   const busy = change.isPending;
+  const uploads = uploadsText(t, data);
   return (
     <Card title={title} description={t("people.picture.lead")} padded>
       <div className="own-picture">
@@ -203,6 +214,7 @@ export function OwnPictureCard({ me }: { me: Me }) {
               })}
             </Hint>
           ) : null}
+          {uploads === null ? null : <Hint>{uploads}</Hint>}
           <div className="own-picture__actions">
             <FileButton
               accept={PICTURE_TYPES}

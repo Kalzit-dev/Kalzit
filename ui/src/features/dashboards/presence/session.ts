@@ -33,6 +33,13 @@ const SAY_EVERY_MS = 1_000;
 const TOGETHER_MS = 1_000;
 /** A refusal for joining too fast passes after a moment. */
 const JOIN_AGAIN_MS = 3_000;
+/**
+ * After the server ended a join, the next one waits at least this long, twice as long each time
+ * up to the longest, and starts over once a join has held for `HELD_MS`.
+ */
+export const FIRST_PAUSE_MS = 5_000;
+export const LONGEST_PAUSE_MS = 5 * 60_000;
+export const HELD_MS = 60_000;
 /** What counts as doing something in the window. */
 const INPUT_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
 
@@ -62,6 +69,10 @@ export class PresenceSession {
   private idleTimer: ReturnType<typeof setTimeout> | undefined;
   private keepTimer: ReturnType<typeof setTimeout> | undefined;
   private againTimer: ReturnType<typeof setTimeout> | undefined;
+  /** When the server ended the join, while there is no other; and the pause after that. */
+  private endedAt: number | undefined;
+  private pauseMs = 0;
+  private joinedAt: number | undefined;
   /** What comes within a second of the last change waits and is shown together. */
   private togetherTimer: ReturnType<typeof setTimeout> | undefined;
   private waiting: Present | undefined;
@@ -113,13 +124,41 @@ export class PresenceSession {
     this.sayTimer = undefined;
     this.idleTimer = undefined;
     this.keepTimer = undefined;
+    this.againTimer = undefined;
+    this.endedAt = undefined;
     this.show(NOBODY);
+  }
+
+  /**
+   * Joins again after the server ended the join (a check that failed, rights lost and given back):
+   * called when something says it may work again, the dashboard read once more or the window back.
+   */
+  tryAgain(): void {
+    if (this.endedAt !== undefined && this.againTimer === undefined) {
+      this.joinIn(Math.max(0, this.endedAt + this.pauseMs - Date.now()));
+    }
   }
 
   /** What the person does now; said once it differs from what was said before. */
   doing(activity: Activity): void {
     this.activity = activity;
     this.say();
+  }
+
+  private joinIn(ms: number): void {
+    this.againTimer = setTimeout(() => {
+      this.againTimer = undefined;
+      this.endedAt = undefined;
+      this.join();
+    }, ms);
+  }
+
+  private ended(): void {
+    const held = this.joinedAt !== undefined && Date.now() - this.joinedAt >= HELD_MS;
+    this.pauseMs =
+      held || this.pauseMs === 0 ? FIRST_PAUSE_MS : Math.min(this.pauseMs * 2, LONGEST_PAUSE_MS);
+    this.joinedAt = undefined;
+    this.endedAt = Date.now();
   }
 
   private join(): void {
@@ -145,9 +184,10 @@ export class PresenceSession {
           this.attachment?.end();
           this.attachment = undefined;
           if (error.reason === "live.joins_too_fast") {
-            this.againTimer = setTimeout(() => this.join(), JOIN_AGAIN_MS);
+            this.joinIn(JOIN_AGAIN_MS);
             return;
           }
+          this.ended();
           this.show(NOBODY);
           if (error.reason === "live.presence_off") {
             this.onOff();
@@ -185,6 +225,7 @@ export class PresenceSession {
 
   private readonly onMessage = (message: LiveMessage) => {
     if (message.type === "joined") {
+      this.joinedAt = Date.now();
       this.idleAfterMs = message.idleAfterMs;
       this.waitForIdle();
     } else if (message.type === "presence") {
@@ -232,6 +273,7 @@ export class PresenceSession {
     this.lastInput = Date.now();
     if (document.visibilityState !== "hidden") {
       this.setIdle(false);
+      this.tryAgain();
     }
     this.waitForIdle();
   };

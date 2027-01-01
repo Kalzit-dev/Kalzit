@@ -9,14 +9,18 @@ import type { Activity, PresenceSession } from "./session";
 /**
  * Joins a dashboard while its page is open and presence is on; without it, nothing of it is
  * loaded. The session it answers stays the same while people come and go: only what follows it
- * (PresenceBar.tsx) is drawn again, never the page.
+ * (PresenceBar.tsx) is drawn again, never the page. A wall display (kiosk, TV mode) is no person
+ * and does not join.
  */
 export function usePresence(
   orgId: string,
   dashboardId: string,
   meId: string,
+  wall: boolean,
+  /** When the dashboard was last read: a join the server ended is tried again then. */
+  readAt: number,
 ): PresenceSession | null {
-  const { presence } = useTogether();
+  const on = useTogether().presence && !wall;
   const queryClient = useQueryClient();
   const [session, setSession] = useState<PresenceSession | null>(null);
   // Switched off while the page is open: the organization says so from now on, and the settings
@@ -25,7 +29,7 @@ export function usePresence(
     void queryClient.invalidateQueries({ queryKey: [ORG_QUERY_KEY, orgId] });
   });
   useEffect(() => {
-    if (!presence) {
+    if (!on) {
       return;
     }
     let wanted = true;
@@ -48,7 +52,12 @@ export function usePresence(
       joined?.end();
       setSession(null);
     };
-  }, [presence, orgId, dashboardId, meId]);
+  }, [on, orgId, dashboardId, meId]);
+  useEffect(() => {
+    if (readAt > 0) {
+      session?.tryAgain();
+    }
+  }, [session, readAt]);
   return session;
 }
 

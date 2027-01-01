@@ -74,6 +74,13 @@ test("two people on a dashboard see each other and who edits", async ({ page, pa
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
 
+  // A wall display is no person: Ben is gone in kiosk mode, and back after it.
+  await other.goto(`/dashboards/${dashboardId}?kiosk=kiosk`);
+  await expect(other.getByText("Hello")).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await other.goto(`/dashboards/${dashboardId}`);
+  await expect(bubble).toBeVisible();
+
   // Ben leaves, and the row goes with him.
   await other.goto("/dashboards");
   await expect(row).toHaveCount(0);

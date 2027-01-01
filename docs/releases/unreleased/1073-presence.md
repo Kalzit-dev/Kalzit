@@ -2,8 +2,8 @@
 
 - Presence: when a server admin turns it on, the header of a dashboard shows who else has it open,
   who edits and who is idle. A click opens the list of everyone with what each does. Who starts to
-  edit while someone else edits is told. Kalzit stores none of it, and everyone can choose not to be
-  shown.
+  edit while someone else edits is told. A wall display (kiosk and TV mode) is not counted. Kalzit
+  stores none of it, and everyone can choose not to be shown.
 
 ## Checklist for Windows (manual)
 

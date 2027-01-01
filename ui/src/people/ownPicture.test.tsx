@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as client from "../api/client";
 import { openAdmin } from "../features/admin/test/openAdmin";
 import * as api from "./api";
 import { readPicture } from "./readPicture";
@@ -11,6 +12,7 @@ const NONE: api.OwnPicture = {
   removedAt: null,
   maxBytes: 5 * 1024 * 1024,
   maxUploadsPerHour: 10,
+  uploadsLeft: 10,
 };
 const MINE: api.OwnPicture = { ...NONE, picture: "v1", origin: "own" };
 
@@ -74,6 +76,46 @@ describe("the own picture", () => {
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(card.querySelector(".avatar img")).toBeNull());
+  });
+
+  it("says before the last upload that the picture of now cannot come back, and offers no Undo", async () => {
+    pictureOf(400, 200);
+    vi.spyOn(client, "fetchOwnFile").mockResolvedValue(new Blob());
+    vi.spyOn(api, "uploadPicture").mockResolvedValue({ ...MINE, picture: "v2", uploadsLeft: 0 });
+    const { user, card } = await openCard({ ...MINE, uploadsLeft: 1 });
+    expect(await within(card).findByText(/You can upload one more picture for now/)).toBeTruthy();
+    await choose(card, file());
+    const dialog = await screen.findByRole("dialog", { name: "Choose the part that shows" });
+    await user.click(within(dialog).getByRole("button", { name: "Save picture" }));
+    expect(await screen.findByText("Picture saved.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(
+      within(card).getByText(/uploaded 10 pictures in an hour.*cannot come back/),
+    ).toBeTruthy();
+  });
+
+  it("says before removing that it is final while no upload is left", async () => {
+    vi.spyOn(client, "fetchOwnFile").mockResolvedValue(new Blob());
+    const remove = vi.spyOn(api, "removePicture").mockResolvedValue({ ...NONE, uploadsLeft: 0 });
+    const { user, card } = await openCard({ ...MINE, uploadsLeft: 0 });
+    expect(
+      await within(card).findByText(/If you remove yours now, it cannot come back/),
+    ).toBeTruthy();
+    await user.click(within(card).getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("Picture removed.")).toBeTruthy();
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(within(card).queryByText(/cannot come back/)).toBeNull();
+  });
+
+  it("offers Undo while an upload is left for it", async () => {
+    vi.spyOn(client, "fetchOwnFile").mockResolvedValue(new Blob());
+    vi.spyOn(api, "removePicture").mockResolvedValue({ ...NONE, uploadsLeft: 1 });
+    const upload = vi.spyOn(api, "uploadPicture").mockResolvedValue({ ...MINE, uploadsLeft: 0 });
+    const { user, card } = await openCard({ ...MINE, uploadsLeft: 2 });
+    await user.click(await within(card).findByRole("button", { name: "Remove" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
   });
 
   it("says why a file cannot be used, without asking the server", async () => {
