@@ -429,7 +429,8 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    scroll-padding-block: var(--space-ring-room);
+    /* A line more than the ring needs: the pane may end on half a pixel. */
+    scroll-padding-block: calc(var(--space-ring-room) + var(--border-width));
   }
 
   /*
