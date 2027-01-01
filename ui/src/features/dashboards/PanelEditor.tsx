@@ -33,6 +33,7 @@ import { Switch } from "../../components/Switch";
 import { Tabs } from "../../components/Tabs";
 import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { useEllipsisTitle } from "../../components/useEllipsisTitle";
+import { settleNumberDrafts } from "../../components/useNumberText";
 import { ProjectionEditor } from "../../documents/ProjectionEditor";
 import {
   type FrameProjection,
@@ -975,6 +976,7 @@ export function PanelEditor({
         openLayerCount() === 0
       ) {
         event.preventDefault();
+        settleNumberDrafts();
         backRef.current();
       }
     };
@@ -996,6 +998,8 @@ export function PanelEditor({
       }
       event.preventDefault();
       if (!event.repeat && openLayerCount() === 0) {
+        // The focus may still be in a number field whose number waits for it to be left.
+        settleNumberDrafts();
         saveFromView.current?.();
       }
     };

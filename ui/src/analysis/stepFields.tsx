@@ -48,7 +48,7 @@ export function NumberField({
   /** Takes fractions (a damping, a tolerance), not only whole numbers. */
   decimals?: boolean;
 }) {
-  const { note, input } = useNumberText({
+  const { note, said, input } = useNumberText({
     value,
     min,
     max,
@@ -61,6 +61,9 @@ export function NumberField({
   return (
     <FormField label={label} hint={note ?? hint}>
       <Input {...input} step={decimals ? "any" : undefined} />
+      <span className="visually-hidden" aria-live="polite">
+        {said}
+      </span>
     </FormField>
   );
 }

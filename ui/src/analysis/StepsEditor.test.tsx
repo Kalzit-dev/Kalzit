@@ -52,11 +52,32 @@ const calc = (id: string, name: string, expression: string): Step => ({
 
 describe("typed percentiles", () => {
   it("reads a comma as the language writes it", () => {
-    expect(readPercentiles("90,99", "en")).toEqual([90, 99]);
-    expect(readPercentiles("90, 99.5", "en")).toEqual([90, 99.5]);
-    expect(readPercentiles("90,5", "de")).toEqual([90.5]);
-    expect(readPercentiles("90, 99", "de")).toEqual([90, 99]);
-    expect(readPercentiles("50; 99,5 101 x", "de")).toEqual([50, 99.5]);
+    const values = (text: string, language: string) => readPercentiles(text, language).values;
+    expect(values("90,99", "en")).toEqual([90, 99]);
+    expect(values("90, 99.5", "en")).toEqual([90, 99.5]);
+    expect(values("90,5", "de")).toEqual([90.5]);
+    expect(values("90, 99", "de")).toEqual([90, 99]);
+    // Two decimal marks make no number, so this is a list.
+    expect(values("50,90,99", "de")).toEqual([50, 90, 99]);
+  });
+
+  it("names what it cannot read", () => {
+    expect(readPercentiles("50; 99,5 101 x", "de")).toEqual({
+      values: [50, 99.5],
+      unread: ["101", "x"],
+    });
+  });
+
+  it("says so at the field", async () => {
+    const { user } = setup([
+      { id: "r", type: "reduce", frame: "A", fields: ["betrag"], stats: ["percentile"], percentiles: [50] },
+    ]);
+    const field = screen.getByLabelText("Percentiles, such as 90, 99");
+    await user.clear(field);
+    await user.type(field, "90 abc");
+    expect(
+      screen.getByText("Not read: abc. Percentiles are numbers from 0 to 100."),
+    ).toBeTruthy();
   });
 });
 

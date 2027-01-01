@@ -114,7 +114,7 @@ export function NumberField({
 }) {
   const id = useId();
   const shown = useOptionShown(label, value);
-  const { note, input } = useNumberText({
+  const { note, said, input } = useNumberText({
     value,
     onChange,
     min,
@@ -138,6 +138,9 @@ export function NumberField({
           placeholder={placeholder}
           aria-describedby={hint === undefined ? undefined : `${id}-about`}
         />
+        <span className="visually-hidden" aria-live="polite">
+          {said}
+        </span>
       </Field>
     </div>
   );

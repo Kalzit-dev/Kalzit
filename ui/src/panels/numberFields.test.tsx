@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { describe, expect, it } from "vitest";
@@ -8,6 +8,7 @@ import { type FieldConfig, parseFieldConfig } from "./fieldConfig/fieldConfig";
 import { GraphEditor } from "./graph/GraphEditor";
 import { parseGraphOptions } from "./graph/options";
 import { mapPanel } from "./map";
+import { settleNumberDrafts } from "../components/useNumberText";
 import { NumberField } from "./shared";
 import { parseXYOptions, xyPanel } from "./xy";
 
@@ -103,6 +104,40 @@ describe("a number option", () => {
     await needed.user.tab();
     expect(size().value).toBe("20");
     expect(needed.stored()).toBe(20);
+  });
+
+  it("takes a value set elsewhere while something is typed", async () => {
+    let setOutside: (value: number) => void = () => undefined;
+    // biome-ignore lint/correctness/noComponentHookFactories: a host component local to this test
+    function Host() {
+      const [value, setValue] = useState<number | undefined>(20);
+      setOutside = setValue;
+      return <NumberField label="Size" value={value} onChange={setValue} />;
+    }
+    const user = userEvent.setup();
+    render(<Host />);
+    await typeOver(user, size(), "35");
+    act(() => setOutside(7));
+    expect(size().value).toBe("7");
+    await user.tab();
+    expect(size().value).toBe("7");
+  });
+
+  it("says the limits and the correction to a screen reader, once typing stops", async () => {
+    const { user } = setupField(undefined, { min: 0, max: 10, step: 1 });
+    const live = () => document.querySelector('[aria-live="polite"]')?.textContent;
+    await typeOver(user, size(), "15");
+    expect(live()).toBe("");
+    await waitFor(() => expect(live()).toBe("Allowed: 0 to 10"), { timeout: 3_000 });
+    await user.tab();
+    await waitFor(() => expect(live()).toBe("Set to 10. Allowed: 0 to 10"), { timeout: 3_000 });
+  });
+
+  it("is read-only for the moment of a wheel turn, which would step it", async () => {
+    setupField(5);
+    fireEvent.wheel(size(), { deltaY: 100 });
+    expect(size().readOnly).toBe(true);
+    await waitFor(() => expect(size().readOnly).toBe(false));
   });
 
   it("is empty for no number", async () => {
@@ -204,6 +239,16 @@ describe("a smallest and a largest size", () => {
     await user.tab();
     expect(stored()).toMatchObject({ sizeMin: 2, sizeMax: 2 });
     expect(number("panels.xy.sizeMin").value).toBe("2");
+  });
+
+  it("takes a waiting size when a shortcut saves with the focus in the field", async () => {
+    const { user, stored } = xy();
+    const field = number("panels.xy.sizeMax");
+    await typeOver(user, field, "2");
+    expect(stored()).toMatchObject({ sizeMin: 3, sizeMax: 9 });
+    act(() => settleNumberDrafts());
+    expect(stored()).toMatchObject({ sizeMin: 2, sizeMax: 2 });
+    expect(document.activeElement).toBe(field);
   });
 
   it("does the same for the nodes of a graph", async () => {

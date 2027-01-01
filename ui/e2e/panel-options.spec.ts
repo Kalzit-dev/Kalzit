@@ -45,9 +45,9 @@ async function dashboard(
   return id;
 }
 
-async function openEditor(page: Page, id: string): Promise<void> {
+async function openEditor(page: Page, id: string, search = ""): Promise<void> {
   await signInOwner(page);
-  await page.goto(`/dashboards/${id}/panels/p/edit`);
+  await page.goto(`/dashboards/${id}/panels/p/edit${search}`);
   await expect(page.locator(".panel-editor__preview")).toBeVisible();
   await expect(pane(page)).toBeVisible();
   // Every group and section open, so a test reaches its field at once.
@@ -78,6 +78,10 @@ async function save(page: Page, id: string): Promise<Stored> {
   const dialog = page.getByRole("dialog", { name: t("dashboards.save.title") });
   await dialog.getByRole("button", { name: t("dashboards.save.submit"), exact: true }).click();
   await expect(dialog).toBeHidden();
+  return stored(id);
+}
+
+async function stored(id: string): Promise<Stored> {
   const owner = await Api.owner();
   const answer = await owner.context.get(`/api/orgs/${owner.orgId}/dashboards/${id}`);
   const body = (await answer.json()) as { model: { panels: Stored[] } };
@@ -174,6 +178,40 @@ test("typing the largest point size leaves the smallest alone (PANELS-4)", async
   await typeOver(page, option(page, "panels.xy.sizeMax"), "12");
   await expect(option(page, "panels.xy.sizeMin")).toHaveValue("3");
   expect((await save(page, id)).options).toMatchObject({ sizeMin: 3, sizeMax: 12 });
+});
+
+test("Ctrl+S stores a size that waits for its field to be left", async ({ page, world }) => {
+  const id = await dashboard(world.sourceId, {
+    type: "xy",
+    ...sql("SELECT amount AS a, amount * 2 AS b FROM sales"),
+    options: {},
+  });
+  await openEditor(page, id, "?origin=view");
+  await typeOver(page, option(page, "panels.xy.sizeMax"), "2");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page).toHaveURL(new RegExp(`/dashboards/${id}(\\?|$)`));
+  expect((await stored(id)).options).toMatchObject({ sizeMin: 2, sizeMax: 2 });
+});
+
+test("the wheel over a number field scrolls the options and keeps the number", async ({
+  page,
+  world,
+}) => {
+  const id = await dashboard(world.sourceId, {
+    type: "xy",
+    ...sql("SELECT amount AS a, amount * 2 AS b FROM sales"),
+    options: {},
+  });
+  await openEditor(page, id);
+  const size = option(page, "panels.xy.sizeMin");
+  await size.click();
+  const top = async () => (await size.boundingBox())?.y ?? 0;
+  const before = await top();
+  await page.mouse.wheel(0, 60);
+  await expect.poll(top).toBeLessThan(before);
+  await expect(size).toHaveValue("3");
+  await expect(size).toBeFocused();
+  await expect(size).toBeEditable();
 });
 
 test("steps take a number typed after the old one was deleted, and a list with commas (PANELS-10, 17)", async ({

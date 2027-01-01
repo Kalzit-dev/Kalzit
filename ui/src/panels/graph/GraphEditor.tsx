@@ -109,7 +109,7 @@ function NumberOption({
   onChange: (value: number) => void;
 }) {
   const id = useId();
-  const { note, input } = useNumberText({
+  const { note, said, input } = useNumberText({
     value,
     min,
     max,
@@ -125,6 +125,9 @@ function NumberOption({
       <Field id={id} label={label} hint={note}>
         <FieldHint id={`${id}-about`}>{hint}</FieldHint>
         <Input {...input} inputMode="numeric" step={1} aria-describedby={`${id}-about`} />
+        <span className="visually-hidden" aria-live="polite">
+          {said}
+        </span>
       </Field>
     </OptionField>
   );

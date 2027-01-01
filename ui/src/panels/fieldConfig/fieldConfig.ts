@@ -10,6 +10,7 @@ import {
   CUSTOM_PREFIX,
   customSuffix,
   formatUnit,
+  fromToday,
   isCatalogUnit,
   isKnownUnit,
   joinFormatted,
@@ -557,7 +558,7 @@ export function displayValue(
   // own form (every int64 digit) and only adds the suffix.
   // "none" clears a unit the data source sent and formats like no unit at all.
   const unit = options.unit === "none" ? undefined : options.unit;
-  const date = dateText(raw, type, unit, language);
+  const date = dateText(raw, type, unit, language, zone);
   if (date !== undefined) {
     return { text: date, suffix: "", tone, ...stepColor, numeric, missing };
   }
@@ -581,13 +582,15 @@ function dateText(
   type: FieldType,
   unit: string | undefined,
   language: DateLocale,
+  zone: string | null,
 ): string | undefined {
   if ((type !== "time" && type !== "date") || typeof raw !== "number") return undefined;
   if (unit !== "dateIso" && unit !== "fromNow") return undefined;
   // Beyond the dates JavaScript knows, the value shows as without a unit.
   if (Math.abs(raw) > 8.64e15) return undefined;
+  // A date has no time of day: it is as many days away as the calendar says.
+  if (type === "date" && unit === "fromNow") return fromToday(raw, language, zone);
   const { text: written } = formatUnit(raw, unit, undefined, language);
-  // A date has no time of day to show.
   return type === "date" && unit === "dateIso" ? (written.split("T")[0] ?? written) : written;
 }
 

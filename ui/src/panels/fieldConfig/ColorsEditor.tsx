@@ -197,7 +197,11 @@ function SeriesRow({
   const choice = color === undefined ? "auto" : free ? "custom" : color;
   const swatchClass =
     color === undefined ? "colors-editor__auto" : free ? "series-free" : `tone--${color}`;
-  const { input: opacity } = useNumberText({
+  const {
+    note,
+    said,
+    input: opacity,
+  } = useNumberText({
     value: properties.opacity ?? undefined,
     min: 0,
     max: 100,
@@ -269,8 +273,17 @@ function SeriesRow({
           inputMode="numeric"
           step={1}
           placeholder="100"
+          aria-describedby={note === undefined ? undefined : `${id}-limits`}
         />
         <span aria-hidden="true">%</span>
+      </span>
+      {note === undefined ? null : (
+        <Hint id={`${id}-limits`} className="colors-editor__free">
+          {note}
+        </Hint>
+      )}
+      <span className="visually-hidden" aria-live="polite">
+        {said}
       </span>
       {free ? (
         <div className="colors-editor__free">

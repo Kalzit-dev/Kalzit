@@ -76,10 +76,13 @@ function OptionalNumber({
   onChange: (value: number | undefined) => void;
 }) {
   const id = useId();
-  const { note, input } = useNumberText({ value, onChange, min: 0 });
+  const { note, said, input } = useNumberText({ value, onChange, min: 0 });
   return (
     <Field id={id} label={label} hint={note}>
       <Input {...input} step="any" />
+      <span className="visually-hidden" aria-live="polite">
+        {said}
+      </span>
     </Field>
   );
 }

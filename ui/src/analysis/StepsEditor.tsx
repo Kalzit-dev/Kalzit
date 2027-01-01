@@ -2040,16 +2040,24 @@ function ExpressionField({
 }
 
 /**
- * The percentiles in a typed list. Spaces, semicolons and commas separate them; where the
- * language writes decimals with a comma ("99,5"), one between two digits belongs to the number.
+ * The percentiles in a typed list, and the parts that are none. Spaces, semicolons and commas
+ * separate them; where the language writes decimals with a comma ("99,5"), a part with a single
+ * comma is one number, and one with more ("50,90,99") a list.
  */
-export function readPercentiles(text: string, language: string): number[] {
+export function readPercentiles(
+  text: string,
+  language: string,
+): { values: number[]; unread: string[] } {
   const comma = new Intl.NumberFormat(language).format(0.5).includes(",");
-  return (comma ? text.replace(/(\d),(?=\d)/g, "$1.") : text)
-    .split(/[\s;,]+/)
-    .filter((part) => part !== "")
-    .map(Number)
-    .filter((p, i, all) => Number.isFinite(p) && p >= 0 && p <= 100 && all.indexOf(p) === i);
+  const parts = text
+    .split(/[\s;]+/)
+    .flatMap((part) => (comma && /^\d+,\d+$/.test(part) ? part.replace(",", ".") : part.split(",")))
+    .filter((part) => part !== "");
+  const isPercentile = (part: string) => Number(part) >= 0 && Number(part) <= 100;
+  return {
+    values: [...new Set(parts.filter(isPercentile).map(Number))],
+    unread: parts.filter((part) => !isPercentile(part)),
+  };
 }
 
 function PercentilesField({
@@ -2062,14 +2070,23 @@ function PercentilesField({
   const { t, language } = useI18n();
   const id = useId();
   const [text, setText] = useState(value.join(", "));
+  const { unread } = readPercentiles(text, language);
   return (
-    <FormField id={id} label={t("analysis.field.percentiles")}>
+    <FormField
+      id={id}
+      label={t("analysis.field.percentiles")}
+      hint={
+        unread.length === 0
+          ? undefined
+          : t("analysis.field.percentilesUnread", { parts: unread.join(", ") })
+      }
+    >
       <Input
         value={text}
         onChange={(event) => {
           const next = event.currentTarget.value;
           setText(next);
-          const parsed = readPercentiles(next, language);
+          const parsed = readPercentiles(next, language).values;
           if (parsed.length > 0) onChange(parsed.slice(0, 10));
         }}
       />
