@@ -1,4 +1,4 @@
-import { type Ref, useEffect, useState } from "react";
+import { type Ref, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "./Avatar";
 import { WithTooltip } from "./IconButton";
 import { type Placed, placed } from "./rowOfPeople";
@@ -40,6 +40,43 @@ export interface AvatarRowProps {
 /** A little longer than the fading (avatarRow.css), which a hidden tab may never run. */
 const GONE_MS = 250;
 
+/** How long the others take to make room, and to close a gap. */
+const MOVE_MS = 150;
+
+/**
+ * Moves who stays from the place they had to the one they have now, with a transform alone, so the
+ * page around the row is not laid out again. Runs when the keys in the row change.
+ */
+function useMoves(keys: string) {
+  const items = useRef(new Map<string, HTMLElement>());
+  const places = useRef(new Map<string, number>());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the places change with the keys
+  useLayoutEffect(() => {
+    const before = places.current;
+    const now = new Map<string, number>();
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    for (const [key, element] of items.current) {
+      const left = element.offsetLeft;
+      now.set(key, left);
+      const moved = (before.get(key) ?? left) - left;
+      if (moved !== 0 && !still) {
+        element.animate?.([{ transform: `translateX(${moved}px)` }, { transform: "none" }], {
+          duration: MOVE_MS,
+          easing: "ease-out",
+        });
+      }
+    }
+    places.current = now;
+  }, [keys]);
+  return (key: string) => (element: HTMLElement | null) => {
+    if (element === null) {
+      items.current.delete(key);
+    } else {
+      items.current.set(key, element);
+    }
+  };
+}
+
 /**
  * People side by side, overlapping, for who is here now (board Together092, frames 5 and 7). Each
  * is a button with its tooltip; what does not fit is "+n". A new one slides in from the end side
@@ -76,6 +113,7 @@ export function AvatarRow({
     }, GONE_MS);
     return () => clearTimeout(timer);
   }, [leaving]);
+  const itemRef = useMoves(current.map((one) => one.item.key).join(" "));
   const more = total - visible.length;
   const opens = {
     "aria-haspopup": "dialog",
@@ -92,6 +130,7 @@ export function AvatarRow({
         phase === "gone" ? (
           <span
             key={item.key}
+            ref={itemRef(item.key)}
             className="avatar-row__item avatar-row__item--gone"
             aria-hidden="true"
           >

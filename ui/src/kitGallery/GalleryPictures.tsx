@@ -53,7 +53,7 @@ export function Pictures() {
           people={PEOPLE.map((name, index) => ({
             key: name,
             name,
-            detail: g(index < 2 ? "kitGallery.edits" : "kitGallery.watches"),
+            detail: index < 2 ? g("kitGallery.edits") : g("kitGallery.watches"),
             editing: index < 2,
             idle: index === 4,
           }))}
