@@ -574,9 +574,12 @@ async fn ldap_sign_in_sync_and_threshold() {
     .execute(&app.state.db)
     .await
     .unwrap();
+    let window = app.state.live.admit(&ben_id, "elsewhere", 10).unwrap();
     let r = app.post(&apply, json!({}), &admin).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     assert_eq!((r.body["status"].as_str(), r.body["deactivated"].as_i64()), (Some("done"), Some(2)), "{}", r.body);
+    let woken = tokio::time::timeout(std::time::Duration::from_secs(5), window.wake.notified()).await;
+    assert!(woken.is_ok(), "the live connections of a locked account are checked at once");
     assert!(app.disabled("ben@kalzit.test").await);
     // The deactivation is a change of rights in Ben's organizations: the token is reported.
     let mut warned = false;

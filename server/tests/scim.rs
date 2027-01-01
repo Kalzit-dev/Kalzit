@@ -389,8 +389,12 @@ async fn entra_provisions_users_and_groups_and_the_mapping_applies() {
 
     // Entra disables the user with the string "False" and enables it again.
     let off = patch(json!([{ "op": "Replace", "path": "active", "value": "False" }]));
+    // A window of the person in another organization, which hears of no change of rights in this one.
+    let window = t.state.live.admit(&anna, "elsewhere", 10).unwrap();
     let r = t.scim(Method::PATCH, &format!("/Users/{anna}"), Some(off), &token).await;
     assert_eq!((r.status, r.body["active"].clone()), (StatusCode::OK, json!(false)), "{}", r.body);
+    let woken = tokio::time::timeout(std::time::Duration::from_secs(5), window.wake.notified()).await;
+    assert!(woken.is_ok(), "the live connections of a locked account are checked at once");
     assert_eq!(t.account(&anna).await.2, 1, "an account SCIM made is locked");
     assert_eq!(t.role_of(&t.org.clone(), &anna).await.as_deref(), Some("viewer"), "its membership stays");
     let on = patch(json!([{ "op": "Replace", "path": "active", "value": "True" }]));

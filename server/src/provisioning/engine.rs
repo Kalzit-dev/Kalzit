@@ -1385,11 +1385,13 @@ impl Planner<'_> {
                 (ResourceKind::Datasource, _) => ctx.check(Permission::DatasourcesWrite).map_err(|e| named(s, e))?,
                 (ResourceKind::Role, desired) => {
                     ctx.check(Permission::RolesWrite).map_err(|e| named(s, e))?;
+                    let had = match cur {
+                        Some(Current { detail: Detail::Role { permissions }, .. }) => permissions.clone(),
+                        _ => Default::default(),
+                    };
+                    authz::ensure_holds(&ctx.permissions, &had).map_err(|e| named(s, e))?;
                     if let Desired::Role { permissions, .. } = desired {
-                        authz::ensure_holds(&ctx.permissions, permissions).map_err(|e| named(s, e))?;
-                    }
-                    if let Some(Current { detail: Detail::Role { permissions }, .. }) = cur {
-                        authz::ensure_holds(&ctx.permissions, permissions).map_err(|e| named(s, e))?;
+                        authz::ensure_may_add(&ctx.permissions, &had, permissions).map_err(|e| named(s, e))?;
                     }
                 }
                 (ResourceKind::Dashboard, desired) => {

@@ -74,6 +74,8 @@ pub fn person(config: &LdapConfig, entry: &DirEntry, groups: Vec<String>, mapped
         groups,
         mfa_done: false,
         auth_time: None,
+        // Read after the sign-in, so it never waits for a picture.
+        picture: Some(crate::pictures::Source::Directory(entry.dn.clone())),
     })
 }
 
@@ -332,6 +334,7 @@ pub async fn finish(
     }
     keep_disabled(&mut tx, lifted.as_deref()).await?;
     crate::db::commit(tx).await?;
+    let (account, unconfirmed) = (linked.user.id.clone(), linked.confirm_link);
     // The one plan for the second step, from which both the answer and the enabling follow.
     let sync_run = sync_disabled.as_ref().map(|(_, run)| run.as_str());
     let first = FirstStep::Directory { provider_id: &provider.id, sync_run, confirm_link: linked.confirm_link };
@@ -369,6 +372,10 @@ pub async fn finish(
     )
     .await?;
     super::rights_changed(state, &touched).await;
+    if !unconfirmed {
+        let from = crate::pictures::Service { provider_id: &provider.id, slug: &provider.slug, issuer: ldap::ISSUER };
+        crate::pictures::after_sign_in(state, &account, from, person.picture.clone());
+    }
     Ok(answer)
 }
 
