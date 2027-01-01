@@ -400,9 +400,6 @@ test("DASH-6c a folder chosen in the settings can still be saved after Cancel", 
   const id = await plain("Ordner nach Abbrechen");
   const name = unique("Ordner");
   const folder = await createFolder(name);
-    expect(answer.ok(), await answer.text()).toBe(true);
-    return ((await answer.json()) as { id: string }).id;
-  });
   await signInOwner(page);
   await page.goto(`/dashboards/${id}/settings`);
   const field = page.getByRole("combobox", { name: t("dashboards.column.folder") });
