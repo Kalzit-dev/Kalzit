@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Icon } from "../components/Icon";
 import { IconButton } from "../components/IconButton";
+import { SourceMark } from "../components/SourceMark";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -64,7 +65,7 @@ export function IconButtons() {
         />
         <IconButton icon="stop" label={g("kitGallery.stop")} variant="secondary" shape="round" />
       </Case>
-      <Case name="IconButton: pressed, not pressed, blocked with a reason">
+      <Case name="IconButton: pressed, not pressed, blocked with a reason, a drawing of another set">
         <IconButton
           icon="thumbUp"
           label={g("kitGallery.helpful")}
@@ -84,6 +85,11 @@ export function IconButtons() {
           label={g("kitGallery.remove")}
           disabledReason={g("kitGallery.youMayOnlyRead")}
           onClick={none}
+        />
+        <IconButton
+          icon={<SourceMark type="neo4j" size="small" />}
+          label={g("kitGallery.ghost")}
+          size="small"
         />
       </Case>
       <Case name="Icon: send, stop, thumbUp, thumbDown at 16 and 24 px">

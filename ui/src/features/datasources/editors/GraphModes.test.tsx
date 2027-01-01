@@ -56,8 +56,8 @@ function renderModes(query: unknown, onChange = vi.fn()) {
   return onChange;
 }
 
-/** The framed editor with a query of its own, and a field of the page after it. */
-function FramedPage() {
+/** The editor in a frame, with the page's own field after it. */
+function FramedEditor() {
   const [query, setQuery] = useState<unknown>({ pattern: { nodes: [{ id: "k" }] } });
   const { cypher = "" } = query as { cypher?: string };
   return (
@@ -83,7 +83,7 @@ function FramedPage() {
   );
 }
 
-/** The editor in a frame, with the page's own field after it; the text can be written late. */
+/** Draws the framed editor; what it returns writes the text, as late as a test wants. */
 function renderFramed() {
   let write: (compiled: object) => void = () => undefined;
   api.compile.mockReturnValue(
@@ -94,13 +94,13 @@ function renderFramed() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <FramedPage />
+      <FramedEditor />
     </QueryClientProvider>,
   );
   return () => write({ text: "MATCH (k) RETURN k", parameters: {}, limit: 500 });
 }
 
-const mode = () => screen.getByRole("group", { name: t("datasources.editor.pattern.mode") });
+const mode = () => screen.getByRole("radiogroup", { name: t("datasources.editor.pattern.mode") });
 
 beforeEach(() => {
   api.parse.mockReset();
@@ -111,7 +111,7 @@ describe("the two forms of a graph query", () => {
   it("opens the empty builder from an empty text", () => {
     const onChange = renderModes({ cypher: "" });
     expect(screen.getByText("text editor")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: t("datasources.editor.pattern.pattern") }));
+    fireEvent.click(screen.getByRole("radio", { name: t("datasources.editor.pattern.pattern") }));
     expect(onChange).toHaveBeenCalledWith({ pattern: { nodes: [] } });
     expect(mode()).toBeTruthy();
   });
@@ -139,7 +139,7 @@ describe("the two forms of a graph query", () => {
     ).toBeTruthy();
     expect(onChange).not.toHaveBeenCalled();
     // Clicking "Pattern" on a text that is not empty shows the text is in force.
-    fireEvent.click(screen.getByRole("button", { name: t("datasources.editor.pattern.pattern") }));
+    fireEvent.click(screen.getByRole("radio", { name: t("datasources.editor.pattern.pattern") }));
     expect(await screen.findByText(t("graphPatterns.modes.textOnly"))).toBeTruthy();
   });
 
@@ -159,7 +159,7 @@ describe("the two forms of a graph query", () => {
       ],
     };
     const onChange = renderModes({ pattern });
-    fireEvent.click(screen.getByRole("button", { name: "Cypher" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Cypher" }));
     await waitFor(() =>
       expect(onChange).toHaveBeenCalledWith({
         cypher: "MATCH kz_p0 = (k:Kunde)\nWHERE k.name = 'Tom'\nRETURN kz_p0\nLIMIT 500",

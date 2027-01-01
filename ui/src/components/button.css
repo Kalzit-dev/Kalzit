@@ -116,10 +116,15 @@
 
   /*
    * On (`pressed` of Button and IconButton): a quiet fill and more weight, in the text and in the
-   * icon's line, never a color or a frame. Under the pointer it shows its look's own hover.
+   * icon's line, never a color or a frame.
    */
   .button--pressed,
   .button--pressed:is(:disabled, [aria-disabled="true"]) {
+    background: var(--bg-active);
+  }
+
+  /* Under the pointer it stays as dark: a lighter tint would read as off. */
+  .button--pressed:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--bg-active);
   }
 
@@ -191,49 +196,6 @@
   }
 
   /*
-   * An entry of a list in a popover: the text of the place, the name at the start, cut where it is
-   * too long, and a quieter fact at the end. The list scrolls, so the focus ring is drawn inside.
-   */
-  .button--entry {
-    align-items: baseline;
-    justify-content: space-between;
-    min-height: var(--size-target-min);
-    padding: var(--space-1) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font-weight: var(--font-weight-regular);
-    line-height: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .button--entry:hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--bg-hover);
-  }
-
-  .button--entry[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]) {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .button--entry:is(:disabled, [aria-disabled="true"]) {
-    color: var(--text-muted);
-  }
-
-  .button--entry:focus-visible {
-    outline-offset: calc(-1 * var(--focus-ring-offset));
-  }
-
-  .button__name {
-    overflow: hidden;
-    font-weight: var(--font-weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /*
    * A button that reads as a link, inside running text or a notice ("Warum?", "Rückgängig"). No
    * room at its sides: it starts where the text starts, also on a line of its own.
    */
@@ -262,13 +224,23 @@
   }
 
   /*
-   * The fill of a chosen entry is gone with forced colors: a frame says so instead, taken out of
-   * the padding, so the entry keeps its size.
+   * A side path that stays behind the main action ("Use a recovery code"): small muted text; the
+   * pointer brings the text color and the line.
    */
-  @media (forced-colors: active) {
-    .button--entry[aria-pressed="true"] {
-      padding: calc(var(--space-1) - var(--border-width)) calc(var(--space-2) - var(--border-width));
-      border: var(--border-width) solid CanvasText;
-    }
+  .link-button--muted {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    text-decoration-line: none;
+  }
+
+  .link-button--muted:hover {
+    color: var(--text);
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--link-underline);
   }
 }

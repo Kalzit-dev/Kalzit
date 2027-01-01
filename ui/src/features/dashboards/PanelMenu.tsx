@@ -9,6 +9,7 @@ import {
 import { createPortal } from "react-dom";
 import { Button } from "../../components/Button";
 import { Menu, MenuEntries, type MenuEntry } from "../../components/Menu";
+import { MenuAnchor } from "../../components/MenuAnchor";
 import { endAlignedLeft, tokenPx } from "../../components/menuPlacement";
 import { useI18n } from "../../i18n/i18n";
 import { useMenuButton } from "../../shell/useMenuButton";
@@ -127,7 +128,7 @@ export function PanelMenu({
   };
 
   return (
-    <div className="menu-anchor panel-menu__anchor" ref={anchorRef}>
+    <MenuAnchor className="panel-menu__anchor" ref={anchorRef}>
       <Button
         variant={framed ? "secondary" : "ghost"}
         size={framed ? "medium" : "small"}
@@ -165,6 +166,6 @@ export function PanelMenu({
             document.body,
           )
         : null}
-    </div>
+    </MenuAnchor>
   );
 }

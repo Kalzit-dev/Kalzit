@@ -11,6 +11,7 @@ import { formatDuration, type TraceView, valueText } from "./model";
 import { coversWaterfall } from "./sheet";
 import "./trace.css";
 import { Button } from "../../components/Button";
+import { Disclosure } from "../../components/Disclosure";
 import { Notice } from "../../components/Notice";
 
 const TABS = ["attributes", "events", "links", "resource"] as const;
@@ -317,10 +318,9 @@ function Events({ span }: { span: Span }) {
               <KeyValues values={rest} actions={{}} empty="" />
             )}
             {typeof stack === "string" ? (
-              <details className="span-stack">
-                <summary>{t("traces.stack", { lines })}</summary>
+              <Disclosure className="span-stack" summary={t("traces.stack", { lines })}>
                 <pre>{stack}</pre>
-              </details>
+              </Disclosure>
             ) : null}
           </div>
         );

@@ -50,15 +50,15 @@ describe("own account", () => {
   it("marks an own regional format as changed and resets it to the default", async () => {
     const { user, server } = await openAdmin("/account");
     const region = await screen.findByRole("region", { name: "Language and region" });
-    expect(within(region).queryByRole("button", { name: "Reset" })).toBeNull();
+    expect(within(region).queryByRole("button", { name: "Reset Regional format" })).toBeNull();
     await pickOption(user, await within(region).findByLabelText("Regional format"), "iso");
     await waitFor(() => expect(server.state.preferences.regionalFormat).toBe("iso"));
-    expect(
-      await within(region).findByText(/^changed · default of Analytical Engines: /),
-    ).toBeTruthy();
-    await user.click(within(region).getByRole("button", { name: "Reset" }));
+    expect(await within(region).findByText(/^Changed · default: /)).toBeTruthy();
+    await user.click(within(region).getByRole("button", { name: "Reset Regional format" }));
     await waitFor(() => expect(server.state.preferences.regionalFormat).toBeNull());
-    await waitFor(() => expect(within(region).queryByRole("button", { name: "Reset" })).toBeNull());
+    await waitFor(() =>
+      expect(within(region).queryByRole("button", { name: "Reset Regional format" })).toBeNull(),
+    );
   });
 
   it("leaves another organization, but not one it is the last owner of", async () => {

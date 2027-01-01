@@ -65,6 +65,22 @@
     white-space: normal;
   }
 
+  /*
+   * A part's words keep the room of the heavier weight they have when chosen, so the row does not
+   * change its width with the choice. The copy that keeps it is neither seen nor read.
+   */
+  .segmented-control__text {
+    display: inline-grid;
+  }
+
+  .segmented-control__text::after {
+    height: 0;
+    overflow: hidden;
+    content: attr(data-text) / "";
+    font-weight: var(--font-weight-medium);
+    visibility: hidden;
+  }
+
   .segmented-control__option:hover {
     background: var(--bg-hover);
     color: var(--text);
@@ -92,10 +108,21 @@
     background: var(--bg-active);
   }
 
+  /*
+   * Forced colors: the system's selection colors, kept as they are, or the browser would draw the
+   * text on a box in the color of the page and hide it. The focus ring lies on the fill.
+   */
   @media (forced-colors: active) {
     .segmented-control__option[aria-checked="true"] {
+      --focus-outline: var(--focus-ring-width) solid HighlightText;
+      forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
+    }
+
+    .segmented-control__option:disabled[aria-checked="true"] {
+      background: GrayText;
+      color: Canvas;
     }
   }
 

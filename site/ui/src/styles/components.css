@@ -1,0 +1,140 @@
+/* The parts every page is made of: the buttons, a list of links, a label and the live example. */
+@layer s-components {
+  .s-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-space-2);
+    min-height: var(--s-control);
+    padding: 0.25rem 0.875rem;
+    border: var(--s-line-width) solid transparent;
+    border-radius: var(--s-radius-md);
+    background: var(--s-text);
+    color: var(--s-on-text);
+    font-size: var(--s-text-md);
+    font-weight: var(--s-weight-medium);
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .s-button:hover {
+    background: var(--s-ink-hover);
+  }
+
+  .s-button--quiet {
+    border-color: var(--s-line-strong);
+    background: var(--s-raised);
+    color: var(--s-text);
+  }
+
+  .s-button--quiet:hover {
+    background: var(--s-hover);
+  }
+
+  .s-button--large {
+    min-height: var(--s-tap);
+    padding-inline: 1.125rem;
+  }
+
+  @media (max-width: 47.99rem) {
+    .s-button {
+      min-height: var(--s-tap);
+    }
+  }
+
+  .s-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-space-3);
+  }
+
+  /* Pages in a list: the name, and beside it one line about the page. */
+  .s-links {
+    border-block-start: var(--s-line-width) solid var(--s-line);
+  }
+
+  .s-links li {
+    display: grid;
+    align-items: start;
+    gap: 0 var(--s-space-5);
+    padding-block: var(--s-space-2);
+    border-block-end: var(--s-line-width) solid var(--s-line);
+  }
+
+  .s-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 2rem;
+    font-weight: var(--s-weight-medium);
+  }
+
+  .s-links__text {
+    padding-block: var(--s-space-1);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-md);
+    overflow-wrap: anywhere;
+  }
+
+  .s-links__parts {
+    display: block;
+    font-size: var(--s-text-sm);
+  }
+
+  @media (min-width: 40rem) {
+    .s-links li {
+      grid-template-columns: minmax(10rem, 2fr) 5fr;
+    }
+  }
+
+  /* "from 0.9.2, not released yet": quiet, next to a name. */
+  .s-label {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+    font-weight: var(--s-weight-regular);
+    letter-spacing: 0;
+    line-height: var(--s-leading-body);
+  }
+
+  /* A link to another site says so. */
+  .s-external::after {
+    content: "\2009\2197";
+    color: var(--s-text-muted);
+  }
+
+  /*
+   * A live example: a page of its own (/example/<name>/) in one plain frame. Its height comes from
+   * the example's spec as the frame's attribute and then from the example itself.
+   */
+  .s-example {
+    display: block;
+    width: 100%;
+    border: 0;
+  }
+
+  .s-example-host {
+    overflow: hidden;
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-lg);
+  }
+
+  /* An example that could not load: the sentence and the button that loads it again. */
+  .s-example-failed:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-space-2) var(--s-space-3);
+    padding: var(--s-space-3) var(--s-space-4);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-noscript {
+    padding: var(--s-space-4);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+}

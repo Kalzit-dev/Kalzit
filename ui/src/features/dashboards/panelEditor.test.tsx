@@ -519,7 +519,7 @@ describe("adding and leaving panels", () => {
     });
     const { user } = renderApp("/dashboards/d-main");
     const editor = await openEditor(user, "Orders");
-    const options = within(editor).getByRole("tabpanel", { name: "All" });
+    const options = within(editor).getByRole("group", { name: "All" });
     expect(within(options).getByLabelText("Decimals")).toBeTruthy();
 
     // The search keeps the options whose label holds the text.
@@ -545,8 +545,8 @@ describe("adding and leaving panels", () => {
     await user.clear(search);
 
     // "Changed" shows only what differs from a new panel's defaults.
-    await user.click(within(editor).getByRole("tab", { name: "Changed" }));
-    const changed = within(editor).getByRole("tabpanel", { name: "Changed" });
+    await user.click(within(editor).getByRole("radio", { name: "Changed" }));
+    const changed = within(editor).getByRole("group", { name: "Changed" });
     expect(within(changed).getByLabelText("Panel title")).toBeTruthy();
     expect(within(changed).getByLabelText("Unit")).toBeTruthy();
     expect(within(changed).queryByLabelText("Decimals")).toBeNull();
@@ -558,13 +558,13 @@ describe("adding and leaving panels", () => {
     expect(within(changed).getByRole("textbox", { name: "Panel title" })).toBeTruthy();
 
     // "Overrides" shows the overrides alone.
-    await user.click(within(editor).getByRole("tab", { name: "Overrides" }));
-    const overrides = within(editor).getByRole("tabpanel", { name: "Overrides" });
+    await user.click(within(editor).getByRole("radio", { name: "Overrides" }));
+    const overrides = within(editor).getByRole("group", { name: "Overrides" });
     expect(within(overrides).getByRole("button", { name: "Add override" })).toBeTruthy();
     expect(within(overrides).queryByLabelText("Unit")).toBeNull();
     expect(within(overrides).queryByLabelText("Panel title")).toBeNull();
 
-    await user.click(within(editor).getByRole("tab", { name: "All" }));
+    await user.click(within(editor).getByRole("radio", { name: "All" }));
     expect(within(options).getByLabelText("Decimals")).toBeTruthy();
     expect(within(options).getByLabelText("Panel title")).toBeTruthy();
   });

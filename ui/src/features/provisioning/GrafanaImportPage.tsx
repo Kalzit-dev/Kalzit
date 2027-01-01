@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { type DragEvent, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import type { ImportReport, PreviousImport } from "../../api/generated/shapes";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { Field, Input, Textarea } from "../../components/Field";
+import { FileDrop } from "../../components/FileDrop";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
+import { Radio, RadioGroup } from "../../components/Radio";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
@@ -126,8 +128,6 @@ export function GrafanaImportPage() {
   const [report, setReport] = useState<ImportReport | null>(null);
   const [previous, setPrevious] = useState<PreviousImport | null>(null);
   const [replace, setReplace] = useState(true);
-  const [over, setOver] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const title = t("provisioning.import.title");
@@ -175,20 +175,13 @@ export function GrafanaImportPage() {
     setPrevious(null);
   }
 
-  async function takeFile(picked: File | undefined) {
-    if (picked === undefined) return;
+  async function takeFile(picked: File) {
     if (picked.size > MAX_IMPORT_BYTES) {
       setProblem("tooLarge");
       setRead(null);
       return;
     }
     take(await picked.text(), { name: picked.name, size: picked.size });
-  }
-
-  function onDrop(event: DragEvent<HTMLButtonElement>) {
-    event.preventDefault();
-    setOver(false);
-    void takeFile(event.dataTransfer.files[0]);
   }
 
   // Importing the same Grafana dashboard again replaces the earlier import unless people pick a copy.
@@ -328,58 +321,38 @@ export function GrafanaImportPage() {
             />
           </div>
           {mode === "upload" ? (
-            <>
-              <input
-                ref={inputRef}
-                type="file"
-                accept="application/json,.json"
-                className="visually-hidden"
-                tabIndex={-1}
-                aria-hidden="true"
-                onChange={(event) => {
-                  void takeFile(event.currentTarget.files?.[0]);
-                  event.currentTarget.value = "";
-                }}
-              />
-              <button
-                type="button"
-                className="prov-drop"
-                data-over={over ? "" : undefined}
-                onClick={() => inputRef.current?.click()}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setOver(true);
-                }}
-                onDragLeave={() => setOver(false)}
-                onDrop={onDrop}
-              >
-                <Icon name="upload" />
-                {file === null ? (
-                  <span>{t("provisioning.import.drop")}</span>
-                ) : (
-                  <span className="prov-drop__file">
-                    <strong>{file.name}</strong>
-                    <span>
-                      {t("provisioning.import.fileRead", { size: sizeText(file.size, language) })}
-                    </span>
-                  </span>
-                )}
-                <span className="prov-drop__hint">
-                  {file === null
-                    ? t("provisioning.import.dropHint")
-                    : t("provisioning.import.otherFile")}
-                </span>
-              </button>
-            </>
+            <FileDrop
+              size="large"
+              accept="application/json,.json"
+              label={t("provisioning.import.drop")}
+              hint={t(
+                file === null ? "provisioning.import.dropHint" : "provisioning.import.otherFile",
+              )}
+              error={problem === null ? undefined : problemText(problem)}
+              file={
+                file === null
+                  ? undefined
+                  : {
+                      name: file.name,
+                      detail: t("provisioning.import.fileRead", {
+                        size: sizeText(file.size, language),
+                      }),
+                    }
+              }
+              onFile={(picked) => void takeFile(picked)}
+            />
           ) : (
-            <Field label={t("provisioning.import.json")} id={`${ids}-json`}>
+            <Field
+              label={t("provisioning.import.json")}
+              id={`${ids}-json`}
+              error={problem === null ? undefined : problemText(problem)}
+              announceError
+            >
               <Textarea
                 mono
                 className="prov-json"
                 spellCheck={false}
                 value={pasted}
-                aria-invalid={problem === null ? undefined : true}
-                aria-describedby={problem === null ? undefined : `${ids}-problem`}
                 onChange={(event) => setPasted(event.currentTarget.value)}
               />
               <div>
@@ -388,11 +361,6 @@ export function GrafanaImportPage() {
                 </Button>
               </div>
             </Field>
-          )}
-          {problem === null ? null : (
-            <Notice tone="danger" icon={null} role="alert" id={`${ids}-problem`}>
-              {problemText(problem)}
-            </Notice>
           )}
           {read === null ? null : (
             <>
@@ -613,10 +581,10 @@ export function GrafanaImportPage() {
             <ReportView report={report} />
           )}
           {previous === null ? null : (
-            <fieldset className="prov-again">
-              <legend className="prov-again__title">
+            <section className="prov-again" aria-labelledby={`${ids}-again`}>
+              <h2 className="prov-again__title" id={`${ids}-again`}>
                 {t("provisioning.import.againTitle", { title: previous.title })}
-              </legend>
+              </h2>
               <p className="prov-again__lead">
                 {t("provisioning.import.againLead", { version: previous.version })}{" "}
                 <Link
@@ -628,30 +596,19 @@ export function GrafanaImportPage() {
                 </Link>
               </p>
               {previous.canReplace ? (
-                <>
-                  <label className="prov-again__choice">
-                    <input
-                      type="radio"
-                      name={`${ids}-again`}
-                      checked={replace}
-                      onChange={() => setReplace(true)}
-                    />
-                    <span>{t("provisioning.import.againReplace")}</span>
-                  </label>
-                  <label className="prov-again__choice">
-                    <input
-                      type="radio"
-                      name={`${ids}-again`}
-                      checked={!replace}
-                      onChange={() => setReplace(false)}
-                    />
-                    <span>{t("provisioning.import.againCopy")}</span>
-                  </label>
-                </>
+                <RadioGroup
+                  label={t("provisioning.import.againTitle", { title: previous.title })}
+                  hideLabel
+                  value={replace ? "replace" : "copy"}
+                  onChange={(next) => setReplace(next === "replace")}
+                >
+                  <Radio value="replace" label={t("provisioning.import.againReplace")} />
+                  <Radio value="copy" label={t("provisioning.import.againCopy")} />
+                </RadioGroup>
               ) : (
                 <p className="prov-hint">{t("provisioning.import.againCopyOnly")}</p>
               )}
-            </fieldset>
+            </section>
           )}
           {create.isError ? (
             <Notice tone="danger" icon={null} role="alert">

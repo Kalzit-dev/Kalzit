@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { Provisioned, ResourceKind } from "../../api/generated/shapes";
+import { BadgeButton } from "../../components/Badge";
 import { Button, buttonClass } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
+import { Popover } from "../../components/Popover";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
-import { useEscapeLayer } from "../../lib/layers";
 import { zoneOption } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useCurrentOrg } from "../../org/useOrg";
@@ -41,26 +42,6 @@ function dateTime(ms: number, dateLocale: DateLocale, zone: string | null): stri
   }).format(ms);
 }
 
-/** The gap between the field and the window's edge, and between it and its badge, in pixels. */
-const EDGE_PX = 8;
-const GAP_PX = 4;
-
-/**
- * Places the field under its badge, their left edges in line, inside the window: above the
- * badge when there is no room below, moved left when it would pass the right edge.
- */
-function placeUnder(button: HTMLElement, field: HTMLElement): void {
-  const box = button.getBoundingClientRect();
-  const { width, height } = field.getBoundingClientRect();
-  const viewWidth = document.documentElement.clientWidth || window.innerWidth;
-  const viewHeight = document.documentElement.clientHeight || window.innerHeight;
-  const below = box.bottom + GAP_PX;
-  const top = below + height + EDGE_PX <= viewHeight ? below : box.top - GAP_PX - height;
-  const left = Math.min(box.left, viewWidth - width - EDGE_PX);
-  field.style.setProperty("--menu-top", `${Math.max(top, EDGE_PX)}px`);
-  field.style.setProperty("--menu-left", `${Math.max(left, EDGE_PX)}px`);
-}
-
 /** The words of the badge: managed, unlocked until the next apply, or without its file. */
 export function managedLabel(record: Provisioned): MessageKey {
   if (record.unlockedAt !== null) return "provisioning.badge.unlocked";
@@ -87,9 +68,7 @@ export function ManagedBadge({
   const access = useAdminAccess();
   const current = useCurrentOrg();
   const popoverId = useId();
-  const titleId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
 
@@ -97,27 +76,6 @@ export function ManagedBadge({
     setOpen(false);
     buttonRef.current?.focus();
   }
-  useEscapeLayer(open, close);
-  useLayoutEffect(() => {
-    if (open && buttonRef.current !== null && popoverRef.current !== null) {
-      placeUnder(buttonRef.current, popoverRef.current);
-      popoverRef.current.focus();
-    }
-  }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (
-        popoverRef.current?.contains(target) !== true &&
-        buttonRef.current?.contains(target) !== true
-      ) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, [open]);
 
   const unlocked = record.unlockedAt !== null;
   const label = compact
@@ -125,35 +83,26 @@ export function ManagedBadge({
     : t(managedLabel(record));
   return (
     <span className="managed">
-      <button
+      <BadgeButton
         ref={buttonRef}
-        type="button"
-        className={compact ? "managed__badge managed__badge--compact" : "managed__badge"}
+        tone="outlined"
+        target={compact ? "text" : "control"}
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
         onClick={() => (open ? close() : setOpen(true))}
       >
         <Icon name={unlocked ? "edit" : "file"} />
         <span>{label}</span>
-      </button>
-      {open ? (
-        <div
-          ref={popoverRef}
-          id={popoverId}
-          role="dialog"
-          aria-labelledby={titleId}
-          className="managed__popover"
-          tabIndex={-1}
-          onBlur={(event) => {
-            const next = event.relatedTarget;
-            if (next instanceof Node && !event.currentTarget.contains(next)) {
-              setOpen(false);
-            }
-          }}
-        >
-          <h3 className="managed__title" id={titleId}>
-            {t("provisioning.badge.managed")}
-          </h3>
+      </BadgeButton>
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={buttonRef}
+        id={popoverId}
+        title={t("provisioning.badge.managed")}
+        align="start"
+      >
+        <div className="managed__body">
           <p className="managed__text">{t(KIND_TEXT[record.kind], { set: record.set })}</p>
           <code className="managed__path">{record.path}</code>
           <dl className="managed__facts">
@@ -203,7 +152,7 @@ export function ManagedBadge({
           </div>
           <p className="managed__note">{t(OUTSIDE_TEXT[record.kind])}</p>
         </div>
-      ) : null}
+      </Popover>
       {unlocking ? (
         <UnlockDialog record={record} name={name} onClose={() => setUnlocking(false)} />
       ) : null}

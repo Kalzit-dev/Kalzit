@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
-import { FieldError, FieldHint } from "../../../components/Field";
+import { Field, FieldError } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
-import { Tag } from "../../../components/Tag";
+import { TagInput } from "../../../components/TagInput";
+import { draftValues, type TagInputDraft } from "../../../components/tagInputDraft";
 import { useI18n } from "../../../i18n/i18n";
 import { showToast } from "../../../lib/toasts";
 import { errorText } from "../../admin/errors";
@@ -59,16 +60,20 @@ export function AiAccessSection({
     queryKey,
     queryFn: ({ signal }) => fetchAiAccess(orgId, datasourceId, signal),
   });
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState<TagInputDraft>("");
+  // Why what stands in the input was not added, and why the last save failed.
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
+  const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const save = useMutation({
-    mutationFn: (input: AccessInput & { previous?: AiAccess; undoable: boolean }) =>
+    mutationFn: (
+      input: AccessInput & { previous?: AiAccess; undoable: boolean; added?: readonly string[] },
+    ) =>
       saveAiAccess(orgId, datasourceId, {
         readable: input.readable,
         excludedFields: input.excludedFields,
       }),
+    onMutate: () => setSaveError(undefined),
     onSuccess: (saved, input) => {
-      setFieldError(undefined);
       queryClient.setQueryData(queryKey, saved);
       void queryClient.invalidateQueries({ queryKey: aiAdminKeys.readable(orgId) });
       const previous = input.previous;
@@ -85,8 +90,11 @@ export function AiAccessSection({
             : undefined,
       });
     },
-    onError: (error) => {
-      setFieldError(aiErrorText(t, error) ?? errorText(t, error));
+    onError: (error, { added = [] }) => {
+      setSaveError(aiErrorText(t, error) ?? errorText(t, error));
+      // The names that were not saved go back into the input. A new list each time: names pasted
+      // during the save wait there too, until the person adds them again.
+      setDraft((now) => [...new Set([...added, ...draftValues(now)])]);
       inputRef.current?.focus();
     },
   });
@@ -117,34 +125,39 @@ export function AiAccessSection({
   const maxRows = status?.maxRowsToModel;
   const busy = save.isPending;
 
-  function apply(next: AccessInput) {
-    save.mutate({ ...next, previous: current, undoable: true });
+  function apply(next: AccessInput, added: readonly string[] = []) {
+    save.mutate({ ...next, previous: current, undoable: true, added });
   }
 
-  function add() {
-    const name = draft.trim();
-    if (name === "") {
-      return;
+  /** What is not a name stays in the input with the reason; the rest of a pasted list is added. */
+  function add(names: string[]) {
+    const refused = names.filter(fieldProblem);
+    const known = new Set(current.excludedFields.map((field) => field.toLowerCase()));
+    const added: string[] = [];
+    for (const name of names) {
+      if (!refused.includes(name) && !known.has(name.toLowerCase())) {
+        known.add(name.toLowerCase());
+        added.push(name);
+      }
     }
-    if (fieldProblem(name)) {
-      setFieldError(t("ai.source.fieldInvalid", { max: MAX_EXCLUDED_FIELD_CHARS }));
-      return;
-    }
-    if (current.excludedFields.length >= MAX_EXCLUDED_FIELDS) {
+    if (current.excludedFields.length + added.length > MAX_EXCLUDED_FIELDS) {
+      setDraft(names);
       setFieldError(t("ai.source.tooMany", { max: MAX_EXCLUDED_FIELDS }));
       return;
     }
-    setDraft("");
-    setFieldError(undefined);
-    if (current.excludedFields.some((field) => field.toLowerCase() === name.toLowerCase())) {
-      return;
+    setDraft(refused);
+    setFieldError(
+      refused.length === 0
+        ? undefined
+        : t("ai.source.fieldInvalid", { max: MAX_EXCLUDED_FIELD_CHARS }),
+    );
+    if (added.length > 0) {
+      apply(
+        { readable: current.readable, excludedFields: [...current.excludedFields, ...added] },
+        added,
+      );
     }
-    apply({ readable: current.readable, excludedFields: [...current.excludedFields, name] });
   }
-
-  const describedBy = [fieldError === undefined ? null : `${ids}-error`, `${ids}-fields-hint`]
-    .filter((part) => part !== null)
-    .join(" ");
 
   return (
     <section id="ai" className="ds-card" aria-labelledby={titleId} tabIndex={-1}>
@@ -202,80 +215,48 @@ export function AiAccessSection({
             </span>
           </p>
         ) : null}
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-field`} id={`${ids}-fields`}>
-            {t("ai.source.excluded")}
-          </label>
-          <div className="ai-chips">
-            <ul className="ai-chips__list" aria-labelledby={`${ids}-fields`}>
-              {current.excludedFields.map((field) => (
-                <li key={field}>
-                  <Tag
-                    {...(canWrite
-                      ? {
-                          removeLabel: t("ai.source.removeFieldNamed", { name: field }),
-                          removeTitle: busy ? t("ai.admin.dialog.saving") : undefined,
-                          removeDisabled: busy,
-                          onRemove: () =>
-                            apply({
-                              readable: current.readable,
-                              excludedFields: current.excludedFields.filter((f) => f !== field),
-                            }),
-                        }
-                      : {})}
-                  >
-                    <span className="ai-mono ai-field-name" translate="no">
-                      {field}
-                    </span>
-                  </Tag>
-                </li>
-              ))}
-            </ul>
-            {canWrite ? (
-              <input
-                ref={inputRef}
-                id={`${ids}-field`}
-                className="ai-chips__input"
-                value={draft}
-                placeholder={t("ai.source.addField")}
-                spellCheck={false}
-                autoComplete="off"
-                aria-invalid={fieldError === undefined ? undefined : true}
-                aria-describedby={describedBy}
-                onChange={(event) => {
-                  setDraft(event.currentTarget.value);
-                  setFieldError(undefined);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    add();
-                  } else if (
-                    event.key === "Backspace" &&
-                    draft === "" &&
-                    current.excludedFields.length > 0 &&
-                    !busy
-                  ) {
-                    apply({
-                      readable: current.readable,
-                      excludedFields: current.excludedFields.slice(0, -1),
-                    });
-                  }
-                }}
-              />
-            ) : current.excludedFields.length === 0 ? (
-              <span className="ai-muted">{t("ai.source.noFields")}</span>
-            ) : null}
-          </div>
-          {fieldError === undefined ? null : (
-            <FieldError id={`${ids}-error`}>{fieldError}</FieldError>
-          )}
-          <FieldHint id={`${ids}-fields-hint`}>
-            {t("ai.source.excludedHint", { max: MAX_EXCLUDED_FIELDS })}
-            {/* A Jira schema lists projects and boards; an issue's key begins with its project's. */}
-            {kind === "jira" ? ` ${t("ai.source.jiraHint")}` : null}
-          </FieldHint>
-        </div>
+        <Field
+          label={t("ai.source.excluded")}
+          hint={
+            <>
+              {t("ai.source.excludedHint", { max: MAX_EXCLUDED_FIELDS })}
+              {/* A Jira schema lists projects and boards; an issue's key begins with its project's. */}
+              {kind === "jira" ? ` ${t("ai.source.jiraHint")}` : null}
+            </>
+          }
+          error={saveError ?? fieldError}
+          // Also the server's answer, which comes while the focus may be on a tag.
+          announceError
+          readOnlyValue={!canWrite}
+        >
+          <TagInput
+            ref={inputRef}
+            label={t("ai.source.excluded")}
+            tags={current.excludedFields.map((name) => ({
+              key: name,
+              text: name,
+              removeLabel: t("ai.source.removeExcluded", { name }),
+            }))}
+            mono
+            value={draft}
+            onValueChange={(value) => {
+              setDraft(value);
+              setFieldError(undefined);
+              setSaveError(undefined);
+            }}
+            onAdd={add}
+            onRemove={(name) =>
+              apply({
+                readable: current.readable,
+                excludedFields: current.excludedFields.filter((field) => field !== name),
+              })
+            }
+            busy={busy ? t("ai.admin.dialog.saving") : undefined}
+            readOnly={!canWrite}
+            empty={t("ai.source.noFields")}
+            placeholder={t("ai.source.addField")}
+          />
+        </Field>
       </div>
     </section>
   );

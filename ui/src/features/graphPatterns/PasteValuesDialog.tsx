@@ -5,6 +5,7 @@ import type { ParameterType } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Field, FieldError, Textarea } from "../../components/Field";
+import { Form } from "../../components/Form";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
 import { useI18n } from "../../i18n/i18n";
@@ -69,7 +70,7 @@ export function PasteValuesDialog({
         </>
       }
     >
-      <div className="form">
+      <Form>
         <Field id={`${id}-values`} label={t("graphPatterns.paste.label")}>
           <Hint id={`${id}-hint`}>{t("graphPatterns.paste.hint")}</Hint>
           <Textarea
@@ -120,7 +121,7 @@ export function PasteValuesDialog({
           ) : null}
         </div>
         <Hint>{t("graphPatterns.paste.never")}</Hint>
-      </div>
+      </Form>
     </Dialog>
   );
 }

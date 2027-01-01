@@ -24,7 +24,7 @@ test("the step catalog finds two new table steps by keyword and adds them", asyn
   const steps = page.getByRole("region", { name: new RegExp(`^${t("analysis.steps.title")}`) });
   const addStep = page.getByRole("button", { name: t("analysis.steps.add"), exact: true });
   const catalog = page.getByRole("dialog", { name: t("analysis.steps.add") });
-  const search = catalog.getByRole("searchbox", { name: t("analysis.catalog.search") });
+  const search = catalog.getByRole("combobox", { name: t("analysis.catalog.search") });
 
   // A generic word finds the step under Kalzit's own name; Enter adds the first hit.
   await addStep.click({ timeout: STEP_MS });

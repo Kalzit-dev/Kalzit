@@ -58,6 +58,9 @@ back is agreed on before it is written and named in the release notes.
 `an_update_can_go_back_to_the_release_before` (`upgrades.rs`) fails until it is listed in
 `WITHOUT_A_WAY_BACK`.
 
+A change that only adds tables needs none of this: it is an addition (`server/migrations/additions`,
+with its rules in the README there), which the release before does not see.
+
 `make.mjs --binary NEW --version X.Y.Z --out DIR --postgres URL --back OLD` proves the rest with the
 programs themselves: the new one fills the databases, then the old one starts on them and must give
 the same answers. It is part of every release (`docs/process.md`), on Linux x64 with Node 24, `psql`

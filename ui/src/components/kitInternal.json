@@ -1,0 +1,4 @@
+{
+  "LazyPiece": "loads another component's code and draws that component; nothing of its own",
+  "SearchClear": "the button in ListSearch and ComboboxField that empties them; drawn there"
+}

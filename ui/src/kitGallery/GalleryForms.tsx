@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
 import { DisclosureSection } from "../components/Disclosure";
-import { Field, FieldPart, Input } from "../components/Field";
+import { Field, FieldHint, FieldPart, Input } from "../components/Field";
 import { FigureTile, FigureTiles } from "../components/FigureTile";
 import { Form, FormActions } from "../components/Form";
 import { Notice } from "../components/Notice";
@@ -26,6 +26,8 @@ export function Forms() {
   const [length, setLength] = useState<"one" | "range">("range");
   const [language, setLanguage] = useState<"alpha" | "beta">("alpha");
   const [section, setSection] = useState<"alpha" | "beta" | null>("beta");
+  const [pane, setPane] = useState<"production" | "checkout" | null>("checkout");
+  const [sheet, setSheet] = useState<"gamma" | "dataSources" | null>("dataSources");
   return (
     <Group id="kit-forms" title={g("kitGallery.forms")}>
       <Case name="Form, FormActions">
@@ -118,6 +120,11 @@ export function Forms() {
           {g("kitGallery.teamOps")}
         </Tag>
       </Case>
+      <Case name="FieldHint: in a line of text">
+        <output>
+          {g("kitGallery.rows1200")} <FieldHint as="span">{g("kitGallery.typesHint")}</FieldHint>
+        </output>
+      </Case>
       <Case name="Checkbox: error">
         <Checkbox
           label={g("kitGallery.tableHint")}
@@ -140,6 +147,47 @@ export function Forms() {
               summary={<Tag mono>{g("kitGallery.host01")}</Tag>}
               open={section === part}
               onToggle={(open) => setSection(open ? part : null)}
+            >
+              <Field label={g("kitGallery.name")}>
+                <Input defaultValue={g("kitGallery.production")} />
+              </Field>
+            </DisclosureSection>
+          ))}
+        </div>
+      </Case>
+      <Case name="DisclosureSection: small, in a narrow pane">
+        <div className="kit-gallery__fill">
+          {(["production", "checkout"] as const).map((part) => (
+            <DisclosureSection
+              key={part}
+              size="small"
+              title={g(`kitGallery.${part}`)}
+              summary={
+                <span className="truncate" title={g("kitGallery.host01")}>
+                  {g("kitGallery.host01")}
+                </span>
+              }
+              open={pane === part}
+              onToggle={(open) => setPane(open ? part : null)}
+            >
+              <Field label={g("kitGallery.name")}>
+                <Input defaultValue={g("kitGallery.production")} />
+              </Field>
+            </DisclosureSection>
+          ))}
+        </div>
+      </Case>
+      <Case name="DisclosureSection: dense, its summary stays while it is open">
+        <div className="kit-gallery__fill">
+          {(["gamma", "dataSources"] as const).map((part) => (
+            <DisclosureSection
+              key={part}
+              size="dense"
+              title={g(`kitGallery.${part}`)}
+              summary={g("kitGallery.host01")}
+              summaryStays
+              open={sheet === part}
+              onToggle={(open) => setSheet(open ? part : null)}
             >
               <Field label={g("kitGallery.name")}>
                 <Input defaultValue={g("kitGallery.production")} />

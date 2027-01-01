@@ -27,23 +27,9 @@
     gap: var(--space-4);
   }
 
-  .admin-section__top {
-    display: grid;
-    gap: var(--space-1);
-  }
-
-  .admin-section__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-
-  /* Grows into the row, so a long lead wraps its own lines and the actions stay beside it. */
+  /* The heading of a part of the account page. */
   .admin-section__heading {
     display: grid;
-    flex: 1 1 var(--size-header-heading);
     gap: var(--space-1);
     min-width: 0;
     overflow-wrap: anywhere;
@@ -145,17 +131,10 @@
     gap: var(--space-4);
   }
 
-  /*
-   * Quotas (final UI run FR-4, FR-66): one field below the other with the form's gap, each as
-   * wide as a settings control, so a number field does not stretch over the column.
-   */
+  /* Quotas: the notice of the last change over the rows (SettingRow). */
   .admin-quotas {
     display: grid;
     gap: var(--space-4);
-  }
-
-  .admin-quotas > .field {
-    max-width: var(--size-settings-control);
   }
 
   /* Deleting the organization: the text, then a button of its own size below it (FR-66). */
@@ -248,31 +227,6 @@
     max-width: var(--size-form);
   }
 
-  .admin-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: var(--space-3);
-  }
-
-  /*
-   * Filters share one row: a picker is as wide as its longest option, which pushed the date
-   * fields onto a row of their own; each filter now takes a column's width at most.
-   */
-  .admin-filters > .field {
-    flex: 0 1 var(--size-column);
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  /*
-   * Three filters share one row, or stand one below the other where the row has no room for all
-   * three: the basis is far below zero or far above the row's width, so never two and one.
-   */
-  .admin-filters--three > .field {
-    flex: 1 1 calc((3 * var(--size-field) + 2 * var(--space-3) - 100%) * 999);
-  }
-
   /*
    * The end of a role's row: "Built-in" and the "..." of an own role take the same room, so the
    * counts before them line up. On a phone both follow their count under the name, at the start.
@@ -291,20 +245,34 @@
   }
 
   /* Long names in pickers must not push the page wider than a phone (360 px). */
-  .admin-filters .select,
   .admin-section .field .select {
     min-width: 0;
     max-width: 100%;
   }
 
-  .admin-filters > .field .select,
-  .admin-filters > .field .input {
-    width: 100%;
-  }
-
   .admin-textarea {
     min-height: 5rem;
     resize: vertical;
+  }
+
+  /* Whom, who and which right side by side, each a column's width at most. */
+  .admin-access__fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-3);
+  }
+
+  .admin-access__fields > .field {
+    flex: 0 1 var(--size-column);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-access__add .admin-access__fields > .field .select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .admin-access__title {
@@ -378,14 +346,12 @@
 
   /* "Rechte, die du nicht hast": folded below the held ones, each with "Warum nicht?". */
   .admin-permission-missing {
-    display: grid;
-    gap: var(--space-3);
     margin-top: var(--space-4);
     color: var(--text-muted);
   }
 
-  .admin-permission-missing > summary {
-    cursor: pointer;
+  .admin-permission-missing > [open] > summary {
+    margin-block-end: var(--space-3);
   }
 
   /* "Why?" popover */
@@ -417,8 +383,6 @@
   }
 
   .admin-access__add {
-    display: grid;
-    gap: var(--space-3);
     padding-block-start: var(--space-4);
     border-block-start: var(--border-width) solid var(--border);
   }
@@ -465,28 +429,12 @@
   }
 
   .admin-table__pick {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
     margin-inline-end: var(--space-2);
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    font-weight: var(--font-weight-medium);
-    text-align: start;
-    cursor: pointer;
-    min-block-size: var(--size-target-min);
   }
 
   /* The chosen row: a neutral tint and weight, no frame. */
   .admin-table__row[data-selected="true"] {
     background: var(--bg-active);
-  }
-
-  .admin-table__row[data-selected="true"] .admin-table__pick {
-    font-weight: var(--font-weight-semibold);
   }
 
   .admin-table__row--ended {
@@ -595,19 +543,15 @@
     container: admin-members / inline-size;
   }
 
-  /*
-   * The members table under the card's title line: positioned, so hidden labels in its cells stay
-   * inside it; the kit's scroll box in it scrolls sideways, so the title and the filter stay in place.
-   */
-  .admin-members-scroll {
-    position: relative;
-    border-block-start: var(--border-width) solid var(--border);
+  /* The table, then the page of people after it. */
+  .admin-members-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
   }
 
-  /* A long option in the filter must not push the title line wider than a phone (360 px). */
-  .admin-members-card .card__head .select {
-    min-width: 0;
-    max-width: 100%;
+  .admin-members-list > .button {
+    justify-self: start;
   }
 
   .admin-members .admin-person {

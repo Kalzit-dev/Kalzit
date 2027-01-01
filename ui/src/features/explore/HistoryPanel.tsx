@@ -18,6 +18,7 @@ import {
 import "./explore.css";
 import { Button } from "../../components/Button";
 import { FieldError, Input } from "../../components/Field";
+import { RowButton } from "../../components/RowButton";
 import { Select } from "../../components/Select";
 
 /** How long typing pauses before the search goes to the server. */
@@ -176,25 +177,23 @@ export function HistoryPanel({
             const errorId = `${titleId}-error-${entry.id}`;
             return (
               <li key={entry.id} className="explore-history__item">
-                <Button variant="entry" block data-entry={entry.id} onClick={() => onLoad(entry)}>
-                  <span className="explore-history__load">
-                    {/* Named by what it shows, with what it does in front (WCAG 2.5.3). */}
-                    <span className="visually-hidden">{t("explore.history.load")}</span>{" "}
-                    <span className="explore-history__source">
-                      <KindMark kind={entry.datasourceKind} small />
-                      <span>{entry.datasourceName}</span>
-                    </span>{" "}
-                    <code className="explore-history__query">{preview}</code>{" "}
-                    <span className="explore-history__meta">
-                      <span>
-                        {relativeTime(format, entry.createdAt, now, t("explore.history.justNow"))}
-                      </span>
-                      {entry.rowCount === null ? null : (
-                        <span>{t("explore.history.rows", { count: entry.rowCount })}</span>
-                      )}
+                <RowButton layout="stack" data-entry={entry.id} onClick={() => onLoad(entry)}>
+                  {/* Named by what it shows, with what it does in front (WCAG 2.5.3). */}
+                  <span className="visually-hidden">{t("explore.history.load")}</span>{" "}
+                  <span className="explore-history__source">
+                    <KindMark kind={entry.datasourceKind} small />
+                    <span>{entry.datasourceName}</span>
+                  </span>{" "}
+                  <code className="explore-history__query">{preview}</code>{" "}
+                  <span className="explore-history__meta">
+                    <span>
+                      {relativeTime(format, entry.createdAt, now, t("explore.history.justNow"))}
                     </span>
+                    {entry.rowCount === null ? null : (
+                      <span>{t("explore.history.rows", { count: entry.rowCount })}</span>
+                    )}
                   </span>
-                </Button>
+                </RowButton>
                 <div className="explore-history__actions">
                   <IconButton
                     icon="refresh"

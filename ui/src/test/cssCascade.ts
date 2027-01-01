@@ -80,17 +80,30 @@ export function layerOfSheet(file: string): string {
 
 /** The kit's building blocks made of other building blocks; the rest of components/ are parts. */
 export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
+  "components/codeBlock.css",
+  "components/combobox.css",
+  "components/composer.css",
   "components/contextMenu.css",
   "components/dialog.css",
+  "components/dialogSearchHead.css",
   "components/drawer.css",
   "components/emptyState.css",
+  "components/fileValuesCard.css",
+  "components/formCard.css",
   "components/iconButton.css",
+  "components/inputWithButton.css",
   "components/listToolbar.css",
   "components/menuSheet.css",
+  "components/numberStepper.css",
+  "components/pageHeader.css",
   "components/pagination.css",
   "components/queryPreview.css",
   "components/editorFrame.css",
+  "components/resultFrame.css",
+  "components/settingRow.css",
   "components/splitButton.css",
+  "components/stepList.css",
+  "components/tagInput.css",
   "components/toast.css",
   "components/toolbar.css",
 ]);
@@ -110,13 +123,16 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   LinkButton: ["button", "link-button"],
   Card: ["card"],
   Checkbox: ["checkbox", "checkbox__box", "checkbox-field"],
+  Combobox: ["combobox"],
+  ComboboxField: ["combobox-field"],
+  ComboboxPopup: ["combobox-popup"],
   CutText: [],
   Dialog: ["dialog"],
   FormDialog: ["dialog"],
   FieldGroup: ["field"],
   TabLinks: ["tabs"],
   Tabs: ["tabs"],
-  Disclosure: ["disclosure-block"],
+  Disclosure: ["disclosure-block", "disclosure-line"],
   DisclosureSection: ["disclosure-section"],
   Drawer: ["drawer"],
   Field: ["field"],
@@ -133,10 +149,12 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   IconButton: ["button", "icon-button"],
   FilterSheet: ["button"],
   Input: ["input"],
+  InputWithButton: ["input-with-button"],
   LabelledSelect: ["labelled-select"],
   List: ["list"],
   ListToolbar: ["list-toolbar"],
   Menu: ["menu"],
+  MenuAnchor: ["menu-anchor"],
   MenuSheet: ["button", "icon-button"],
   MultiSelect: ["multi-select"],
   NativeSelect: ["select"],
@@ -156,6 +174,10 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   Tag: ["tag"],
   Textarea: ["input"],
   ToolbarMenu: ["button", "icon-button", "toolbar-menu__button"],
+  ValueButton: ["value-button"],
+  Slider: ["slider"],
+  RowButton: ["row-button"],
+  AddPlace: ["add-place"],
 };
 
 /** The kit's components (components/*.tsx) that take a `className`, from their parameters. */
@@ -679,10 +701,12 @@ function rootClasses(component: string, tag: string, known: ReadonlySet<string>)
         ? [...known].filter((name) => name.startsWith("button--"))
         : buttonLook === "ghost-danger"
           ? ["button--ghost", "button--ghost-danger"]
-          : [`button--${buttonLook}`];
+          : buttonLook === "link-muted"
+            ? ["link-button--muted"]
+            : [`button--${buttonLook}`];
     const rest = (KIT_ROOTS[component] ?? []).filter((base) => base !== "button");
     return [
-      buttonLook === "link" ? "link-button" : "button",
+      buttonLook === "link" || buttonLook === "link-muted" ? "link-button" : "button",
       ...variants,
       ...(/\bsize=/.test(tag) ? ["button--small"] : []),
       ...(/\bblock\b/.test(tag) ? ["button--block"] : []),

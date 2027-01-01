@@ -560,7 +560,7 @@
   "panels.legend.moreValues": "3 more: last and first row, time of the max",
   "panels.legend.percentileNumber": "Percentile (1 to 99)",
   "panels.legend.addPercentile": "Add",
-  "panels.legend.chosen": "{count} chosen · Space picks, the list stays open",
+  "panels.legend.chosen": "{count} chosen · Enter picks, the list stays open",
   "panels.legend.valuesFull": "At most {max} values per panel.",
   "panels.legend.moveHint": "Alt and the arrow keys move the value.",
   "panels.legend.someOf": "{shown} of {total} series",

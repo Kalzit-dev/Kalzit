@@ -10,31 +10,14 @@
     gap: var(--space-5);
   }
 
-  .ai-card__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: var(--border-width) solid var(--border);
-  }
-
-  .ai-card__title {
-    display: grid;
-    flex: 1 1 var(--size-ai-request);
-    gap: var(--space-1);
-    min-width: 0;
-  }
-
-  .ai-card__title h3 {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-  }
-
   .ai-card__body {
     margin: 0;
     padding: var(--space-3) var(--space-4);
+  }
+
+  /* What follows the card's title line starts with a divider, as rows do. */
+  .card__head + :is(.ai-card__body, .ai-table-wrap) {
+    border-block-start: var(--border-width) solid var(--border);
   }
 
   .ai-muted {
@@ -65,11 +48,6 @@
     color: var(--text-muted);
     font-size: var(--font-size-2xs);
     white-space: nowrap;
-  }
-
-  /* An excluded field in the kit's tag: its name in the text color. */
-  .ai-field-name {
-    color: var(--text);
   }
 
   /* Status strip below the switch while AI is on. */
@@ -192,8 +170,9 @@
   }
 
   /* Tables inside a card: the card draws the frame. */
-  /* A row under a table is set apart like the rows under each other. */
-  .ai-table-wrap + .settings-row {
+  /* The administrators' own text under the table: set apart like the rows under each other. */
+  .ai-notice-text {
+    padding-inline: var(--space-4);
     border-top: var(--border-width) solid var(--border);
   }
 
@@ -422,11 +401,6 @@
   }
 
   /* The provider dialog. */
-  .ai-dialog {
-    display: grid;
-    gap: var(--space-4);
-  }
-
   .ai-dialog__value {
     margin: 0;
   }
@@ -478,38 +452,5 @@
     margin: 0;
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-medium);
-  }
-
-  .ai-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-2);
-    min-height: var(--control-height);
-    padding: var(--space-1) var(--space-2);
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg);
-  }
-
-  .ai-chips__list {
-    display: contents;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .ai-chips__list > li {
-    display: flex;
-  }
-
-  .ai-chips__input {
-    flex: 1;
-    min-width: var(--size-ai-chip-input);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
   }
 }

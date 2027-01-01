@@ -142,11 +142,14 @@ export function ReportsFrame({
   lead,
   crumbs,
   actions,
+  back,
   children,
 }: {
   title: string;
   lead?: string;
   crumbs: readonly Crumb[];
+  /** A `BackLink` over the title. */
+  back?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
 }) {
@@ -168,7 +171,7 @@ export function ReportsFrame({
     );
   }
   return (
-    <Page title={title} {...(lead === undefined ? {} : { lead })}>
+    <Page title={title} back={back} {...(lead === undefined ? {} : { lead })}>
       <Breadcrumbs crumbs={crumbs} />
       {actions}
       {/* The page's blocks, one step apart (reports.css). */}

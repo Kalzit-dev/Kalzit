@@ -176,7 +176,7 @@ describe("mail server settings", () => {
     });
     const card = await form();
     expect(within(card).getByText("from kalzit.toml")).toBeTruthy();
-    const server = within(card).getByRole("textbox", { name: "Server" }) as HTMLInputElement;
+    const server = within(card).getByRole("textbox", { name: "Host" }) as HTMLInputElement;
     expect(server.disabled).toBe(true);
     // The section's notice says why, and every control points to it.
     const words = within(card).getByText(/^These values come from kalzit\.toml/);
@@ -186,7 +186,7 @@ describe("mail server settings", () => {
     expect(port.disabled).toBe(true);
     expect(port.getAttribute("aria-describedby")).toBe(notice.id);
     for (const option of within(card).getAllByRole("radio")) {
-      expect((option as HTMLButtonElement).disabled).toBe(true);
+      expect((option as HTMLInputElement).disabled).toBe(true);
     }
     expect(within(card).queryByRole("button", { name: "Save" })).toBeNull();
     expect(within(card).getByRole("button", { name: "Send test mail" })).toBeTruthy();

@@ -173,7 +173,8 @@ Mehr dazu: [Dashboards](dashboards.md) und [Panels](panels.md).
 
 Bis du die Grundlagen erledigt hast, zeigt die Seitenleiste eine Karte **Erste Schritte**:
 **Datenquelle hinzufügen**, **Dashboard erstellen**, **Teammitglied einladen**. Sie hakt ab, was
-erledigt ist, und lässt sich ausblenden.
+erledigt ist, und lässt sich ausblenden. Außerhalb von Start ist sie eine Zeile mit deinem
+Fortschritt; ein Klick öffnet die Schritte.
 
 ## Wie es weitergeht
 

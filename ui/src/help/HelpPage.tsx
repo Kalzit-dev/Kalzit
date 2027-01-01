@@ -1,5 +1,10 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import guideDe from "../../../docs/guide/de/getting-started.md?url";
+import installationDe from "../../../docs/guide/de/installation.md?url";
+import guideEn from "../../../docs/guide/getting-started.md?url";
+import installationEn from "../../../docs/guide/installation.md?url";
+import { fetchOwnFile } from "../api/client";
 import { AccessLayout } from "../auth/AccessLayout";
 import { Icon } from "../components/Icon";
 import { type Language, useI18n } from "../i18n/i18n";
@@ -19,34 +24,39 @@ import { HELP_PAGES, type HelpPageName } from "./helpPages";
 export { HELP_PAGES, type HelpPageName };
 
 /**
- * Loads a guide chunk once and keeps its text, like the language catalogs and lazy pages: a page
- * shown again does not import its chunk again. A failed load is not kept, so the next visit tries
- * again. Exported for tests.
+ * Loads a guide page once and keeps its text, like the language catalogs and lazy pages: a page
+ * shown again is not fetched again. A failed load is not kept, so the next visit tries again.
+ * Exported for tests.
  */
-export function once(load: () => Promise<{ default: string }>): () => Promise<string> {
+export function once(load: () => Promise<string>): () => Promise<string> {
   let source: Promise<string> | undefined;
   return () => {
-    source ??= load().then(
-      (module) => module.default,
-      (error: unknown) => {
-        source = undefined;
-        throw error;
-      },
-    );
+    source ??= load().catch((error: unknown) => {
+      source = undefined;
+      throw error;
+    });
     return source;
   };
 }
 
-// Each page and language is a chunk of its own, fetched when it is first shown, like the
-// language catalogs (src/i18n/i18n.ts). Exported for tests.
+async function guideText(url: string): Promise<string> {
+  const file = await fetchOwnFile(url);
+  if (file === null) {
+    throw new Error(`the guide page ${url} could not be fetched`);
+  }
+  return file.text();
+}
+
+// The Markdown files the handbook ships too (src/handbook/build/plugin.ts), fetched when a page
+// is first shown: as chunks of their own the bundle held every page twice. Exported for tests.
 export const GUIDE_SOURCES: Record<Language, Record<HelpPageName, () => Promise<string>>> = {
   en: {
-    "getting-started": once(() => import("../../../docs/guide/getting-started.md?raw")),
-    installation: once(() => import("../../../docs/guide/installation.md?raw")),
+    "getting-started": once(() => guideText(guideEn)),
+    installation: once(() => guideText(installationEn)),
   },
   de: {
-    "getting-started": once(() => import("../../../docs/guide/de/getting-started.md?raw")),
-    installation: once(() => import("../../../docs/guide/de/installation.md?raw")),
+    "getting-started": once(() => guideText(guideDe)),
+    installation: once(() => guideText(installationDe)),
   },
 };
 
@@ -69,7 +79,7 @@ interface LoadedGuide {
 }
 
 /**
- * Loads a guide page in a language. A chunk can fail to load, for example in a tab that stayed
+ * Loads a guide page in a language. Its file can fail to load, for example in a tab that stayed
  * open across an update of the server; then the English page is the fallback, and only when that
  * fails too does the promise reject.
  */

@@ -50,6 +50,27 @@
     font-weight: var(--font-weight-medium);
   }
 
+  /* The label with something at the end of its line (`labelEnd`). */
+  .field__label-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  /*
+   * The muted link there ("Forgot password?") on touch: a target as high as a finger needs, from
+   * the field above it to the field below it. The margins take back all of that room but
+   * --space-1.
+   */
+  @media (pointer: coarse) {
+    .field__label-row > .link-button--muted {
+      margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-1));
+      padding-block: calc(var(--size-touch-target) - 1lh - var(--space-1)) var(--space-1);
+    }
+  }
+
   /* A field's hint, and the same muted text on its own (Hint.tsx). */
   .field__hint,
   .hint {
@@ -138,6 +159,50 @@
     field-sizing: content;
     resize: none;
     word-break: break-all;
+  }
+
+  /*
+   * A text area that grows with its text between two numbers of lines (Field.tsx sets them) and
+   * scrolls above. Where the browser cannot size it by its content it shows three lines and gets
+   * the handle back.
+   */
+  .input--grow {
+    --input-rows-low: var(--input-rows-min);
+    --input-frame: calc(2 * var(--space-1) + 2 * var(--border-width));
+
+    field-sizing: content;
+    min-height: max(var(--control-height), calc(var(--input-rows-low) * 1lh + var(--input-frame)));
+    max-height: calc(var(--input-rows-max) * 1lh + var(--input-frame));
+    resize: none;
+  }
+
+  @supports not (field-sizing: content) {
+    .input--grow {
+      --input-rows-low: max(3, var(--input-rows-min));
+
+      resize: vertical;
+    }
+  }
+
+  /* Inside a box with the frame: the box shows the focus (`:has(:focus-visible)`), once. */
+  .input--bare,
+  .input--bare:hover:not(:disabled, [readonly]) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .input--bare.input--grow {
+    --input-frame: 0rem;
+
+    min-height: calc(var(--input-rows-low) * 1lh + var(--input-frame));
+  }
+
+  .input--bare:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
   }
 
   /*

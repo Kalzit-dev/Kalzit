@@ -25,7 +25,7 @@ import { type ErrorCode, isApiError } from "../api/client";
 import type { LoginSearch } from "../app/baseRoutes";
 import { useBrandingSync } from "../appearance/api";
 import { LimitedMarkdown } from "../appearance/LimitedMarkdown";
-import { Button, LinkButton } from "../components/Button";
+import { Button, buttonClass, LinkButton } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
 import { Icon } from "../components/Icon";
 import { TextField } from "../components/TextField";
@@ -150,7 +150,6 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
   /** The provider whose sign-in the browser is on its way to. */
   const [leaving, setLeaving] = useState<SignInProvider | null>(null);
   const headingId = useId();
-  const sharedNoteId = useId();
   const refs = {
     email: useRef<HTMLInputElement>(null),
     password: useRef<HTMLInputElement>(null),
@@ -722,27 +721,21 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
               error={fieldError("password")}
               aside={
                 // A link by mail, or, without mail on the server, who can help (ResetPasswordPage).
-                <Link to="/reset-password" className="access__quiet-link">
+                <Link to="/reset-password" className={buttonClass({ variant: "link-muted" })}>
                   {t("access.login.forgot")}
                 </Link>
               }
             />
             {/* A shared or borrowed computer: the browser does not become a known device of the
                 account (`forgetBrowser`). Nothing binding is ticked in advance. */}
-            <div className="access__check">
-              <Checkbox
-                label={t("access.login.sharedComputer")}
-                className="access__check-row"
-                name="forgetBrowser"
-                checked={shared}
-                disabled={busy}
-                aria-describedby={sharedNoteId}
-                onChange={(event) => setShared(event.currentTarget.checked)}
-              />
-              <span className="access__check-note" id={sharedNoteId}>
-                {t("access.login.sharedComputerNote")}
-              </span>
-            </div>
+            <Checkbox
+              label={t("access.login.sharedComputer")}
+              description={t("access.login.sharedComputerNote")}
+              name="forgetBrowser"
+              checked={shared}
+              disabled={busy}
+              onChange={(event) => setShared(event.currentTarget.checked)}
+            />
             <Button
               type="submit"
               // Waiting out a rate limit is quiet (auth.css): no fill and no frame of its own.

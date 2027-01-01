@@ -1,13 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { FieldError } from "../../components/Field";
+import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
-import { formatBytes } from "../../lib/bytes";
+import { formatLimitBytes } from "../../lib/bytes";
 import { LoadState } from "../admin/components/Section";
 import { errorText } from "../admin/errors";
 import { clearQueryCache, getQueryCache, QUERY_CACHE_KEY } from "./api";
-import "./settings.css";
 
 /**
  * The query cache as it is now, under its settings in Data sources: how many answers it keeps
@@ -29,8 +27,8 @@ export function QueryCacheCard() {
     text = data.enabled
       ? t("settings.queryCache.status", {
           entries: number.format(data.entries),
-          size: formatBytes(data.bytes, language),
-          limit: formatBytes(data.maxBytes, language),
+          size: formatLimitBytes(data.bytes, language),
+          limit: formatLimitBytes(data.maxBytes, language),
         })
       : t("settings.queryCache.off");
     if (asked > 0) {
@@ -39,28 +37,28 @@ export function QueryCacheCard() {
     }
   }
   return (
-    <Card>
-      <div className="settings-row">
-        <div className="settings-row__text">
-          <h3 className="settings-row__title">{t("settings.queryCache.title")}</h3>
-          {data === undefined ? (
+    <SettingCard>
+      <SettingRow
+        label={t("settings.queryCache.title")}
+        note={
+          data === undefined ? (
             <LoadState error={stats.error} onRetry={() => void stats.refetch()} />
           ) : (
-            <p className="settings-row__description" role="status">
-              {text}
-            </p>
-          )}
-          {clear.error === null ? null : <FieldError>{errorText(t, clear.error)}</FieldError>}
-        </div>
-        <div className="settings-row__control">
+            <span role="status">{text}</span>
+          )
+        }
+        error={clear.error === null ? undefined : errorText(t, clear.error)}
+      >
+        {(control) => (
           <Button
+            aria-describedby={control["aria-describedby"]}
             disabled={data === undefined || data.entries === 0 || clear.isPending}
             onClick={() => clear.mutate()}
           >
             {t("settings.queryCache.clear")}
           </Button>
-        </div>
-      </div>
-    </Card>
+        )}
+      </SettingRow>
+    </SettingCard>
   );
 }

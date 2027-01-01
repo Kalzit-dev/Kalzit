@@ -70,7 +70,7 @@ test("searches traces without a query language and opens one as a waterfall", as
   await signInOwner(page, "en");
   await page.goto(`/explore?source=${sourceId}`);
   await page.getByRole("combobox", { name: t("traces.query.service") }).fill("frontend");
-  await page.getByRole("button", { name: t("traces.error"), exact: true }).click();
+  await page.getByRole("radio", { name: t("traces.error"), exact: true }).click();
   await expect(
     page.getByText('{ resource.service.name = "frontend" && status = error }'),
   ).toBeVisible();

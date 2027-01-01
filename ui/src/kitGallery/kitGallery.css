@@ -80,9 +80,19 @@
     min-width: 0;
   }
 
+  /* As wide as in its popover. */
+  .kit-gallery__calendar {
+    width: min(100%, var(--size-popover));
+  }
+
   /* A line of running text around an inline part (the link button). */
   .kit-gallery__text {
     margin: 0;
+  }
+
+  /* The place an open popup covers, so it does not lie over the next group. */
+  .kit-gallery__popup-room {
+    block-size: calc(var(--space-16) * 3);
   }
 
   .kit-gallery__cell {
@@ -133,6 +143,27 @@
     padding: var(--space-4);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
+  }
+
+  /* A page as in a small window: it scrolls in it. */
+  .kit-gallery__window {
+    --page-height: calc(var(--space-8) * 7);
+    --top-bar-height: 0px;
+
+    flex: 1 1 100%;
+    min-width: 0;
+    max-block-size: calc(var(--space-8) * 7);
+    overflow: auto;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  /* The edge a floating action stands above. */
+  .kit-gallery__float {
+    position: relative;
+    flex: 1 1 100%;
+    margin-block-start: var(--space-12);
+    border-block-end: var(--border-width) solid var(--border);
   }
 
   /* A toolbar in less room than it needs, one width per step. */
@@ -211,5 +242,72 @@
 
   .kit-gallery__chip--8 {
     background: var(--heat-8);
+  }
+
+  /* A narrow place, where a long value or name is cut. */
+  .kit-gallery__narrow {
+    inline-size: var(--size-label);
+  }
+
+  /* A legend's mark in a color of the data. */
+  .kit-gallery__mark {
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--text-muted);
+  }
+
+  .kit-gallery__mark--1 {
+    background: var(--chart-1);
+  }
+
+  .kit-gallery__mark--2 {
+    background: var(--chart-2);
+  }
+
+  .kit-gallery__mark--3 {
+    background: var(--chart-3);
+  }
+
+  /* Tiles side by side, as the places of tiles lay them out. */
+  .kit-gallery__tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .kit-gallery__picture {
+    display: block;
+    block-size: var(--space-8);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-active);
+  }
+
+  /* A deeper step of a tree. */
+  .kit-gallery__deeper {
+    --row-button-indent: var(--space-4);
+  }
+
+  /* The frame the gallery gives the buttons that bring none. */
+  .kit-gallery__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: var(--control-height);
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+  }
+
+  /* A row of a tree grid: its chevron and its name. */
+  .kit-gallery__tree-row {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
   }
 }

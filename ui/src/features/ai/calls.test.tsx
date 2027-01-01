@@ -1,12 +1,12 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { parseEventStream } from "../../api/client";
+import { nextAnnouncement } from "../../lib/readAloud";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { PG_ID } from "../datasources/test/fakeDatasources";
-import { nextAnnouncement } from "./AiAnswer";
 import { aiLimitReason } from "./calls";
 import { aiEvents } from "./test/fakeAiAdmin";
 

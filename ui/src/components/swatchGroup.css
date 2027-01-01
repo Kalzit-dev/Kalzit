@@ -1,6 +1,12 @@
 /* One colour out of a few, as swatches (SwatchGroup.tsx). */
 @layer kit.parts {
   .swatch-group {
+    /* How far a swatch's target reaches past its chip on each side. */
+    --space-swatch-reach: calc(
+      (max(var(--size-color-swatch), var(--size-tap)) - var(--size-color-swatch)) /
+      2
+    );
+
     display: grid;
     gap: var(--space-2);
     min-width: 0;
@@ -21,7 +27,14 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
+    /* On touch the target reaches past the chip: the chips still start on the text's edge. */
+    margin-inline-start: calc(-1 * var(--space-swatch-reach));
+  }
+
+  /* The action after the swatches is as wide as it looks: wrapped, it keeps to that edge too. */
+  .swatch-group__options > :not(.swatch-group__option) {
+    margin-inline-start: var(--space-swatch-reach);
   }
 
   .swatch-group--compact .swatch-group__options {
@@ -33,15 +46,24 @@
     display: inline-grid;
   }
 
-  /* Hidden like .visually-hidden: the label is the target, the input keeps the keyboard. */
+  /* Without a look of its own, but as large as its swatch: a target of its label's size. */
   .swatch-group__input {
     position: absolute;
-    width: 1px;
-    height: 1px;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     margin: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    border: 0;
+    background: transparent;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  /* The ring is the swatch's, below. */
+  .swatch-group__input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
   }
 
   /* A 24 px target (WCAG 2.5.8), 44 px on touch; the chip inside it carries the colour. */

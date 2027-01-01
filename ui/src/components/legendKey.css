@@ -1,0 +1,51 @@
+/*
+ * One entry of a legend (LegendKey.tsx): mark, name, quiet count. A hidden one is muted and struck
+ * through, so it is told without color; the mark keeps its data color.
+ */
+@layer kit.parts {
+  .legend-key {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: 100%;
+    min-block-size: var(--size-target-min);
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    text-align: start;
+  }
+
+  .legend-key--button {
+    cursor: pointer;
+  }
+
+  .legend-key--button:hover {
+    background: var(--bg-hover);
+  }
+
+  .legend-key[aria-pressed="false"] {
+    color: var(--text-muted);
+    text-decoration: line-through;
+  }
+
+  .legend-key__swatch {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-half);
+  }
+
+  .legend-key__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .legend-key__count {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}

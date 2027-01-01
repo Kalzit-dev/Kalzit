@@ -64,7 +64,10 @@ export const MAY_BE_EMPTY = new Map([
  * (server/src/db.rs) asks for a new table here, in `rows` or in `MAY_BE_EMPTY`; make.mjs still fails
  * when the table stays empty. An entry can go once a stored state has rows of its table.
  */
-export const FILLED_BY_API = new Map([]);
+export const FILLED_BY_API = new Map([
+  ["analysis_stars", "PUT /analyses/{analysisId}/star"],
+  ["start_views", "POST /start/views"],
+]);
 
 /** Every hash is of a made-up text, never of something that was a token. */
 const hash = (text) => createHash("sha256").update(`upgrade state ${text}`).digest("hex");

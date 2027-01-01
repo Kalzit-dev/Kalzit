@@ -1,5 +1,7 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Button } from "../../components/Button";
+import { ChoiceCard } from "../../components/ChoiceCard";
+import { Radio, RadioGroup } from "../../components/Radio";
 import { useI18n } from "../../i18n/i18n";
 import type { PanelModel } from "../dashboards/model";
 import { visualizationName } from "./visualization";
@@ -27,26 +29,31 @@ export function PanelStartChoice({
   withPanels: boolean;
 }) {
   const { t } = useI18n();
-  const name = useId();
   return (
-    <fieldset className="panel-start">
-      <legend className="visually-hidden">{t("analyses.start.label")}</legend>
-      {STARTS.filter((start) => start !== "panel" || withPanels).map((start) => (
-        <label key={start} className="panel-start__option">
-          <input
-            type="radio"
-            name={name}
-            className="panel-start__input"
-            checked={value === start}
-            onChange={() => onChange(start)}
+    <>
+      <RadioGroup
+        label={t("analyses.start.label")}
+        hideLabel
+        columns={3}
+        className="panel-start"
+        value={value}
+        onChange={onChange}
+      >
+        {STARTS.filter((start) => start !== "panel" || withPanels).map((start) => (
+          <ChoiceCard
+            compact
+            key={start}
+            value={start}
+            label={t(LABELS[start][0])}
+            description={t(LABELS[start][1])}
           />
-          <span className="analysis-row__title">
-            <span className="panel-start__label">{t(LABELS[start][0])}</span>
-            <span className="analysis-row__detail">{t(LABELS[start][1])}</span>
-          </span>
-        </label>
-      ))}
-    </fieldset>
+        ))}
+      </RadioGroup>
+      {/* What the chosen card does, for who has no pointer to rest on it; read out at the card. */}
+      <p className="panel-start__hint" aria-hidden="true">
+        {t(LABELS[value][1])}
+      </p>
+    </>
   );
 }
 
@@ -59,28 +66,25 @@ export function PanelCopyPicker({
   onApply: (panel: PanelModel) => void;
 }) {
   const { t } = useI18n();
-  const name = useId();
   const [chosen, setChosen] = useState<string | undefined>(panels[0]?.id);
   const panel = panels.find((p) => p.id === chosen);
   return (
     <section className="panel-copy" aria-label={t("analyses.start.panel")}>
-      <fieldset className="radio-group">
-        <legend className="visually-hidden">{t("analyses.start.panelPick")}</legend>
+      <RadioGroup
+        label={t("analyses.start.panelPick")}
+        hideLabel
+        value={chosen ?? null}
+        onChange={setChosen}
+      >
         {panels.map((p) => (
-          <label key={p.id} className="radio">
-            <input
-              type="radio"
-              name={name}
-              checked={chosen === p.id}
-              onChange={() => setChosen(p.id)}
-            />
-            <span>
-              {p.title === "" ? t("dashboards.panel.untitled") : p.title}{" "}
-              <span className="analysis-row__detail">{visualizationName(t, p.type)}</span>
-            </span>
-          </label>
+          <Radio
+            key={p.id}
+            value={p.id}
+            label={p.title === "" ? t("dashboards.panel.untitled") : p.title}
+            detail={visualizationName(t, p.type)}
+          />
         ))}
-      </fieldset>
+      </RadioGroup>
       <div className="analysis-picker__foot">
         <span className="analysis-row__detail">{t("analyses.start.panelCopyHint")}</span>
         <Button

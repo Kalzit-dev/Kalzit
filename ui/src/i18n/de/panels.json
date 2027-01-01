@@ -560,7 +560,7 @@
   "panels.legend.moreValues": "3 weitere: erste und letzte Zeile, Zeitpunkt des Max",
   "panels.legend.percentileNumber": "Perzentil (1 bis 99)",
   "panels.legend.addPercentile": "Hinzufügen",
-  "panels.legend.chosen": "{count} gewählt · Leertaste wählt, die Liste bleibt offen",
+  "panels.legend.chosen": "{count} gewählt · Enter wählt, die Liste bleibt offen",
   "panels.legend.valuesFull": "Höchstens {max} Werte je Panel.",
   "panels.legend.moveHint": "Alt und die Pfeiltasten verschieben den Wert.",
   "panels.legend.someOf": "{shown} von {total} Reihen",

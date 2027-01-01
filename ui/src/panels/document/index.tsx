@@ -16,6 +16,7 @@ import { Button } from "../../components/Button";
 import { Field, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { useScrollStop } from "../../components/useScrollStop";
+import { ValueButton } from "../../components/ValueButton";
 import { OptionField } from "../optionFilter";
 import { DocumentCardPreview } from "../picker/previews";
 import {
@@ -67,9 +68,9 @@ function Value({ value, depth, pick }: { value: unknown; depth: number; pick: Pi
         {pick === undefined || isContainer(value) ? (
           <span>{summary}</span>
         ) : (
-          <button type="button" className="value-pick" onClick={() => pick(value)}>
+          <ValueButton look="value" onClick={() => pick(value)}>
             {summary}
-          </button>
+          </ValueButton>
         )}
         <span className="doc-tree__type">{typeLabel(t, typeOf(value))}</span>
       </span>

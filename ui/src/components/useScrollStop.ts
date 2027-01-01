@@ -5,6 +5,9 @@ export interface ScrollStop {
   ref: RefCallback<HTMLElement>;
   /** Whether its content is larger than the box now. */
   overflows: boolean;
+  /** Which way it is larger: wider than the box, higher than the box. */
+  wide: boolean;
+  tall: boolean;
   /**
    * To spread on the box: in the tab order while it scrolls, its focus ring drawn inside, and
    * with `name` a named group.
@@ -37,17 +40,18 @@ export function useScrollStop({
   name,
   sideways = false,
 }: ScrollStopOptions = {}): ScrollStop {
-  const [overflows, setOverflows] = useState(false);
+  const [wide, setWide] = useState(false);
+  const [tall, setTall] = useState(false);
+  const overflows = wide || (!sideways && tall);
   const ref = useCallback(
     (box: HTMLElement | null) => {
       if (box === null || typeof ResizeObserver === "undefined") {
         return undefined;
       }
-      const check = () =>
-        setOverflows(
-          box.scrollWidth > box.clientWidth + 1 ||
-            (!sideways && box.scrollHeight > box.clientHeight + 1),
-        );
+      const check = () => {
+        setWide(box.scrollWidth > box.clientWidth + 1);
+        setTall(box.scrollHeight > box.clientHeight + 1);
+      };
       const resize = new ResizeObserver(check);
       // The box and what it holds now: content that replaces a loading state is watched too.
       const watch = () => {
@@ -62,15 +66,20 @@ export function useScrollStop({
         typeof MutationObserver === "undefined" ? undefined : new MutationObserver(watch);
       added?.observe(box, { childList: true, characterData: text, subtree: text });
       watch();
+      // A font that arrives after the first look makes text narrower or wider, but neither the box
+      // nor the `code` in it changes its own size: the observer does not see it.
+      const fonts = typeof document === "undefined" ? undefined : document.fonts;
+      fonts?.addEventListener?.("loadingdone", check);
       return () => {
+        fonts?.removeEventListener?.("loadingdone", check);
         resize.disconnect();
         added?.disconnect();
       };
     },
-    [text, sideways],
+    [text],
   );
   if (!overflows) {
-    return { ref, overflows, stop: {} };
+    return { ref, overflows, wide, tall, stop: {} };
   }
   const named =
     name === undefined
@@ -78,5 +87,5 @@ export function useScrollStop({
       : "label" in name
         ? ({ role: "group", "aria-label": name.label } as const)
         : ({ role: "group", "aria-labelledby": name.labelledBy } as const);
-  return { ref, overflows, stop: { tabIndex: 0, "data-scroll-stop": "", ...named } };
+  return { ref, overflows, wide, tall, stop: { tabIndex: 0, "data-scroll-stop": "", ...named } };
 }

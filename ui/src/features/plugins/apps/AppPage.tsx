@@ -208,7 +208,7 @@ function AppHost({
           </p>
         </div>
         {app.pages.length > 1 ? (
-          <nav className="tabs app-bar__pages" aria-label={t("apps.pages")}>
+          <nav className="tabs" aria-label={t("apps.pages")}>
             {app.pages.map((page) => (
               <Link
                 key={page.id}

@@ -10,10 +10,12 @@ import {
   useState,
 } from "react";
 import { ApiError } from "../../api/client";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
 import { Field, FieldHint } from "../../components/Field";
 import { Notice } from "../../components/Notice";
+import { PageHeader } from "../../components/PageHeader";
 import { TabPanel, Tabs } from "../../components/Tabs";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
@@ -616,32 +618,43 @@ export function DashboardSettingsPage({
     <>
       <Breadcrumbs crumbs={[...trail, { label: t("dashboards.settings.title") }]} />
       <div className="page dash-settings">
-        <div className="page__top">
-          <div className="page__header">
-            <h1>{t("dashboards.settings.title")}</h1>
-            <p className="page__lead">{model.title}</p>
-          </div>
-          <div className="page__actions">
-            {dirty || unsaved ? (
-              <span className="dash-settings__unsaved" role="status">
-                {t("dashboards.settingsPage.unsaved")}
-              </span>
-            ) : null}
-            <Button onClick={back}>
-              {dirty ? t("dashboards.settingsPage.discard") : t("dashboards.settingsPage.back")}
-            </Button>
-            {canEdit && onApply !== undefined ? (
-              <Button disabled={!dirty} onClick={() => apply(onApply)}>
-                {t("dashboards.editor.apply")}
-              </Button>
-            ) : null}
-            {canEdit ? (
-              <Button variant="primary" disabled={!dirty && !unsaved} onClick={save}>
-                {t("dashboards.settingsPage.save")}
-              </Button>
-            ) : null}
-          </div>
-        </div>
+        <PageHeader
+          title={t("dashboards.settings.title")}
+          lead={model.title}
+          back={
+            <BackLink
+              link={{
+                to: "/dashboards/$dashboardId",
+                params: { dashboardId },
+                search: (prev) => ({ ...prev, section: undefined }),
+              }}
+            >
+              {t("dashboards.settingsPage.back")}
+            </BackLink>
+          }
+          action={
+            <>
+              {dirty || unsaved ? (
+                <span className="dash-settings__unsaved" role="status">
+                  {t("dashboards.settingsPage.unsaved")}
+                </span>
+              ) : null}
+              {dirty ? (
+                <Button onClick={back}>{t("dashboards.settingsPage.discard")}</Button>
+              ) : null}
+              {canEdit && onApply !== undefined ? (
+                <Button disabled={!dirty} onClick={() => apply(onApply)}>
+                  {t("dashboards.editor.apply")}
+                </Button>
+              ) : null}
+              {canEdit ? (
+                <Button variant="primary" disabled={!dirty && !unsaved} onClick={save}>
+                  {t("dashboards.settingsPage.save")}
+                </Button>
+              ) : null}
+            </>
+          }
+        />
         <div className="dash-settings__layout">
           <nav className="dash-settings__nav" aria-label={t("dashboards.settingsPage.nav")}>
             <Field

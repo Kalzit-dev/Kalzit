@@ -1,7 +1,7 @@
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
-import { Field, FieldHint, Input } from "../../components/Field";
+import { Field, FieldHint, FieldLabel, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import type { GroupLevel } from "../../features/datasources/heldResults";
 import { useI18n } from "../../i18n/i18n";
@@ -786,11 +786,11 @@ function LabelStyles({
   const number = new Intl.NumberFormat(language);
   return (
     <fieldset className="graph-options__labels">
-      <legend className="field__label">
+      <FieldLabel>
         {colors === null
           ? t("graphCanvas.options.labelShapes")
           : t("graphCanvas.options.labelStyles")}
-      </legend>
+      </FieldLabel>
       {colors === null ? null : <Hint>{t("graphCanvas.options.labelColorsHint")}</Hint>}
       <Hint>{t("graphCanvas.options.labelShapesHint")}</Hint>
       {labels.map(({ label, count }) => (

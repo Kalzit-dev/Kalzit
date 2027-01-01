@@ -95,6 +95,10 @@
     }
   }
 
+  .browser.analyses-browser--flat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .analysis-row__title {
     display: grid;
     gap: var(--space-half);
@@ -350,41 +354,12 @@
     min-width: 0;
   }
 
-  .analysis-picker__options {
-    display: grid;
-    max-height: var(--size-list-max);
-    margin: 0;
-    padding: 0;
-    overflow: auto;
-    list-style: none;
-  }
-
+  /* An analysis in the list: its source's mark before the name. */
   .analysis-picker__option {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-  }
-
-  .analysis-picker__option:hover {
-    background: var(--bg-hover);
-  }
-
-  /* The chosen one: a neutral tint and weight, no frame. */
-  .analysis-picker__option[aria-selected="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .analysis-picker__option[aria-disabled="true"] {
-    color: var(--text-muted);
-    cursor: default;
-  }
-
-  .analysis-picker__options:focus-visible {
-    outline: var(--focus-outline);
+    min-width: 0;
   }
 
   .analysis-picker__count {
@@ -430,13 +405,6 @@
     overflow: auto;
   }
 
-  .analysis-picker__choice {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    font-size: var(--font-size-sm);
-  }
-
   .analysis-picker__foot {
     display: flex;
     flex-wrap: wrap;
@@ -448,35 +416,13 @@
   /* How a new panel begins */
 
   .panel-start {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(var(--size-column), 1fr));
-    gap: var(--space-2);
+    margin: 0 0 var(--space-1);
+  }
+
+  .panel-start__hint {
     margin: 0 0 var(--space-3);
-    padding: 0;
-    border: 0;
-  }
-
-  .panel-start__option {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    cursor: pointer;
-  }
-
-  .panel-start__option:hover {
-    background: var(--bg-hover);
-  }
-
-  /* The chosen start: a neutral tint, the frame stays as it is. */
-  .panel-start__option:has(:checked) {
-    background: var(--bg-active);
-  }
-
-  .panel-start__label {
-    font-weight: var(--font-weight-medium);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
   }
 
   .panel-copy {
@@ -515,6 +461,17 @@
 
   .linked-query__note {
     padding: var(--space-2) var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  /* Where a saved analysis lies and what it asks: one quiet line under the page's title. */
+  /* The dot between two facts has the same room on both sides: a word space and this gap. */
+  .analysis-view__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
     color: var(--text-muted);
     font-size: var(--font-size-sm);
   }
@@ -562,5 +519,28 @@
     margin: 0 0 var(--space-2);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
+  }
+
+  /* The saved analysis' header: its history as a button, behind "..." where the page is narrow. */
+  .page:has(.analysis-view__versions) {
+    container: analysis-view / inline-size;
+  }
+
+  .analysis-view__versions {
+    display: contents;
+  }
+
+  .analysis-view__more {
+    display: none;
+  }
+
+  @container analysis-view (width < 48rem) {
+    .analysis-view__versions {
+      display: none;
+    }
+
+    .analysis-view__more {
+      display: contents;
+    }
   }
 }

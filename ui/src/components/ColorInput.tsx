@@ -61,6 +61,7 @@ export interface ColorInputProps {
    * wrong text gets the kit's own words.
    */
   status?: ((typed: TypedColor) => ColorStatus) | undefined;
+  /** Neither the picker nor the hex field can be used now. */
   disabled?: boolean;
   /** The hex field, to bring the focus back to it. */
   ref?: Ref<HTMLInputElement> | undefined;

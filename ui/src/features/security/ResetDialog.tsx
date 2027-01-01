@@ -14,7 +14,14 @@ import "./security.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 
 /** A person's second factor in a list of people (frame 7): methods, missing, or locked. */
-export function SecondFactorBadge({ summary }: { summary: SecondFactorSummary | undefined }) {
+export function SecondFactorBadge({
+  summary,
+  named = false,
+}: {
+  summary: SecondFactorSummary | undefined;
+  /** Where nothing beside it names the second factor: "Second factor missing", not "Missing". */
+  named?: boolean;
+}) {
   const { t, dateLocale } = useI18n();
   if (summary === undefined) {
     return null;
@@ -24,7 +31,9 @@ export function SecondFactorBadge({ summary }: { summary: SecondFactorSummary | 
     .join(", ");
   let text = methods;
   if (summary.methods.length === 0) {
-    text = summary.required ? t("security.admin.missing") : t("security.admin.none");
+    text = !summary.required
+      ? t("security.admin.none")
+      : t(named ? "security.admin.missingNamed" : "security.admin.missing");
   }
   return (
     <span
@@ -40,7 +49,9 @@ export function SecondFactorBadge({ summary }: { summary: SecondFactorSummary | 
       }
     >
       {summary.methods.length === 0 && summary.required ? <Icon name="alert" /> : null}
-      <span className="visually-hidden">{t("security.admin.label")}: </span>
+      {named && summary.methods.length === 0 ? null : (
+        <span className={named ? undefined : "visually-hidden"}>{t("security.admin.label")}: </span>
+      )}
       {text}
       {summary.lockedUntil === null ? null : (
         <>

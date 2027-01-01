@@ -1,6 +1,8 @@
 import { useId } from "react";
 import { Button } from "../components/Button";
-import { FieldHint } from "../components/Field";
+import { PictureTile } from "../components/ChoiceCard";
+import { FieldHint, FieldLabel } from "../components/Field";
+import { RadioGroup } from "../components/Radio";
 import { Segmented } from "../features/settings/rows";
 import { useI18n } from "../i18n/i18n";
 import {
@@ -51,9 +53,9 @@ export function ThemeChoice({
   return (
     <fieldset className="theme-choice" aria-labelledby={titleId}>
       <div className="theme-choice__heading">
-        <span className="field__label" id={titleId}>
+        <FieldLabel as="span" id={titleId}>
           {t("shell.preferences.theme")}
-        </span>
+        </FieldLabel>
         <FieldHint>{t("shell.preferences.themeLead")}</FieldHint>
       </div>
       <div className="theme-choice__mode">
@@ -116,37 +118,33 @@ function VariantTiles({
   onChange: (variant: string) => void;
 }) {
   const { t } = useI18n();
-  const name = useId();
-  const appliesId = useId();
   // The tile's picture names its variant on the side it belongs to, so tokens.css draws it with
   // that variant's tokens in that scheme.
   const sideAttribute = side === "light" ? "data-light" : "data-dark";
   return (
-    <fieldset className="theme-choice__variants" aria-describedby={appliesId}>
-      <legend className="theme-choice__legend">
-        <span className="theme-choice__label">
-          {t(side === "light" ? "theme.lightVariant" : "theme.darkVariant")}
-        </span>{" "}
-        <span className="theme-choice__applies" id={appliesId}>
-          {t(side === "light" ? "theme.appliesNote.light" : "theme.appliesNote.dark")}
+    <RadioGroup
+      columns={3}
+      label={
+        <span className="theme-choice__legend">
+          <span className="theme-choice__label">
+            {t(side === "light" ? "theme.lightVariant" : "theme.darkVariant")}
+          </span>{" "}
+          <span className="theme-choice__applies">
+            {t(side === "light" ? "theme.appliesNote.light" : "theme.appliesNote.dark")}
+          </span>
         </span>
-      </legend>
-      <div className="theme-choice__tiles">
-        {variants.map((variant) => (
-          <label key={variant} className="variant-tile">
-            <input
-              type="radio"
-              className="variant-tile__input visually-hidden"
-              name={name}
-              value={variant}
-              checked={variant === value}
-              onChange={() => onChange(variant)}
-            />
-            <span
-              className="variant-tile__preview"
-              {...{ [sideAttribute]: variant }}
-              aria-hidden="true"
-            >
+      }
+      value={value}
+      onChange={onChange}
+    >
+      {variants.map((variant) => (
+        <PictureTile
+          key={variant}
+          value={variant}
+          label={t(`theme.variant.${variant}`)}
+          hint={t(`theme.variantHint.${variant}`)}
+          picture={
+            <span className="variant-tile__preview" {...{ [sideAttribute]: variant }}>
               <span className="variant-tile__rail" />
               <span className="variant-tile__main">
                 <span className="variant-tile__card">
@@ -156,14 +154,9 @@ function VariantTiles({
                 <span className="variant-tile__button" />
               </span>
             </span>
-            <span className="variant-tile__text">
-              <span className="variant-tile__name">{t(`theme.variant.${variant}`)}</span>
-              <span className="variant-tile__hint">{t(`theme.variantHint.${variant}`)}</span>
-            </span>
-            <span className="variant-tile__dot" aria-hidden="true" />
-          </label>
-        ))}
-      </div>
-    </fieldset>
+          }
+        />
+      ))}
+    </RadioGroup>
   );
 }

@@ -1195,5 +1195,11 @@
   "datasources.reason.proxy.not_socks": "The proxy does not answer as SOCKS5. Check the start of the address: perhaps http://.",
   "datasources.reason.proxy.bad_answer": "The proxy’s answer could not be read.",
   "datasources.reason.proxy.connection_lost": "The connection to the proxy broke.",
-  "datasources.reason.graph.level_forbidden": "Community and component levels need the right to run queries on this data source."
+  "datasources.reason.graph.level_forbidden": "Community and component levels need the right to run queries on this data source.",
+  "datasources.reason.start.views_full": "You already have {max} views, the most one person can have. Delete one first.",
+  "datasources.reason.start.blocks_full": "A view holds at most {max} blocks. Remove one first.",
+  "datasources.reason.start.queries_full": "A view holds at most {max} panels and graphs. Remove one first.",
+  "datasources.reason.start.view_too_large": "This view is larger than {max} KB. Shorten the notes or remove blocks.",
+  "datasources.reason.start.last_view": "You cannot delete your last view. Reset it to follow the default again.",
+  "datasources.reason.start.view_unreadable": "This version of Kalzit cannot read the view; a newer one may have saved it. Reset it or delete it."
 }

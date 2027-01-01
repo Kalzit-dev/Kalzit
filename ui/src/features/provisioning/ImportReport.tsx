@@ -9,10 +9,12 @@ import type {
   ItemKind,
   ItemStatus,
 } from "../../api/generated/shapes";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { Button, buttonClass } from "../../components/Button";
+import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FigureTile, FigureTiles } from "../../components/FigureTile";
+import { PageHeader } from "../../components/PageHeader";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { readPreference, writePreference } from "../../lib/storage";
@@ -196,16 +198,6 @@ export function ImportReportPage() {
     document.title = documentTitle;
   }, [documentTitle]);
   const name = dashboard.data?.title ?? "";
-  const back = (
-    <Link
-      to="/dashboards/$dashboardId"
-      params={{ dashboardId }}
-      search={{}}
-      className={buttonClass()}
-    >
-      {t("provisioning.import.toDashboard")}
-    </Link>
-  );
   return (
     <div className="page prov-page">
       <Breadcrumbs
@@ -218,24 +210,26 @@ export function ImportReportPage() {
           { label: title },
         ]}
       />
-      <div className="page__top">
-        <div className="page__header">
-          <h1>{title}</h1>
-          {stored.data === undefined ? null : (
-            <p className="page__lead">
-              {t("provisioning.import.reportLead", {
+      <PageHeader
+        title={title}
+        lead={
+          stored.data === undefined
+            ? undefined
+            : t("provisioning.import.reportLead", {
                 source: stored.data.report.title,
                 date: dateTimeFormat(dateLocale, {
                   dateStyle: "medium",
                   timeStyle: "short",
                   ...zoneOption(timeZone),
                 }).format(stored.data.createdAt),
-              })}
-            </p>
-          )}
-        </div>
-        <div className="page__actions">{back}</div>
-      </div>
+              })
+        }
+        back={
+          <BackLink link={{ to: "/dashboards/$dashboardId", params: { dashboardId }, search: {} }}>
+            {t("provisioning.import.toDashboard")}
+          </BackLink>
+        }
+      />
       {stored.data !== undefined ? (
         <ReportView report={stored.data.report} />
       ) : isApiError(stored.error, "not_found") ? (

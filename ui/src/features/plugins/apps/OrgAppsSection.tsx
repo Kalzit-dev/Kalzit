@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId } from "react";
 import { Card } from "../../../components/Card";
 import { EmptyState } from "../../../components/EmptyState";
 import { Select } from "../../../components/Select";
+import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { Switch } from "../../../components/Switch";
 import { useI18n } from "../../../i18n/i18n";
 import { formatBytes } from "../../../lib/bytes";
@@ -10,7 +10,6 @@ import { showErrorToast, showToast } from "../../../lib/toasts";
 import { LoadState } from "../../admin/components/Section";
 import { errorText } from "../../admin/errors";
 import { errorReason, reasonText } from "../../datasources/reasons";
-import { RowFrame } from "../../settings/rows";
 import { useSettingsAccess } from "../../settings/SettingsLayout";
 import {
   APP_ROLES,
@@ -22,7 +21,6 @@ import {
   listAppSettings,
   updateAppSetting,
 } from "./api";
-import "../../settings/settings.css";
 import "./apps.css";
 
 /**
@@ -62,8 +60,6 @@ export function OrgAppsSection() {
 function AppCard({ orgId, app }: { orgId: string; app: AppSetting }) {
   const { t, language } = useI18n();
   const queryClient = useQueryClient();
-  const blockId = useId();
-  const roleId = useId();
   const change = useMutation({
     mutationFn: (input: { patch: { minRole?: AppRole; blocked?: boolean }; undo: boolean }) =>
       updateAppSetting(orgId, app.id, input.patch),
@@ -93,46 +89,29 @@ function AppCard({ orgId, app }: { orgId: string; app: AppSetting }) {
     },
   });
   return (
-    <Card aria-label={app.name}>
-      <div className="app-setting__head">
+    <SettingCard
+      title={app.name}
+      mark={
         <span className="app-mark" aria-hidden="true">
           {appInitials(app.name)}
         </span>
-        <div>
-          <h3 className="app-setting__name">{app.name}</h3>
-          <p className="app-setting__sub">
-            {t("apps.storageUsed", { size: formatBytes(app.usedBytes, language) })}
-          </p>
-        </div>
-      </div>
-      <RowFrame
-        id={`${app.id}.blocked`}
-        title={t("apps.block")}
-        titleId={blockId}
-        description={t("apps.blockHint")}
-        found={false}
-      >
+      }
+      titleAs="h3"
+      lead={t("apps.storageUsed", { size: formatBytes(app.usedBytes, language) })}
+    >
+      <SettingRow label={t("apps.block")} help={t("apps.blockHint")}>
         <Switch
           checked={app.blocked}
-          aria-labelledby={blockId}
-          aria-describedby={`${blockId}-description`}
           aria-disabled={change.isPending}
           onChange={(event) =>
             change.mutate({ patch: { blocked: event.currentTarget.checked }, undo: false })
           }
         />
-      </RowFrame>
-      <RowFrame
-        id={`${app.id}-role`}
-        title={t("apps.who")}
-        titleId={roleId}
-        description={t("apps.whoHint")}
-        found={false}
-      >
+      </SettingRow>
+      <SettingRow label={t("apps.who")} help={t("apps.whoHint")} width="field">
         <Select
           value={app.minRole}
           disabled={app.blocked || change.isPending}
-          aria-labelledby={roleId}
           onChange={(role) => change.mutate({ patch: { minRole: role as AppRole }, undo: false })}
         >
           {APP_ROLES.map((role) => (
@@ -141,7 +120,7 @@ function AppCard({ orgId, app }: { orgId: string; app: AppSetting }) {
             </option>
           ))}
         </Select>
-      </RowFrame>
-    </Card>
+      </SettingRow>
+    </SettingCard>
   );
 }

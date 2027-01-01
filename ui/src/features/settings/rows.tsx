@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import {
   ACCENTS,
   checkAccent,
@@ -8,10 +8,17 @@ import {
 } from "../../appearance/contrast";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { ColorInput } from "../../components/ColorInput";
 import { Dialog } from "../../components/Dialog";
-import { Field, FieldError, Input, Textarea } from "../../components/Field";
-import { Icon } from "../../components/Icon";
+import { Input, Textarea } from "../../components/Field";
 import { SegmentedControl } from "../../components/SegmentedControl";
+import { Select } from "../../components/Select";
+import {
+  type SettingControlProps,
+  SettingRow,
+  type SettingState,
+} from "../../components/SettingRow";
+import { SwatchGroup } from "../../components/SwatchGroup";
 import { Switch } from "../../components/Switch";
 import { getLanguage, LANGUAGES, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { REGIONAL_FORMATS } from "../../lib/regionalFormat";
@@ -25,15 +32,14 @@ import type { useSettingChanges } from "../admin/components/Settings";
 import { rangeLabel } from "../dashboards/rangeLabel";
 import { TimeRangePicker } from "../dashboards/TimeRangePicker";
 import type { TextRange } from "../dashboards/timeRange";
+import { environmentName } from "./environment";
 import "../admin/admin.css";
 import "./settings.css";
-import { Select } from "../../components/Select";
 
 /**
- * One row of a settings card: title, one-line description and a source badge on the left, the
- * control on the right. Every control applies its value as soon as it is committed (a choice
- * made, a field left or Enter), with an undo notice; values from kalzit.toml, the environment or
- * a missing permission show read-only with the reason as a badge.
+ * The settings of the server's list on the kit's `SettingRow`. Every control applies its value as
+ * soon as it is committed (a choice made, a field left or Enter), with an undo notice; a value
+ * from kalzit.toml or the environment stays where it is, turned off, and says who holds it.
  */
 
 export type Changes = ReturnType<typeof useSettingChanges>;
@@ -45,15 +51,64 @@ export interface Choice {
 
 const INHERIT = "inherit";
 
+/** Settings whose choices stand side by side: a segmented control, swatches or check boxes. */
+const SIDE_BY_SIDE: ReadonlySet<string> = new Set([
+  "appearance.default_theme",
+  "appearance.default_theme_light",
+  "appearance.default_theme_dark",
+  "appearance.accent",
+  "security.two_factor_required",
+  "security.two_factor_methods",
+]);
+
+/** Decimal for the graph's sizes; the others have defaults in powers of two, as mail servers count. */
+const MB = { scale: 1_000_000, unit: "MB" };
+const MIB = { scale: 1024 * 1024, unit: "MB" };
+
 /**
- * Sizes entered in a larger unit than they are stored in: the field shows and takes megabytes,
- * the setting keeps bytes as before.
+ * Sizes entered in a larger unit than they are stored in: the field shows and takes megabytes (or
+ * kilobytes), the setting keeps bytes as before.
  */
 const UNITS: Readonly<Record<string, { scale: number; unit: string }>> = {
-  "graph.max_exploration_bytes": { scale: 1_000_000, unit: "MB" },
-  "graph.hold_max_result_bytes": { scale: 1_000_000, unit: "MB" },
-  "graph.hold_max_server_bytes": { scale: 1_000_000, unit: "MB" },
+  "graph.max_exploration_bytes": MB,
+  "graph.hold_max_result_bytes": MB,
+  "graph.hold_max_server_bytes": MB,
+  "sharing.snapshot_max_bytes": MIB,
+  "sharing.snapshot_bytes_per_org": MIB,
+  "reports.max_attachment_bytes": MIB,
+  "datasources.max_response_bytes": MIB,
+  "datasources.max_inflight_bytes": MIB,
+  "datasources.cache_max_bytes": MIB,
+  "datasources.algorithm_max_memory_bytes": MIB,
+  "alerting.webhook_max_bytes": { scale: 1024, unit: "KB" },
 };
+
+/** Times kept in seconds that only the file sets: read in a unit a person counts in. */
+const DURATIONS: ReadonlySet<string> = new Set([
+  "security.hsts_max_age_secs",
+  "security.login_window_secs",
+  "security.setup_window_secs",
+]);
+
+/**
+ * Seconds in the largest unit that divides them evenly, so no time is rounded: 900 are
+ * "15 minutes", 300 "5 minutes" and 100 stay "100 seconds".
+ */
+function durationText(language: string, seconds: number): string {
+  const [size, unit] =
+    (
+      [
+        [86_400, "day"],
+        [3600, "hour"],
+        [60, "minute"],
+      ] as const
+    ).find(([size]) => seconds >= size && seconds % size === 0) ?? ([1, "second"] as const);
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit,
+    unitDisplay: "long",
+  }).format(seconds / size);
+}
 
 /** A number as the language writes it (10,000 or 10.000). */
 export function numberText(language: string, value: number): string {
@@ -169,6 +224,11 @@ function choicesOf(t: Translate, key: string): Choice[] | undefined {
   }
 }
 
+/** The setting is chosen from a list, so its control never shows a value that does not apply. */
+function hasChoices(t: Translate, key: string, choices: readonly Choice[] | undefined): boolean {
+  return key === "appearance.time_zone" || choices !== undefined || choicesOf(t, key) !== undefined;
+}
+
 let zoneList: string[] | undefined;
 function timeZones(): string[] {
   if (zoneList === undefined) {
@@ -240,6 +300,9 @@ export function shownValue(
     return rangeLabel(t, extra.language as "de" | "en", value, extra.timeZone);
   }
   if (typeof value === "number") {
+    if (DURATIONS.has(key)) {
+      return durationText(extra.language, value);
+    }
     const unit = UNITS[key];
     return unit === undefined
       ? numberText(extra.language, value)
@@ -262,79 +325,51 @@ export function lockHint(
   return setting.editable ? undefined : t("settings.lockHint.config");
 }
 
-/**
- * Why the row is read-only, as its badge; undefined when it can be changed. A locked value's badge
- * stays one word: the lock line under it (lockHint) says where the value is set.
- */
-export function lockedBadge(t: Translate, setting: Setting, canWrite: boolean): string | undefined {
-  if (lockHint(t, setting) !== undefined) {
-    return t("settings.locked.short");
+/** The width a setting's control takes in its card; a switch or a few choices keep their own. */
+function controlWidth(t: Translate, setting: Setting, choices?: readonly Choice[]) {
+  const { key, value } = setting;
+  if (SIDE_BY_SIDE.has(key) || typeof value === "boolean" || isTextRange(value)) {
+    return undefined;
   }
-  return canWrite ? undefined : t("settings.locked.noWrite");
+  if (key === "appearance.time_zone" || (choices ?? choicesOf(t, key)) !== undefined) {
+    return "field" as const;
+  }
+  return typeof value === "number" || setting.integer === true
+    ? ("number" as const)
+    : ("field" as const);
 }
 
-export function RowFrame({
-  id,
-  title,
-  titleId,
-  description,
-  note,
-  badge,
-  lock,
-  error,
-  errorId,
-  children,
-  found,
-}: {
-  id: string;
-  title: ReactNode;
-  titleId: string;
-  description: ReactNode;
-  /** A line below the description that is not part of the setting, e.g. who it does not reach. */
-  note?: ReactNode;
-  badge?: string | undefined;
-  /** Where a locked value is set (lockHint), with a lock icon. */
-  lock?: string | undefined;
-  error?: string | undefined;
-  errorId?: string;
-  children: ReactNode;
-  found: boolean;
-}) {
-  return (
-    <div
-      id={id}
-      className={found ? "settings-row settings-row--found" : "settings-row"}
-      tabIndex={-1}
-    >
-      <div className="settings-row__text">
-        <h3 className="settings-row__title" id={titleId}>
-          {title}
-        </h3>
-        {description === null || description === "" ? null : (
-          <p className="settings-row__description" id={`${titleId}-description`}>
-            {description}
-          </p>
-        )}
-        {note === undefined ? null : <div className="settings-row__note">{note}</div>}
-        {badge === undefined ? null : <span className="settings-badge">{badge}</span>}
-        {lock === undefined ? null : (
-          <p className="settings-lock" id={`${titleId}-lock`}>
-            <Icon name="lock" />
-            {lock}
-          </p>
-        )}
-        {error === undefined ? null : (
-          <FieldError id={errorId} announce={false}>
-            {error}
-          </FieldError>
-        )}
-      </div>
-      <div className="settings-row__control">{children}</div>
-    </div>
-  );
+/**
+ * What the line under a setting says (board SettingsRedesign2, frame 6): who holds a value that
+ * cannot be changed here, or that the value differs from the default, with the way back.
+ */
+export function settingState(
+  t: Translate,
+  setting: Setting,
+  changes: Changes,
+  shown: (value: unknown) => string,
+): SettingState | undefined {
+  if (lockHint(t, setting) !== undefined) {
+    return {
+      kind: "overridden",
+      source: setting.source === "env" ? environmentName(setting.key) : "kalzit.toml",
+    };
+  }
+  if (
+    setting.source !== "database" ||
+    JSON.stringify(setting.value) === JSON.stringify(setting.default)
+  ) {
+    return undefined;
+  }
+  return {
+    kind: "changed",
+    defaultText: shown(setting.default),
+    onReset: () => changes.reset(setting),
+  };
 }
 
-export function SettingRow({
+/** One setting of the server's list, drawn by its type, that applies as soon as it is committed. */
+export function RegistrySettingRow({
   setting,
   rowId,
   changes,
@@ -348,6 +383,7 @@ export function SettingRow({
   setting: Setting;
   rowId: string;
   changes: Changes;
+  /** False shows the values as text; the card says once why (`settings.readOnly`). */
   canWrite: boolean;
   /** An organization's override: offers "Like the server". */
   inheritable: boolean;
@@ -359,83 +395,85 @@ export function SettingRow({
   choices?: Choice[] | undefined;
 }) {
   const { t, language, timeZone } = useI18n();
-  const titleId = useId();
-  const errorId = `${titleId}-error`;
   const text = settingText(t, setting);
-  const badge = lockedBadge(t, setting, canWrite);
-  const lock = lockHint(t, setting);
-  const error = changes.rejected?.key === setting.key ? changes.rejected.message : undefined;
-  const commit = (value: unknown) => changes.apply(setting, value);
-  const described = [
-    error === undefined ? undefined : errorId,
-    `${titleId}-description`,
-    lock === undefined ? undefined : `${titleId}-lock`,
-  ];
-  const labelled = {
-    "aria-labelledby": titleId,
-    "aria-describedby": described.filter((id) => id !== undefined).join(" "),
+  const locked = lockHint(t, setting) !== undefined;
+  const readOnly = !locked && !canWrite;
+  // What was typed and is no value at all; it goes with the value or the language it was about.
+  const [typed, setTyped] = useState<{ text: string; value: unknown; language: string } | null>(
+    null,
+  );
+  // Counts the discarded drafts: the field then shows the stored value again.
+  const [discarded, setDiscarded] = useState(0);
+  const problem =
+    typed !== null && typed.value === setting.value && typed.language === language
+      ? typed.text
+      : undefined;
+  const rejected = changes.rejected?.key === setting.key ? changes.rejected.message : undefined;
+  const error = problem ?? rejected;
+  const shown = (value: unknown) => {
+    const known = choices?.find((choice) => choice.value === value)?.label;
+    return known ?? shownValue(t, setting.key, value, { language, timeZone });
   };
-
-  let control: ReactNode;
-  if (lock !== undefined) {
-    // Set in kalzit.toml or the environment: the control as it would be, turned off, so the value
-    // reads the same as everywhere else and nothing can be committed (so there is no undo either).
-    control = (
-      <LockedControl>
-        <Control
-          setting={setting}
-          inheritable={inheritable}
-          pending={false}
-          labelled={labelled}
-          invalid={false}
-          onCommit={() => undefined}
-          choices={choices}
-        />
-      </LockedControl>
-    );
-  } else if (badge !== undefined) {
-    const shown = shownValue(t, setting.key, setting.value, { language, timeZone });
-    // Addresses, paths and numbers in the code font; words ("not set", "On") in the text font.
-    const raw =
-      shown === String(setting.value) ||
-      typeof setting.value === "number" ||
-      (Array.isArray(setting.value) && setting.value.length > 0);
-    control = (
-      <output
-        className={raw ? "settings-value settings-value--code" : "settings-value"}
-        aria-labelledby={titleId}
-      >
-        {shown}
-      </output>
-    );
-  } else {
-    control = (
-      <Control
-        setting={setting}
-        inheritable={inheritable}
-        pending={changes.pending}
-        labelled={labelled}
-        invalid={error !== undefined}
-        onCommit={commit}
-        choices={choices}
-      />
-    );
-  }
+  const width = controlWidth(t, setting, choices);
+  // A field keeps what was typed; a switch or a list already shows the value that applies.
+  const drafts = width !== undefined && !hasChoices(t, setting.key, choices);
   return (
-    <RowFrame
+    <SettingRow
       id={rowId}
-      title={text.label ?? <code translate="no">{setting.key}</code>}
-      titleId={titleId}
-      description={description ?? text.description}
+      label={text.label ?? <code translate="no">{setting.key}</code>}
+      help={description ?? text.description}
       note={note}
-      badge={badge}
-      lock={lock}
+      state={readOnly ? undefined : settingState(t, setting, changes, shown)}
       error={error}
-      errorId={errorId}
+      inEffect={error === undefined || !drafts ? undefined : shown(setting.value)}
+      onDiscard={() => {
+        setTyped(null);
+        setDiscarded((count) => count + 1);
+        changes.dismiss();
+      }}
+      width={readOnly ? undefined : width}
       found={found}
     >
-      {control}
-    </RowFrame>
+      {(labelled) => {
+        if (readOnly) {
+          const value = shown(setting.value);
+          // Addresses, paths and numbers in the code font; words ("not set", "On") in the text font.
+          const raw =
+            value === String(setting.value) ||
+            typeof setting.value === "number" ||
+            (Array.isArray(setting.value) && setting.value.length > 0);
+          return (
+            <output
+              className={raw ? "settings-value settings-value--code" : "settings-value"}
+              aria-labelledby={labelled["aria-labelledby"]}
+            >
+              {value}
+            </output>
+          );
+        }
+        const control = (
+          <Control
+            setting={setting}
+            inheritable={inheritable}
+            pending={!locked && changes.pending}
+            labelled={labelled}
+            discarded={discarded}
+            onProblem={(text) =>
+              setTyped(text === undefined ? null : { text, value: setting.value, language })
+            }
+            onCommit={(value) => {
+              if (!locked) {
+                changes.apply(setting, value);
+              }
+            }}
+            choices={choices}
+          />
+        );
+        // Set in kalzit.toml or the environment: the control as it would be, turned off, so the
+        // value reads the same as everywhere else and there is nothing to undo.
+        return locked ? <LockedControl>{control}</LockedControl> : control;
+      }}
+    </SettingRow>
   );
 }
 
@@ -461,8 +499,11 @@ interface ControlProps {
   setting: Setting;
   inheritable: boolean;
   pending: boolean;
-  labelled: { "aria-labelledby": string; "aria-describedby": string };
-  invalid: boolean;
+  labelled: SettingControlProps;
+  /** Goes up when the draft of a field is to give way to the stored value. */
+  discarded: number;
+  /** What was typed is no value; the row says so. */
+  onProblem: (text: string | undefined) => void;
   onCommit: (value: unknown) => void;
   /** Choices the page knows (the providers for a function), in place of a fixed list. */
   choices?: Choice[] | undefined;
@@ -563,7 +604,6 @@ function Control(props: ControlProps) {
     const current = String(value);
     return (
       <Select
-        className="settings-select"
         value={current}
         title={
           current === INHERIT
@@ -594,7 +634,6 @@ function Control(props: ControlProps) {
     const numeric = typeof choices[0]?.value === "number";
     return (
       <Select
-        className="settings-select"
         value={String(value)}
         title={value === INHERIT ? t("settings.inherit") : choiceTitle(choices, value)}
         aria-disabled={pending}
@@ -638,7 +677,15 @@ function Control(props: ControlProps) {
   return <TextField {...props} />;
 }
 
-function TextField({ setting, inheritable, pending, labelled, invalid, onCommit }: ControlProps) {
+function TextField({
+  setting,
+  inheritable,
+  pending,
+  labelled,
+  discarded,
+  onProblem,
+  onCommit,
+}: ControlProps) {
   const { t, language } = useI18n();
   // A number by the setting's type: also while an organization's value inherits the server's.
   const numeric = typeof setting.value === "number" || setting.integer === true;
@@ -658,21 +705,21 @@ function TextField({ setting, inheritable, pending, labelled, invalid, onCommit 
   const [draft, setDraft] = useState(() => textOf(setting.value));
   const [shown, setShown] = useState(setting.value);
   const [shownIn, setShownIn] = useState(language);
-  const [local, setLocal] = useState<string | undefined>(undefined);
+  const [seen, setSeen] = useState(discarded);
   // A new value or a new language: the field shows the value as that language writes it, so a
-  // draft in the old language's separators is never read in the new one.
-  if (shown !== setting.value || shownIn !== language) {
+  // draft in the old language's separators is never read in the new one. A discarded draft too.
+  if (shown !== setting.value || shownIn !== language || seen !== discarded) {
     setShown(setting.value);
     setShownIn(language);
+    setSeen(discarded);
     setDraft(textOf(setting.value));
-    setLocal(undefined);
   }
   const committed = useRef<string | null>(null);
   function commit() {
     // What the field shows for the stored value is that value, also where it would not read
     // back as typed (1,234,000 bytes shows as "1.234" MB): nothing to check or send.
     if (draft === textOf(setting.value)) {
-      setLocal(undefined);
+      onProblem(undefined);
       return;
     }
     let next: unknown = draft;
@@ -684,32 +731,27 @@ function TextField({ setting, inheritable, pending, labelled, invalid, onCommit 
     if (numeric && !inherit) {
       const number = parseNumber(language, draft, integer);
       if (number === undefined) {
-        setLocal(t("admin.settings.invalidNumber"));
+        onProblem(t("admin.settings.invalidNumber"));
         return;
       }
       next = unit === undefined ? number : Math.round(number * unit.scale);
     } else if (numeric) {
       next = INHERIT;
     }
-    setLocal(undefined);
+    onProblem(undefined);
     const textValue = JSON.stringify(next);
     if (textValue !== JSON.stringify(setting.value) && committed.current !== textValue) {
       committed.current = textValue;
       onCommit(next);
     }
   }
-  const unitClass = unit === undefined ? "" : " settings-input--unit";
   const input = (
     <Input
-      className={
-        numeric ? `settings-input settings-input--number${unitClass}` : `settings-input${unitClass}`
-      }
       type="text"
       inputMode={integer ? "numeric" : numeric ? "decimal" : undefined}
       value={draft}
       placeholder={inherits ? t("settings.inherit") : undefined}
       readOnly={pending}
-      aria-invalid={invalid || local !== undefined ? true : undefined}
       {...labelled}
       onChange={(event) => {
         committed.current = null;
@@ -724,29 +766,26 @@ function TextField({ setting, inheritable, pending, labelled, invalid, onCommit 
       }}
     />
   );
-  return (
-    <div className="settings-field">
-      {unit === undefined ? (
-        input
-      ) : (
-        <span className="settings-unit">
-          {input}
-          <span className="settings-unit__name">{unit.unit}</span>
-        </span>
-      )}
-      {local === undefined ? null : <FieldError announce={false}>{local}</FieldError>}
-    </div>
+  return unit === undefined ? (
+    input
+  ) : (
+    <span className="settings-unit">
+      {input}
+      <span className="settings-unit__name">{unit.unit}</span>
+    </span>
   );
 }
 
 /** A list of texts (folders, hosts), one per line. */
-function ListField({ setting, pending, labelled, invalid, onCommit }: ControlProps) {
+function ListField({ setting, pending, labelled, discarded, onCommit }: ControlProps) {
   const { t } = useI18n();
   const items = Array.isArray(setting.value) ? (setting.value as unknown[]).map(String) : [];
   const [draft, setDraft] = useState(items.join("\n"));
   const [shown, setShown] = useState(setting.value);
-  if (shown !== setting.value) {
+  const [seen, setSeen] = useState(discarded);
+  if (shown !== setting.value || seen !== discarded) {
     setShown(setting.value);
+    setSeen(discarded);
     setDraft(items.join("\n"));
   }
   function commit() {
@@ -759,20 +798,18 @@ function ListField({ setting, pending, labelled, invalid, onCommit }: ControlPro
     }
   }
   return (
-    <span className="settings-field">
+    <>
       <Textarea
         mono
-        className="settings-list"
         value={draft}
         readOnly={pending}
         rows={Math.min(6, Math.max(2, items.length + 1))}
-        aria-invalid={invalid ? true : undefined}
         {...labelled}
         onChange={(event) => setDraft(event.currentTarget.value)}
         onBlur={commit}
       />
       <span className="settings-hint">{t("settings.listHint")}</span>
-    </span>
+    </>
   );
 }
 
@@ -788,7 +825,7 @@ export function Segmented({
   onChange,
   disabled = false,
 }: {
-  labelled: { "aria-labelledby": string };
+  labelled: SettingControlProps;
   value: string;
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
@@ -799,6 +836,8 @@ export function Segmented({
     <div className="settings-segmented">
       <SegmentedControl
         labelledBy={labelled["aria-labelledby"]}
+        aria-describedby={labelled["aria-describedby"]}
+        aria-invalid={labelled["aria-invalid"]}
         value={value}
         options={options}
         onChange={onChange}
@@ -836,67 +875,59 @@ function AccentPicker({
 }: {
   value: string;
   inheritable: boolean;
-  labelled: { "aria-labelledby": string };
+  labelled: SettingControlProps;
   onChange: (value: string) => void;
 }) {
   const { t } = useI18n();
   const [customOpen, setCustomOpen] = useState(false);
   const custom = value !== INHERIT && !(ACCENTS as readonly string[]).includes(value);
-  const swatches: { value: string; label: string }[] = [
-    ...(inheritable ? [{ value: INHERIT, label: t("settings.accent.inheritSwatch") }] : []),
-    ...ACCENTS.map((accent) => ({ value: accent, label: t(`settings.accent.${accent}`) })),
-  ];
+  const swatch = (accent: string) => (
+    <span
+      className={
+        accent === INHERIT
+          ? "settings-accent-chip settings-accent-chip--inherit"
+          : "settings-accent-chip"
+      }
+      data-accent={accent === INHERIT ? undefined : accent}
+    />
+  );
   return (
-    <div className="settings-accent">
-      <div
-        className="settings-swatches"
-        role="radiogroup"
-        aria-labelledby={labelled["aria-labelledby"]}
-      >
-        {swatches.map((swatch) => {
-          const checked = swatch.value === value;
-          return (
-            // biome-ignore lint/a11y/useSemanticElements: radio buttons as buttons, so a choice applies at once
-            <button
-              key={swatch.value}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              aria-label={swatch.label}
-              title={swatch.label}
-              className={
-                swatch.value === INHERIT
-                  ? "settings-swatch settings-swatch--inherit"
-                  : "settings-swatch"
-              }
-              data-accent={swatch.value === INHERIT ? undefined : swatch.value}
-              onClick={() => {
-                if (!checked) {
-                  onChange(swatch.value);
-                }
-              }}
-            >
-              {checked ? <Icon name="check" /> : null}
-            </button>
-          );
-        })}
-        <Button
-          size="small"
-          className="settings-custom-color"
-          role="radio"
-          aria-checked={custom}
-          onClick={() => setCustomOpen(true)}
-        >
-          {custom ? (
-            <span
-              className="settings-custom-color__chip"
-              data-accent="custom"
-              ref={(element) => element?.style.setProperty("--accent-custom", value)}
-            />
-          ) : null}
-          {custom ? value : t("settings.accent.custom")}
-        </Button>
-      </div>
+    <>
+      <SwatchGroup<string>
+        label={t("settings.accent.label")}
+        hideLabel
+        {...labelled}
+        value={custom ? null : value}
+        onChange={onChange}
+        options={[
+          ...(inheritable
+            ? [
+                {
+                  value: INHERIT,
+                  label: t("settings.accent.inheritSwatch"),
+                  swatch: swatch(INHERIT),
+                },
+              ]
+            : []),
+          ...ACCENTS.map((accent) => ({
+            value: accent,
+            label: t(`settings.accent.${accent}`),
+            swatch: swatch(accent),
+          })),
+        ]}
+        action={
+          <Button size="small" aria-pressed={custom} onClick={() => setCustomOpen(true)}>
+            {custom ? (
+              <span
+                className="settings-accent-chip settings-accent-chip--small"
+                data-accent="custom"
+                ref={(element) => element?.style.setProperty("--accent-custom", value)}
+              />
+            ) : null}
+            {custom ? value : t("settings.accent.custom")}
+          </Button>
+        }
+      />
       {customOpen ? (
         <CustomAccentDialog
           initial={custom ? value : "#2563eb"}
@@ -907,7 +938,7 @@ function AccentPicker({
           }}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -921,16 +952,11 @@ function CustomAccentDialog({
   onApply: (hex: string) => void;
 }) {
   const { t, language } = useI18n();
-  const id = useId();
-  const [hex, setHex] = useState(initial);
-  const normalized = /^#?[0-9a-fA-F]{6}$/.test(hex.trim())
-    ? `#${hex.trim().replace(/^#/, "").toLowerCase()}`
-    : null;
-  const check = normalized === null ? null : checkAccent(normalized);
+  const [hex, setHex] = useState<string | null>(initial);
   const problem =
-    normalized === null
+    hex === null
       ? t("settings.accent.invalidHex")
-      : check?.passes === false
+      : checkAccent(hex)?.passes === false
         ? t("settings.accent.tooLow")
         : undefined;
   return (
@@ -945,8 +971,8 @@ function CustomAccentDialog({
             variant="primary"
             aria-disabled={problem !== undefined}
             onClick={() => {
-              if (problem === undefined && normalized !== null) {
-                onApply(normalized);
+              if (problem === undefined && hex !== null) {
+                onApply(hex);
               }
             }}
           >
@@ -956,33 +982,21 @@ function CustomAccentDialog({
       }
     >
       <p>{t("settings.accent.customLead")}</p>
-      <div className="settings-custom">
-        <Field id={`${id}-picker`} label={t("settings.accent.picker")}>
-          <input
-            id={`${id}-picker`}
-            type="color"
-            className="settings-color-input"
-            value={normalized ?? "#000000"}
-            onChange={(event) => setHex(event.currentTarget.value)}
-          />
-        </Field>
-        <Field id={`${id}-hex`} label={t("settings.accent.hex")}>
-          <Input
-            mono
-            value={hex}
-            spellCheck={false}
-            aria-invalid={problem === undefined ? undefined : true}
-            aria-describedby={`${id}-contrast`}
-            onChange={(event) => setHex(event.currentTarget.value)}
-          />
-        </Field>
-      </div>
-      <p id={`${id}-contrast`} className="settings-hint" role="status">
-        {normalized === null
-          ? ""
-          : contrastText(t, language, normalized, "settings.accent.contrast")}
-        {problem === undefined ? null : <span className="field__error"> {problem}</span>}
-      </p>
+      <ColorInput
+        labelled
+        hashOptional
+        value={hex}
+        onChange={setHex}
+        pickerLabel={t("settings.accent.picker")}
+        hexLabel={t("settings.accent.hex")}
+        status={() => {
+          const contrast =
+            hex === null ? "" : contrastText(t, language, hex, "settings.accent.contrast");
+          return problem === undefined
+            ? { text: contrast }
+            : { text: `${contrast} ${problem}`.trim(), problem: true, invalid: true };
+        }}
+      />
     </Dialog>
   );
 }

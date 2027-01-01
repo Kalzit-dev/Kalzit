@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { Field, FieldHint } from "../../components/Field";
+import { Form } from "../../components/Form";
 import { FormAlert } from "../../components/FormAlert";
-import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -16,6 +17,7 @@ import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
+import { usePhone } from "../../styles/breakpoints";
 import { fetchDashboards } from "./api";
 import {
   createPlaylist,
@@ -31,6 +33,7 @@ import { errorMessage } from "./ui/errors";
 import "./dashboards.css";
 import "./dashboardTools.css";
 import { Select } from "../../components/Select";
+import { ToolbarMenu } from "../../components/ToolbarMenu";
 
 /** Interval choices in seconds; a wall screen rarely needs less than half a minute. */
 const INTERVALS = [10, 30, 60, 120, 300, 600, 1800, 3600];
@@ -41,7 +44,13 @@ export function PlaylistsPage() {
   useDocumentTitle("playlists.title");
   const org = useCurrentOrg();
   return (
-    <Page title={t("playlists.title")} lead={t("playlists.lead")}>
+    <Page
+      title={t("playlists.title")}
+      lead={t("playlists.lead")}
+      back={
+        <BackLink link={{ to: "/dashboards", search: {} }}>{t("dashboards.backToList")}</BackLink>
+      }
+    >
       <Breadcrumbs
         crumbs={[
           { label: t("dashboards.title"), link: { to: "/dashboards", search: {} } },
@@ -61,6 +70,7 @@ function intervalLabel(t: ReturnType<typeof useI18n>["t"], seconds: number): str
 
 function PlaylistList({ orgId }: { orgId: string }) {
   const { t } = useI18n();
+  const phone = usePhone();
   const permissions = useOrgPermissions();
   const queryClient = useQueryClient();
   const canWrite = permissions.has("dashboards:write");
@@ -81,12 +91,6 @@ function PlaylistList({ orgId }: { orgId: string }) {
   const failure = loadFailure(list);
   return (
     <>
-      <div className="browser__header">
-        <Link to="/dashboards" className="back-link">
-          <Icon name="back" />
-          {t("dashboards.backToList")}
-        </Link>
-      </div>
       {canWrite ? (
         <PageActions>
           <Button variant="primary" onClick={() => setEditing("new")}>
@@ -134,29 +138,44 @@ function PlaylistList({ orgId }: { orgId: string }) {
                 <Link
                   to="/dashboards/playlists/$playlistId/play"
                   params={{ playlistId: playlist.id }}
-                  className={buttonClass({ variant: "primary", size: "small" })}
+                  className={buttonClass({ size: "small" })}
                   aria-label={t("playlists.playNamed", { name: playlist.name })}
                 >
                   {t("playlists.play")}
                 </Link>
+                {canWrite && !phone ? (
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    aria-label={t("playlists.editNamed", { name: playlist.name })}
+                    onClick={() => setEditing(playlist)}
+                  >
+                    {t("playlists.edit")}
+                  </Button>
+                ) : null}
                 {canWrite ? (
-                  <>
-                    <Button
-                      size="small"
-                      onClick={() => setEditing(playlist)}
-                      aria-label={t("playlists.editNamed", { name: playlist.name })}
-                    >
-                      {t("playlists.edit")}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="small"
-                      onClick={() => setDeleting(playlist)}
-                      aria-label={t("playlists.deleteNamed", { name: playlist.name })}
-                    >
-                      {t("playlists.delete")}
-                    </Button>
-                  </>
+                  <ToolbarMenu
+                    label={t("dashboards.panel.actionsFor", { title: playlist.name })}
+                    icon="more"
+                    entries={[
+                      ...(phone
+                        ? [
+                            {
+                              key: "edit",
+                              label: t("playlists.edit"),
+                              onSelect: () => setEditing(playlist),
+                            },
+                            { kind: "separator" as const, key: "end" },
+                          ]
+                        : []),
+                      {
+                        key: "delete",
+                        label: t("playlists.delete"),
+                        danger: true,
+                        onSelect: () => setDeleting(playlist),
+                      },
+                    ]}
+                  />
                 ) : null}
               </div>
             </li>
@@ -273,12 +292,9 @@ function PlaylistDialog({
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           if (name.trim() === "") {
             setNameError(t("playlists.nameRequired"));
             return;
@@ -396,7 +412,7 @@ function PlaylistDialog({
             </Button>
           </div>
         </section>
-      </form>
+      </Form>
     </Dialog>
   );
 }

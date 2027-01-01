@@ -1,11 +1,12 @@
-import { type KeyboardEvent, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { FieldHint } from "../../components/Field";
+import { Form } from "../../components/Form";
 import { FormAlert } from "../../components/FormAlert";
+import { Tabs } from "../../components/Tabs";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
-import { tabForKey } from "../../lib/tabKeys";
 import type { Dashboard } from "./api";
 import { type Change, diffModels, type JsonSection, jsonSections, type PanelPart } from "./diff";
 import type { DashboardModel } from "./model";
@@ -23,7 +24,6 @@ export interface SaveKeep {
 }
 
 type SaveTab = "changes" | "json";
-const SAVE_TABS: readonly SaveTab[] = ["changes", "json"];
 
 /**
  * Saves the dashboard (ParityEditors board, frame 13): the changes in words, or line by line as
@@ -74,17 +74,6 @@ export function SaveDialog({
   const tabsId = useId();
   const changes = diffModels(base, draft);
   const nothing = !changed && !(rangeChanged && keepRange) && !(valuesChanged && keepValues);
-  const labels: Record<SaveTab, string> = {
-    changes: t("dashboards.save.changes"),
-    json: t("dashboards.save.jsonTab"),
-  };
-  function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
-    const next = tabForKey(SAVE_TABS, tab, event.key);
-    if (next === undefined) return;
-    event.preventDefault();
-    setTab(next);
-    document.getElementById(`${tabsId}-${next}-tab`)?.focus();
-  }
   return (
     <Dialog
       title={t("dashboards.save.title")}
@@ -113,29 +102,17 @@ export function SaveDialog({
       </FieldHint>
       {changes.length === 0 ? null : (
         <div className="save-changes">
-          <div
-            className="tabs save-changes__tabs"
-            role="tablist"
-            aria-label={t("dashboards.save.changesLabel")}
-            onKeyDown={onTabKey}
-          >
-            {SAVE_TABS.map((name) => (
-              <button
-                key={name}
-                type="button"
-                role="tab"
-                id={`${tabsId}-${name}-tab`}
-                className="tabs__tab"
-                aria-selected={tab === name}
-                aria-controls={`${tabsId}-${name}`}
-                tabIndex={tab === name ? 0 : -1}
-                onClick={() => setTab(name)}
-              >
-                {labels[name]}
-                {name === "changes" ? <span className="tabs__count">{changes.length}</span> : null}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            label={t("dashboards.save.changesLabel")}
+            idBase={tabsId}
+            tabs={[
+              { key: "changes", label: t("dashboards.save.changes"), count: changes.length },
+              { key: "json", label: t("dashboards.save.jsonTab") },
+            ]}
+            value={tab}
+            onChange={setTab}
+            panelIdOf={(name) => `${tabsId}-${name}`}
+          />
           <div
             role="tabpanel"
             id={`${tabsId}-changes`}
@@ -160,12 +137,9 @@ export function SaveDialog({
           </div>
         </div>
       )}
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           if (nothing) return;
           onSave(message.trim(), {
             range: rangeChanged && keepRange,
@@ -202,7 +176,7 @@ export function SaveDialog({
             {changed ? t("dashboards.save.keepHint") : t("dashboards.save.keepNeeded")}
           </FieldHint>
         ) : null}
-      </form>
+      </Form>
     </Dialog>
   );
 }

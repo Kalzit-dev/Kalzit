@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { holdBack } from "../../test/holdBack";
 import { pickOption } from "../../test/select";
@@ -389,6 +389,35 @@ describe("updates page", () => {
     expect(await screen.findByText("The package is verified and ready to install.")).toBeTruthy();
   });
 
+  it("keeps the file input focusable while the package is on its way", async () => {
+    await openAdmin("/admin/server/updates", {
+      isServerAdmin: true,
+      setup: () => {
+        updatesRoutes(status({ available: null, staged: null }), (_, current) => current);
+      },
+    });
+    const answered = globalThis.fetch;
+    let arrive: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === "/api/admin/updates/upload") await held;
+      return answered(input, init);
+    });
+    const input = (await screen.findByLabelText(/Drop the package here/)) as HTMLInputElement;
+    input.focus();
+    fireEvent.change(input, {
+      target: { files: [new File(["package"], "kalzit-0.2.0-linux-x64.kalzit-update")] },
+    });
+    await waitFor(() => expect(input.getAttribute("aria-disabled")).toBe("true"));
+    expect(input.disabled).toBe(false);
+    arrive();
+    await waitFor(() => expect(input.getAttribute("aria-disabled")).toBeNull());
+    expect(input.disabled).toBe(false);
+    expect(document.activeElement).toBe(input);
+  });
+
   it("shows a refused upload with its reason", async () => {
     const { user } = await openAdmin("/admin/server/updates", {
       isServerAdmin: true,
@@ -438,9 +467,9 @@ describe("updates page", () => {
         "The signature does not match the release files. Nothing was installed.",
       ),
     ).toBeTruthy();
-    await user.click(within(history).getByRole("button", { name: "Offline" }));
+    await user.click(within(history).getByRole("radio", { name: "Offline" }));
     expect(within(history).getAllByRole("row")).toHaveLength(2);
-    await user.click(within(history).getByRole("button", { name: "All" }));
+    await user.click(within(history).getByRole("radio", { name: "All" }));
     await user.click(within(history).getByRole("button", { name: "Return to this version" }));
     const dialog = screen.getByRole("dialog", { name: "Return to 0.0.9?" });
     expect(within(dialog).getByText(/everything changed since then is lost/)).toBeTruthy();
@@ -616,7 +645,7 @@ describe("updates page", () => {
     );
     expect(reason).toHaveLength(3);
     expect(channel.disabled).toBe(true);
-    expect(channel.getAttribute("aria-describedby")).toBe(reason[0]?.id);
+    expect(channel.getAttribute("aria-describedby")).toBe(reason[0]?.closest("p")?.id);
   });
 
   it("opens at the setting a settings search found", async () => {

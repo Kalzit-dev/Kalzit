@@ -78,11 +78,11 @@ describe("graph toolbar", () => {
     expect(within(tools).queryByRole("button", { name: "Zoom in" })).toBeNull();
     expect(within(tools).queryByRole("button", { name: "Show all" })).toBeNull();
     expect(within(tools).getByRole("button", { name: "Layout: Forces" })).toBeTruthy();
-    const view = within(tools).getByRole("group", { name: "View" });
-    const graph = within(view).getByRole("button", { name: "Graph" });
-    const table = within(view).getByRole("button", { name: "Table" });
-    expect(graph.getAttribute("aria-pressed")).toBe("true");
-    expect(table.getAttribute("aria-pressed")).toBe("false");
+    const view = within(tools).getByRole("radiogroup", { name: "View" });
+    const graph = within(view).getByRole("radio", { name: "Graph" });
+    const table = within(view).getByRole("radio", { name: "Table" });
+    expect(graph.getAttribute("aria-checked")).toBe("true");
+    expect(table.getAttribute("aria-checked")).toBe("false");
     await user.click(table);
     expect(props.onDisplay).toHaveBeenLastCalledWith("table");
     await user.click(within(tools).getByRole("button", { name: "Explorer" }));

@@ -125,6 +125,27 @@ describe("PagedSelect", () => {
     expect(screen.getByRole("status").textContent).toBe("Entries loaded: 2");
   });
 
+  it("carries its label in the frame above a list, where no field stands around it", async () => {
+    const onChange = vi.fn();
+    render(
+      <PagedSelect
+        label="Person"
+        value="ada"
+        onChange={onChange}
+        options={PEOPLE}
+        onRetry={() => undefined}
+        hasMore
+        onMore={() => undefined}
+        loadingMore={false}
+      />,
+    );
+    const select = screen.getByRole("combobox", { name: "Person" });
+    expect(select.closest(".labelled-select")).not.toBeNull();
+    await pickOption(userEvent.setup(), select, "Ben");
+    expect(onChange).toHaveBeenCalledWith("ben");
+    expect(screen.getByRole("button", { name: "Show more" })).toBeTruthy();
+  });
+
   it("moves the focus to the list after the first page was tried again", async () => {
     const { rerender } = render(<People options={undefined} error="No answer." />);
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));

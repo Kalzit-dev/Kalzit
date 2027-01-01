@@ -4,8 +4,12 @@ import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { ApiError } from "../../api/client";
 import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
-import { Icon } from "../../components/Icon";
+import { type FileValue, FileValuesCard } from "../../components/FileValuesCard";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
+import { Notice } from "../../components/Notice";
+import { PageHeader } from "../../components/PageHeader";
+import { SettingCard } from "../../components/SettingRow";
+import { HandbookLink } from "../../help/handbook";
 import { useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -21,6 +25,7 @@ import {
   updateOrgSetting,
   updateServerSetting,
 } from "../admin/api";
+import { settingText } from "../admin/catalog";
 import { OrgLimitsCards } from "../admin/components/OrgLimits";
 import { LoadState } from "../admin/components/Section";
 import { ConflictDialog, useSettingChanges } from "../admin/components/Settings";
@@ -37,12 +42,13 @@ import { AboutSection } from "./AboutSection";
 import { AcmeSection } from "./AcmeSection";
 import { AppearanceSection } from "./AppearanceSection";
 import { resetSetting } from "./api";
+import { environmentName } from "./environment";
 import { findFrameSection, levelAt, mayOpen } from "./frame";
 import { MailSection } from "./MailSection";
 import { getMail, mailKey } from "./mailApi";
 import { usePasswordOffWarning } from "./PasswordOffWarning";
 import { QueryCacheCard } from "./QueryCacheCard";
-import { type Changes, SettingRow } from "./rows";
+import { type Changes, RegistrySettingRow, shownValue } from "./rows";
 import { SectionActionsSlot } from "./SectionActions";
 import { useSettingsAccess } from "./SettingsLayout";
 import { findSection, rowId, type SectionDef, UPDATES_PAGE_KEYS } from "./sections";
@@ -123,11 +129,11 @@ export function useFoundRow(): string | null {
       // (rows have tabIndex -1), so the jump still ends where the value is.
       const control = element.querySelector<HTMLElement>(
         [
-          ".settings-row__control input:not(:disabled)",
-          ".settings-row__control select:not(:disabled)",
-          ".settings-row__control textarea:not(:disabled)",
-          ".settings-row__control button:not(:disabled)",
-          ".settings-row__control output",
+          ".setting-row__control input:not(:disabled)",
+          ".setting-row__control select:not(:disabled)",
+          ".setting-row__control textarea:not(:disabled)",
+          ".setting-row__control button:not(:disabled)",
+          ".setting-row__control output",
           "[data-found-control]:not(:disabled)",
         ].join(", "),
       );
@@ -166,19 +172,17 @@ export function SectionPage() {
   }
   return (
     <section className="settings-section" aria-labelledby="settings-section-title">
-      {/* data-layout: the layout rules of the e2e checks (e2e/support/layout-rules.ts). */}
-      <header className="settings-section__header" data-layout="header">
-        <div className="settings-section__heading" data-layout-part="title">
-          <h1 id="settings-section-title">{t(place.label)}</h1>
-          <p className="settings-section__lead">{t(section.lead)}</p>
-        </div>
-        <div
-          className="settings-section__actions"
-          ref={setActions}
-          data-layout="row"
-          data-layout-part="actions"
-        />
-      </header>
+      <PageHeader
+        title={t(place.label)}
+        titleId="settings-section-title"
+        lead={t(section.lead)}
+        help={
+          section.help === undefined ? undefined : (
+            <HandbookLink target={section.help.target}>{t(section.help.label)}</HandbookLink>
+          )
+        }
+        actionsRef={setActions}
+      />
       <SectionActionsSlot value={actions}>
         <SectionBody section={section} />
       </SectionActionsSlot>
@@ -244,22 +248,21 @@ function SectionBody({ section }: { section: SectionDef }) {
           <OrgSettings section={section} />
         )
       ) : section.id === "datasources" ? (
-        <>
-          <ServerSettings section={section} />
-          <QueryCacheCard />
-        </>
+        <ServerSettings section={section} between={<QueryCacheCard />} />
       ) : (
         <ServerSettings section={section} />
       );
     case "network":
       return (
-        <>
-          <ServerSettings section={section} />
-          <AfterServerSettings>
-            <OutboundLink />
-            <AcmeSection />
-          </AfterServerSettings>
-        </>
+        <ServerSettings
+          section={section}
+          between={(fileValues) => (
+            <>
+              <OutboundLink />
+              <AcmeSection after={fileValues} />
+            </>
+          )}
+        />
       );
     case "outbound":
       return <LazySection source={OUTBOUND_SECTION} />;
@@ -354,21 +357,14 @@ function SectionBody({ section }: { section: SectionDef }) {
 function OutboundLink() {
   const { t } = useI18n();
   return (
-    <Card padded>
-      <div className="settings-planned">
-        <Icon name="network" />
-        <div>
-          <h3 className="settings-row__title">{t("settings.outbound.text")}</h3>
-          <Link
-            to="/admin/server/$section"
-            params={{ section: "outbound" }}
-            className="settings-planned__link"
-          >
-            {t("settings.outbound.open")}
-          </Link>
-        </div>
-      </div>
-    </Card>
+    <Notice icon="network">
+      <p>
+        {t("settings.outbound.text")}{" "}
+        <Link to="/admin/server/$section" params={{ section: "outbound" }}>
+          {t("settings.outbound.open")}
+        </Link>
+      </p>
+    </Notice>
   );
 }
 
@@ -390,10 +386,23 @@ function SettingsCard({
   /** More of the same card under the rows (the second factor per organization). */
   after?: ReactNode;
 }) {
+  const { t } = useI18n();
   const found = useFoundRow();
   const byKey = new Map(settings.map((setting) => [setting.key, setting]));
+  const hint = section.hint === undefined ? undefined : t(section.hint);
   return (
-    <Card>
+    <SettingCard
+      lead={
+        canWrite ? (
+          hint
+        ) : (
+          <>
+            {t("settings.readOnly")}
+            {hint === undefined ? null : ` ${hint}`}
+          </>
+        )
+      }
+    >
       {before}
       {(section.keys ?? []).map((key) => {
         const setting = byKey.get(key);
@@ -402,7 +411,7 @@ function SettingsCard({
         }
         const id = rowId(section, key);
         return (
-          <SettingRow
+          <RegistrySettingRow
             key={key}
             setting={setting}
             rowId={id}
@@ -422,7 +431,7 @@ function SettingsCard({
         onKeepStored={changes.keepStored}
         onOverwrite={changes.overwrite}
       />
-    </Card>
+    </SettingCard>
   );
 }
 
@@ -435,22 +444,27 @@ export function refreshLook<T>(queryClient: QueryClient, saved: T): T {
   return saved;
 }
 
-/**
- * Cards below the server's settings: they come once those are there, not to be pushed down. Not
- * `Held`: a choice in them measures its room and would do so while hidden.
- */
-function AfterServerSettings({ children }: { children: ReactNode }) {
-  const settings = useQuery({ queryKey: adminKeys.serverSettings, queryFn: listServerSettings });
-  return awaitsFirstAnswer(settings) ? null : children;
-}
-
 /** The card below the mail server's: it comes once that is there, not to be pushed down. */
 function AfterMail({ children }: { children: ReactNode }) {
   const mail = useQuery({ queryKey: mailKey, queryFn: getMail });
   return awaitsFirstAnswer(mail) ? null : children;
 }
 
-function ServerSettings({ section, after }: { section: SectionDef; after?: ReactNode }) {
+/**
+ * The server's settings of a section: one card, `after` still inside it, then `between` (the
+ * section's further cards), and last the values that only the file sets (board
+ * SettingsRedesign2, D5). Cards in `between` that wait for an answer of their own take those
+ * values as an argument and show them once they are there, so nothing is pushed down.
+ */
+function ServerSettings({
+  section,
+  after,
+  between,
+}: {
+  section: SectionDef;
+  after?: ReactNode;
+  between?: ReactNode | ((fileValues: ReactNode) => ReactNode);
+}) {
   const queryKey = adminKeys.serverSettings;
   const settings = useQuery({ queryKey, queryFn: listServerSettings });
   const queryClient = useQueryClient();
@@ -467,22 +481,79 @@ function ServerSettings({ section, after }: { section: SectionDef; after?: React
       ),
   });
   if (settings.data === undefined) {
-    return <LoadState error={settings.error} onRetry={() => void settings.refetch()} />;
+    return (
+      <>
+        <LoadState error={settings.error} onRetry={() => void settings.refetch()} />
+        {/* The further cards do not depend on these settings: a refusal here leaves them. */}
+        {awaitsFirstAnswer(settings)
+          ? null
+          : typeof between === "function"
+            ? between(null)
+            : between}
+      </>
+    );
   }
   if (section.kind === "appearance") {
     return <AppearanceSection settings={settings.data} changes={changes} />;
   }
+  const fileValues = <FileValues section={section} settings={settings.data} />;
+  const fileKeys = section.fileKeys ?? [];
+  const keys = (section.keys ?? []).filter((key) => !fileKeys.includes(key));
   return (
-    <SettingsCard
-      settings={settings.data}
-      section={section}
-      changes={changes}
-      canWrite
-      inheritable={false}
-      before={confirmed.dialog}
-      after={after}
-    />
+    <>
+      {/* A section whose values all stand in the file has no card of rows. */}
+      {keys.length === 0 && after === undefined ? null : (
+        <SettingsCard
+          settings={settings.data}
+          section={{ ...section, keys }}
+          changes={changes}
+          canWrite
+          inheritable={false}
+          before={confirmed.dialog}
+          after={after}
+        />
+      )}
+      {typeof between === "function" ? (
+        between(fileValues)
+      ) : (
+        <>
+          {between}
+          {fileValues}
+        </>
+      )}
+    </>
   );
+}
+
+/** The section's values that only the file or the environment sets, as text at its end. */
+function FileValues({ section, settings }: { section: SectionDef; settings: readonly Setting[] }) {
+  const { t, language, timeZone } = useI18n();
+  const found = useFoundRow();
+  const values = (section.fileKeys ?? []).flatMap((key): FileValue[] => {
+    const setting = settings.find((one) => one.key === key);
+    if (setting === undefined) {
+      return [];
+    }
+    const { label, description } = settingText(t, setting);
+    const { value } = setting;
+    const unset = value === null || value === "" || (Array.isArray(value) && value.length === 0);
+    const shown = shownValue(t, key, value, { language, timeZone });
+    const id = rowId(section, key);
+    return [
+      {
+        id,
+        label: label ?? key,
+        help: description,
+        value: unset ? null : shown,
+        // Words and numbers ("On", "365 days", "720") share the text font.
+        mono: Array.isArray(value) || (typeof value === "string" && shown === value),
+        source: setting.source === "env" ? environmentName(key) : key,
+        isDefault: setting.source === "default",
+        found: found === id,
+      },
+    ];
+  });
+  return <FileValuesCard values={values} />;
 }
 
 /**

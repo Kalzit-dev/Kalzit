@@ -1,20 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import {
-  type KeyboardEvent,
-  type PointerEvent,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import { createPortal } from "react-dom";
+import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
+import { BadgeButton } from "../../components/Badge";
 import { Button } from "../../components/Button";
+import { Disclosure } from "../../components/Disclosure";
 import { Icon } from "../../components/Icon";
-import { tokenPx } from "../../components/menuPlacement";
+import { Popover } from "../../components/Popover";
 import { useScrollStop } from "../../components/useScrollStop";
 import { useI18n } from "../../i18n/i18n";
-import { isComposingKey } from "../../lib/ime";
 import {
   PANEL_ERRORS_ANCHOR,
   PANEL_ERRORS_PAGE,
@@ -61,16 +53,11 @@ export function PanelProblemMarker({
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  // Opened by a click or a key stays until closed; opened by hover goes when the pointer leaves.
-  const pinned = useRef(false);
+  // Opened by a click or a key it stays until closed, and the focus moves into it; opened by hover
+  // it goes when the pointer leaves, and the focus stays where it is.
+  const [pinned, setPinned] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const headRef = useRef<HTMLParagraphElement>(null);
-  // Opened by a click or a key: the focus moves into the details once they are drawn, so Tab
-  // reaches their actions (they are drawn at the end of the page, not after the marker).
-  const focusIn = useRef(false);
-  const headId = useId();
   const popoverId = useId();
   const [copied, setCopied] = useState<string | null>(null);
   const { ref: detailRef, stop: detailStop } = useScrollStop({
@@ -90,85 +77,12 @@ export function PanelProblemMarker({
     [],
   );
 
-  useEffect(() => {
-    if (open && focusIn.current) {
-      focusIn.current = false;
-      headRef.current?.focus();
-    }
-  }, [open]);
-
-  /** Whether `node` is the marker or inside its details. */
-  const inside = (node: EventTarget | null) =>
-    node instanceof Node &&
-    (popoverRef.current?.contains(node) === true || buttonRef.current?.contains(node) === true);
-
-  function close(focusButton: boolean) {
+  function close() {
     clearTimer();
-    pinned.current = false;
+    setPinned(false);
     setOpen(false);
     setCopied(null);
-    if (focusButton) buttonRef.current?.focus();
   }
-
-  // Under the marker, its left edge on the marker's, inside the window; above it when the room
-  // below is too short and there is more above.
-  useLayoutEffect(() => {
-    const button = buttonRef.current;
-    const popover = popoverRef.current;
-    if (!open || button === null || popover === null) return;
-    const box = button.getBoundingClientRect();
-    const gutter = tokenPx(popover, "--space-3");
-    const gap = tokenPx(popover, "--space-1");
-    const viewWidth = document.documentElement.clientWidth || window.innerWidth;
-    const viewHeight = window.innerHeight;
-    popover.style.removeProperty("--problem-max");
-    const width = popover.offsetWidth;
-    const height = popover.offsetHeight;
-    const left = Math.max(gutter, Math.min(box.left, viewWidth - gutter - width));
-    const below = Math.max(0, viewHeight - box.bottom - gap - gutter);
-    const above = Math.max(0, box.top - gap - gutter);
-    popover.style.setProperty("--problem-left", `${left}px`);
-    if (height <= below || below >= above) {
-      popover.style.setProperty("--problem-top", `${box.bottom + gap}px`);
-      popover.style.setProperty("--problem-max", `${below}px`);
-    } else {
-      const shown = Math.min(height, above);
-      popover.style.setProperty("--problem-top", `${box.top - gap - shown}px`);
-      popover.style.setProperty("--problem-max", `${above}px`);
-    }
-  });
-
-  // Drawn in the window at its marker: scrolling the page, resizing or a press elsewhere closes
-  // it rather than leave it behind.
-  useEffect(() => {
-    if (!open) return;
-    const onScroll = (event: Event) => {
-      if (event.target instanceof Node && popoverRef.current?.contains(event.target) === true) {
-        return;
-      }
-      close(false);
-    };
-    const onPress = (event: globalThis.PointerEvent) => {
-      const target = event.target;
-      if (
-        target instanceof Node &&
-        (popoverRef.current?.contains(target) === true ||
-          buttonRef.current?.contains(target) === true)
-      ) {
-        return;
-      }
-      close(false);
-    };
-    const onResize = () => close(false);
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", onResize);
-    document.addEventListener("pointerdown", onPress);
-    return () => {
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("pointerdown", onPress);
-    };
-  });
 
   function hoverOpen(event: PointerEvent) {
     if (event.pointerType !== "mouse") return;
@@ -180,34 +94,8 @@ export function PanelProblemMarker({
   function hoverClose(event: PointerEvent) {
     if (event.pointerType !== "mouse") return;
     clearTimer();
-    if (pinned.current) return;
-    timer.current = window.setTimeout(() => close(false), HOVER_CLOSE_MS);
-  }
-
-  function onKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape" && open && !isComposingKey(event)) {
-      event.stopPropagation();
-      close(true);
-    }
-  }
-
-  // Tab past the last action, or Shift+Tab before the first line, leaves the details: they close
-  // and the focus goes back to the marker, so the next Tab goes on through the panel's header.
-  function onPopoverKeyDown(event: KeyboardEvent) {
-    onKeyDown(event);
-    const popover = popoverRef.current;
-    if (event.key !== "Tab" || popover === null) return;
-    const stops = [
-      ...popover.querySelectorAll<HTMLElement>("summary, button:not(:disabled), a[href]"),
-    ];
-    const last = stops.at(-1);
-    const leaving = event.shiftKey
-      ? document.activeElement === headRef.current || document.activeElement === stops[0]
-      : document.activeElement === last;
-    if (leaving) {
-      event.preventDefault();
-      close(true);
-    }
+    if (pinned) return;
+    timer.current = window.setTimeout(close, HOVER_CLOSE_MS);
   }
 
   async function copy() {
@@ -231,10 +119,11 @@ export function PanelProblemMarker({
 
   return (
     <span className="panel-problem__anchor" data-no-image="">
-      <button
+      <BadgeButton
         ref={buttonRef}
-        type="button"
-        className="panel-problem__marker"
+        tone="warning"
+        target="text"
+        bare
         aria-label={t("dashboards.panelError.marker", { title })}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -242,24 +131,14 @@ export function PanelProblemMarker({
         onPointerDown={(event) => event.stopPropagation()}
         onPointerEnter={hoverOpen}
         onPointerLeave={hoverClose}
-        onKeyDown={onKeyDown}
-        onBlur={(event) => {
-          // Focus that leaves both the marker and its details closes them.
-          if (open && event.relatedTarget !== null && !inside(event.relatedTarget)) close(false);
-        }}
         onClick={() => {
           clearTimer();
-          if (open && pinned.current) {
-            close(false);
+          if (open && pinned) {
+            close();
             return;
           }
-          pinned.current = true;
-          if (open) {
-            headRef.current?.focus();
-          } else {
-            focusIn.current = true;
-            setOpen(true);
-          }
+          setPinned(true);
+          setOpen(true);
         }}
       >
         <Icon name="alert" />
@@ -268,107 +147,105 @@ export function PanelProblemMarker({
             {label}
           </span>
         )}
-      </button>
-      {open
-        ? createPortal(
-            <div
-              ref={popoverRef}
-              id={popoverId}
-              role="dialog"
-              aria-labelledby={headId}
-              className="panel-problem"
-              onKeyDown={onPopoverKeyDown}
-              onPointerDown={keep}
-              onPointerEnter={(event) => {
-                if (event.pointerType === "mouse") clearTimer();
-              }}
-              onPointerLeave={hoverClose}
-              onBlur={(event) => {
-                // Focus that leaves both the popover and its marker closes it.
-                const next = event.relatedTarget;
-                if (next !== null && !inside(next)) close(false);
-              }}
-            >
-              <p className="panel-problem__head" id={headId} ref={headRef} tabIndex={-1}>
-                <span className="visually-hidden">
-                  {t("dashboards.panelError.dialog", { title })}:{" "}
-                </span>
-                {summary}
-              </p>
-              <ul className="panel-problem__list">
-                {problems.map((problem) => (
-                  <li key={problem.refId ?? "request"}>
-                    {several && problem.refId !== undefined ? (
-                      <span className="panel-problem__ref">
-                        {t("dashboards.inspect.query", { refId: problem.refId })}
-                      </span>
-                    ) : null}
-                    <span>{problem.plain}</span>
-                  </li>
-                ))}
-              </ul>
-              {detail ? (
-                <details className="panel-problem__details">
-                  <summary>{t("dashboards.panelError.details")}</summary>
-                  <pre ref={detailRef} className="panel-problem__detail" {...detailStop}>
-                    {problems
-                      .filter((problem) => problem.detail !== "")
-                      .map((problem) =>
-                        several && problem.refId !== undefined
-                          ? `${t("dashboards.inspect.query", { refId: problem.refId })}\n${problem.detail}`
-                          : problem.detail,
-                      )
-                      .join("\n\n")}
-                  </pre>
-                </details>
-              ) : null}
-              <div className="panel-problem__actions">
-                {onRetry === undefined ? null : (
-                  <Button
-                    size="small"
-                    disabled={retrying}
-                    onClick={() => {
-                      close(true);
-                      onRetry();
-                    }}
-                  >
-                    {t("common.retry")}
-                  </Button>
-                )}
-                {onInspect === undefined ? null : (
-                  <Button
-                    variant="ghost"
-                    size="small"
-                    onClick={() => {
-                      close(false);
-                      onInspect();
-                    }}
-                  >
-                    {t("dashboards.panel.inspect")}
-                  </Button>
-                )}
-                {copyable ? (
-                  <Button variant="ghost" size="small" icon="copy" onClick={() => void copy()}>
-                    {t("dashboards.panelError.copy")}
-                  </Button>
+      </BadgeButton>
+      <Popover
+        open={open}
+        id={popoverId}
+        anchorRef={buttonRef}
+        onClose={close}
+        title={
+          <>
+            <span className="visually-hidden">
+              {t("dashboards.panelError.dialog", { title })}:{" "}
+            </span>
+            {summary}
+          </>
+        }
+        align="start"
+        detached
+        closesOnMove
+        takesFocus={pinned}
+        onPointerDown={keep}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") clearTimer();
+        }}
+        onPointerLeave={hoverClose}
+      >
+        <div className="panel-problem">
+          <ul className="panel-problem__list">
+            {problems.map((problem) => (
+              <li key={problem.refId ?? "request"}>
+                {several && problem.refId !== undefined ? (
+                  <span className="panel-problem__ref">
+                    {t("dashboards.inspect.query", { refId: problem.refId })}
+                  </span>
                 ) : null}
-                <Link
-                  className="panel-problem__help"
-                  to="/handbook/$page"
-                  params={{ page: PANEL_ERRORS_PAGE }}
-                  hash={PANEL_ERRORS_ANCHOR}
-                  onClick={() => close(false)}
-                >
-                  {t("dashboards.panelError.handbook")}
-                </Link>
-              </div>
-              <p className="panel-problem__copied" role="status">
-                {copied}
-              </p>
-            </div>,
-            document.body,
-          )
-        : null}
+                <span>{problem.plain}</span>
+              </li>
+            ))}
+          </ul>
+          {detail ? (
+            <Disclosure
+              className="panel-problem__details"
+              summary={t("dashboards.panelError.details")}
+            >
+              <pre ref={detailRef} className="panel-problem__detail" {...detailStop}>
+                {problems
+                  .filter((problem) => problem.detail !== "")
+                  .map((problem) =>
+                    several && problem.refId !== undefined
+                      ? `${t("dashboards.inspect.query", { refId: problem.refId })}\n${problem.detail}`
+                      : problem.detail,
+                  )
+                  .join("\n\n")}
+              </pre>
+            </Disclosure>
+          ) : null}
+          <div className="panel-problem__actions">
+            {onRetry === undefined ? null : (
+              <Button
+                size="small"
+                disabled={retrying}
+                onClick={() => {
+                  close();
+                  onRetry();
+                }}
+              >
+                {t("common.retry")}
+              </Button>
+            )}
+            {onInspect === undefined ? null : (
+              <Button
+                variant="ghost"
+                size="small"
+                onClick={() => {
+                  close();
+                  onInspect();
+                }}
+              >
+                {t("dashboards.panel.inspect")}
+              </Button>
+            )}
+            {copyable ? (
+              <Button variant="ghost" size="small" icon="copy" onClick={() => void copy()}>
+                {t("dashboards.panelError.copy")}
+              </Button>
+            ) : null}
+            <Link
+              className="panel-problem__help"
+              to="/handbook/$page"
+              params={{ page: PANEL_ERRORS_PAGE }}
+              hash={PANEL_ERRORS_ANCHOR}
+              onClick={close}
+            >
+              {t("dashboards.panelError.handbook")}
+            </Link>
+          </div>
+          <p className="panel-problem__copied" role="status">
+            {copied}
+          </p>
+        </div>
+      </Popover>
     </span>
   );
 }

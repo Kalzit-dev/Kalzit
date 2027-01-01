@@ -408,16 +408,16 @@ export function TemplateRunInputs({
             );
           if (p.type === "boolean") {
             return (
-              <div key={p.name} className="field pattern-template__field">
-                <Checkbox
-                  label={name(p)}
-                  checked={raw === true}
-                  onChange={(event) =>
-                    onValues({ ...values, [p.name]: event.currentTarget.checked })
-                  }
-                />
-                {note}
-              </div>
+              <Checkbox
+                key={p.name}
+                className="pattern-template__field"
+                label={name(p)}
+                description={error === undefined ? t(TYPE_TEXT[p.type]) : undefined}
+                error={error}
+                announceError
+                checked={raw === true}
+                onChange={(event) => onValues({ ...values, [p.name]: event.currentTarget.checked })}
+              />
             );
           }
           return (

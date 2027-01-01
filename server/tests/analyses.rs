@@ -322,6 +322,7 @@ on_both_databases! {
     lists_filter_sort_and_tell_what_the_caller_may_do,
     answers_name_who_created_and_saved,
     lists_sort_by_last_opened_and_count_per_folder,
+    stars_are_personal_and_follow_access,
     folder_changes_keep_linked_analyses_visible,
     links_respect_the_analysis_audience,
     purging_needs_the_admin_level_and_no_link,
@@ -1589,6 +1590,146 @@ async fn lists_sort_by_last_opened_and_count_per_folder(t: TestApp) {
         .await
         .unwrap();
     assert_eq!(left, 0);
+}
+
+async fn stars_are_personal_and_follow_access(t: TestApp) {
+    let source = t.source("shop").await;
+    let vault = t.folder("Tresor", true).await;
+    let open = id_of(t.create("Umsatz", &source, None, &t.owner).await);
+    let plain = id_of(t.create("Bestand", &source, None, &t.owner).await);
+    let locked = id_of(t.create("Bilanz", &source, Some(&vault), &t.owner).await);
+    let (vera_id, vera) = t.member("Vera", "viewer").await;
+    let star = |id: &str| format!("~/analyses/{id}/star");
+    let put = async |id: &str, who: &str| t.send(Method::PUT, &t.path(&star(id)), None, Some(who)).await;
+    let starred = async |who: &str| t.get("~/analyses?starred=true", who).await.titles();
+
+    assert_eq!(t.get(&format!("~/analyses/{open}"), &vera).await.body["starredAt"], Value::Null);
+    assert_eq!(put(&open, &vera).await.status, StatusCode::NO_CONTENT);
+    let at = t.clock.now_ms();
+    t.clock.advance_ms(1000);
+    assert_eq!(put(&open, &vera).await.status, StatusCode::NO_CONTENT, "starring again is fine");
+    assert_eq!(t.get(&format!("~/analyses/{open}"), &vera).await.body["starredAt"], json!(at));
+    let list = t.get("~/analyses", &vera).await;
+    assert_eq!(list.titles(), ["Bestand", "Umsatz"]);
+    assert_eq!(list.body["items"][0]["starredAt"], Value::Null);
+    assert_eq!(list.body["items"][1]["starredAt"], json!(at));
+    assert_eq!(starred(&vera).await, ["Umsatz"]);
+    assert!(starred(&t.owner).await.is_empty(), "stars are per user");
+    assert_eq!(t.get(&format!("~/analyses/{open}"), &t.owner).await.body["starredAt"], Value::Null);
+
+    // One the viewer cannot read answers as one that does not exist; taking a star away says nothing.
+    for id in [locked.as_str(), "no-such-analysis"] {
+        assert_eq!(put(id, &vera).await.status, StatusCode::NOT_FOUND);
+        assert_eq!(t.delete(&star(id), &vera).await.status, StatusCode::NO_CONTENT);
+    }
+    // With a grant it can be starred; without it the star shows nowhere, and is back with the next.
+    t.grant("user", &vera_id, "analysis", &locked, "view").await;
+    assert_eq!(put(&locked, &vera).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(starred(&vera).await, ["Bilanz", "Umsatz"]);
+    sqlx::query("DELETE FROM resource_grants WHERE resource_id = $1").bind(&locked).execute(&t.state.db).await.unwrap();
+    assert_eq!(starred(&vera).await, ["Umsatz"]);
+    t.grant("user", &vera_id, "analysis", &locked, "view").await;
+    assert_eq!(starred(&vera).await, ["Bilanz", "Umsatz"]);
+    // Taken away without the right, it does not come back with it.
+    sqlx::query("DELETE FROM resource_grants WHERE resource_id = $1").bind(&locked).execute(&t.state.db).await.unwrap();
+    assert_eq!(t.delete(&star(&locked), &vera).await.status, StatusCode::NO_CONTENT);
+    t.grant("user", &vera_id, "analysis", &locked, "view").await;
+    assert_eq!(starred(&vera).await, ["Umsatz"]);
+    assert_eq!(put(&locked, &vera).await.status, StatusCode::NO_CONTENT);
+
+    // Pages and the other filters go with it.
+    let page = t.get("~/analyses?starred=true&limit=1", &vera).await;
+    assert_eq!(page.titles(), ["Bilanz"]);
+    let cursor = page.body["nextCursor"].as_str().unwrap().to_string();
+    let next = t.get(&format!("~/analyses?starred=true&limit=1&cursor={cursor}"), &vera).await;
+    assert_eq!((next.titles(), &next.body["nextCursor"]), (vec!["Umsatz".to_string()], &Value::Null));
+    assert_eq!(t.get("~/analyses?starred=true&q=ums&sort=opened", &vera).await.titles(), ["Umsatz"]);
+    assert_eq!(t.get("~/analyses?starred=false&explorations=false", &vera).await.titles().len(), 3);
+
+    assert_eq!(t.delete(&star(&locked), &vera).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(t.delete(&star(&locked), &vera).await.status, StatusCode::NO_CONTENT, "without a star too");
+    assert_eq!(starred(&vera).await, ["Umsatz"]);
+
+    // In the trash it is not listed and cannot be starred; the restore brings the star back, the
+    // purge takes it along.
+    assert_eq!(t.delete(&format!("~/analyses/{open}"), &t.owner).await.status, StatusCode::NO_CONTENT);
+    assert!(starred(&vera).await.is_empty());
+    let r = put(&open, &t.owner).await;
+    assert_eq!((r.status, r.code()), (StatusCode::CONFLICT, "conflict"));
+    let restored = t.post(&format!("~/analyses/{open}/restore"), json!(null), &t.owner).await;
+    assert_eq!(restored.status, StatusCode::OK, "{}", restored.body);
+    assert_eq!(starred(&vera).await, ["Umsatz"]);
+    assert_eq!(t.delete(&format!("~/analyses/{open}"), &t.owner).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(t.delete(&format!("~/analyses/{open}/purge"), &t.owner).await.status, StatusCode::NO_CONTENT);
+    let count = async || -> i64 {
+        sqlx::query_scalar("SELECT COUNT(*) FROM analysis_stars").fetch_one(&t.state.db).await.unwrap()
+    };
+    assert_eq!(count().await, 0);
+
+    // Starred while it is purged: before it, or 404; never a star of nothing.
+    for i in 0..5 {
+        let gone = id_of(t.create(&format!("Weg {i}"), &source, None, &t.owner).await);
+        let purge = async {
+            sqlx::query("DELETE FROM analyses WHERE id = $1").bind(&gone).execute(&t.state.db).await.unwrap();
+        };
+        let (starred, ()) = tokio::join!(put(&gone, &vera), purge);
+        assert!(
+            [StatusCode::NO_CONTENT, StatusCode::NOT_FOUND].contains(&starred.status),
+            "{} {}",
+            starred.status,
+            starred.body
+        );
+        assert_eq!(count().await, 0);
+    }
+
+    // Leaving the organization ends the stars there.
+    let (guest_id, guest) = t.member("Gast", "viewer").await;
+    assert_eq!(put(&plain, &guest).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(t.delete(&format!("~/members/{guest_id}"), &t.owner).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(count().await, 0);
+
+    // Another organization reaches neither the analysis nor its star.
+    let (other_id, other) = t.member("Fremd", "viewer").await;
+    let body = json!({ "name": "Andere GmbH", "ownerUserId": other_id });
+    let org = id_of(t.post("/admin/orgs", body, &t.owner).await);
+    let r = t.send(Method::PUT, &format!("/api/orgs/{org}/analyses/{plain}/star"), None, Some(&other)).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+    assert_eq!(put(&plain, &other).await.status, StatusCode::NO_CONTENT);
+    assert!(t.get(&format!("/orgs/{org}/analyses?starred=true"), &other).await.titles().is_empty());
+    assert_eq!(t.delete(&star(&plain), &other).await.status, StatusCode::NO_CONTENT);
+
+    // At most 1000; starring one of them again still works.
+    for i in 0..999 {
+        sqlx::query(
+            "INSERT INTO analyses (id, org_id, title, search_title, body, version, created_at, updated_at) \
+             VALUES ($1, $2, 'Viel', 'viel', '{}', 1, 0, 0)",
+        )
+        .bind(format!("viel-{i}"))
+        .bind(&t.org)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+        sqlx::query("INSERT INTO analysis_stars (user_id, org_id, analysis_id, created_at) VALUES ($1, $2, $3, 0)")
+            .bind(&vera_id)
+            .bind(&t.org)
+            .bind(format!("viel-{i}"))
+            .execute(&t.state.db)
+            .await
+            .unwrap();
+    }
+    // Two at once: one of them is the last that fits.
+    let fresh = id_of(t.create("Neu", &source, None, &t.owner).await);
+    let (a, b) = tokio::join!(put(&plain, &vera), put(&fresh, &vera));
+    let mut got = [a.status, b.status];
+    got.sort();
+    assert_eq!(got, [StatusCode::NO_CONTENT, StatusCode::UNPROCESSABLE_ENTITY], "{} {}", a.body, b.body);
+    assert_eq!(count().await, 1000);
+    let kept = if a.status == StatusCode::NO_CONTENT { &plain } else { &fresh };
+    assert_eq!(put(kept, &vera).await.status, StatusCode::NO_CONTENT);
+
+    // The stars go with the person.
+    sqlx::query("DELETE FROM users WHERE id = $1").bind(&vera_id).execute(&t.state.db).await.unwrap();
+    assert_eq!(count().await, 0);
 }
 
 /// A folder's version as the tree answers it.

@@ -71,8 +71,22 @@
     cursor: not-allowed;
   }
 
+  /*
+   * Forced colors: the system's selection colors, kept as they are, or the browser would draw the
+   * text on a box in the color of the page and hide it. The same under the pointer.
+   */
   @media (forced-colors: active) {
-    .tag--selectable[aria-pressed="true"] {
+    .tag--selectable[aria-pressed="true"]:disabled {
+      forced-color-adjust: none;
+      border-color: GrayText;
+      background: GrayText;
+      color: Canvas;
+    }
+
+    .tag--selectable[aria-pressed="true"]:not(:disabled) {
+      --focus-outline: var(--focus-ring-width) solid CanvasText;
+      forced-color-adjust: none;
+      border-color: CanvasText;
       background: Highlight;
       color: HighlightText;
     }
@@ -84,6 +98,7 @@
    */
   .tag__remove {
     display: inline-grid;
+    flex: none;
     place-items: center;
     padding: 0;
     border: 0;

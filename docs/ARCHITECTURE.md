@@ -10,7 +10,7 @@ everything else is M1.
 | Path | What |
 |---|---|
 | `server/` | Rust crate `kalzit`: HTTP server, auth, authorization, data sources, query engine, storage. One binary with the UI embedded. |
-| `server/migrations/` | Numbered, portable SQL migrations (SQLite and PostgreSQL). |
+| `server/migrations/` | Numbered, portable SQL migrations (SQLite and PostgreSQL); in `additions/` those that only add tables, which the release before can live with; never blocks, revocations or limits (its README). |
 | `server/src/shapes.rs` | Result envelope and API wire types; the UI's TypeScript types are generated from it. |
 | `server/src/authz.rs` | Permission catalog, built-in roles, access and resource checks. |
 | `server/src/analysis/`, `ui/src/analysis/` | Analysis steps, expression language and export; the same engine on both sides. |
@@ -1381,9 +1381,20 @@ query, summarize a result, the agent chat "Fragen"), which all go through it.
   redacted again with the rules as they are now (`redact::restrict_stored`). Where a result shows
   less than the model saw, the answer's text, call arguments, model-written queries and proposals
   are withheld too (`chats::checked_turn`), so they are neither shown nor sent again; the stored
-  chat itself never changes. A chat answers one question at a
-  time. A question may name a dashboard as context (`dashboards:read`); its title and panels go
-  to the model fenced. `run_panel` runs the panel's enabled steps on the server, as summaries do.
+  chat itself never changes. The model offers up to three questions to go on with in a block at the
+  end of its answer; `ai::follow_ups` takes it out of the stream, and they are shown, withheld with
+  the answer and never run or sent to a provider. A question taken over from them is withheld with
+  that answer (`chats::Offered`). A chat answers one question at a time. A question may name a
+  dashboard as context (`dashboards:read`); its title and panels go to the model fenced.
+  `run_panel` runs the panel's enabled steps on the server, as summaries do.
+- **A changed query** (docs/api/ai.md, "A changed query"). The person may change a query of an
+  answer and run it. No model is asked, but the stored result goes to the model with the next
+  question, so `tools::run_changed` shares every check, the run and the redaction with the tool
+  `run_query` (`free_query`, `run_free`, `query_record`); the client sends only the query. The
+  result is added to its call in the stored answer (`chats::add_changed`, no table of its own) and
+  checked on every read (`Visibility::check_changed`). All of them are kept, since later answers may
+  quote each one: one that shows less withholds the answers after it. A refused or failed query
+  stores nothing. A summary of such a result is one call without tools (`CHAT_SUMMARY`).
 - **A provider per function.** `ai.provider_explain`, `ai.provider_summarize` and
   `ai.provider_chat` choose a server provider per function (`service::in_effect_for`, from the
   call's purpose); an organization's own provider still applies to all functions. The notice is
@@ -1455,7 +1466,16 @@ query, summarize a result, the agent chat "Fragen"), which all go through it.
   (`icacls "%ProgramData%\Kalzit\data" /remove <account>`).
 - `setup-token.txt` and the key files are created with their own file ACL (SYSTEM,
   Administrators, owner) on Windows and mode 0600 on Linux, through `data_dir::acl`, which also
-  serves `secrets.rs`. The ACL stays restrictive; instead `GET /api/setup` names the system family
+  serves `secrets.rs`. What an elevated command creates belongs to Administrators, so the ACL of a
+  key file and of a restored plugin folder also names the account the data folder belongs to
+  (`acl::folder_account`: a service with full access or the person who owns the folder, when it is
+  the only account besides SYSTEM and Administrators; never a group, and nobody when a denying entry
+  or a failed name lookup leaves it open); otherwise the service could not open the key after
+  `kalzit secrets rotate`. Both commands then say who can open what they wrote, and warn when an
+  account of the data folder cannot (`acl::access_report`). Every other file inherits the data
+  folder's entries. A start that is denied such a file names the `icacls ... /grant` command, but
+  only for a file in a data folder that belongs to its own account and without a link on the way;
+  the installer gives every file the service's entries again. The ACL stays restrictive; instead `GET /api/setup` names the system family
   (`os`) so the setup page shows the reading command (PowerShell as administrator, `sudo`), and
   `kalzit setup-code` explains a denied file. The MSI's finish page opens the setup page without
   the code: its UI runs unelevated and cannot read the file, and handing the code over from the
@@ -2058,6 +2078,8 @@ Numbered and never edited after release (`engineering/data-and-apis.md`).
 | 0014 | team ownership of folders and dashboards (team spaces), team contexts | feat/team-spaces |
 | 0015 | audit log indexes by organization, time and id, and by resource | fix/m1-wave-3-perf |
 | 0028 | second factor: app keys, passkeys, recovery codes, lockouts, half-signed-in states; sessions' confirmation and ceremonies | m5/two-factor |
+| additions 0001 | stars of saved analyses (docs/api/analyses.md) | feat/analysis-stars |
+| additions 0002 | views of the start page (docs/api/start.md) | feat/start-views |
 
 ## M1 work streams
 
@@ -2214,7 +2236,7 @@ through `settings::get`; new registry entries are requested from the orchestrato
   | `server` | `server/`, `release/`, `plugin-api/`, `plugin-sdk/`, `plugin-tool/`, `examples/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain(.toml)`, `clippy.toml`, `rustfmt.toml`, `.cargo/`, `ui/src/api/generated/`, `docs/api/` |
   | `ui` | `ui/` (including `ui/e2e/`), `server/src/analysis/`, `ui/src/api/generated/`, `docs/api/`, `docs/glossary.md` |
   | `e2e` | `server` or `ui` |
-  | `audit` | `server`, `ui/package.json`, `ui/package-lock.json` |
+  | `audit` | `server`, `package.json` and `package-lock.json` of `ui/` and `site/ui/` |
   | `workflows` | `.github/`; turns every flag on (shown in the log only) |
   | `docs_only` | only `docs/`, Markdown files and `LICENSE` changed (shown in the log only) |
   | `docker` | `e2e`, `Dockerfile`, `.dockerignore`, `deploy/` |
@@ -2223,6 +2245,7 @@ through `settings::get`; new registry entries are requested from the orchestrato
   | `devgen` | `tools/devgen/` and the shared `.mcp.json` (the developer generators, job `devgen`, which also runs for `server` and `ui`) |
   | `devgen_proof` | `server/src/routes/`, `server/src/settings*`, `ui/src/i18n/`, `ui/src/features/settings/`, `tools/devgen/src/` (job `devgen proof` on pull requests; weekly by `devgen-proof.yml`) |
   | `roadmap` | `docs/roadmap/`, `tools/roadmap/`, `README.md`, `ui/src/styles/tokens.css` (job `roadmap`: the README's milestone progress bars match `docs/roadmap/progress.json`) |
+  | `site_ui` | `site/ui/`, `ui/src/components/`, `ui/src/styles/`, `ui/src/i18n/`, `ui/src/assets/`, what these import from the rest of `ui/src` (`changes.test.sh` checks the list against the imports), `docs/releases/v*.md`, `docs/quality/ui/kit-gaps.md` (the component docs site, job `site-ui`, Linux only) |
 
   `docs/api/` and `docs/glossary.md` count as code because server and UI tests read them;
   `server/src/analysis/` (with `conformance.json`) counts for the UI too, whose conformance test
@@ -2240,7 +2263,7 @@ through `settings::get`; new registry entries are requested from the orchestrato
   Oracle and ClickHouse's native protocol), `datasources-more` and `update-rights` (the privilege
   switch of the update command line, run with sudo against a `kalzit` account) need `server`,
   `docker` and `packages` (x64 and arm64) need `docker`, `ui checks` needs `ui`, `e2e tests`
-  and `visual comparison` need `e2e`, `sdk`, `devkit` and `roadmap` their own flags, `devgen` its flag or `server` or
+  and `visual comparison` need `e2e`, `sdk`, `devkit`, `roadmap` and `site-ui` their own flags, `devgen` its flag or `server` or
   `ui`, `audit` needs `audit`, and `msi` (the Windows installer built and installed on the runner,
   `.github/scripts/msi-test.ps1`) needs `installer`. A job whose area did not change is skipped
   through its job-level condition and boots no runner; GitHub counts a skipped job as passed,

@@ -1,4 +1,5 @@
 import { Button } from "../../../components/Button";
+import { ValueButton } from "../../../components/ValueButton";
 import { useI18n } from "../../../i18n/i18n";
 import { Keys } from "../../../shortcuts/Keys";
 import { shortcutProps } from "../../../shortcuts/registry";
@@ -124,13 +125,9 @@ export function EdgeSheet({
             { node: drawn.target, caption: to?.caption ?? "", role: t("graphCanvas.edge.end") },
           ].map((end) => (
             <li key={end.role} className="graph-sheet__item">
-              <button
-                type="button"
-                className="graph-sheet__link"
-                onClick={() => actions.selectNode(end.node)}
-              >
+              <ValueButton target="line" onClick={() => actions.selectNode(end.node)}>
                 {end.caption}
-              </button>
+              </ValueButton>
               <span className="graph-sheet__muted">{end.role}</span>
             </li>
           ))}
@@ -181,13 +178,9 @@ export function EdgeSheet({
                       return (
                         <li key={otherData.id} className="graph-sheet__item">
                           {at >= 0 ? (
-                            <button
-                              type="button"
-                              className="graph-sheet__link"
-                              onClick={() => actions.selectEdge(at)}
-                            >
+                            <ValueButton target="line" onClick={() => actions.selectEdge(at)}>
                               {otherData.type}
-                            </button>
+                            </ValueButton>
                           ) : (
                             <span>{otherData.type}</span>
                           )}

@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useDeferredValue, useId, useState } from "react";
+import { BackLink } from "../../../components/BackLink";
 import { Button } from "../../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../../components/ContextMenu";
 import { ConfirmDialog, Dialog } from "../../../components/Dialog";
 import { Field, Input } from "../../../components/Field";
-import { Icon } from "../../../components/Icon";
 import { List, Row } from "../../../components/List";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
@@ -153,12 +153,7 @@ function UserPage({ userId }: { userId: string }) {
   });
 
   const data = user.data;
-  const back = (
-    <Link to="/admin/server/users" className="back-link">
-      <Icon name="back" />
-      {t("admin.userPage.back")}
-    </Link>
-  );
+  const back = <BackLink link={{ to: "/admin/server/users" }}>{t("admin.userPage.back")}</BackLink>;
   const rows = sessions.items ?? [];
   // What an organization's "…" holds, also on a right click, a long press or the menu key in its
   // row (board ContextMenus086, D5).

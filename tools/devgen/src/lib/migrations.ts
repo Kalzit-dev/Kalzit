@@ -10,6 +10,8 @@ import { writeText } from "./repo.ts";
  */
 
 export const MIGRATIONS_DIR = "server/migrations";
+/** Migrations that only add tables, with numbers of their own (the README there). */
+export const ADDITIONS_DIR = `${MIGRATIONS_DIR}/additions`;
 const FILE = /^(\d{4})_([a-z0-9_]+)\.sql$/;
 
 export interface Taken {
@@ -24,23 +26,26 @@ function parse(file: string): { number: number; name: string } | undefined {
   return match === null ? undefined : { number: Number(match[1]), name: match[2] ?? "" };
 }
 
-function baseName(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
+/** The migration at `path` when it is in `folder` itself, not in one below it. */
+function fileIn(folder: string, path: string): string | undefined {
+  const file = path.startsWith(`${folder}/`) ? path.slice(folder.length + 1) : "";
+  return parse(file) === undefined ? undefined : file;
 }
 
-/** Every migration number in use on main, in this checkout and in open pull requests. */
+/** Every number in use in `folder` on main, in this checkout and in open pull requests. */
 export function takenMigrations(
   root: string,
   forge: Forge,
-  options: { excludeBranch?: string } = {},
+  options: { excludeBranch?: string; folder?: string } = {},
 ): Taken[] {
+  const folder = options.folder ?? MIGRATIONS_DIR;
   const taken: Taken[] = [];
-  for (const file of forge.mainFiles(MIGRATIONS_DIR)) {
+  for (const file of forge.mainFiles(folder)) {
     if (parse(file) !== undefined) {
       taken.push({ number: parse(file)?.number ?? 0, file, where: "main" });
     }
   }
-  const dir = join(root, MIGRATIONS_DIR);
+  const dir = join(root, folder);
   if (existsSync(dir)) {
     for (const file of readdirSync(dir)) {
       const parsed = parse(file);
@@ -54,13 +59,10 @@ export function takenMigrations(
       continue;
     }
     for (const path of pr.files) {
-      if (!path.startsWith(`${MIGRATIONS_DIR}/`)) {
-        continue;
-      }
-      const file = baseName(path);
-      const parsed = parse(file);
-      if (parsed !== undefined) {
-        taken.push({ number: parsed.number, file, where: `#${pr.number} ${pr.headRefName}` });
+      const file = fileIn(folder, path);
+      if (file !== undefined) {
+        const number = parse(file)?.number ?? 0;
+        taken.push({ number, file, where: `#${pr.number} ${pr.headRefName}` });
       }
     }
   }
@@ -124,12 +126,20 @@ function wrap(text: string, width: number): string[] {
 export function nextMigration(
   root: string,
   forge: Forge,
-  options: { name?: string; description?: string; create?: boolean; excludeBranch?: string } = {},
+  options: {
+    name?: string;
+    description?: string;
+    create?: boolean;
+    /** The next addition instead (`ADDITIONS_DIR`). */
+    addition?: boolean;
+    excludeBranch?: string;
+  } = {},
 ): NextMigration {
   forge.fetchMain();
   const exclude = options.excludeBranch ?? forge.currentBranch();
+  const folder = options.addition === true ? ADDITIONS_DIR : MIGRATIONS_DIR;
   // The checkout's own new files count: they are this branch's, and the next one comes after.
-  const taken = takenMigrations(root, forge, { excludeBranch: exclude });
+  const taken = takenMigrations(root, forge, { excludeBranch: exclude, folder });
   const highest = taken.reduce((max, t) => Math.max(max, t.number), 0);
   const number = highest + 1;
   const result: NextMigration = {
@@ -143,14 +153,22 @@ export function nextMigration(
       throw new Error("creating the file needs a name");
     }
     const file = `${pad(number)}_${migrationName(options.name)}.sql`;
-    const path = join(root, MIGRATIONS_DIR, file);
+    const path = join(root, folder, file);
     if (existsSync(path)) {
-      throw new Error(`${MIGRATIONS_DIR}/${file} exists already`);
+      throw new Error(`${folder}/${file} exists already`);
     }
-    writeText(path, migrationHeader(options.description ?? ""));
-    result.created = `${MIGRATIONS_DIR}/${file}`;
+    const header = migrationHeader(options.description ?? "");
+    writeText(path, options.addition === true ? `${runsAfter(root)}${header}` : header);
+    result.created = `${folder}/${file}`;
   }
   return result;
+}
+
+/** The first line of an addition: the newest migration of this checkout, which it runs after. */
+function runsAfter(root: string): string {
+  const files = readdirSync(join(root, MIGRATIONS_DIR));
+  const newest = files.reduce((max, file) => Math.max(max, parse(file)?.number ?? 0), 0);
+  return `-- After migration ${pad(newest)}.\n--\n`;
 }
 
 export interface Clash {
@@ -162,7 +180,7 @@ export interface Clash {
 
 export interface MigrationCheck {
   branch: string;
-  /** Migrations the branch adds. */
+  /** Migrations the branch adds; additions with their folder, `additions/0001_name.sql`. */
   added: string[];
   clashes: Clash[];
   /** Added migrations numbered at or below main's newest: they would run out of order. */
@@ -173,11 +191,28 @@ export interface MigrationCheck {
 /** Clashes of a branch's new migrations with main, with open pull requests and with each other. */
 export function checkMigrations(root: string, forge: Forge, branch: string): MigrationCheck {
   forge.fetchMain();
-  const added = forge
-    .branchFiles(branch, "A")
-    .filter((path) => path.startsWith(`${MIGRATIONS_DIR}/`) && parse(baseName(path)) !== undefined)
-    .map(baseName);
-  const others = takenMigrations(root, forge, { excludeBranch: branch }).filter(
+  const paths = forge.branchFiles(branch, "A");
+  const check: MigrationCheck = { branch, added: [], clashes: [], belowMain: [], warnings: [] };
+  for (const folder of [MIGRATIONS_DIR, ADDITIONS_DIR]) {
+    const found = checkFolder(root, forge, branch, folder, paths);
+    const named = (file: string) => `${folder}/${file}`.slice(MIGRATIONS_DIR.length + 1);
+    check.added.push(...found.added.map(named));
+    check.clashes.push(...found.clashes.map((clash) => ({ ...clash, file: named(clash.file) })));
+    check.belowMain.push(...found.belowMain.map(named));
+  }
+  check.warnings.push(...forge.warnings);
+  return check;
+}
+
+function checkFolder(
+  root: string,
+  forge: Forge,
+  branch: string,
+  folder: string,
+  paths: string[],
+): Pick<MigrationCheck, "added" | "clashes" | "belowMain"> {
+  const added = paths.flatMap((path) => fileIn(folder, path) ?? []);
+  const others = takenMigrations(root, forge, { excludeBranch: branch, folder }).filter(
     (t) => t.where !== "checkout",
   );
   const mainNewest = others
@@ -197,5 +232,5 @@ export function checkMigrations(root: string, forge: Forge, branch: string): Mig
       belowMain.push(file);
     }
   }
-  return { branch, added, clashes, belowMain, warnings: [...forge.warnings] };
+  return { added, clashes, belowMain };
 }

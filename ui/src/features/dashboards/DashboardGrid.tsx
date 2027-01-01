@@ -36,7 +36,7 @@ import { panelRange } from "./panelTime";
 import type { PanelQueryInput } from "./usePanelResults";
 import "./dashboardTools.css";
 import { ContextMenu, useContextMenu } from "../../components/ContextMenu";
-import { Icon } from "../../components/Icon";
+import { DisclosureButton } from "../../components/Disclosure";
 import type { MenuEntry } from "../../components/Menu";
 
 /** Fallback cell height in px when the grid cannot be measured (no layout in tests). */
@@ -757,29 +757,20 @@ function RowHeader({
   });
 
   return (
-    <div
-      className={menu.open ? "dash-row dash-row--menu" : "dash-row"}
-      data-row-index={section.first ? index : undefined}
-      {...menu.trigger}
-    >
+    <div className="dash-row" data-row-index={section.first ? index : undefined} {...menu.trigger}>
       <ContextMenu {...menu.props} />
-      <button
+      <DisclosureButton
         ref={toggleRef}
-        type="button"
-        className="dash-row__toggle"
-        aria-expanded={!collapsed}
-        onClick={onToggle}
-      >
-        <Icon name={collapsed ? "chevron" : "chevronDown"} className="dash-row__chevron" />
-        <span className="dash-row__title truncate" title={title}>
-          {title}
-        </span>
-        {collapsed && section.panels.length > 0 ? (
-          <span className="dash-row__count">
-            {t("dashboardTools.rows.panelCount", { count: section.panels.length })}
-          </span>
-        ) : null}
-      </button>
+        title={title}
+        count={
+          collapsed && section.panels.length > 0
+            ? t("dashboardTools.rows.panelCount", { count: section.panels.length })
+            : undefined
+        }
+        open={!collapsed}
+        menuOpen={menu.open}
+        onToggle={onToggle}
+      />
       {edit === undefined ? null : (
         <div className="dash-row__actions">
           <Button

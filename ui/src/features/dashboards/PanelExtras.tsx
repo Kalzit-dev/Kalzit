@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { isRecord } from "../../api/client";
 import { Button } from "../../components/Button";
-import { Field, FieldHint } from "../../components/Field";
+import { Field, FieldHint, FieldLabel } from "../../components/Field";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { isCompleteLink, parseDataLinks } from "../../panels/dataLinks";
@@ -256,7 +256,7 @@ export function PanelExtras({
           value={panel.links}
           className="panel-extras__links"
         >
-          <p className="field__label">{t("dashboardTools.dataLinks.title")}</p>
+          <FieldLabel as="span">{t("dashboardTools.dataLinks.title")}</FieldLabel>
           <FieldHint>{t("dashboardTools.dataLinks.hint")}</FieldHint>
           {links.map((link, index) => (
             <div key={linkKeys[index]} className="settings__item">

@@ -1,5 +1,4 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
-import { CutText } from "./CutText";
 import { Icon, type IconName } from "./Icon";
 
 /**
@@ -10,11 +9,10 @@ import { Icon, type IconName } from "./Icon";
  * - `danger`: deletes or discards, the danger tint as a fill.
  * - `ghost-danger`: a quiet delete or revoke in a row, its word in the danger tone.
  * - `link`: reads as a link inside running text or a notice ("Warum?", "Rückgängig").
+ * - `link-muted`: a side path under or beside the main action ("Use a recovery code"): small muted
+ *   text, underlined only under the pointer.
  * - `bar`: no look of its own; a bar of a chart that fills its row's height and takes its look
  *   from the content inside (the time bars of the held graph).
- * - `entry`: one entry of a list in a popover (a property to filter by, a time source): as wide as
- *   the list, its name at the start, cut with an ellipsis where it is too long, and a quieter
- *   fact at the end (`detail`); chosen (`aria-pressed`) it has a quiet fill.
  */
 export type ButtonVariant =
   | "primary"
@@ -23,13 +21,14 @@ export type ButtonVariant =
   | "danger"
   | "ghost-danger"
   | "link"
-  | "bar"
-  | "entry";
+  | "link-muted"
+  | "bar";
 
 export type ButtonSize = "medium" | "small";
 
 export interface ButtonLook {
   variant?: ButtonVariant | undefined;
+  /** `medium` (default), or `small` in rows and toolbars. */
   size?: ButtonSize | undefined;
   /** As wide as its container (the actions of the pages before the app, phone layouts). */
   block?: boolean | undefined;
@@ -61,8 +60,8 @@ export function buttonClass({
   className,
 }: ButtonLook = {}): string {
   const classes =
-    variant === "link"
-      ? ["link-button"]
+    variant === "link" || variant === "link-muted"
+      ? ["link-button", variant === "link-muted" ? "link-button--muted" : null]
       : [
           "button",
           variant === "ghost-danger" ? "button--ghost button--ghost-danger" : `button--${variant}`,
@@ -95,24 +94,16 @@ function Content({
   children,
   detail,
   loading,
-  entry = false,
-}: ContentProps & { detail?: ReactNode; loading: boolean; entry?: boolean }) {
+}: ContentProps & { detail?: ReactNode; loading: boolean }) {
   // While busy the leading icon turns into the refresh icon, which spins (components.css).
   const lead = loading ? "refresh" : icon;
   return (
     <>
       {lead === undefined ? null : <Icon name={lead} play={playIcon && !loading} />}
-      {!entry ? (
-        children
-      ) : typeof children === "string" ? (
-        <CutText className="button__name" text={children} />
-      ) : (
-        <span className="button__name">{children}</span>
-      )}
+      {children}
       {detail === undefined || detail === null ? null : (
         <>
-          {/* Keeps text and detail apart in the name ("Steps 2"); the gap draws it. */}
-          {entry ? null : " "}
+          {/* The space keeps text and detail apart in the name ("Steps 2"). */}{" "}
           <span className="button__detail">{detail}</span>
         </>
       )}
@@ -170,9 +161,8 @@ export function Button({
       ref={ref}
       type={type}
       className={buttonClass({ variant, size, block, joinedEnd, pressed, className })}
-      // The label stays on one line and inside the button (e2e/support/layout-rules.ts). An entry
-      // cuts a long name itself, whole in the name's title.
-      data-layout={variant === "entry" ? undefined : "one-line"}
+      // The label stays on one line and inside the button (e2e/support/layout-rules.ts).
+      data-layout="one-line"
       {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
       {...rest}
       {...(loading ? { "aria-busy": true, "aria-disabled": true } : {})}
@@ -185,14 +175,7 @@ export function Button({
         onClick?.(event);
       }}
     >
-      <Content
-        icon={icon}
-        iconEnd={iconEnd}
-        playIcon={playIcon}
-        detail={detail}
-        loading={loading}
-        entry={variant === "entry"}
-      >
+      <Content icon={icon} iconEnd={iconEnd} playIcon={playIcon} detail={detail} loading={loading}>
         {children}
       </Content>
     </button>

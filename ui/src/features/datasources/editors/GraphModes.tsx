@@ -237,29 +237,30 @@ export function GraphModes({
     </Button>
   );
 
+  const modeSwitch = drawable ? (
+    <div ref={switchRef}>
+      <SegmentedControl
+        size="small"
+        label={t("datasources.editor.pattern.mode")}
+        value={patternTab ? "pattern" : "text"}
+        options={[
+          { value: "pattern", label: t("datasources.editor.pattern.pattern") },
+          { value: "text", label: language },
+        ]}
+        onChange={(next) => {
+          refocus.current = true;
+          if (next === "pattern") choosePattern();
+          else chooseText();
+        }}
+      />
+    </div>
+  ) : undefined;
+
   if (framed) {
-    const head = drawable ? (
-      <div ref={switchRef}>
-        <SegmentedControl
-          size="small"
-          label={t("datasources.editor.pattern.mode")}
-          value={patternTab ? "pattern" : "text"}
-          options={[
-            { value: "pattern", label: t("datasources.editor.pattern.pattern") },
-            { value: "text", label: language },
-          ]}
-          onChange={(next) => {
-            refocus.current = true;
-            if (next === "pattern") choosePattern();
-            else chooseText();
-          }}
-        />
-      </div>
-    ) : undefined;
     if (patternTab) {
       return (
         <FramedEditor
-          head={head}
+          head={modeSwitch}
           fields={builder ?? stale}
           footEntries={
             pattern === undefined || props.onSaveTemplate === undefined
@@ -292,7 +293,7 @@ export function GraphModes({
     const refused = mayDraw && back !== null && back.state !== "busy";
     return (
       <AroundEditor
-        head={head}
+        head={modeSwitch}
         note={
           switchedNote === null && !refused ? undefined : (
             <>
@@ -323,31 +324,7 @@ export function GraphModes({
 
   return (
     <div className="graph-modes">
-      {drawable ? (
-        // biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a field set
-        <div
-          className="graph-modes__switch"
-          role="group"
-          aria-label={t("datasources.editor.pattern.mode")}
-        >
-          <button
-            type="button"
-            className="graph-modes__item"
-            aria-pressed={patternTab}
-            onClick={choosePattern}
-          >
-            {t("datasources.editor.pattern.pattern")}
-          </button>
-          <button
-            type="button"
-            className="graph-modes__item"
-            aria-pressed={!patternTab}
-            onClick={chooseText}
-          >
-            {language}
-          </button>
-        </div>
-      ) : null}
+      {modeSwitch}
       {builder ??
         (staleShown ? (
           stale

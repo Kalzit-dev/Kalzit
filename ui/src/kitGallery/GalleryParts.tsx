@@ -20,6 +20,7 @@ import {
 } from "../components/Menu";
 import { Page, PageActions } from "../components/Page";
 import { Popover } from "../components/Popover";
+import { RowButton } from "../components/RowButton";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Splitter } from "../components/Splitter";
 import { TabLinks, TabPanel, Tabs } from "../components/Tabs";
@@ -179,7 +180,7 @@ export function Parts() {
           {g("kitGallery.kalzitChecksTheAddress")}
         </Toggletip>
       </Case>
-      <Case name="Popover: wide, at the start, without a visible title; FormDialog">
+      <Case name="Popover: wide, at the start, without a visible title, a sheet on a phone; FormDialog">
         <Button
           ref={anchor}
           variant="secondary"
@@ -198,6 +199,7 @@ export function Parts() {
           align="start"
           size="wide"
           hideTitle
+          sheet
         >
           <Hint>{g("kitGallery.aWideBoxFor")}</Hint>
         </Popover>
@@ -377,20 +379,20 @@ export function Entries() {
   const g = useGalleryText();
   return (
     <Group id="kit-entries" title={g("kitGallery.listEntries")}>
-      <Case name="Button: entry, chosen, long name, disabled">
+      <Case name="RowButton: entry with a fact, chosen, long name, disabled">
         <div className="kit-gallery__menu-room">
-          <Button variant="entry" block detail="3">
+          <RowButton layout="entry" detail="3">
             {g("kitGallery.production")}
-          </Button>
-          <Button variant="entry" block detail="12" aria-pressed>
+          </RowButton>
+          <RowButton layout="entry" detail="12" pressed>
             {g("kitGallery.staging")}
-          </Button>
-          <Button variant="entry" block detail="1.204">
+          </RowButton>
+          <RowButton layout="entry" detail="1.204">
             {g("kitGallery.aLongNameThat")}
-          </Button>
-          <Button variant="entry" block detail="0" disabled>
+          </RowButton>
+          <RowButton layout="entry" detail="0" disabled>
             {g("kitGallery.archived")}
-          </Button>
+          </RowButton>
         </div>
       </Case>
       <Case name="MenuItem: content of its own, chosen, current">

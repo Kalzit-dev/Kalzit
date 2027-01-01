@@ -1,14 +1,14 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { isApiError } from "../../api/client";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
-import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
@@ -37,8 +37,29 @@ export function AnalysisVersionsPage() {
   const { t } = useI18n();
   useDocumentTitle("analyses.versions.title");
   const org = useCurrentOrg();
+  const { analysisId } = versionsRoute.useParams();
+  const analysis = useQuery({
+    ...analysisQuery(org?.id ?? "", analysisId),
+    enabled: org !== undefined,
+  });
   return (
-    <Page title={t("analyses.versions.title")} lead={t("analyses.versions.lead")}>
+    <Page
+      title={t("analyses.versions.title")}
+      lead={t("analyses.versions.lead")}
+      back={
+        // To the analysis's page, as the breadcrumbs. Until it is known, or when it is gone, the
+        // list.
+        analysis.data === undefined ? (
+          <BackLink link={{ to: "/explore/saved", search: {} }}>
+            {t("analyses.trash.back")}
+          </BackLink>
+        ) : (
+          <BackLink link={{ to: "/explore/saved/$analysisId", params: { analysisId } }}>
+            {t("analyses.versions.back", { title: analysis.data.title })}
+          </BackLink>
+        )
+      }
+    >
       {org === undefined ? null : <VersionList orgId={org.id} />}
     </Page>
   );
@@ -100,14 +121,6 @@ function VersionList({ orgId }: { orgId: string }) {
           ]}
         />
       )}
-      <Link
-        to={analysis.data?.mayQuery === true ? "/explore" : "/explore/saved"}
-        search={analysis.data?.mayQuery === true ? { analysis: analysisId } : {}}
-        className="back-link"
-      >
-        <Icon name="back" />
-        {t("analyses.versions.back", { title: analysis.data?.title ?? "" })}
-      </Link>
       {items.length === 0 ? (
         <EmptyState icon="history" title={t("analyses.versions.empty")}>
           {t("analyses.versions.emptyText")}

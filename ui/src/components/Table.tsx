@@ -7,7 +7,7 @@ import {
   use,
 } from "react";
 import { useI18n } from "../i18n/i18n";
-import { Icon } from "./Icon";
+import { SortButton, type TableSort } from "./SortButton";
 import { STACK_ROLES } from "./stackTable";
 import { useScrollStop } from "./useScrollStop";
 import "./table.css";
@@ -103,8 +103,7 @@ export function TableRow({ children, ...rest }: TableRowProps) {
   );
 }
 
-/** Which way a column is sorted; `none` for a column that can be sorted but is not. */
-export type TableSort = "ascending" | "descending" | "none";
+export type { TableSort };
 
 export interface TableHeaderProps
   extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "className" | "scope"> {
@@ -138,10 +137,9 @@ export function TableHeader({
       {...rest}
     >
       {sortable ? (
-        <button type="button" className="table__sort" onClick={onSort}>
+        <SortButton sort={sort} onClick={onSort}>
           {children}
-          {sort === "none" ? null : <Icon name={sort === "descending" ? "arrowDown" : "arrowUp"} />}
-        </button>
+        </SortButton>
       ) : (
         children
       )}

@@ -1,0 +1,62 @@
+---
+import { FONT_LICENSES, LINKS } from "../data/links";
+import { navFor } from "../data/nav";
+import { t } from "../i18n";
+import { type Locale, type PageId, otherLocale, pathFor } from "../i18n/routes";
+
+interface Props {
+  locale: Locale;
+  page: PageId;
+}
+
+const { locale, page } = Astro.props;
+const text = t(locale);
+const other = otherLocale(locale);
+const outside = [
+  { label: text.nav.website, href: LINKS.website },
+  { label: text.nav.github, href: LINKS.repository },
+  { label: text.footer.legalNotice, href: LINKS.legalNotice[locale] },
+  { label: text.footer.privacy, href: LINKS.privacy[locale] },
+];
+---
+
+{/*
+  The footer, as on kalzit.dev: one sentence and one row of links. The sections stand here too: this
+  is the navigation on phones without JavaScript.
+*/}
+<footer class="s-footer">
+  <div class="s-container">
+    <div class="s-footer__inner">
+      <p>{text.footer.line}</p>
+      <nav aria-label={text.nav.sections}>
+        <ul class="s-footer__list" role="list">
+          {
+            navFor(locale, page).map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))
+          }
+          {
+            outside.map((link) => (
+              <li>
+                <a class="s-external" href={link.href} rel="noopener">
+                  {link.label}
+                  <span class="s-sr-only"> {text.nav.external}</span>
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a href={pathFor(page, other)} hreflang={other} lang={other}>{text.nav.languageName}</a>
+          </li>
+        </ul>
+      </nav>
+      {/* The faces the site ships, with their licence texts (SIL Open Font License 1.1). */}
+      <p class="s-footer__fonts">
+        {text.footer.fontLicenses}
+        {FONT_LICENSES.map((font) => <a href={font.href}>{font.name}</a>)}
+      </p>
+    </div>
+  </div>
+</footer>

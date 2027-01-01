@@ -1,0 +1,126 @@
+/* Several free values in one field (TagInput.tsx): the tags and the input in one frame. */
+@layer kit.composed {
+  .tag-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    min-width: 0;
+    min-height: max(var(--control-height), var(--size-tap));
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-width) solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-raised);
+  }
+
+  /* Read only: the look of the other fields that cannot be changed. */
+  .tag-input--read-only {
+    background: var(--bg-surface);
+  }
+
+  /* Keyboard focus rings the field, tags included; the input inside draws no ring. */
+  .tag-input:has(> .tag-input__input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .tag-input__input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
+  }
+
+  .tag-input__tags {
+    display: contents;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag-input__tags > li {
+    display: flex;
+    max-width: 100%;
+  }
+
+  /* As high as its remove button with the frame around it, so the target stays inside the pill. */
+  .tag-input__tags .tag {
+    min-width: 0;
+    min-height: calc(var(--icon-size) + 2 * (var(--space-target-pad) + var(--border-width)));
+    font-size: var(--font-size-sm);
+  }
+
+  /* A long value ends in an ellipsis before its remove button; its tooltip has all of it. */
+  .tag-input__text {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text);
+    text-overflow: ellipsis;
+  }
+
+  .tag-input__lead {
+    flex: none;
+    font-size: var(--font-size-2xs);
+  }
+
+  /* The one the server refused: a quiet fill in the error's tone, no frame of its own. */
+  .tag-input__tags > li[data-refused] .tag {
+    background: var(--danger-bg);
+  }
+
+  .tag-input__input {
+    flex: 1;
+    min-width: min(100%, var(--size-tag-input));
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+  }
+
+  .tag-input__input::placeholder {
+    color: var(--text-placeholder);
+    opacity: 1;
+  }
+
+  /*
+   * On a phone and on touch the tags keep the look of a pill, but their rows stand a finger's
+   * height apart, and the remove button takes a touch that large through an invisible layer (as a
+   * tag to choose).
+   */
+  @media (width < 48rem), (pointer: coarse) {
+    .tag-input {
+      row-gap: 0;
+      padding-block: 0;
+    }
+
+    .tag-input__tags > li {
+      align-items: center;
+      min-height: var(--size-touch-target);
+    }
+
+    .tag-input__tags .tag__remove {
+      position: relative;
+    }
+
+    .tag-input__tags .tag__remove::before {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 50%;
+      inline-size: var(--size-touch-target);
+      block-size: var(--size-touch-target);
+      content: "";
+      translate: -50% -50%;
+    }
+  }
+
+  .tag-input__empty {
+    color: var(--text-muted);
+  }
+
+  /* On touch the input fills the field's height, so a tap lands in it. */
+  @media (pointer: coarse) {
+    .tag-input__input {
+      min-height: var(--size-touch-target);
+    }
+  }
+}

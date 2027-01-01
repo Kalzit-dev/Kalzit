@@ -705,6 +705,7 @@
   "alerting.policies.noOwnContacts": "Keine eigenen",
   "alerting.policies.groupBy": "Gruppieren nach",
   "alerting.policies.groupByLabels": "Labels zum Gruppieren",
+  "alerting.policies.groupMode": "Art der Gruppierung",
   "alerting.policies.groupHint": "Alert-Instanzen mit denselben Werten dieser Labels kommen in eine Nachricht, auch aus verschiedenen Regeln.",
   "alerting.policies.groupInherit": "Geerbt: {value}.",
   "alerting.policies.groupExplain": "Eine Gruppe sendet ihre Änderungen höchstens einmal je Intervall; unverändert kommt sie als Erinnerung wieder.",

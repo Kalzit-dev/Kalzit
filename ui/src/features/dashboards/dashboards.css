@@ -95,31 +95,6 @@
     text-transform: uppercase;
   }
 
-  .folder-tree__fold-all {
-    padding: var(--space-half) var(--space-1);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-xs);
-    cursor: pointer;
-  }
-
-  .folder-tree__fold-all:hover:not(:disabled) {
-    background: var(--bg-hover);
-    color: var(--text);
-  }
-
-  .folder-tree__fold-all:disabled {
-    cursor: default;
-  }
-
-  .folder-tree__fold-all:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   .folder-tree__list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -379,10 +354,6 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  .dashboards-side__action {
-    color: var(--text-muted);
-  }
-
   /*
    * Search, tag, sort and the display in one row on a desktop in both languages (UIP-15): the
    * search gives way first, but never below the width of its short placeholder, before the row
@@ -440,58 +411,9 @@
     position: absolute;
   }
 
-  /* A view is named by the select alone: its hidden heading leaves no empty row above the list. */
+  /* A heading for screen readers alone (all dashboards, a view on a phone) leaves no empty row. */
   .dashboards-browser .browser__header:has(> h2.visually-hidden):has(> .form-alert:empty) {
     position: absolute;
-  }
-
-  /* List or tiles: two toggle buttons joined, the chosen one tinted. */
-  .dashboards-display {
-    display: inline-flex;
-    gap: var(--space-px);
-    border: var(--border-width) solid var(--border);
-    background: var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-  }
-
-  .dashboards-display__option {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-height: var(--control-height);
-    padding: var(--space-1) var(--space-3);
-    border: 0;
-    background: var(--bg-raised);
-    color: var(--text-muted);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .dashboards-display__option:hover {
-    background: var(--bg-hover);
-    color: var(--text);
-  }
-
-  .dashboards-display__option[aria-pressed="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  /* In a phone's "Filter" sheet they share the width. */
-  .filter-sheet .dashboards-display {
-    display: flex;
-    flex: 1;
-  }
-
-  .filter-sheet .dashboards-display__option {
-    flex: 1;
-    justify-content: center;
-  }
-
-  .dashboards-display__option:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
   /* A small neutral mark before a dashboard's name. */
@@ -659,41 +581,18 @@
     .dashboard-table .dashboard-row__mini {
       display: none;
     }
-
-    .dashboard-table .dashboard-star {
-      min-width: max(var(--control-height), var(--size-tap));
-      min-height: max(var(--control-height), var(--size-tap));
-    }
   }
 
-  /* A row's "…" stays above the link that covers the row, as the star does. */
+  /* A row's star and "…" stay above the link that covers the row. */
+  .dashboard-star,
   .dashboard-more {
     position: relative;
     z-index: var(--z-sticky-column);
   }
 
   .dashboard-star {
-    position: relative;
-    z-index: var(--z-sticky-column);
-    display: inline-grid;
-    place-items: center;
-    min-width: var(--size-target-min);
-    min-height: var(--size-target-min);
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-  }
-
-  .dashboard-star[aria-pressed="true"] {
-    color: var(--text);
-  }
-
-  .dashboard-star:hover:not(:disabled) {
-    background: var(--bg-hover);
-    color: var(--text);
+    display: inline-flex;
+    flex: none;
   }
 
   .dashboard-tags {
@@ -1248,29 +1147,6 @@
     gap: var(--space-half);
   }
 
-  .panel-card__about {
-    display: inline-grid;
-    width: var(--space-5);
-    height: var(--space-5);
-    place-items: center;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    cursor: help;
-  }
-
-  .panel-card__about:hover {
-    background: var(--bg-hover);
-    color: var(--text);
-  }
-
-  .panel-card__about:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   /* Static, so the description lays over the card itself (the card clips what sticks out). */
   .panel-card__about-anchor {
     position: static;
@@ -1323,58 +1199,17 @@
     min-width: 0;
   }
 
-  .panel-problem__marker {
-    display: inline-flex;
-    min-width: 0;
-    max-width: 100%;
-    align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-half) var(--space-1);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--warning-text);
-    font-size: var(--font-size-xs);
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .panel-problem__marker:hover,
-  .panel-problem__marker[aria-expanded="true"] {
-    background: var(--bg-hover);
-  }
-
-  .panel-problem__marker:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   .panel-problem__label {
     min-width: 0;
   }
 
+  /* The details in their Popover: small text, as in the panel. */
   .panel-problem {
-    position: fixed;
-    inset: var(--problem-top, 0) auto auto var(--problem-left, 0);
-    z-index: var(--z-popover);
     display: grid;
-    width: min(var(--size-text-max), calc(100vw - 2 * var(--space-3)));
-    max-height: var(--problem-max, 60dvh);
     gap: var(--space-2);
-    overflow-y: auto;
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    box-shadow: var(--shadow-menu);
-    color: var(--text);
+    min-width: 0;
     font-size: var(--font-size-sm);
     line-height: var(--line-height-tight);
-  }
-
-  .panel-problem__head {
-    margin: 0;
-    font-weight: var(--font-weight-medium);
   }
 
   .panel-problem__list {

@@ -219,6 +219,26 @@ describe("Tabs", () => {
       "true",
     );
   });
+
+  it("stands in a frame with icons, and is read out whole where a phone shows it short", () => {
+    render(
+      <Tabs
+        label="Places"
+        idBase="places"
+        appearance="frame"
+        tabs={[
+          { key: "file", label: "File", icon: "file" },
+          { key: "log", label: "Server log", icon: "log", short: "Log" },
+        ]}
+        value="file"
+        onChange={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("tablist", { name: "Places" }).className).toBe("tabs tabs--frame");
+    expect(screen.getByRole("tab", { name: "File" }).querySelector(".icon")).not.toBeNull();
+    const log = screen.getByRole("tab", { name: "Server log" });
+    expect(log.querySelector(".tabs__short")?.textContent).toBe("Log");
+  });
 });
 
 describe("Tabs on a phone (phone audit D1)", () => {
@@ -294,6 +314,32 @@ describe("Tabs on a phone (phone audit D1)", () => {
     expect(document.querySelector(".tabs")?.hasAttribute("data-collapsed")).toBe(false);
     expect(document.querySelector(".tabs-fit")).toBeNull();
     expect(screen.getByRole("tab", { name: "Three" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("names the other tabs' counts under the select on request", () => {
+    onAPhone();
+    const tabs = [
+      { key: "org", label: "Link" },
+      { key: "public", label: "Public link", count: 2 },
+      { key: "snapshot", label: "Snapshot", count: 1 },
+    ];
+    const set = (value: string, showCounts: boolean) => (
+      <Tabs
+        label="Ways"
+        idBase="ways"
+        tabs={tabs}
+        value={value}
+        onChange={() => undefined}
+        showCounts={showCounts}
+      />
+    );
+    const { rerender } = render(set("org", true));
+    expect(screen.getByText("Public link 2 · Snapshot 1")).toBeTruthy();
+    // The chosen tab's count stands in the select itself.
+    rerender(set("public", true));
+    expect(screen.getByText("Snapshot 1")).toBeTruthy();
+    rerender(set("org", false));
+    expect(document.querySelector(".tabs-counts")).toBeNull();
   });
 
   it("measures again when a tab grows while the row keeps its size", () => {

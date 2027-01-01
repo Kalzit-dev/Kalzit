@@ -46,6 +46,27 @@
     white-space: nowrap;
   }
 
+  /* The search beside the views: its own width, narrower where the panel has no room. */
+  .trace__find {
+    display: flex;
+    flex: 0 1 14rem;
+    min-width: 0;
+  }
+
+  .trace__show {
+    min-width: 0;
+  }
+
+  /*
+   * On a phone the search stands beside the views only while it has room to be read, else it
+   * wraps: a low panel keeps the actions under it in sight.
+   */
+  @media (width < 48rem) {
+    .trace__find {
+      flex: 1 1 10rem;
+    }
+  }
+
   .trace__spacer {
     flex: 1 1 0;
   }
@@ -53,6 +74,7 @@
   /* The bar's actions at its end (zoom out, expand and collapse all): they move down together. */
   .trace__bar-end {
     display: flex;
+    margin-inline-start: auto;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
@@ -69,40 +91,6 @@
   .trace-error {
     color: var(--danger-text);
     font-weight: var(--font-weight-medium);
-  }
-
-  /* A choice of a few views: the pressed one has the neutral tint. */
-  .trace-seg {
-    display: inline-flex;
-    padding: var(--space-half);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-  }
-
-  .trace-seg__option {
-    padding: var(--space-half) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .trace-seg__option:hover {
-    color: var(--text);
-  }
-
-  .trace-seg__option[aria-pressed="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .trace-seg__option:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* ---- facts under a title ---- */
@@ -380,39 +368,6 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  .trace-list__id {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-family: var(--font-mono);
-    font-variant-ligatures: none;
-    cursor: pointer;
-  }
-
-  .trace-list__id:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .trace-list__sort {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .trace-list__sort:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   .trace-list__root {
     display: flex;
     gap: var(--space-2);
@@ -490,7 +445,7 @@
       border-bottom: 0;
     }
 
-    .trace-list__table thead th:not(:has(.trace-list__sort)) {
+    .trace-list__table thead th:not(:has(button)) {
       position: absolute;
       width: var(--space-px);
       height: var(--space-px);
@@ -591,42 +546,6 @@
     gap: var(--space-2);
     min-width: 0;
     min-height: 0;
-  }
-
-  .trace-search {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    padding: 0 var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    color: var(--text-muted);
-    overflow: hidden;
-  }
-
-  .trace-search:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .trace-search__input {
-    width: 11rem;
-    min-width: 0;
-    height: calc(var(--control-height) - 2 * var(--border-width));
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-  }
-
-  /* The field around it shows the focus, icon and count included; the input draws no ring. */
-  .trace-search__input:focus-visible {
-    --focus-outline: none;
-
-    outline: var(--focus-outline);
   }
 
   /* The whole trace in a few pixels; the tinted part is what the waterfall shows. */
@@ -801,38 +720,6 @@
   .trace-row__indent {
     flex: none;
     width: calc(min(var(--depth, 0), 12) * var(--space-3));
-  }
-
-  .trace-row__toggle {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-  }
-
-  .trace-row__toggle:hover {
-    background: var(--bg-active);
-    color: var(--text);
-  }
-
-  .trace-row__toggle .icon {
-    transition: rotate var(--duration-fast) var(--easing);
-  }
-
-  .trace-row__toggle[aria-expanded="true"] .icon {
-    rotate: 90deg;
-  }
-
-  .trace-row__leaf {
-    flex: none;
-    width: 1.25rem;
   }
 
   .trace-row__service {

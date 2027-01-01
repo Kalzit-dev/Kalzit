@@ -65,7 +65,7 @@ describe("Explore with a Tempo source", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Duration at least" }), {
       target: { value: "500ms" },
     });
-    await user.click(screen.getByRole("button", { name: "Error" }));
+    await user.click(screen.getByRole("radio", { name: "Error" }));
     expect(
       screen.getByText(
         '{ resource.service.name = "frontend" && .http.status_code = 500 && duration >= 500ms && status = error }',

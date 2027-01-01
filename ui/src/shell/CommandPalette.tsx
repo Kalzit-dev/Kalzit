@@ -2,18 +2,19 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ComboboxField, ComboboxList } from "../components/Combobox";
 import { Icon, type IconName } from "../components/Icon";
+import { type ComboboxGroup, type ComboboxOption, useCombobox } from "../components/useCombobox";
 import { ADMIN_PAGES } from "../features/admin/sections";
 import { ANALYSES_KEY, fetchAnalyses } from "../features/analyses/api";
 import { NAV_ITEMS } from "../features/nav";
 import { LANGUAGES, type MessageKey, useI18n } from "../i18n/i18n";
-import { isComposingKey } from "../lib/ime";
 import { useEscapeLayer } from "../lib/layers";
 import { showErrorToast } from "../lib/toasts";
 import { useCurrentOrg, useOrgPermissions } from "../org/useOrg";
 import { usePreferenceChange } from "../preferences/preferences";
 import { Keys } from "../shortcuts/Keys";
-import { type ShortcutId, shortcutProps } from "../shortcuts/registry";
+import { type ShortcutId, shortcutAria } from "../shortcuts/registry";
 import { usePhone } from "../styles/breakpoints";
 import { THEMES, useTheme } from "../theme/theme";
 import { fuzzyScore } from "./fuzzy";
@@ -46,6 +47,11 @@ interface PaletteItem {
   group: Group;
   score: number;
   run: () => void;
+}
+
+/** An entry of the list; the one without an item loads more results. */
+interface PaletteOption extends ComboboxOption {
+  item?: PaletteItem | undefined;
 }
 
 const GROUP_LABEL: Record<Group, MessageKey> = {
@@ -103,12 +109,9 @@ export function CommandPalette({
   const theme = useTheme();
   const narrow = usePhone();
   const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const listId = useId();
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
   const { me } = appRoute.useRouteContext();
   const change = usePreferenceChange(me.id, {
     onFailed: (error) => showErrorToast(apiErrorText(t, error)),
@@ -341,52 +344,72 @@ export function CommandPalette({
 
   const more = query !== "" && results.hasNextPage;
   const count = items.length + (more ? 1 : 0);
-  const current = count === 0 ? -1 : Math.min(active, count - 1);
-  const optionId = (index: number) => `${listId}-${index}`;
+
+  // Without a query the options are grouped (recent, actions, pages); results are one ranked list.
+  const toOption = (item: PaletteItem): PaletteOption => ({
+    key: item.key,
+    item,
+    keyshortcuts: item.shortcut === undefined ? undefined : shortcutAria(item.shortcut),
+  });
+  let groups: ComboboxGroup<PaletteOption>[];
+  if (query === "") {
+    const names = [...new Set(items.map((item) => item.group))];
+    groups = names.map((name) => ({
+      key: name,
+      heading: t(GROUP_LABEL[name]),
+      options: items.filter((item) => item.group === name).map(toOption),
+    }));
+  } else {
+    const options = items.map(toOption);
+    // A key per page: once the next one is here, the mark takes the place the line had.
+    const next = { key: `more:${results.data?.pages.length ?? 0}`, dim: true };
+    groups = [{ key: "results", options: more ? [...options, next] : options }];
+  }
+  const entries = groups.flatMap((group) => group.options);
+  // A moved mark stays with its entry while late results come in, and goes back with typing.
+  const combobox = useCombobox<PaletteOption>({
+    groups,
+    search: text,
+    open: count > 0,
+    holds: "place",
+    onChoose: ({ item }) => {
+      if (item === undefined) {
+        void results.fetchNextPage();
+      } else {
+        go(item.run);
+      }
+    },
+  });
+  const current = combobox.active === undefined ? -1 : entries.indexOf(combobox.active);
 
   useEffect(() => {
     if (current < 0) {
       return;
     }
-    const option = document.getElementById(`${listId}-${current}`);
-    option?.scrollIntoView?.({ block: "nearest" });
-  }, [current, listId]);
+    const list = document.getElementById(combobox.listId);
+    list?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [current, combobox.listId]);
 
-  function runAt(index: number) {
-    if (index === items.length && more) {
-      void results.fetchNextPage();
-      return;
-    }
-    const item = items[index];
-    if (item !== undefined) {
-      go(item.run);
-    }
-  }
-
+  // What this field adds to the keys of a combobox.
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     switch (event.key) {
       case "ArrowDown":
-        event.preventDefault();
-        setActive(count === 0 ? 0 : (current + 1) % count);
-        break;
       case "ArrowUp":
-        event.preventDefault();
-        setActive(count === 0 ? 0 : (current - 1 + count) % count);
-        break;
-      case "PageDown":
-        event.preventDefault();
-        setActive(Math.min(count - 1, current + 8));
-        break;
-      case "PageUp":
-        event.preventDefault();
-        setActive(Math.max(0, current - 8));
-        break;
-      case "Enter":
-        if (!isComposingKey(event) && current >= 0) {
+        // With nothing to move through the caret stays where it is.
+        if (count === 0) {
           event.preventDefault();
-          runAt(current);
         }
         break;
+      case "PageDown":
+      case "PageUp": {
+        event.preventDefault();
+        const to = current + (event.key === "PageDown" ? 8 : -8);
+        const entry = entries[Math.max(0, Math.min(count - 1, to))];
+        if (entry !== undefined) {
+          combobox.point(entry);
+        }
+        break;
+      }
       case "Tab":
         // The field is the only stop; the options are reached with the arrow keys.
         event.preventDefault();
@@ -410,35 +433,19 @@ export function CommandPalette({
         : t("shell.palette.resultCount", { count: items.length });
   }
 
-  // Without a query the options are grouped (recent, actions, pages); results are one ranked list.
-  const sections: { group: Group | null; entries: { item: PaletteItem; index: number }[] }[] = [];
-  items.forEach((item, index) => {
-    const group = query === "" ? item.group : null;
-    const last = sections.at(-1);
-    if (last !== undefined && last.group === group) {
-      last.entries.push({ item, index });
-    } else {
-      sections.push({ group, entries: [{ item, index }] });
+  function option({ item }: PaletteOption) {
+    if (item === undefined) {
+      return (
+        <span className="palette__label">
+          {results.isFetchingNextPage ? t("common.loading") : t("shell.palette.more")}
+        </span>
+      );
     }
-  });
-
-  // Options are reached from the field with the arrow keys (aria-activedescendant), so they are
-  // not focusable themselves; a click runs one as Enter does.
-  function option(item: PaletteItem, index: number) {
     return (
-      // biome-ignore lint/a11y/useFocusableInteractive: the combobox keeps focus; see above.
-      // biome-ignore lint/a11y/useKeyWithClickEvents: Enter in the field runs the active option.
-      <div
-        key={item.key}
-        id={optionId(index)}
-        role="option"
-        aria-selected={index === current}
-        {...(item.shortcut === undefined ? {} : shortcutProps(item.shortcut))}
-        className="palette__option"
-        onPointerMove={() => setActive(index)}
-        onClick={() => runAt(index)}
-      >
-        <Icon name={item.icon} className="palette__icon" />
+      <>
+        <span className="palette__icon">
+          <Icon name={item.icon} />
+        </span>
         <span className="palette__label truncate" title={item.label}>
           {item.label}
         </span>
@@ -452,12 +459,14 @@ export function CommandPalette({
           {item.shortcut === undefined ? null : <Keys id={item.shortcut} />}
           {item.current === true ? (
             <>
-              <Icon name="check" className="palette__check" />
+              <span className="palette__check">
+                <Icon name="check" />
+              </span>
               <span className="visually-hidden">{t("shell.palette.current")}</span>
             </>
           ) : null}
         </span>
-      </div>
+      </>
     );
   }
 
@@ -475,72 +484,27 @@ export function CommandPalette({
         <h2 id={titleId} className="visually-hidden">
           {t("shell.palette.title")}
         </h2>
-        <div className="palette__field">
-          <Icon name="search" />
-          <input
-            ref={inputRef}
-            className="palette__input"
-            type="text"
-            role="combobox"
-            aria-label={t("shell.palette.label")}
-            aria-expanded={count > 0}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={current >= 0 ? optionId(current) : undefined}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={t(narrow ? "shell.palette.placeholderShort" : "shell.palette.placeholder")}
-            value={text}
-            onChange={(event) => {
-              setText(event.currentTarget.value);
-              setActive(0);
-            }}
-            onKeyDown={onKeyDown}
-          />
-          <Keys id="layer.close" className="palette__esc keyboard-only" />
-        </div>
-        <div
-          ref={listRef}
-          id={listId}
-          role="listbox"
-          aria-label={t("shell.palette.results")}
-          className="palette__list"
-        >
-          {sections.map((section) =>
-            section.group === null ? (
-              section.entries.map(({ item, index }) => option(item, index))
-            ) : (
-              // biome-ignore lint/a11y/useSemanticElements: a listbox groups its options with role="group"; a fieldset is not allowed there.
-              <div
-                key={section.group}
-                role="group"
-                aria-labelledby={`${listId}-${section.group}`}
-                className="palette__group"
-              >
-                <div id={`${listId}-${section.group}`} className="palette__heading">
-                  {t(GROUP_LABEL[section.group])}
-                </div>
-                {section.entries.map(({ item, index }) => option(item, index))}
-              </div>
-            ),
-          )}
-          {more ? (
-            // biome-ignore lint/a11y/useFocusableInteractive: the combobox keeps focus.
-            // biome-ignore lint/a11y/useKeyWithClickEvents: Enter in the field loads more.
-            <div
-              id={optionId(items.length)}
-              role="option"
-              aria-selected={current === items.length}
-              className="palette__option palette__option--more"
-              onPointerMove={() => setActive(items.length)}
-              onClick={() => runAt(items.length)}
-            >
-              <span className="palette__label">
-                {results.isFetchingNextPage ? t("common.loading") : t("shell.palette.more")}
-              </span>
-            </div>
-          ) : null}
-        </div>
+        <ComboboxField
+          combobox={combobox}
+          look="line"
+          type="text"
+          ref={inputRef}
+          label={t("shell.palette.label")}
+          placeholder={t(narrow ? "shell.palette.placeholderShort" : "shell.palette.placeholder")}
+          value={text}
+          onValueChange={(value) => {
+            setText(value);
+            combobox.rest();
+          }}
+          onKeyDown={onKeyDown}
+          end={<Keys id="layer.close" className="palette__esc keyboard-only" />}
+        />
+        <ComboboxList
+          combobox={combobox}
+          label={t("shell.palette.results")}
+          layout="commands"
+          renderOption={option}
+        />
         <p className="palette__status" role="status" aria-live="polite">
           {status}
         </p>

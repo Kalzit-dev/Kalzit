@@ -6,8 +6,13 @@
 //!
 //! The answer streams as server-sent events: `meta` (the chat and the provider), `text` deltas,
 //! `tool` when a tool call starts and `toolResult` when it ends (with the record the chat shows),
-//! then `done` (tokens, outcome) or `error`. The answer runs in a task of its own, so it is stored
-//! with what it reached also when the person stops it by closing the request (`stopped`).
+//! then `done` (tokens, outcome, follow-up questions) or `error`. The answer runs in a task of its
+//! own, so it is stored with what it reached also when the person stops it by closing the request
+//! (`stopped`).
+//!
+//! A person may change a query of an answer and run it (`run_changed_query`): no model is asked, but
+//! the result is kept in the chat, so it runs under the rules of the tool `run_query`. A question
+//! that names such a result instead of a text has it summarized, in one call without tools.
 
 use std::collections::HashSet;
 use std::convert::Infallible;
@@ -27,10 +32,11 @@ use tokio_util::sync::CancellationToken;
 use super::support::QueryParams;
 use super::table::{RouteDef, route};
 use crate::ai::chats::{self, Call, ChatRow, DAY_MS, Question, Round, StoredMessage, Turn};
-use crate::ai::prompts::{CHAT, Language};
+use crate::ai::follow_ups::Splitter;
+use crate::ai::prompts::{self, CHAT, CHAT_SUMMARY, Language, Prompt};
 use crate::ai::service::{self, Caller};
 use crate::ai::tools::{self, ToolRecord, ToolScope};
-use crate::ai::{ChatEvent, ChatRequest, Message, Part, Role, Usage};
+use crate::ai::{ChatEvent, ChatRequest, Message, Part, Role, ToolDef, Usage};
 use crate::app::AppState;
 use crate::authz::{Access, OrgCtx};
 use crate::error::{ApiError, ApiResult};
@@ -48,7 +54,49 @@ pub fn routes() -> Vec<RouteDef> {
         route(Method::DELETE, "/orgs/{orgId}/ai/chats/{chatId}", OrgMember, delete_one),
         route(Method::POST, "/orgs/{orgId}/ai/chats/{chatId}/messages", OrgMember, ask).long_running(),
         route(Method::PUT, "/orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/feedback", OrgMember, feedback),
+        route(Method::POST, "/orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/query", OrgMember, run_changed_query)
+            .long_running(),
     ]
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ChangedQueryBody {
+    /// The `run_query` call of the answer whose query was changed.
+    call_id: String,
+    /// The new query in the source's form. Its source and time range are those of the first one.
+    query: serde_json::Map<String, Value>,
+}
+
+/// Runs a query of an answer that the person changed, and stores its result with the answer. The
+/// source is the first query's; whether it may be used is decided anew, as for the assistant.
+async fn run_changed_query(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<OrgCtx>,
+    Extension(info): Extension<RequestInfo>,
+    Path((_, chat_id, seq)): Path<(String, String, i64)>,
+    JsonBody(body): JsonBody<ChangedQueryBody>,
+) -> ApiResult<Json<StoredMessage>> {
+    chats::find_own(&state, &ctx, &chat_id).await?;
+    // AI is on and usable for the caller. No model is asked, so the limits of calls do not count.
+    service::ready_row(&state, &caller(&ctx, &info)).await?;
+    let _running = RunningChat::take(&chat_id)?;
+    // Read once no answer can change it any more: the sources chosen now count.
+    let chat = chats::find_own(&state, &ctx, &chat_id).await?;
+    let from = chats::changed_from(&state, &ctx, &chat.id, seq, &body.call_id).await?;
+    let selection = chat.selection();
+    let scope = ToolScope {
+        state: &state,
+        ctx: &ctx,
+        selection: &selection,
+        chat_id: &chat.id,
+        address: Some(info.client_ip.to_string()),
+    };
+    let record = tools::run_changed(&scope, &from, Value::Object(body.query)).await?;
+    chats::add_changed(&state, &chat, seq, &body.call_id, &record).await?;
+    // Answered as every read of the chat answers it, checked against the rules as they are now.
+    let messages = chats::visible_messages(&state, &ctx, &chat.id).await?;
+    messages.into_iter().find(|m| m.seq == seq).map(Json).ok_or_else(ApiError::not_found)
 }
 
 #[derive(Deserialize)]
@@ -108,8 +156,12 @@ impl RunningChat {
     fn take(id: &str) -> ApiResult<Self> {
         let mut running = RUNNING.lock_or_recover();
         if !running.insert(id.to_string()) {
-            return Err(ApiError::new(StatusCode::CONFLICT, "conflict", "this chat is answering a question already")
-                .because("ai.chat_busy"));
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "conflict",
+                "this chat is busy with an answer or a changed query",
+            )
+            .because("ai.chat_busy"));
         }
         Ok(Self(id.to_string()))
     }
@@ -283,7 +335,11 @@ async fn delete_all(State(state): State<AppState>, Extension(ctx): Extension<Org
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct AskBody {
-    text: String,
+    #[serde(default)]
+    text: Option<String>,
+    /// Instead of `text`: the result of a changed query to summarize. Goes with `language` only.
+    #[serde(default)]
+    result_id: Option<String>,
     /// Replaces the chat's sources; absent keeps them.
     #[serde(default)]
     datasource_ids: Option<Vec<String>>,
@@ -319,7 +375,16 @@ async fn ask(
     Path((_, chat_id)): Path<(String, String)>,
     JsonBody(body): JsonBody<AskBody>,
 ) -> ApiResult<Response> {
-    let text = body.text.trim().to_string();
+    if let Some(result_id) = body.result_id {
+        if body.text.is_some() || body.datasource_ids.is_some() || body.dashboard_id.is_some() {
+            return Err(ApiError::validation("resultId goes with language only")
+                .with_field("resultId")
+                .because("ai.request_invalid")
+                .param("max", MAX_QUESTION_CHARS));
+        }
+        return summarize_changed(state, ctx, info, &chat_id, &result_id, body.language).await;
+    }
+    let text = body.text.unwrap_or_default().trim().to_string();
     if text.is_empty()
         || text.chars().count() > MAX_QUESTION_CHARS
         || text.chars().any(|c| c.is_control() && c != '\n' && c != '\t')
@@ -346,24 +411,91 @@ async fn ask(
         Some(id) => Some(dashboard_context(&state, &ctx, id).await?),
         None => None,
     };
-    let question = Question { text, datasource_ids: selection.clone(), dashboard };
+    let question = Question { text, datasource_ids: selection.clone(), dashboard, result_id: None, withheld: false };
     chats::append(&state, &chat, "user", &json!(question), Some(&selection)).await?;
     let history = chats::conversation(&state, &ctx, &chat.id).await?;
     let max_calls = service::max_tool_calls(&state).await?;
-    let (tx, rx) = mpsc::channel::<Event>(64);
-    let run = AgentRun {
+    Ok(answer_stream(AgentRun {
         state,
         ctx,
         caller,
         chat,
         selection,
         history,
+        prompt: CHAT,
+        tools: tools::definitions(),
         language: body.language,
         max_calls,
         provider: super::ai_calls::provider_meta(&row),
         address: Some(info.client_ip.to_string()),
         _running: running,
+    }))
+}
+
+/// "Summarize again": the stored result `result_id` of a changed query, summarized as the next
+/// message of its chat. One call that counts like a question, without tools; the model gets the
+/// question the answer belongs to, the changed query and its result, nothing else of the chat.
+async fn summarize_changed(
+    state: AppState,
+    ctx: OrgCtx,
+    info: RequestInfo,
+    chat_id: &str,
+    result_id: &str,
+    language: Language,
+) -> ApiResult<Response> {
+    let chat = chats::find_own(&state, &ctx, chat_id).await?;
+    let caller =
+        Caller { purpose: CHAT_SUMMARY.purpose, prompt_version: Some(CHAT_SUMMARY.version), ..caller(&ctx, &info) };
+    let row = service::precheck(&state, &caller).await?;
+    let running = RunningChat::take(&chat.id)?;
+    let (asked, record) = chats::changed_result(&state, &ctx, &chat.id, result_id).await?;
+    let kind = record.datasource.as_ref().map(|d| d.kind.clone()).unwrap_or_default();
+    let parts: Vec<prompts::ResultPart> = record
+        .results
+        .into_iter()
+        .filter_map(|result| {
+            Some(prompts::ResultPart {
+                query: result.query.map(|query| (kind.clone(), query)),
+                data: result.data?,
+                ref_id: result.ref_id,
+                rows: result.rows,
+                truncated: result.truncated,
+            })
+        })
+        .collect();
+    let range = record.time_range.map(|r| {
+        let iso = super::ai_calls::iso;
+        format!("{} to {}", iso(r.from), iso(r.to))
+    });
+    let message = prompts::summarize_message(Some(&asked), range.as_deref().unwrap_or("none"), &parts);
+    let question = Question {
+        text: prompts::summary_question(language).into(),
+        datasource_ids: chat.selection(),
+        dashboard: None,
+        result_id: Some(result_id.to_string()),
+        withheld: false,
     };
+    chats::append(&state, &chat, "user", &json!(question), None).await?;
+    Ok(answer_stream(AgentRun {
+        state,
+        ctx,
+        caller,
+        chat,
+        selection: Vec::new(),
+        history: vec![Message::user(message)],
+        prompt: CHAT_SUMMARY,
+        tools: Vec::new(),
+        language,
+        max_calls: 0,
+        provider: super::ai_calls::provider_meta(&row),
+        address: Some(info.client_ip.to_string()),
+        _running: running,
+    }))
+}
+
+/// Works out an answer in a task of its own and streams it.
+fn answer_stream(run: AgentRun) -> Response {
+    let (tx, rx) = mpsc::channel::<Event>(64);
     tokio::spawn(crate::audit::carry(run.run(tx)));
     let stream = futures_util::stream::unfold(rx, |mut rx| async move {
         rx.recv().await.map(|event| (Ok::<_, Infallible>(event), rx))
@@ -372,7 +504,7 @@ async fn ask(
     let headers = response.headers_mut();
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     headers.insert("x-accel-buffering", HeaderValue::from_static("no"));
-    Ok(response)
+    response
 }
 
 fn json_event(name: &str, data: &Value) -> Event {
@@ -388,6 +520,9 @@ struct AgentRun {
     selection: Vec<String>,
     /// The conversation so far, ending with the new question.
     history: Vec<Message>,
+    prompt: Prompt,
+    /// The tools the model may call; without any, a call it makes up is dropped.
+    tools: Vec<ToolDef>,
     language: Language,
     max_calls: usize,
     provider: Value,
@@ -413,6 +548,14 @@ fn add_usage(total: &mut Usage, more: Usage) {
     total.output_tokens = total.output_tokens.saturating_add(more.output_tokens);
 }
 
+/// Adds a part of the answer's words to the round and sends it.
+async fn show(tx: &mpsc::Sender<Event>, round: &mut Round, text: String) {
+    if !text.is_empty() {
+        round.text.push_str(&text);
+        let _ = tx.send(json_event("text", &json!({ "text": text }))).await;
+    }
+}
+
 impl AgentRun {
     async fn run(self, tx: mpsc::Sender<Event>) {
         let mut turn = Turn { outcome: "ok".into(), provider: Some(self.provider.clone()), ..Default::default() };
@@ -427,13 +570,15 @@ impl AgentRun {
         if let Some(error) = &turn.error {
             done["error"] = json!(error);
         }
+        if !turn.follow_ups.is_empty() {
+            done["followUps"] = json!(turn.follow_ups);
+        }
         let _ = tx.send(json_event("done", &done)).await;
     }
 
     /// Runs the rounds of the answer into `turn`; answers the number of tool calls made.
     async fn answer(&self, tx: &mpsc::Sender<Event>, turn: &mut Turn) -> usize {
-        let system = CHAT.system(self.language);
-        let definitions = tools::definitions();
+        let system = self.prompt.system(self.language);
         let mut messages = self.history.clone();
         let cancel = CancellationToken::new();
         let mut used = 0usize;
@@ -453,8 +598,8 @@ impl AgentRun {
             let request = ChatRequest {
                 system: Some(system.clone()),
                 messages: messages.clone(),
-                tools: definitions.clone(),
-                max_tokens: Some(CHAT.max_tokens),
+                tools: self.tools.clone(),
+                max_tokens: Some(self.prompt.max_tokens),
                 temperature: Some(0.2),
             };
             let events = match service::stream(&self.state, &self.caller, &request, &cancel).await {
@@ -469,6 +614,7 @@ impl AgentRun {
             };
             let mut events = std::pin::pin!(events);
             let mut round = Round::default();
+            let mut splitter = Splitter::default();
             let mut calls = Vec::new();
             let mut usage = Usage::default();
             loop {
@@ -482,8 +628,7 @@ impl AgentRun {
                 match next {
                     None => break,
                     Some(Ok(ChatEvent::Text(text))) => {
-                        round.text.push_str(&text);
-                        let _ = tx.send(json_event("text", &json!({ "text": text }))).await;
+                        show(tx, &mut round, splitter.push(&text)).await;
                     }
                     Some(Ok(ChatEvent::ToolCall { id, name, arguments })) => {
                         // Compatible servers may send no id, or the same one twice.
@@ -503,11 +648,20 @@ impl AgentRun {
                     }
                 }
             }
+            let (rest, follow_ups) = splitter.finish();
+            show(tx, &mut round, rest).await;
+            if self.tools.is_empty() {
+                calls.clear();
+            }
             add_usage(&mut turn.usage, usage);
             if turn.outcome != "ok" || calls.is_empty() {
                 // Calls of an answer cut short are kept as stopped, so the conversation stays whole.
                 round.calls =
-                    calls.into_iter().map(|(id, name, arguments)| Call { id, name, arguments, record: None }).collect();
+                    calls.into_iter().map(|(id, name, arguments)| Call::new(id, name, arguments, None)).collect();
+                // Only a whole answer in words offers questions to go on with.
+                if turn.outcome == "ok" && !round.text.trim().is_empty() {
+                    turn.follow_ups = follow_ups;
+                }
                 if !round.text.is_empty() || !round.calls.is_empty() {
                     turn.rounds.push(round);
                 }
@@ -544,7 +698,7 @@ impl AgentRun {
                     None => ("The call was stopped before it finished.".to_string(), true),
                 };
                 results.push(Part::ToolResult { call_id: id.clone(), content, is_error });
-                round.calls.push(Call { id, name, arguments, record });
+                round.calls.push(Call::new(id, name, arguments, record));
             }
             turn.rounds.push(round);
             if tx.is_closed() {

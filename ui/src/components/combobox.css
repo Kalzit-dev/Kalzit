@@ -1,0 +1,281 @@
+/* A search field with its list (Combobox.tsx): the field, the entries, the popup over the page. */
+@layer kit.composed {
+  .combobox {
+    position: relative;
+    min-width: 0;
+  }
+
+  .combobox-field {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-width: 0;
+    color: var(--text-muted);
+  }
+
+  .combobox-field > .icon {
+    position: absolute;
+    inset-inline-start: var(--space-3);
+    pointer-events: none;
+  }
+
+  .combobox-field > .input {
+    padding-inline-start: var(--space-8);
+  }
+
+  /* The keys at the end stand in the field's room, behind what is typed. */
+  .combobox-field:has(> .combobox-field__end) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .combobox-field:has(> .combobox-field__end) > .input {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .combobox-field__end {
+    grid-row: 1;
+    grid-column: 2;
+    padding-inline: var(--space-2);
+    pointer-events: none;
+  }
+
+  /* What is at the end stands in the line itself, so keys that are hidden leave no gap. */
+  .combobox-field--line > .combobox-field__end {
+    display: contents;
+  }
+
+  .combobox-field:has(.input:not(:placeholder-shown)) > .combobox-field__end {
+    visibility: hidden;
+  }
+
+  .combobox-list {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .combobox-list:empty {
+    display: none;
+  }
+
+  .combobox-list--scroll {
+    /* Its hidden texts (absolute) stay inside what scrolls here, not the page around it. */
+    position: relative;
+    max-height: var(--size-list-max);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .combobox-list__heading {
+    padding: var(--space-1) var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    text-transform: uppercase;
+  }
+
+  .combobox-list__options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .combobox-list--grid .combobox-list__options {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-dialog-sm) / 2), 1fr));
+    gap: var(--space-1);
+  }
+
+  .combobox-list__option {
+    display: grid;
+    align-content: center;
+    gap: var(--space-half);
+    min-width: 0;
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    /* The heading above the first entry comes into view with it. */
+    scroll-margin-block: var(--space-8) var(--space-2);
+  }
+
+  .combobox-list__option:hover {
+    background: var(--bg-hover);
+  }
+
+  /* The field keeps the focus; should an entry take it, the ring stays inside the list's edge. */
+  .combobox-list__option:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  /* The active one: a neutral tint, no frame. */
+  .combobox-list__option[data-active="true"] {
+    background: var(--bg-active);
+  }
+
+  /* Chosen, where the list shows it: the weight, and with several a check mark before it. */
+  .combobox-list--selects .combobox-list__option[aria-selected="true"],
+  .combobox-list--multiple .combobox-list__option[aria-selected="true"] {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .combobox-list--multiple .combobox-list__option {
+    grid-template-columns: var(--icon-size) minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-2);
+  }
+
+  .combobox-list__check {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .combobox-list__content {
+    display: grid;
+    gap: var(--space-half);
+    min-width: 0;
+  }
+
+  .combobox-list__option[data-dim="true"],
+  .combobox-list__option[aria-disabled="true"] {
+    color: var(--text-muted);
+  }
+
+  .combobox-list__option[aria-disabled="true"] {
+    cursor: default;
+  }
+
+  /* The head of a dialog that is searched: no box, a hairline below. */
+  .combobox-field--line {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .combobox-field--line:has(:focus-visible) {
+    border-block-end-color: var(--focus-ring);
+  }
+
+  .combobox-field.combobox-field--line > .icon {
+    position: static;
+  }
+
+  .combobox-field.combobox-field--line > .input {
+    flex: 1;
+    min-width: 0;
+    min-height: calc(var(--control-height) + var(--space-1));
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text);
+    font-size: var(--font-size-md);
+  }
+
+  /* The hairline of the head turns to the focus color; the input draws no ring. */
+  .combobox-field.combobox-field--line > .input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
+  }
+
+  .combobox-field--line:has(.input:not(:placeholder-shown)) > .combobox-field__end {
+    visibility: visible;
+  }
+
+  /* The list of a command palette: one line per entry, headings that stay at the top. */
+  .combobox-list--commands {
+    /* Holds the entries' visually hidden texts, so they never make the dialog itself scroll. */
+    position: relative;
+    display: block;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--space-2) var(--space-2);
+  }
+
+  .combobox-list--commands:empty {
+    display: block;
+  }
+
+  .combobox-list--commands > [role="presentation"]:first-child {
+    margin-block-start: var(--space-2);
+  }
+
+  .combobox-list--commands .combobox-list__heading {
+    position: sticky;
+    inset-block-start: 0;
+    padding: var(--space-3) var(--space-2) var(--space-1);
+    background: var(--bg-raised);
+    text-transform: none;
+  }
+
+  .combobox-list--commands .combobox-list__option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-2);
+    scroll-margin-block: 0;
+  }
+
+  .combobox-list--commands .combobox-list__option[aria-selected="true"] {
+    font-weight: var(--font-weight-medium);
+  }
+
+  /*
+   * The same raised surface as a menu, framed a step stronger: in the dark themes a card behind
+   * it and a raised surface are close.
+   */
+  .combobox-popup {
+    position: absolute;
+    z-index: var(--z-menu);
+    inset-block-start: calc(100% + var(--space-1));
+    inset-inline-start: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+    max-height: 70dvh;
+    padding: var(--space-1);
+    border: var(--border-width) solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-menu);
+  }
+
+  .combobox-popup[hidden] {
+    display: none;
+  }
+
+  .combobox-popup > .combobox-list {
+    /* Its hidden texts (absolute) stay inside what scrolls here, not the page around it. */
+    position: relative;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* On a phone every entry is a finger's height, also one with a single line. */
+  @media (width < 48rem) {
+    .combobox-list__option {
+      min-height: var(--size-touch-target);
+    }
+  }
+
+  /* So it is on a tablet. */
+  @media (pointer: coarse) {
+    .combobox-list__option {
+      min-height: var(--size-tap);
+    }
+  }
+
+  @media (forced-colors: active) {
+    /* What stands in the entry too: muted lines have a color of their own. */
+    .combobox-list__option[data-active="true"],
+    .combobox-list__option[data-active="true"] * {
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+}

@@ -201,7 +201,7 @@ test("a panel plugin draws in its sandboxed frame and is edited with options fro
     const options = page.getByRole("region", { name: t("dashboards.editor.preview") });
     await expect(options.frameLocator("iframe").locator(".value")).toBeVisible();
     // The visualization group is folded to the panel's name.
-    await page.locator(".option-group__toggle", { hasText: NAME }).click();
+    await page.locator(".disclosure-section__toggle", { hasText: NAME }).click();
     const card = page.locator(".picker__card").filter({ hasText: NAME });
     await expect(card).toContainText(t("panelPlugins.badgeBy", { publisher: PUBLISHER }));
     const field = page.getByLabel("Field", { exact: true });

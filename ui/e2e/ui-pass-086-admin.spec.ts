@@ -76,24 +76,30 @@ test("the Audit-Log names what changed and takes days in the app's own field", a
   await page.goto("/admin/org/audit");
   const events = page.getByRole("list", { name: t("admin.audit.events") });
   await expect(events.getByRole("listitem").first()).toBeVisible();
-  // Ids stand only under "Details", never in the readable lines.
+  // Ids stand only in what a row opens, never in the readable lines.
   const shown = await events.evaluate((element) => {
     const copy = element.cloneNode(true) as HTMLElement;
-    for (const details of copy.querySelectorAll("details")) {
-      details.remove();
+    for (const more of copy.querySelectorAll(".list__more")) {
+      more.remove();
     }
     return copy.textContent ?? "";
   });
   expect(shown).not.toMatch(UUID);
   expect(shown).not.toContain("null");
-  const filters = page.getByRole("search", { name: t("admin.audit.filters") });
+  await page
+    .getByRole("group", { name: t("admin.audit.filters") })
+    .getByRole("button", { name: `${t("admin.audit.period")} ${t("admin.audit.anyTime")}` })
+    .click();
+  const filters = page.getByRole("dialog", { name: t("admin.audit.period") });
+  await filters.getByRole("radio", { name: t("admin.audit.ownPeriod") }).check();
   const from = filters.getByLabel(t("admin.audit.from"), { exact: true });
   await expect(from).not.toHaveAttribute("type", "date");
   await filters.getByRole("button", { name: t("serverAdmin.audit.pickFrom") }).click();
-  const calendar = filters.getByRole("table", {
+  const calendar = filters.getByRole("grid", {
     name: new RegExp(`^${t("serverAdmin.audit.pickFrom")}`),
   });
   await expect(calendar).toBeVisible();
+  // Escape closes the calendar, not the filter around it.
   await page.keyboard.press("Escape");
   await expect(calendar).toBeHidden();
   await from.fill("2026-02-30");

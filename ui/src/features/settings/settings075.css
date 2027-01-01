@@ -61,21 +61,12 @@
   }
 
   /*
-   * A list of entries with one field to add another, in a settings row. The list stands under
-   * the row's text, on its left edge and at one width in every row: beside the text it would be
-   * as wide as its longest entry, and sit left in one row and right in the next.
+   * A list of entries with one field to add another, at one width in every row: the entries are
+   * as wide as the field, the button stands beside it.
    */
-  .settings-row:has(> .settings-row__control .s75-entries) > .settings-row__text {
-    flex-basis: 100%;
-  }
-
-  .settings-row:has(> .settings-row__control .s75-entries) > .settings-row__control {
-    flex: 1 1 100%;
-    justify-content: flex-start;
-  }
-
   .s75-entries {
     display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-2);
     width: min(28rem, 100%);
     min-width: 0;
@@ -83,8 +74,7 @@
 
   .s75-entries__list {
     display: grid;
-    gap: var(--space-1);
-    width: 100%;
+    grid-column: 1;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -96,10 +86,11 @@
     justify-content: space-between;
     gap: var(--space-2);
     min-width: 0;
-    padding: var(--space-half) var(--space-half) var(--space-half) var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
+    padding: var(--space-half) 0;
+  }
+
+  .s75-entry + .s75-entry {
+    border-block-start: var(--border-width) solid var(--border);
   }
 
   .s75-entry__text {
@@ -111,19 +102,12 @@
   }
 
   .s75-entries__add {
-    display: flex;
-    gap: var(--space-2);
-    width: 100%;
+    display: contents;
   }
 
   .s75-entries__add .input {
-    flex: 1 1 0;
+    grid-column: 1;
     min-width: 0;
-  }
-
-  .s75-entries .field__error {
-    justify-self: stretch;
-    margin: 0;
   }
 
   /* The answer of a check: a line that says it, then the headers in the code font. */
@@ -201,57 +185,6 @@
 
   .s75-ok {
     color: var(--success-text);
-  }
-
-  /* A choice between two kinds, each a card with a line of what it is. */
-  .s75-kinds {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-    gap: var(--space-2);
-    min-width: 0;
-    margin: 0;
-    padding: var(--space-4);
-    border: 0;
-    border-bottom: var(--border-width) solid var(--border);
-  }
-
-  .s75-kind {
-    display: grid;
-    gap: var(--space-half);
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    cursor: pointer;
-  }
-
-  .s75-kind:has(:checked) {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .s75-kind:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .s75-kind input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-
-  .s75-kind__sub {
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-regular);
-  }
-
-  .s75-wide {
-    width: 22rem;
-    max-width: 100%;
-    min-width: 0;
   }
 
   .s75-footer {

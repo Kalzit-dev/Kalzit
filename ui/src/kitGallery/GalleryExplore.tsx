@@ -133,7 +133,7 @@ const saveEntries = (g: GalleryText): readonly MenuEntry[] => [
   { kind: "separator", key: "rule" },
   {
     key: "discard",
-    label: g("kitGallery.discard"),
+    label: g("kitGallery.discardChanges"),
     icon: "refresh",
     disabled: true,
     onSelect: none,

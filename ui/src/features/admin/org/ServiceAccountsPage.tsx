@@ -5,8 +5,8 @@ import { isApiError } from "../../../api/client";
 import { Badge } from "../../../components/Badge";
 import { Button, buttonClass } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { ConfirmDialog, Dialog } from "../../../components/Dialog";
-import { Field, FieldError, FieldHint, Textarea } from "../../../components/Field";
+import { ConfirmDialog, Dialog, FormDialog } from "../../../components/Dialog";
+import { Field, FieldError, FieldHint, FieldLabel, Textarea } from "../../../components/Field";
 import { FigureTile, FigureTiles } from "../../../components/FigureTile";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
@@ -16,6 +16,7 @@ import { Switch } from "../../../components/Switch";
 import { STACK_ROLES } from "../../../components/stackTable";
 import { TableScroll } from "../../../components/Table";
 import { TextField } from "../../../components/TextField";
+import { ValueButton } from "../../../components/ValueButton";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { basePath } from "../../../lib/basePath";
 import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
@@ -144,15 +145,16 @@ export function ServiceAccountsPage() {
                     {...STACK_ROLES.row}
                   >
                     <td {...STACK_ROLES.cell}>
-                      <button
-                        type="button"
+                      <ValueButton
+                        strong
+                        target="line"
                         className="admin-table__pick"
-                        aria-pressed={account.id === selected}
+                        pressed={account.id === selected}
                         onClick={() => setSelected(account.id === selected ? null : account.id)}
                       >
                         <Icon name="robot" />
                         {account.name}
-                      </button>
+                      </ValueButton>
                       {account.disabled ? (
                         <Badge>{t("admin.serviceAccounts.disabled")}</Badge>
                       ) : null}
@@ -623,11 +625,7 @@ function CreateAccountDialog({
     },
   });
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (create.isPending) {
-      return;
-    }
+  function onSubmit() {
     if (!validAccountName(name.trim())) {
       setNameError(t("admin.serviceAccounts.nameRule", { max: MAX_ACCOUNT_NAME }));
       nameRef.current?.focus();
@@ -642,20 +640,14 @@ function CreateAccountDialog({
       : errorMessage(t, create.error);
 
   return (
-    <Dialog
-      open
+    <FormDialog
       title={t("admin.serviceAccounts.create")}
       onClose={onClose}
       initialFocus={nameRef}
       onSubmit={onSubmit}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
-          <Button variant="primary" type="submit" aria-disabled={create.isPending}>
-            {t("admin.serviceAccounts.createSubmit")}
-          </Button>
-        </>
-      }
+      submitLabel={t("admin.serviceAccounts.createSubmit")}
+      busy={create.isPending}
+      error={formError}
     >
       <TextField
         ref={nameRef}
@@ -688,12 +680,7 @@ function CreateAccountDialog({
           onChange={setRole}
         />
       </Field>
-      {formError === null ? null : (
-        <Notice tone="danger" role="alert">
-          {formError}
-        </Notice>
-      )}
-    </Dialog>
+    </FormDialog>
   );
 }
 
@@ -822,9 +809,7 @@ function CreateTokenDialog({
         error={nameError}
       />
       <fieldset className="admin-sa-expiry">
-        <legend className="field__label" id={expiryId}>
-          {t("admin.serviceAccounts.expiresAfter")}
-        </legend>
+        <FieldLabel id={expiryId}>{t("admin.serviceAccounts.expiresAfter")}</FieldLabel>
         <div>
           <SegmentedControl
             labelledBy={expiryId}
@@ -849,7 +834,6 @@ function CreateTokenDialog({
             pickLabel={t("serverAdmin.serviceAccounts.pickExpiry")}
             value={date}
             onChange={setDate}
-            calendar="inline"
             // A whole day outside the allowed range (past, or past the longest life) says so.
             error={
               parseDay(date.trim()) !== null && !expiryValid
@@ -1163,7 +1147,7 @@ function ScimCard({ orgId }: { orgId: string }) {
                 </div>
               </div>
             )}
-            <FigureTiles label={t("admin.serviceAccounts.scimActivity")}>
+            <FigureTiles narrow label={t("admin.serviceAccounts.scimActivity")}>
               <FigureTile
                 label={t("admin.serviceAccounts.scimToday")}
                 value={t("admin.serviceAccounts.scimTodayValue", {

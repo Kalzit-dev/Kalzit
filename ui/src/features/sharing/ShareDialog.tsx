@@ -264,12 +264,13 @@ export function ShareDialog(props: ShareDialogProps) {
               }))}
               value={tab}
               onChange={setTab}
+              showCounts
             />
           </div>
           <TabPanel idBase={tabsId} value={tab}>
             <div className="share__panel">
               {tab === "org" ? (
-                <OrgLinkTab {...props} links={links.length} snapshots={snapshots.length} />
+                <OrgLinkTab {...props} />
               ) : tab === "public" ? (
                 <PublicLinkTab
                   {...props}
@@ -420,15 +421,7 @@ function ValueChips({ variables }: { variables: readonly SharedVariable[] }) {
   );
 }
 
-function OrgLinkTab({
-  dashboard,
-  textRange,
-  range,
-  variables,
-  panels,
-  links,
-  snapshots,
-}: ShareDialogProps & { links: number; snapshots: number }) {
+function OrgLinkTab({ dashboard, textRange, range, variables, panels }: ShareDialogProps) {
   const { dateLocale, t, timeZone } = useI18n();
   const ids = useId();
   const [withRange, setWithRange] = useState(true);
@@ -456,15 +449,6 @@ function OrgLinkTab({
   // What is open in held graph results goes along, as it is on screen (board Graph087, frame 16).
   addHeldParams(url, dashboard.id, onlyPanel && panelId !== "" ? panelId : undefined);
   const label = rangeLabel(t, dateLocale, textRange, timeZone);
-  const summary =
-    links === 0 && snapshots === 0
-      ? undefined
-      : t("sharing.org.summary", {
-          links: t(links === 1 ? "sharing.count.link" : "sharing.count.links", { count: links }),
-          snapshots: t(snapshots === 1 ? "sharing.count.snapshot" : "sharing.count.snapshots", {
-            count: snapshots,
-          }),
-        });
 
   return (
     <>
@@ -553,7 +537,6 @@ function OrgLinkTab({
         <Icon name="lock" />
         <span>{t("sharing.org.note")}</span>
       </p>
-      <Footer note={summary} />
     </>
   );
 }

@@ -91,5 +91,6 @@
   "home.welcome": "Welcome, {name}",
   "errors.network_profile_unavailable": "The network profile cannot be used right now. Ask the server administrator.",
   "errors.jira_unavailable": "Jira cannot be read right now. Check the address and the access, then try again.",
-  "nav.members": "Members"
+  "nav.members": "Members",
+  "common.search.clear": "Clear the search field"
 }

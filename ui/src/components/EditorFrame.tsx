@@ -17,6 +17,7 @@ export interface EditorFrameProps {
   fields?: ReactNode;
   /** Why the text cannot be used; the frame shows it. The field points at it with `errorId`. */
   error?: ReactNode;
+  /** The id of the error line, for the editor's `aria-describedby`. */
   errorId?: string | undefined;
   /** Quiet actions at the start of the foot (macros, open as a pattern). */
   foot?: ReactNode;

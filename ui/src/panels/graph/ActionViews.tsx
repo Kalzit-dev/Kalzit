@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button, LinkButton } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
-import { Field, FieldError } from "../../components/Field";
+import { Field, FieldError, FieldLabel } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { Select } from "../../components/Select";
@@ -278,7 +278,7 @@ function ActionFields({
         />
       )}
       <fieldset className="graph-action__params">
-        <legend className="field__label">{t("graphCanvas.actions.params")}</legend>
+        <FieldLabel>{t("graphCanvas.actions.params")}</FieldLabel>
         {action.params.length === 0 ? <Hint>{t("graphCanvas.actions.noParams")}</Hint> : null}
         {action.params.map((param, at) => (
           <ParamFields

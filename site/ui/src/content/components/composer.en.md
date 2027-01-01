@@ -1,0 +1,24 @@
+---
+lead: "Writing a message to send: a field that grows with its text, a row of choices and one round button."
+since: "0.9.2"
+example: composer
+accessibility:
+  - term: "Keyboard"
+    text: "Enter sends, Shift+Enter starts a new line. Escape in the field stops a running answer."
+  - term: "Focus"
+    text: "Send and Stop are one button, so the focus stays on it when an answer starts and ends."
+  - term: "State"
+    text: "With `disabledReason` the field stays writable, and the button says why nothing can be sent."
+rules:
+  - do:
+      code: 'disabledReason="You have no requests left today."'
+      text: "It says why, and what was typed stays."
+    dont:
+      code: '<Textarea disabled={busy} /> <Button>Send</Button>'
+      text: "A field that goes off while an answer runs."
+related:
+  - file: Field
+    note: "a `Textarea` in a form"
+  - file: InputWithButton
+    note: "an input with a small action inside"
+---

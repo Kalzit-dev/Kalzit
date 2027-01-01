@@ -1,8 +1,9 @@
-import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import type { ServerOs, SetupCodeHint } from "../api/auth";
 import { Button } from "../components/Button";
 import { FieldHint } from "../components/Field";
 import { Icon, type IconName } from "../components/Icon";
+import { TabPanel, Tabs } from "../components/Tabs";
 import { type MessageKey, useI18n } from "../i18n/i18n";
 import "./auth.css";
 
@@ -36,12 +37,17 @@ export const LOG_LINE = `INFO first start: open Kalzit in the browser and enter 
 const FIXED_VARIABLE = "KALZIT_SETUP_TOKEN";
 
 type Way = "file" | "log" | "docker" | "fixed";
-const WAYS: readonly { way: Way; icon: IconName; label: MessageKey; short: MessageKey }[] = [
+const WAYS: readonly {
+  way: Way;
+  icon: IconName;
+  label: MessageKey;
+  /** For a phone, where the whole label has no room. */
+  short?: MessageKey;
+}[] = [
   {
     way: "file",
     icon: "file",
     label: "access.setup.where.file",
-    short: "access.setup.where.file",
   },
   {
     way: "log",
@@ -53,7 +59,6 @@ const WAYS: readonly { way: Way; icon: IconName; label: MessageKey; short: Messa
     way: "docker",
     icon: "terminal",
     label: "access.setup.where.docker",
-    short: "access.setup.where.docker",
   },
   {
     way: "fixed",
@@ -65,8 +70,7 @@ const WAYS: readonly { way: Way; icon: IconName; label: MessageKey; short: Messa
 
 /**
  * "Where do I find the code?": one tab per way of installing, the one that fits how this server
- * runs chosen first (the server's hint: container, fixed code, else the file). Tabs follow the
- * tab pattern: arrow keys, Home and End move between them.
+ * runs chosen first (the server's hint: container, fixed code, else the file).
  */
 export function CodeWhere({
   hint,
@@ -78,29 +82,6 @@ export function CodeWhere({
   const { t } = useI18n();
   const id = useId();
   const [way, setWay] = useState<Way>(hint ?? "file");
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const index = WAYS.findIndex((candidate) => candidate.way === way);
-    let next = index;
-    if (event.key === "ArrowRight") {
-      next = (index + 1) % WAYS.length;
-    } else if (event.key === "ArrowLeft") {
-      next = (index - 1 + WAYS.length) % WAYS.length;
-    } else if (event.key === "Home") {
-      next = 0;
-    } else if (event.key === "End") {
-      next = WAYS.length - 1;
-    } else {
-      return;
-    }
-    event.preventDefault();
-    const target = WAYS[next];
-    if (target !== undefined) {
-      setWay(target.way);
-      tabs.current[next]?.focus();
-    }
-  }
 
   let body: ReactNode;
   if (way === "file" && os !== undefined) {
@@ -160,38 +141,22 @@ export function CodeWhere({
       <h2 id={`${id}-title`} className="access__subhead">
         {t("access.setup.where.title")}
       </h2>
-      <div className="code-where__tabs" role="tablist" onKeyDown={onKeyDown} tabIndex={-1}>
-        {WAYS.map((candidate, index) => (
-          <button
-            key={candidate.way}
-            ref={(element) => {
-              tabs.current[index] = element;
-            }}
-            type="button"
-            role="tab"
-            id={`${id}-${candidate.way}`}
-            aria-selected={candidate.way === way}
-            aria-controls={`${id}-panel`}
-            tabIndex={candidate.way === way ? 0 : -1}
-            className="code-where__tab"
-            onClick={() => setWay(candidate.way)}
-          >
-            <Icon name={candidate.icon} />
-            <span className="code-where__label">{t(candidate.label)}</span>
-            <span className="code-where__short" aria-hidden="true">
-              {t(candidate.short)}
-            </span>
-          </button>
-        ))}
-      </div>
-      <div
-        className="code-where__panel"
-        role="tabpanel"
-        id={`${id}-panel`}
-        aria-labelledby={`${id}-${way}`}
-      >
-        {body}
-      </div>
+      <Tabs
+        label={t("access.setup.where.title")}
+        idBase={id}
+        appearance="frame"
+        tabs={WAYS.map((candidate) => ({
+          key: candidate.way,
+          label: t(candidate.label),
+          icon: candidate.icon,
+          short: candidate.short === undefined ? undefined : t(candidate.short),
+        }))}
+        value={way}
+        onChange={setWay}
+      />
+      <TabPanel idBase={id} value={way}>
+        <div className="code-where__panel">{body}</div>
+      </TabPanel>
     </section>
   );
 }

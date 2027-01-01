@@ -7,46 +7,19 @@
   "auth/RegisterPage.tsx": ["access", "core", "serverAdmin"],
   "auth/ResetPasswordPage.tsx": ["access", "core"],
   "auth/SetupPage.tsx": ["access", "core", "security"],
-  "features/admin/org/AuditPage.tsx": ["admin", "analysis", "core", "serverAdmin", "toolbar"],
+  "features/admin/org/AuditPage.tsx": ["admin", "analysis", "core", "serverAdmin"],
   "features/admin/org/MembersPage.tsx": ["admin", "core", "security"],
-  "features/admin/org/ReadPages.tsx": [
-    "admin",
-    "core",
-    "dashboards",
-    "security",
-    "settings",
-    "toolbar"
-  ],
+  "features/admin/org/ReadPages.tsx": ["admin", "core"],
   "features/admin/org/Registrations.tsx": ["admin", "core", "serverAdmin"],
   "features/admin/org/RoleEditorPage.tsx": ["admin", "core"],
   "features/admin/org/RolesPage.tsx": ["admin", "core"],
-  "features/admin/org/ServiceAccountsPage.tsx": ["admin", "core", "serverAdmin", "toolbar"],
-  "features/admin/org/TeamPage.tsx": [
-    "admin",
-    "core",
-    "dashboards",
-    "security",
-    "settings",
-    "toolbar"
-  ],
+  "features/admin/org/ServiceAccountsPage.tsx": ["admin", "core", "serverAdmin"],
+  "features/admin/org/TeamPage.tsx": ["admin", "core"],
   "features/admin/org/TeamsPage.tsx": ["admin", "core"],
   "features/admin/server/InstancesPage.tsx": ["admin", "core"],
-  "features/admin/server/OrgPage.tsx": [
-    "admin",
-    "core",
-    "dashboards",
-    "security",
-    "settings",
-    "toolbar"
-  ],
+  "features/admin/server/OrgPage.tsx": ["admin", "core", "security"],
   "features/admin/server/OrgsPage.tsx": ["admin", "core"],
-  "features/admin/server/ServerAuditPage.tsx": [
-    "admin",
-    "analysis",
-    "core",
-    "serverAdmin",
-    "toolbar"
-  ],
+  "features/admin/server/ServerAuditPage.tsx": ["admin", "analysis", "core", "serverAdmin"],
   "features/admin/server/UpdatesPage.tsx": [
     "access",
     "admin",
@@ -176,8 +149,8 @@
     "provisioning",
     "shell"
   ],
-  "features/dashboards/LibraryPanelsPage.tsx": ["dashboards", "libraryPanels"],
-  "features/dashboards/PanelSaveDialogs.tsx": ["dashboards", "panelSave", "toolbar"],
+  "features/dashboards/LibraryPanelsPage.tsx": ["core", "dashboards", "libraryPanels"],
+  "features/dashboards/PanelSaveDialogs.tsx": ["core", "dashboards", "panelSave", "toolbar"],
   "features/dashboards/PlaylistPlayer.tsx": [
     "admin",
     "ai",
@@ -205,7 +178,7 @@
   "features/dashboards/RangePopover.tsx": ["core", "dashboards", "toolbar"],
   "features/dashboards/TrashPage.tsx": ["core", "dashboards"],
   "features/dashboards/VariableDependencies.tsx": ["dashboards", "dependencies"],
-  "features/dashboards/VersionsPage.tsx": ["dashboards", "toolbar"],
+  "features/dashboards/VersionsPage.tsx": ["core", "dashboards", "toolbar"],
   "features/datasources/DataSourceEdit.tsx": [
     "admin",
     "ai",
@@ -257,19 +230,7 @@
   "features/graphPatterns/TemplateInputs.tsx": ["core", "graphPatterns"],
   "features/plugins/PluginPage.tsx": ["access", "admin", "core", "panels", "plugins", "settings"],
   "features/plugins/apps/AppPage.tsx": ["analyses", "apps", "plugins"],
-  "features/plugins/apps/OrgAppsSection.tsx": [
-    "admin",
-    "alerting",
-    "apps",
-    "core",
-    "dashboards",
-    "documents",
-    "plugins",
-    "security",
-    "settings",
-    "sso",
-    "toolbar"
-  ],
+  "features/plugins/apps/OrgAppsSection.tsx": ["admin", "apps", "core", "settings"],
   "features/plugins/apps/PluginAppCard.tsx": ["apps", "core", "plugins"],
   "features/plugins/apps/parts.tsx": ["apps"],
   "features/provisioning/GrafanaImportPage.tsx": [
@@ -337,15 +298,7 @@
     "sso",
     "toolbar"
   ],
-  "features/settings/MapSection.tsx": [
-    "admin",
-    "core",
-    "dashboards",
-    "map",
-    "security",
-    "settings",
-    "toolbar"
-  ],
+  "features/settings/MapSection.tsx": ["admin", "core", "dashboards", "map"],
   "features/settings/OutboundSection.tsx": ["admin", "core", "serverAdmin"],
   "features/settings/RegistrationSection.tsx": [
     "access",
@@ -459,7 +412,7 @@
     "usage"
   ],
   "handbook/HandbookPage.tsx": ["admin", "handbook", "settings"],
-  "help/HelpPage.tsx": ["access", "core"],
+  "help/HelpPage.tsx": ["access"],
   "panels/graph/GraphPanels.tsx": [
     "analysis",
     "core",

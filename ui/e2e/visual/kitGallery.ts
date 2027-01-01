@@ -25,14 +25,19 @@ export const GROUPS = [
   "buttons",
   "icon-buttons",
   "fields",
+  "composer",
   "choices",
   "menus",
   "navigation",
   "overlays",
   "feedback",
+  "steps",
   "data",
+  "prose",
   "misc",
+  "results",
   "parts",
+  "reading",
   "layout",
   "entries",
   "colors",
@@ -40,9 +45,20 @@ export const GROUPS = [
   "pickers",
   "forms",
   "cut",
+  "settings",
+  "values",
+  "legends",
+  "choice-cards",
+  "rows",
+  "inputs",
+  "combobox",
+  "tag-inputs",
+  "triggers",
   "toggles",
   "toolbar",
   "editor-frame",
+  "calendar",
+  "popovers",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -127,12 +143,23 @@ export const STEPS: readonly Step[] = [
     },
   },
   {
+    group: "composer",
+    name: "focus",
+    run: async (page) => {
+      await toTop(page, "composer");
+      await focusByKey(
+        page,
+        inGroup(page, "composer").getByRole("textbox", { name: "Question, empty", exact: true }),
+      );
+    },
+  },
+  {
     group: "choices",
     name: "select open",
     run: async (page) => {
       await toTop(page, "choices");
       await inGroup(page, "choices").getByRole("combobox", { name: "Kind", exact: true }).click();
-      await page.getByRole("listbox").waitFor();
+      await page.getByRole("listbox", { name: "Kind", exact: true }).waitFor();
     },
   },
   {
@@ -178,7 +205,7 @@ export const STEPS: readonly Step[] = [
     run: async (page) => {
       await toTop(page, "overlays");
       await inGroup(page, "overlays").getByRole("button", { name: "Open popover" }).click();
-      await page.getByRole("heading", { name: "Popover" }).waitFor();
+      await page.getByRole("heading", { name: "Popover", exact: true }).waitFor();
     },
   },
   {
@@ -209,6 +236,26 @@ export const STEPS: readonly Step[] = [
     },
   },
   {
+    group: "reading",
+    name: "drawer with a pin",
+    run: async (page) => {
+      await toTop(page, "reading");
+      await inGroup(page, "reading").getByRole("button", { name: "Show past chats" }).click();
+      await page.getByRole("dialog", { name: "Past chats" }).waitFor();
+    },
+  },
+  {
+    group: "reading",
+    name: "sources open",
+    run: async (page) => {
+      await toTop(page, "reading");
+      await inGroup(page, "reading")
+        .getByRole("button", { name: /^Sources: / })
+        .click();
+      await page.getByRole("menu", { name: "Sources" }).waitFor();
+    },
+  },
+  {
     group: "overlays",
     name: "tooltip",
     run: async (page) => {
@@ -233,6 +280,17 @@ export const STEPS: readonly Step[] = [
     },
   },
   {
+    group: "steps",
+    name: "focus",
+    run: async (page) => {
+      await toTop(page, "steps");
+      await focusByKey(
+        page,
+        inGroup(page, "steps").getByRole("button", { name: /^How that was done/ }),
+      );
+    },
+  },
+  {
     group: "data",
     name: "sorted",
     run: async (page) => {
@@ -248,6 +306,14 @@ export const STEPS: readonly Step[] = [
     run: async (page) => {
       await toTop(page, "data");
       await inGroup(page, "data").getByText("Interactive row").hover();
+    },
+  },
+  {
+    group: "prose",
+    name: "whole query open",
+    run: async (page) => {
+      await toTop(page, "prose");
+      await inGroup(page, "prose").getByRole("button", { name: "Show the whole query" }).click();
     },
   },
   {
@@ -321,6 +387,33 @@ export const STEPS: readonly Step[] = [
     },
   },
   {
+    group: "inputs",
+    name: "button focus",
+    run: async (page) => {
+      await toTop(page, "inputs");
+      await focusByKey(
+        page,
+        inGroup(page, "inputs").getByRole("button", { name: "Show password" }).first(),
+      );
+    },
+  },
+  {
+    group: "inputs",
+    name: "muted link hover",
+    run: async (page) => {
+      await toTop(page, "inputs");
+      await inGroup(page, "inputs").getByRole("button", { name: "Use a recovery code" }).hover();
+    },
+  },
+  {
+    group: "inputs",
+    name: "skip link open",
+    run: async (page) => {
+      await toTop(page, "inputs");
+      await focusByKey(page, page.getByRole("button", { name: "Skip to the target" }));
+    },
+  },
+  {
     group: "toggles",
     name: "pressed, hover",
     run: async (page) => {
@@ -337,6 +430,47 @@ export const STEPS: readonly Step[] = [
         page,
         inGroup(page, "toggles").getByRole("button", { name: "Live, on", exact: true }),
       );
+    },
+  },
+  {
+    group: "combobox",
+    name: "arrow keys",
+    run: async (page) => {
+      await toTop(page, "combobox");
+      // The first one: the body of a command palette further down has the same name.
+      const field = inGroup(page, "combobox")
+        .getByRole("combobox", { name: "Find a region" })
+        .first();
+      await focusByKey(page, field);
+      await field.press("ArrowDown");
+      await field.press("ArrowDown");
+    },
+  },
+  {
+    group: "combobox",
+    name: "popup open",
+    run: async (page) => {
+      const field = inGroup(page, "combobox").getByRole("combobox", { name: "Search the regions" });
+      await field.scrollIntoViewIfNeeded();
+      await field.fill("t");
+      await page.getByRole("listbox", { name: "Found regions" }).first().waitFor();
+    },
+  },
+  {
+    group: "tag-inputs",
+    name: "input focus",
+    run: async (page) => {
+      await toTop(page, "tag-inputs");
+      await focusByKey(page, inGroup(page, "tag-inputs").getByLabel("Hidden fields").last());
+    },
+  },
+  {
+    group: "tag-inputs",
+    name: "filter popup open",
+    run: async (page) => {
+      await toTop(page, "tag-inputs");
+      await inGroup(page, "tag-inputs").getByRole("button", { name: "eu", exact: true }).click();
+      await page.getByRole("dialog", { name: "Change the filter" }).waitFor();
     },
   },
   {
@@ -393,6 +527,28 @@ export const STEPS: readonly Step[] = [
       await inGroup(page, "editor-frame")
         .getByRole("button", { name: "Editor help", exact: true })
         .click();
+    },
+  },
+  {
+    group: "popovers",
+    name: "large open",
+    run: async (page) => {
+      await toTop(page, "popovers");
+      await inGroup(page, "popovers")
+        .getByRole("button", { name: "Open the large popover" })
+        .click();
+      await page.getByRole("dialog", { name: "Large popover" }).waitFor();
+    },
+  },
+  {
+    group: "popovers",
+    name: "opened by hover",
+    run: async (page) => {
+      await toTop(page, "popovers");
+      await inGroup(page, "popovers")
+        .getByRole("button", { name: "Rest the pointer here" })
+        .hover();
+      await page.getByRole("dialog", { name: "Opened by the pointer" }).waitFor();
     },
   },
 ];

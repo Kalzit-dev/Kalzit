@@ -109,7 +109,8 @@
     .save-bar__extra--phone {
       display: flex;
       flex: 1 1 0;
-      min-width: 0;
+      /* Equal shares, but none narrower than its own words. */
+      min-width: min-content;
       min-height: var(--size-touch-target);
       justify-content: center;
     }
@@ -145,9 +146,21 @@
       margin: 0;
     }
 
-    .save-bar__room {
+    /* Not for a bar whose place for the content's actions is still empty (PageHeader). */
+    .save-bar__room:has(+ .save-bar--actions .save-bar__actions > :not(:empty)) {
       display: block;
       block-size: calc(var(--size-touch-target) + var(--space-2) * 2);
+    }
+
+    .save-bar--actions:not(:has(> .save-bar__actions > :not(:empty))) {
+      display: none;
+    }
+
+    /* The menu with the rest keeps its size at the end, beside the main action. */
+    .save-bar--actions .save-bar__actions .toolbar-menu {
+      flex: none;
+      order: 1;
+      margin-inline-start: auto;
     }
   }
 

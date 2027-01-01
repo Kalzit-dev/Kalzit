@@ -20,7 +20,7 @@ import {
 } from "./options";
 import "./map.css";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
+import { Field, FieldLabel } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { SINGLE_POINTS } from "./cluster";
 
@@ -49,7 +49,9 @@ export function MapEditor({ options, onChange }: PanelEditorProps<MapOptions>) {
   return (
     <div className="map-editor">
       <section className="map-editor__layers" aria-label={t("map.editor.layers")}>
-        <h4 className="field__label">{t("map.editor.layers")}</h4>
+        <h4>
+          <FieldLabel as="span">{t("map.editor.layers")}</FieldLabel>
+        </h4>
         <Hint>{t("map.editor.layersHint")}</Hint>
         {options.layers.map((layer, index) => (
           <LayerEditor

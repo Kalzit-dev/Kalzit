@@ -1,0 +1,108 @@
+/*
+ * A month of days to pick from (Calendar.tsx): the month between its two buttons, the names of the
+ * weekdays and always six weeks. The one place its look is defined.
+ */
+@layer kit.parts {
+  .calendar {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .calendar__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .calendar__month {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .calendar__grid {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .calendar__weekday {
+    padding-block: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    text-align: center;
+  }
+
+  .calendar__day {
+    width: 100%;
+    min-height: var(--control-height);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  /* A place without a day holds the height of one, so an empty week is as high as any other. */
+  .calendar__empty::before {
+    content: "";
+    display: block;
+    height: var(--control-height);
+  }
+
+  .calendar__day:hover {
+    background: var(--bg-hover);
+  }
+
+  .calendar__day--between {
+    background: var(--bg-hover);
+  }
+
+  .calendar__day--chosen,
+  .calendar__day--chosen:hover {
+    background: var(--bg-active);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .calendar__day--today {
+    text-decoration: underline;
+    text-underline-offset: var(--space-1);
+  }
+
+  /* Before the first or after the last day that can be picked: muted text, no hover. */
+  .calendar__day[aria-disabled="true"] {
+    background: transparent;
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  .calendar__day:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  /* On touch seven days of 44 px need the whole width: nothing between them. */
+  @media (pointer: coarse) {
+    .calendar__grid td {
+      padding: 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .calendar__day--between {
+      border-block: var(--border-width) solid Highlight;
+    }
+
+    .calendar__day--chosen,
+    .calendar__day--chosen:hover {
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .calendar__day[aria-disabled="true"] {
+      color: GrayText;
+    }
+  }
+}

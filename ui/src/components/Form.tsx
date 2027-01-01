@@ -1,4 +1,4 @@
-import type { FormEvent, HTMLAttributes, ReactNode } from "react";
+import type { FormEvent, HTMLAttributes, ReactNode, Ref } from "react";
 
 export interface FormProps extends Omit<HTMLAttributes<HTMLElement>, "className" | "onSubmit"> {
   /**
@@ -11,6 +11,8 @@ export interface FormProps extends Omit<HTMLAttributes<HTMLElement>, "className"
   onSubmit?: ((event: FormEvent<HTMLFormElement>) => void) | undefined;
   /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
+  /** The form itself, to bring the focus to its first wrong field; only with `onSubmit`. */
+  ref?: Ref<HTMLFormElement> | undefined;
   children: ReactNode;
 }
 
@@ -19,7 +21,7 @@ export interface FormProps extends Omit<HTMLAttributes<HTMLElement>, "className"
  * `error`), never the browser's bubbles. A dialog with fields, Cancel and one submit is a
  * `FormDialog`.
  */
-export function Form({ onSubmit, className, children, ...rest }: FormProps) {
+export function Form({ onSubmit, className, ref, children, ...rest }: FormProps) {
   const classes = className === undefined ? "form" : `form ${className}`;
   if (onSubmit === undefined) {
     return (
@@ -36,6 +38,7 @@ export function Form({ onSubmit, className, children, ...rest }: FormProps) {
   return (
     <form
       {...rest}
+      ref={ref}
       className={classes}
       noValidate
       onSubmit={(event) => {

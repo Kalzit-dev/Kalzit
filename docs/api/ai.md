@@ -44,7 +44,8 @@ functions (explain or draft a query, summarize a result, the chat "Fragen") buil
   audited as well (`ai.provider_created`, `ai.provider_updated`, `ai.provider_deleted`,
   `ai.provider_tested`, `ai.provider_tls_verify_off`, `ai.provider_tls_verify_on`,
   `ai.notice_acknowledged`, `datasource.ai_access_changed`), never with a key, a certificate or
-  field names, and ratings of chat answers as `ai.chat_feedback` without their content.
+  field names, and ratings of chat answers as `ai.chat_feedback` without their content. A query
+  the person changed in the chat is audited as `ai.chat_query_run`, without the query and its result.
 
 ## Status
 
@@ -436,6 +437,7 @@ organization administrators included.
 | `DELETE` | `/orgs/{orgId}/ai/chats/{chatId}` | the chat's owner | deletes it; `204` |
 | `DELETE` | `/orgs/{orgId}/ai/chats` | every member | deletes all of the caller's chats in the organization; `204` |
 | `POST` | `/orgs/{orgId}/ai/chats/{chatId}/messages` | the chat's owner | a question, answered as server-sent events |
+| `POST` | `/orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/query` | the chat's owner with `datasources:query` on the source | runs a query of an answer that the person changed |
 
 Another person's chat is `404 not_found`, also for administrators.
 
@@ -504,17 +506,30 @@ event: text
 data: {"text":"Süd liegt vorn "}
 
 event: done
-data: {"usage":{"inputTokens":5120,"outputTokens":410},"outcome":"ok","toolCalls":1}
+data: {"usage":{"inputTokens":5120,"outputTokens":410},"outcome":"ok","toolCalls":1,"followUps":["Und je Monat?"]}
 ```
 
 - `tool` comes when a call starts, `toolResult` when it ended, with its record (below). Every
   call is shown; none runs unseen.
 - `text` carries the next part of the answer's words.
 - `done` ends every answer: `usage` is the tokens of all its rounds, `outcome` is `ok`, `stopped`
-  (the request was closed), `failed` (with `error`) or `toolLimit`. An `error` event comes before
+  (the request was closed), `failed` (with `error`) or `toolLimit`, and `followUps` the questions
+  to go on with (below), absent without any. An `error` event comes before
   `done` when a round failed or was refused (a limit reached between rounds).
 - Closing the request stops the answer: the running round is cancelled (counted and audited as
   `cancelled`), a running tool call is dropped, and what was reached is stored as `stopped`.
+
+`followUps` holds at most three questions the person could ask next, each one line of plain text
+with at most 120 characters. The model writes them in the same answer, in a block at the end that
+the server takes out of the text, so they cost no call of their own (their tokens count with the
+answer's) and work with every provider. A question that is longer or has control characters is
+left out, not cut, and so is one with characters nobody sees; a block that did not arrive whole
+offers none (words of the answer after a wrongly closed one are shown), and neither does an answer
+that was stopped, failed or reached the tool limit. They are only offered: nothing runs or is sent until
+the person asks one. They are stored with the answer and never sent to a provider; while the
+answer is withheld they are left out like its text. A question whose text is one of them was taken
+over from the answer and goes with it: while the answer is withheld the question has an empty
+`text` and `"withheld": true`, and the provider gets a note in its place.
 
 ### Tools
 
@@ -575,8 +590,8 @@ stored values (`excludedValues` counts them), a lower `ai.max_rows_to_model` cut
 still read and the dashboards they may still read.
 
 When one record of an answer is withheld or shows less than the model saw, the model's own words
-may quote what is gone: the answer then says `"withheld": true`, and its rounds' `text`, the
-`arguments` of its calls, the queries the model wrote (`query` of `run_query` records and their
+may quote what is gone: the answer then says `"withheld": true`, and its `followUps`, its rounds'
+`text`, the `arguments` of its calls, the queries the model wrote (`query` of `run_query` records and their
 results; a panel's stored queries stay) and its proposals (withheld as a whole) are left out, both
 from what the chat shows and from what is sent to the provider again. Every later answer of the
 chat is treated the same way, since the model had the withheld data in front of it when it wrote
@@ -606,7 +621,8 @@ longer than the chat's.
   "content": { "rounds": [{ "text": "", "calls": [{ "id": "call_1", "name": "run_query", "arguments": {},
                                                     "record": {} }] },
                           { "text": "Süd liegt vorn ...", "calls": [] }],
-               "usage": { "inputTokens": 5120, "outputTokens": 410 }, "provider": {}, "outcome": "ok" } }
+               "usage": { "inputTokens": 5120, "outputTokens": 410 }, "provider": {}, "outcome": "ok",
+               "followUps": ["Und je Monat?"] } }
 ```
 
 A call without `record` was stopped before it finished. An answer the person rated carries
@@ -617,6 +633,71 @@ A call without `record` was stopped before it finished. An answer the person rat
 "Nicht hilfreich"); another person's chat and a question are `404 not_found`. The rating is stored
 for the person and goes with the chat; it is audited as `ai.chat_feedback` with the message's
 `seq` and the rating only, never the question or the answer. `204` on success.
+
+### A changed query
+
+`POST /orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/query` runs a query of the answer `seq` that
+the person changed:
+
+```json
+{ "callId": "call_2", "query": { "sql": "SELECT hall, max(inlet_c) FROM rack_metrics WHERE hall = 'B' GROUP BY hall" } }
+```
+
+`callId` names the `run_query` call of the answer, `query` is the new query in the source's form.
+Nothing else is taken: the source and the time range are those of the first query, and a result
+never comes from the client. The answer is the message as `GET` shows it, with the new result.
+
+No model is asked, so it neither needs nor uses the limits of calls. But what a chat holds goes to
+the model with the next question, so the server treats the query like one of the assistant
+(`run_query`, "Tools"), decided anew on every run:
+
+- the caller's own chat (else `404`), AI on, a provider in effect and its notice acknowledged;
+- `datasources:query` on the source, the source open to AI and still chosen for the chat
+  (`ai.chat_source_not_selected`), no outward-facing source;
+- read-only, with the limits and timeouts of every query;
+- a query that names an excluded field is refused (`ai.query_names_excluded_field`, with `field`);
+- excluded values are replaced and the result is cut to `ai.max_rows_to_model`, and to the rows
+  that fit into 1 MB as JSON, before anything is stored (`truncated`).
+
+While the chat answers a question the change is refused (`ai.chat_busy`), and so is a question
+while a change runs. Only a query the model wrote and that reached its source can be changed
+(`ai.chat_query_not_changeable`), not in a withheld answer (`ai.chat_answer_withheld`), and at
+most 20 times per answer (`ai.chat_query_changes_limit`). A refused or failed query stores
+nothing: the caller gets the error, with the source's own words as in Explore, and neither the chat
+nor the model does. When the chat was deleted meanwhile, nothing is stored (`404`).
+
+The stored result joins its call in `changed`, oldest first; `record` stays the first result:
+
+```json
+{ "id": "call_2", "name": "run_query", "arguments": {}, "record": {},
+  "changed": [{ "id": "...", "createdAt": 1800000060000, "record": {} }] }
+```
+
+An answer with such results says `"textOfFirstQuery": true`: its text belongs to the first query.
+The newest result of each call goes to the model with the next question, said to be the person's.
+Every read checks a changed result like any other record (rights, opt-in, rules as they are now).
+A changed query that names a field excluded since is withheld as a whole, since it may have given
+the field another name. Once a changed result shows less than when it was stored, its query is left
+out and every later answer of the chat is withheld; the answer it belongs to is not, since its text
+never rested on it. A change is no message: `updatedAt` and the retention stay as they are, and a
+chat that is not kept (retention 0) goes with the next run of the job.
+
+Each run is audited as `ai.chat_query_run`: the source, the chat, the answer (`seq`), the number of
+rows, the outcome and its reason; never the query or its result.
+
+"Summarize again" is a question with the result's id in place of a text:
+
+```json
+{ "resultId": "...", "language": "de" }
+```
+
+to `POST /orgs/{orgId}/ai/chats/{chatId}/messages`, without `text`, `datasourceIds` or
+`dashboardId`. It is one call without tools through the chat's provider, counts against the limits
+like a question and is audited with the `purpose` `chat_summary`. The model gets the question the
+answer belongs to, the changed query, its time range and its stored result, nothing else of the
+chat. The answer streams as above and is stored as the next message; its question carries
+`resultId` and a text of Kalzit's own. An unknown id is `404`; a result that shows less by now, or
+that follows a withheld answer, is `ai.chat_answer_withheld`.
 
 ## Errors
 
@@ -646,12 +727,15 @@ sources' own.
 | `ai.datasource_not_readable` | `name`, `datasourceId` | a result of a source closed to AI was to be sent (the params name the source where the call knows it) |
 | `ai.provider_unknown` | | `ai.provider_explain`, `ai.provider_summarize` or `ai.provider_chat` names no server provider |
 | `ai.leaves_network_invalid` | | `leavesNetwork` of a provider is not `yes`, `no` or `auto` |
-| `ai.chat_busy` | | the chat is answering a question already (`409 conflict`) |
+| `ai.chat_busy` | | an answer or a changed query is still running in the chat (`409 conflict`) |
 | `ai.chat_sources_invalid` | `max` | more than `max` sources chosen for a chat |
 | `ai.chat_source_not_selected` | `name` | a tool call on a source the chat is not narrowed to |
 | `ai.chat_tool_unknown` | `name` | the model called a tool that does not exist |
 | `ai.chat_tool_arguments` | | the model called a tool with missing or malformed arguments |
 | `ai.chat_tool_limit` | `max` | the answer used its `max` tool calls (`ai.max_tool_calls`) |
+| `ai.chat_query_not_changeable` | | the named call is not a query the assistant wrote and ran (a panel, a proposal, a refused call; `409 conflict`) |
+| `ai.chat_query_changes_limit` | `max` | the queries of the answer were changed `max` times already (`409 conflict`) |
+| `ai.chat_answer_withheld` | | the answer whose query was changed, or the result to summarize, is withheld from the caller |
 | `ai.query_names_excluded_field` | `field`, `name` (a variable's options) | a chat query, or a stored query of a panel the chat runs, names a field excluded from AI, or a variable of the panel takes its options from one |
 | `ai.error_withheld` | `cause`, `name` (a variable's options) | a tool call of the chat failed on a source with fields excluded from AI; the source's own text is left out |
 | `ai.error_withheld_at_line` | `cause`, `line` | the same, at a line Kalzit counted (a file) |

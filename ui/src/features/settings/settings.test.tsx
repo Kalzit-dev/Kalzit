@@ -132,7 +132,7 @@ describe("settings shell", () => {
       await screen.findByRole("heading", { level: 1, name: "Data sources and targets" }),
     ).toBeTruthy();
     await waitFor(async () =>
-      expect((await row("datasources.max_rows")).className).toContain("settings-row--found"),
+      expect((await row("datasources.max_rows")).className).toContain("setting-row--found"),
     );
   });
 
@@ -222,21 +222,18 @@ describe("settings shell", () => {
 });
 
 describe("server settings rows", () => {
-  it("shows the source of locked values as a badge", async () => {
+  it("says in the row who holds a locked value", async () => {
     await openAdmin("/admin/server/datasources", { isServerAdmin: true });
     await screen.findByRole("heading", { level: 1, name: "Data sources and targets" });
     const timeout = within(await row("datasources.query_timeout_secs"));
-    // One short word as the badge; the lock line says where the value is set.
-    expect(timeout.getByText("locked")).toBeTruthy();
-    expect(timeout.queryByText(/from kalzit\.toml/)).toBeNull();
+    // No badge: one line says where the value is set.
+    expect(timeout.queryByText("locked")).toBeNull();
     // The control stays, turned off, with the sentence that says where the value is set.
     const field = timeout.getByRole("textbox") as HTMLInputElement;
     expect(field.value).toBe("30");
     expect(field.matches(":disabled")).toBe(true);
-    const hint = timeout.getByText(
-      "Set in kalzit.toml. Change it there; it cannot be changed here.",
-    );
-    expect(field.getAttribute("aria-describedby")?.split(" ")).toContain(hint.id);
+    const hint = timeout.getByText("Set by kalzit.toml. Change it there.").parentElement;
+    expect(field.getAttribute("aria-describedby")?.split(" ")).toContain(hint?.id);
     const free = within(await row("datasources.max_rows")).getByRole("textbox");
     expect(free.matches(":disabled")).toBe(false);
   });
@@ -251,11 +248,50 @@ describe("server settings rows", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
+  it("says a value differs from its default and puts it back, with undo", async () => {
+    const { user, admin, server } = await openAdmin("/admin/server/datasources", {
+      isServerAdmin: true,
+      setup: (admin) => {
+        const rows = admin.serverSettings.find((s) => s.key === "datasources.max_rows");
+        Object.assign(rows ?? {}, { value: 500, source: "database", version: 3 });
+      },
+    });
+    const rows = within(await row("datasources.max_rows"));
+    expect(rows.getByText("Changed · default: 100,000")).toBeTruthy();
+    await user.click(rows.getByRole("button", { name: /^Reset / }));
+    const stored = admin.serverSettings.find((s) => s.key === "datasources.max_rows");
+    await waitFor(() => expect(stored).toMatchObject({ value: 100000, source: "default" }));
+    // The stored value goes, no copy of the default is written.
+    const batches = server.calls.filter((call) => call.path === "/api/admin/settings/batch");
+    expect(batches.at(-1)?.body).toEqual({
+      changes: [{ key: "datasources.max_rows", reset: true, version: 3 }],
+    });
+    await waitFor(() => expect(rows.queryByRole("button", { name: /^Reset / })).toBeNull());
+    expect(document.activeElement).toBe(rows.getByRole("textbox"));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(stored).toMatchObject({ value: 500, source: "database" }));
+  });
+
+  it("names the value in effect beside a refused one and discards what was typed", async () => {
+    const { user, server } = await openAdmin("/admin/server/datasources", { isServerAdmin: true });
+    const rows = within(await row("datasources.max_rows"));
+    const field = rows.getByRole("textbox") as HTMLInputElement;
+    await user.clear(field);
+    await user.type(field, "many{Enter}");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(rows.getByText("In effect: 100,000")).toBeTruthy();
+    await user.click(rows.getByRole("button", { name: /^Discard / }));
+    expect(field.value).toBe("100,000");
+    expect(field.getAttribute("aria-invalid")).toBeNull();
+    expect(document.activeElement).toBe(field);
+    expect(sent(server, "PATCH")).toEqual([]);
+  });
+
   it("names where a value from the environment or the configuration only is set", async () => {
     await openAdmin("/admin/server/storage", { isServerAdmin: true });
     const retention = within(await row("audit.retention_days"));
     expect(
-      retention.getByText(/^Set by an environment variable \(KALZIT_\*\)\. Change it there/),
+      retention.getByText("Set by KALZIT_SETTING_AUDIT_RETENTION_DAYS. Change it there."),
     ).toBeTruthy();
     expect(retention.getByRole("textbox").matches(":disabled")).toBe(true);
   });
@@ -284,7 +320,8 @@ describe("server settings rows", () => {
     })) as HTMLSelectElement;
     expect(zone.value).toBe(long);
     expect(zone.title).toBe(long);
-    expect(zone.classList.contains("settings-select")).toBe(true);
+    // It shares the width of the card's other fields.
+    expect(zone.closest(".setting-row--field")).not.toBeNull();
   });
 
   it("sets the days of the data source trash, and shows the plugin folder from the configuration", async () => {
@@ -334,13 +371,71 @@ describe("server settings rows", () => {
 
     const folder = within(await row("paths.plugins_dir"));
     expect(folder.getByText("Plugin folder")).toBeTruthy();
-    expect(folder.getByText("locked")).toBeTruthy();
-    const path = folder.getByRole("textbox") as HTMLInputElement;
-    expect(path.value).toBe("/srv/kalzit/plugins");
-    expect(path.matches(":disabled")).toBe(true);
-    expect(
-      folder.getByText("Set in kalzit.toml. Change it there; it cannot be changed here."),
-    ).toBeTruthy();
+    // Only the file sets it: text in a card of its own, with the key to look for, no control.
+    expect(folder.getByText("/srv/kalzit/plugins")).toBeTruthy();
+    expect(folder.getByText("paths.plugins_dir")).toBeTruthy();
+    expect(folder.queryByRole("textbox")).toBeNull();
+    expect(folder.queryByText("locked")).toBeNull();
+    const card = within(screen.getByRole("region", { name: "Set in the file" }));
+    expect(card.queryByText("Data source trash (days)")).toBeNull();
+    expect(card.queryByText("default")).toBeNull();
+  });
+
+  it("says that a plugin folder nobody set is the default", async () => {
+    await openAdmin("/admin/server/storage", {
+      isServerAdmin: true,
+      setup: (admin) => {
+        admin.serverSettings.push({
+          key: "paths.plugins_dir",
+          scope: "server",
+          value: "/var/lib/kalzit/plugins",
+          default: "",
+          source: "default",
+          editable: false,
+          version: 0,
+          description: "",
+          updatedAt: null,
+          updatedBy: null,
+        });
+      },
+    });
+    const folder = within(await row("paths.plugins_dir"));
+    expect(folder.getByText("/var/lib/kalzit/plugins").textContent).toBe(
+      "/var/lib/kalzit/plugins default",
+    );
+    const card = within(screen.getByRole("region", { name: "Set in the file" }));
+    expect(card.getByText(/can only be changed in kalzit.toml or the environment/)).toBeTruthy();
+  });
+
+  it("shows a section that only the file sets as one card of text, without a control", async () => {
+    await openAdmin("/admin/server/security#security.hsts", {
+      isServerAdmin: true,
+      setup: (admin) => {
+        admin.serverSettings.push({
+          key: "security.hsts",
+          scope: "server",
+          value: true,
+          default: false,
+          source: "env",
+          editable: false,
+          version: 0,
+          description: "",
+          updatedAt: null,
+          updatedBy: null,
+        });
+      },
+    });
+    const region = await screen.findByRole("region", { name: "Set in the file" });
+    const hsts = await row("security.hsts");
+    expect(region.contains(hsts)).toBe(true);
+    expect(within(hsts).getByText("On")).toBeTruthy();
+    // From the environment: the name of the variable, not the key of the file.
+    expect(within(hsts).getByText("KALZIT_SECURITY_HSTS")).toBeTruthy();
+    expect(within(await row("sessions.lifetime_hours")).getByText("default")).toBeTruthy();
+    expect(within(region).queryByRole("switch")).toBeNull();
+    expect(within(region).queryByRole("textbox")).toBeNull();
+    // A link to the setting still ends at its row.
+    await waitFor(() => expect(document.activeElement).toBe(hsts));
   });
 
   it("shows the updates and their remaining settings on one page", async () => {
@@ -359,7 +454,7 @@ describe("server settings rows", () => {
     });
     const status = await screen.findByText(/12 answers kept/);
     expect(status.textContent).toBe(
-      "12 answers kept, 3.4 MB of 268.4 MB. 75% of 40 loads came from the cache (30) since the server started.",
+      "12 answers kept, 3.2 MB of 256 MB. 75% of 40 loads came from the cache (30) since the server started.",
     );
     await user.click(screen.getByRole("button", { name: "Empty cache" }));
     await waitFor(() => expect(admin.queryCache.entries).toBe(0));
@@ -372,8 +467,8 @@ describe("server settings rows", () => {
     await openAdmin("/admin/server/storage", { isServerAdmin: true });
     await screen.findByRole("heading", { level: 1, name: "Storage and retention" });
     const retention = within(await row("audit.retention_days"));
-    expect(retention.getByText("locked")).toBeTruthy();
-    expect(retention.getByText(/^Set by an environment variable/)).toBeTruthy();
+    expect(retention.getByText(/^Set by KALZIT_SETTING_/)).toBeTruthy();
+    expect(retention.queryByRole("button")).toBeNull();
   });
 
   it("focuses a locked row when a search jumps to it", async () => {
@@ -668,7 +763,7 @@ describe("server settings rows", () => {
         } as (typeof admin.serverSettings)[number]);
       },
     });
-    await user.click(await screen.findByRole("radio", { name: "Custom…" }));
+    await user.click(await screen.findByRole("button", { name: "Custom…" }));
     const dialog = await screen.findByRole("dialog", { name: "Custom accent color" });
     const hex = within(dialog).getByRole("textbox", { name: "Color code" });
     await user.clear(hex);
@@ -679,6 +774,28 @@ describe("server settings rows", () => {
     await user.clear(hex);
     await user.type(hex, "#2563eb");
     await user.click(within(dialog).getByRole("button", { name: "Use color" }));
+    await waitFor(() =>
+      expect(sent(server, "PATCH")).toEqual(["/api/admin/settings/appearance.accent"]),
+    );
+  });
+
+  it("shows an own accent on its button and leaves it for a swatch", async () => {
+    const { user, server } = await openAdmin("/admin/server/appearance", {
+      isServerAdmin: true,
+      setup: (admin) => {
+        admin.serverSettings.push({
+          ...structuredClone(admin.serverSettings[2]),
+          key: "appearance.accent",
+          value: "#2563eb",
+          default: "copper",
+        } as (typeof admin.serverSettings)[number]);
+      },
+    });
+    const own = await screen.findByRole("button", { name: "#2563eb" });
+    expect(own.getAttribute("aria-pressed")).toBe("true");
+    const accents = screen.getByRole("group", { name: "Accent color" });
+    expect(within(accents).queryByRole("radio", { checked: true })).toBeNull();
+    await user.click(within(accents).getByRole("radio", { name: "Teal" }));
     await waitFor(() =>
       expect(sent(server, "PATCH")).toEqual(["/api/admin/settings/appearance.accent"]),
     );
@@ -793,7 +910,8 @@ describe("organization settings", () => {
     await openAdmin("/admin/org/general", { permissions: ["settings:read"] });
     await screen.findByRole("heading", { level: 1, name: "General" });
     const range = within(await row("org.dashboards.default_time_range"));
-    expect(range.getByText("read only")).toBeTruthy();
+    // The card says once why nothing can be changed.
+    expect(screen.getAllByText(/administrators can change them/)).toHaveLength(1);
     expect(range.getByText("Last 6 hours")).toBeTruthy();
     expect(range.queryByRole("button")).toBeNull();
   });

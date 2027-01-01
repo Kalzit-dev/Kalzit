@@ -4,6 +4,8 @@ import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Field, FieldHint, Textarea } from "../../components/Field";
+import { Form } from "../../components/Form";
+import { FormAlert } from "../../components/FormAlert";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { showErrorToast, showToast } from "../../lib/toasts";
@@ -212,12 +214,9 @@ export function AnnotationDialog(props: AnnotationDialogProps) {
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           setProblem(null);
           if (text.trim() === "") {
             setProblem(t("annotations.textRequired"));
@@ -263,12 +262,8 @@ export function AnnotationDialog(props: AnnotationDialogProps) {
           onValueChange={setTags}
           autoComplete="off"
         />
-        {problem === null ? null : (
-          <p className="notice notice--danger" role="alert">
-            {problem}
-          </p>
-        )}
-      </form>
+        <FormAlert>{problem}</FormAlert>
+      </Form>
     </Dialog>
   );
 }

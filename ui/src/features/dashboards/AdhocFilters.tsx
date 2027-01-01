@@ -1,20 +1,11 @@
-import {
-  type KeyboardEvent,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import { createPortal } from "react-dom";
+import { type KeyboardEvent, type RefObject, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { Field, Input } from "../../components/Field";
-import { Icon } from "../../components/Icon";
-import { placeMenu } from "../../components/menuPlacement";
-import { isInsideSelectPopup, Select } from "../../components/Select";
+import { FilterChip, FilterChipPart, FilterChips } from "../../components/FilterChip";
+import { Popover } from "../../components/Popover";
+import { Select } from "../../components/Select";
 import { useI18n } from "../../i18n/i18n";
-import { useEscapeLayer } from "../../lib/layers";
+import { isComposingKey } from "../../lib/ime";
 import {
   type AdhocFilter,
   decodeFilters,
@@ -30,11 +21,11 @@ import "./toolbar.css";
 type Part = "key" | "operator" | "value";
 
 /** What the editor is open for: a new filter, or the filter at `index`. */
-type Editing = { index: number | null; part: Part; anchor: HTMLElement };
+type Editing = { index: number | null; part: Part };
 
 /**
  * The chips of an ad hoc variable in the bar (board ParityEditors, frame 10): field, comparison
- * and value in one quiet surface, the value in bold; a click on one part opens the editor at that
+ * and value in one quiet pill, the value in bold; a click on one part opens the editor at that
  * part, and each chip has its own remove button. "Add filter" opens the editor for a new one.
  * `operators` are those the variable's source can apply; `room` is how many filters the
  * dashboard may still take (the server allows 20 over all ad hoc variables).
@@ -67,7 +58,8 @@ export function AdhocFilters({
         : null;
   const [editing, setEditing] = useState<Editing | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
+  // The part or button the editor was opened from.
+  const anchorRef = useRef<HTMLButtonElement>(null);
   const opName = (operator: FilterOperator) =>
     t(`dashboards.filters.operator.${operatorKey(operator)}`);
   const chipText = (filter: AdhocFilter) =>
@@ -77,117 +69,102 @@ export function AdhocFilters({
       value: filter.value,
     });
 
-  const save = (filter: AdhocFilter) => {
+  const save = (index: number | null, filter: AdhocFilter) => {
     const next = [...filters];
-    if (editing?.index === null || editing === null) next.push(filter);
-    else next[editing.index] = filter;
+    if (index === null) next.push(filter);
+    else next[index] = filter;
     onChange(next.map(encodeFilter));
   };
-  const remove = (index: number) => {
-    onChange(filters.filter((_, i) => i !== index).map(encodeFilter));
-    // Focus moves on to the next chip's remove button, or to "Add filter" after the last one.
-    requestAnimationFrame(() => {
-      const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>("[data-remove]");
-      const next = buttons?.[Math.min(index, (buttons?.length ?? 1) - 1)];
-      (next ?? addRef.current)?.focus();
-    });
+  const isOpen = (index: number | null, part: Part) =>
+    editing !== null && editing.index === index && editing.part === part;
+  const toggle = (index: number | null, part: Part, anchor: HTMLButtonElement) => {
+    anchorRef.current = anchor;
+    setEditing(isOpen(index, part) ? null : { index, part });
   };
-  const open = (index: number | null, part: Part, anchor: HTMLElement) =>
-    setEditing({ index, part, anchor });
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a group of chips and a button, not a field set
-    <div className="variables__item variables__filters" role="group" aria-label={label}>
-      <span className={hideLabel ? "variables__label visually-hidden" : "variables__label"}>
-        {label}
-      </span>
-      {filters.length === 0 ? null : (
-        <ul className="filter-chips" ref={listRef} aria-label={label}>
+    <>
+      {/* biome-ignore lint/a11y/useSemanticElements: a group of chips and a button, not a field set */}
+      <div className="variables__item variables__filters" role="group" aria-label={label}>
+        <span className={hideLabel ? "variables__label visually-hidden" : "variables__label"}>
+          {label}
+        </span>
+        <FilterChips label={label} afterLast={addRef}>
           {filters.map((filter, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: filters have no id; equal ones may repeat
-            <li key={index} className="filter-chip">
-              <button
-                type="button"
-                className="filter-chip__part"
+            <FilterChip
+              // biome-ignore lint/suspicious/noArrayIndexKey: filters have no id; equal ones may repeat
+              key={index}
+              removeLabel={t("dashboards.filters.remove", { filter: chipText(filter) })}
+              onRemove={() => onChange(filters.filter((_, i) => i !== index).map(encodeFilter))}
+            >
+              <FilterChipPart
+                open={isOpen(index, "key")}
                 aria-label={t("dashboards.filters.editKey", { filter: chipText(filter) })}
-                onClick={(event) => open(index, "key", event.currentTarget)}
+                onClick={(event) => toggle(index, "key", event.currentTarget)}
               >
                 {filter.key}
-              </button>
-              <button
-                type="button"
-                className="filter-chip__part filter-chip__operator"
+              </FilterChipPart>
+              <FilterChipPart
+                open={isOpen(index, "operator")}
+                tone="sign"
                 aria-label={t("dashboards.filters.editOperator", { filter: chipText(filter) })}
                 title={opName(filter.operator)}
-                onClick={(event) => open(index, "operator", event.currentTarget)}
+                onClick={(event) => toggle(index, "operator", event.currentTarget)}
               >
                 {operatorSign(filter.operator)}
-              </button>
-              <button
-                type="button"
-                className="filter-chip__part filter-chip__value"
+              </FilterChipPart>
+              <FilterChipPart
+                open={isOpen(index, "value")}
+                tone="value"
                 aria-label={t("dashboards.filters.editValue", { filter: chipText(filter) })}
-                onClick={(event) => open(index, "value", event.currentTarget)}
+                onClick={(event) => toggle(index, "value", event.currentTarget)}
               >
                 {filter.value === "" ? t("dashboards.filters.empty") : filter.value}
-              </button>
-              <button
-                type="button"
-                className="filter-chip__remove"
-                data-remove=""
-                aria-label={t("dashboards.filters.remove", { filter: chipText(filter) })}
-                onClick={() => remove(index)}
-              >
-                <Icon name="close" size="small" />
-              </button>
-            </li>
+              </FilterChipPart>
+            </FilterChip>
           ))}
-        </ul>
-      )}
-      <button
-        ref={addRef}
-        type="button"
-        className="filter-chips__add"
-        aria-disabled={blocked !== null}
-        aria-describedby={blocked === null ? undefined : `${id}-blocked`}
-        title={blocked ?? undefined}
-        onClick={(event) => {
-          if (blocked === null) open(null, "key", event.currentTarget);
-        }}
-      >
-        <Icon name="plus" size="small" />
-        {filters.length === 0 ? (
-          <span>{t("dashboards.filters.add")}</span>
-        ) : (
-          <span className="visually-hidden">{t("dashboards.filters.add")}</span>
+        </FilterChips>
+        <Button
+          ref={addRef}
+          variant="ghost"
+          size="small"
+          icon="plus"
+          className="variables__add-filter"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen(null, "key")}
+          aria-disabled={blocked === null ? undefined : true}
+          aria-describedby={blocked === null ? undefined : `${id}-blocked`}
+          title={blocked ?? undefined}
+          onClick={(event) => {
+            if (blocked === null) toggle(null, "key", event.currentTarget);
+          }}
+        >
+          <span className={filters.length === 0 ? undefined : "visually-hidden"}>
+            {t("dashboards.filters.add")}
+          </span>
+        </Button>
+        {blocked === null ? null : (
+          <span id={`${id}-blocked`} className="visually-hidden">
+            {blocked}
+          </span>
         )}
-      </button>
-      {blocked === null ? null : (
-        <span id={`${id}-blocked`} className="visually-hidden">
-          {blocked}
-        </span>
-      )}
+      </div>
       {editing === null ? null : (
         <FilterEditor
+          key={`${editing.index ?? "new"}-${editing.part}`}
           label={label}
           start={editing.index === null ? undefined : filters[editing.index]}
           part={editing.part}
-          anchor={editing.anchor}
+          anchorRef={anchorRef}
           operators={operators}
           onSave={(filter) => {
-            save(filter);
+            save(editing.index, filter);
             setEditing(null);
-            requestAnimationFrame(() =>
-              (editing.anchor.isConnected ? editing.anchor : addRef.current)?.focus(),
-            );
           }}
-          onClose={() => {
-            setEditing(null);
-            editing.anchor.focus();
-          }}
+          onClose={() => setEditing(null)}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -203,13 +180,13 @@ export function operatorSign(operator: FilterOperator): string {
 
 /**
  * A small popup next to the part that was clicked: field, comparison and value, then Apply.
- * Enter applies, Escape closes without a change; the part that was clicked has the focus.
+ * Enter applies, Escape closes without a change; it starts at the part that was clicked.
  */
 function FilterEditor({
   label,
   start,
   part,
-  anchor,
+  anchorRef,
   operators,
   onSave,
   onClose,
@@ -217,14 +194,16 @@ function FilterEditor({
   label: string;
   start: AdhocFilter | undefined;
   part: Part;
-  anchor: HTMLElement;
+  anchorRef: RefObject<HTMLElement | null>;
   operators: readonly FilterOperator[];
   onSave: (filter: AdhocFilter) => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
   const id = useId();
-  const boxRef = useRef<HTMLDivElement>(null);
+  const keyRef = useRef<HTMLInputElement>(null);
+  const operatorRef = useRef<HTMLButtonElement>(null);
+  const valueRef = useRef<HTMLInputElement>(null);
   const [key, setKey] = useState(start?.key ?? "");
   const [operator, setOperator] = useState<FilterOperator>(
     start?.operator !== undefined && operators.includes(start.operator)
@@ -233,28 +212,6 @@ function FilterEditor({
   );
   const [value, setValue] = useState(start?.value ?? "");
   const [tried, setTried] = useState(false);
-  useEscapeLayer(true, onClose);
-
-  useLayoutEffect(() => {
-    if (boxRef.current !== null) placeMenu(anchor, boxRef.current);
-    boxRef.current?.querySelector<HTMLElement>(`[data-part="${part}"]`)?.focus();
-  }, [anchor, part]);
-
-  const outside = useEffectEvent((event: PointerEvent) => {
-    // The comparison's list is drawn at the end of the page; a pick in it is the editor's.
-    if (
-      event.target instanceof Node &&
-      boxRef.current?.contains(event.target) !== true &&
-      !isInsideSelectPopup(event.target)
-    ) {
-      onClose();
-    }
-  });
-  useEffect(() => {
-    const listener = (event: PointerEvent) => outside(event);
-    document.addEventListener("pointerdown", listener, true);
-    return () => document.removeEventListener("pointerdown", listener, true);
-  }, []);
 
   const keyError =
     key.trim() === ""
@@ -272,55 +229,43 @@ function FilterEditor({
     if (keyError !== null || valueError !== null) return;
     onSave({ key: key.trim(), operator, value });
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    // The popup sits at the end of the page: Tab past its last control (or Shift+Tab before its
-    // first) closes it and returns to the chip, instead of leaving the page.
-    if (event.key === "Tab") {
-      const controls = [
-        ...(boxRef.current?.querySelectorAll<HTMLElement>("input, button") ?? []),
-      ].filter((el) => !el.hasAttribute("disabled"));
-      const edge = event.shiftKey ? controls[0] : controls.at(-1);
-      if (edge !== undefined && document.activeElement === edge) {
-        event.preventDefault();
-        onClose();
-      }
-      return;
-    }
-    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-      const target = event.target as HTMLElement;
-      if (target.tagName === "INPUT") {
-        event.preventDefault();
-        apply();
-      }
+  const onEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && !isComposingKey(event)) {
+      event.preventDefault();
+      apply();
     }
   };
 
-  return createPortal(
-    <div
-      ref={boxRef}
-      role="dialog"
-      aria-label={
+  return (
+    <Popover
+      open
+      onClose={onClose}
+      anchorRef={anchorRef}
+      title={
         start === undefined
           ? t("dashboards.filters.addTitle", { label })
           : t("dashboards.filters.editTitle", { label })
       }
-      className="menu variables__menu filter-editor"
-      onKeyDown={onKeyDown}
+      align="start"
+      size="wide"
+      hideTitle
+      initialFocus={part === "key" ? keyRef : part === "operator" ? operatorRef : valueRef}
     >
       <div className="filter-editor__fields">
         <Field id={`${id}-key`} label={t("dashboards.filters.key")} error={tried ? keyError : null}>
           <Input
-            data-part="key"
+            ref={keyRef}
             value={key}
             maxLength={MAX_FILTER_KEY + 1}
             autoComplete="off"
             spellCheck={false}
             onChange={(event) => setKey(event.currentTarget.value)}
+            onKeyDown={onEnter}
           />
         </Field>
         <Field id={`${id}-op`} label={t("dashboards.filters.operator")}>
           <Select
-            data-part="operator"
+            ref={operatorRef}
             value={operator}
             onChange={(next) => setOperator(next as FilterOperator)}
           >
@@ -337,11 +282,12 @@ function FilterEditor({
           error={tried ? valueError : null}
         >
           <Input
-            data-part="value"
+            ref={valueRef}
             value={value}
             autoComplete="off"
             spellCheck={false}
             onChange={(event) => setValue(event.currentTarget.value)}
+            onKeyDown={onEnter}
           />
         </Field>
       </div>
@@ -353,7 +299,6 @@ function FilterEditor({
           {t("dashboards.filters.apply")}
         </Button>
       </div>
-    </div>,
-    document.body,
+    </Popover>
   );
 }

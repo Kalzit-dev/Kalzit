@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
 import type { TimeRange } from "../../api/generated/shapes";
 import { Checkbox } from "../../components/Checkbox";
+import { DisclosureSection } from "../../components/Disclosure";
 import { FieldHint } from "../../components/Field";
-import { Icon } from "../../components/Icon";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { formatDuration } from "../../panels/fieldConfig/graphStyle";
@@ -85,111 +85,103 @@ export function QueryOptions({
   const spread = Math.max(1000, Math.round(span / limits.maxDataPoints));
 
   return (
-    <section className="option-group query-options" aria-labelledby={`${id}-heading`}>
-      <h3 className="option-group__heading" id={`${id}-heading`}>
-        <button
-          type="button"
-          className="option-group__toggle"
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={() => setOpen((current) => !current)}
-        >
-          <Icon name="chevron" className="option-group__chevron" />
-          <span className="option-group__title">{t("dashboards.queryOptions.title")}</span>{" "}
-          {open ? null : (
-            <span className="option-group__summary truncate" title={summary}>
-              {summary}
-            </span>
-          )}
-        </button>
-      </h3>
-      <div className="option-group__body query-options__body" id={`${id}-body`} hidden={!open}>
-        <div className="query-options__pair">
-          <TextField
-            label={t("dashboards.queryOptions.points.label")}
-            hint={t("dashboards.queryOptions.points.hint")}
-            value={pointsText}
-            placeholder={autoPoints}
-            inputMode="numeric"
-            autoComplete="off"
-            error={pointsInvalid}
-            onValueChange={(text) => {
-              setPointsText(text);
-              const trimmed = text.trim();
-              const value = Number(trimmed);
-              if (trimmed === "") onChange((p) => withOption(p, "maxDataPoints", undefined));
-              else if (isMaxDataPoints(value)) {
-                onChange((p) => withOption(p, "maxDataPoints", value));
-              }
-            }}
-          />
-          <TextField
-            label={t("dashboards.queryOptions.interval.label")}
-            hint={t("dashboards.queryOptions.interval.hint")}
-            value={panel.minInterval ?? ""}
-            placeholder={t("dashboards.queryOptions.autoPlain")}
-            mono
-            autoComplete="off"
-            error={
-              panel.minInterval !== undefined && !isMinInterval(panel.minInterval)
-                ? t("dashboards.queryOptions.interval.invalid")
-                : undefined
+    <DisclosureSection
+      size="small"
+      className="query-options"
+      title={t("dashboards.queryOptions.title")}
+      summary={
+        <span className="truncate" title={summary}>
+          {summary}
+        </span>
+      }
+      open={open}
+      onToggle={setOpen}
+    >
+      <div className="query-options__pair">
+        <TextField
+          label={t("dashboards.queryOptions.points.label")}
+          hint={t("dashboards.queryOptions.points.hint")}
+          value={pointsText}
+          placeholder={autoPoints}
+          inputMode="numeric"
+          autoComplete="off"
+          error={pointsInvalid}
+          onValueChange={(text) => {
+            setPointsText(text);
+            const trimmed = text.trim();
+            const value = Number(trimmed);
+            if (trimmed === "") onChange((p) => withOption(p, "maxDataPoints", undefined));
+            else if (isMaxDataPoints(value)) {
+              onChange((p) => withOption(p, "maxDataPoints", value));
             }
-            onValueChange={(text) => onChange((p) => withOption(p, "minInterval", text.trim()))}
-          />
-        </div>
-        <output className="query-options__result" aria-live="polite">
-          <span>
-            {t("dashboards.queryOptions.result")}
-            <code className="query-options__macro">{`$__interval = ${formatDuration(limits.intervalMs)}`}</code>
-          </span>
-          <span className="field__hint">
-            {t(
-              limits.raised
-                ? "dashboards.queryOptions.resultRaised"
-                : "dashboards.queryOptions.resultSpread",
-              {
-                span: formatDuration(Math.max(span, 0)),
-                points: number(limits.maxDataPoints),
-                spread: formatDuration(spread),
-              },
-            )}
-          </span>
-        </output>
-        <PanelExtras
-          panel={panel}
-          parts={["time"]}
-          bare
-          onChange={onChange}
-          rows={[]}
-          variables={[]}
+          }}
         />
         <TextField
-          label={t("dashboards.queryOptions.cache.label")}
-          hint={t("dashboards.queryOptions.cache.hint")}
-          value={panel.cacheTimeout ?? ""}
-          placeholder={t("dashboards.queryOptions.cache.placeholder")}
+          label={t("dashboards.queryOptions.interval.label")}
+          hint={t("dashboards.queryOptions.interval.hint")}
+          value={panel.minInterval ?? ""}
+          placeholder={t("dashboards.queryOptions.autoPlain")}
           mono
           autoComplete="off"
           error={
-            panel.cacheTimeout !== undefined && !isCacheTimeout(panel.cacheTimeout)
-              ? t("dashboards.queryOptions.cache.invalid")
+            panel.minInterval !== undefined && !isMinInterval(panel.minInterval)
+              ? t("dashboards.queryOptions.interval.invalid")
               : undefined
           }
-          onValueChange={(text) => onChange((p) => withOption(p, "cacheTimeout", text.trim()))}
+          onValueChange={(text) => onChange((p) => withOption(p, "minInterval", text.trim()))}
         />
-        <Checkbox
-          id={`${id}-hide`}
-          label={t("dashboards.queryOptions.hideNote.label")}
-          checked={panel.hideTimeNote === true}
-          aria-describedby={`${id}-hide-hint`}
-          onChange={(event) => {
-            const hide = event.currentTarget.checked;
-            onChange((p) => withOption(p, "hideTimeNote", hide));
-          }}
-        />
-        <FieldHint id={`${id}-hide-hint`}>{t("dashboards.queryOptions.hideNote.hint")}</FieldHint>
       </div>
-    </section>
+      <output className="query-options__result" aria-live="polite">
+        <span>
+          {t("dashboards.queryOptions.result")}
+          <code className="query-options__macro">{`$__interval = ${formatDuration(limits.intervalMs)}`}</code>
+        </span>
+        <FieldHint as="span">
+          {t(
+            limits.raised
+              ? "dashboards.queryOptions.resultRaised"
+              : "dashboards.queryOptions.resultSpread",
+            {
+              span: formatDuration(Math.max(span, 0)),
+              points: number(limits.maxDataPoints),
+              spread: formatDuration(spread),
+            },
+          )}
+        </FieldHint>
+      </output>
+      <PanelExtras
+        panel={panel}
+        parts={["time"]}
+        bare
+        onChange={onChange}
+        rows={[]}
+        variables={[]}
+      />
+      <TextField
+        label={t("dashboards.queryOptions.cache.label")}
+        hint={t("dashboards.queryOptions.cache.hint")}
+        value={panel.cacheTimeout ?? ""}
+        placeholder={t("dashboards.queryOptions.cache.placeholder")}
+        mono
+        autoComplete="off"
+        error={
+          panel.cacheTimeout !== undefined && !isCacheTimeout(panel.cacheTimeout)
+            ? t("dashboards.queryOptions.cache.invalid")
+            : undefined
+        }
+        onValueChange={(text) => onChange((p) => withOption(p, "cacheTimeout", text.trim()))}
+      />
+      <Checkbox
+        id={`${id}-hide`}
+        label={t("dashboards.queryOptions.hideNote.label")}
+        checked={panel.hideTimeNote === true}
+        aria-describedby={`${id}-hide-hint`}
+        onChange={(event) => {
+          const hide = event.currentTarget.checked;
+          onChange((p) => withOption(p, "hideTimeNote", hide));
+        }}
+      />
+      <FieldHint id={`${id}-hide-hint`}>{t("dashboards.queryOptions.hideNote.hint")}</FieldHint>
+    </DisclosureSection>
   );
 }

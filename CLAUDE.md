@@ -121,6 +121,23 @@ where it is more specific.
   TLS, proxies, sessions, mail, appearance, operations); see `docs/PLAN.md` sections 6 and 8.
 - Settings apply instantly with undo, except forms with dependent fields that need a connection
   test (SMTP, OIDC, LDAP): those use one explicit Save with a clear error per field.
+- Every page always uses the full width, with the same left and right edges (owner decision
+  2026-12-31, board `FullWidth.dc.html`); only a line of running text and a single field keep a
+  largest width. Phone, sign-in, setup and dialogs stay as they are.
+- Cross-filtering (owner decision 2026-12-31, board `CrossFilter092.dc.html`): a mark in one panel
+  filters the others; on by default, can be turned off per server, organization and dashboard. The selection lives only in the page
+  address. Viewers send filters to stored queries, never a query. Without a release by an editor a
+  filter reaches the source only where the server can show that the field is a plain column the
+  panel displays; otherwise it filters the loaded rows. A panel that cannot follow says why.
+- Working together (owner decision 2026-12-31, board `Together092.dc.html`): profile pictures only
+  in Kalzit's own database, from the sign-in provider only when an admin switches it on. Presence
+  on dashboards only, never stored; who hides sees nobody, but people editing the same dashboard
+  see each other. Comments need read rights and `comments:write` (viewer and up by default; an
+  organization may require write access to the dashboard as well) and
+  never appear in public links, snapshots, reports, exports, files or AI; audited without their
+  text. One shared draft per dashboard, merged per property, long texts locked while somebody
+  types; draft queries run only with the rights of the person looking; viewers see only saved
+  versions. A quiet tint per person only as the fill of initials; no pointers of others.
 
 ## Code rules
 
@@ -177,6 +194,12 @@ skip or weaken a test.
   0.8.6, 0.8.7, 0.8.8 and the fix release 0.8.9 (released), AI for graphs 0.10; PLAN section 15), then deeper Explore and variables, dashboard tabs, XY and map panels, forecast and outlier
   steps, MCP server, plus "Performance und Tempo" (measured speed-ups, CI benchmarks) and the
   Grafana settings parity gaps and feature follow-ups deferred from M6 reviews.
+- 0.9.2 (owner decisions 2026-12-30 and 2026-12-31): the whole UI on Kalzit's own kit, new Start,
+  Ask and Explore, every page at full width, a UI faster to the touch, a bug hunt, chart picker,
+  sign-in page freedom, all queries of a report in one CSV, cross-filtering, and working together.
+  0.9.3: a drawing panel of our own (diagrams such as network plans, tied to live data; board
+  `DrawPanel093.dc.html`, approved 2026-12-31); its reports, file import and drawing together
+  follow in 0.9.4. AI for graphs stays in 0.10.
 - M9: the community plugin store (registry repo `Kalzit-dev/kalzit-plugins`, website store pages
   hidden behind `STORE_ENABLED` until then). M10: Kalzit's own animated icon set (pulled forward,
   runs next to M8). M11: multi-model sources (ArangoDB mixed shapes, SurrealDB, PostgreSQL with
@@ -218,6 +241,8 @@ skip or weaken a test.
   rights checked on every request; they stop when the creator loses read/query rights or
   `dashboards:public`, leaves the org, or a switch is off. Visitors change only the time range,
   within the link's maximum window; variables are locked to the shared values.
+  Exception (owner decision 2026-12-31): the creator may let visitors filter by a selection, per
+  link, off by default, only on what the page already shows and without a request.
 - Expiry required for every public link and snapshot: default 30 days, admin-set maximum
   (default 1 year); revocable any time; view counter without visitor data; creation and
   revocation audited.

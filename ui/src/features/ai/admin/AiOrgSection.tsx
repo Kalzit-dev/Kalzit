@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { buttonClass } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { Input } from "../../../components/Field";
@@ -22,10 +22,10 @@ import { resetSetting } from "../../settings/api";
 import {
   type Changes,
   LockedControl,
-  lockedBadge,
   lockHint,
-  RowFrame,
-  SettingRow,
+  numberText,
+  RegistrySettingRow,
+  settingState,
 } from "../../settings/rows";
 import { useFoundRow } from "../../settings/SectionPage";
 import { useSettingsAccess } from "../../settings/SettingsLayout";
@@ -37,6 +37,7 @@ import { ProvidersCard } from "./ProvidersCard";
 import { UsageCard } from "./UsageCard";
 import "./ai-admin.css";
 import { Select } from "../../../components/Select";
+import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { TableScroll } from "../../../components/Table";
 
 const INHERIT = "inherit";
@@ -92,13 +93,12 @@ export function AiOrgSection({ section }: { section: SectionDef }) {
     (members.data?.items ?? []).map((member) => [member.userId, member.name || member.email]),
   );
   const enabledSetting = byKey.get("ai.org_enabled");
-  const limitsId = `${section.id}-limits`;
 
   return (
     <div className="ai-admin">
       {enabledSetting === undefined ? null : (
-        <Card>
-          <SettingRow
+        <SettingCard lead={canWrite ? undefined : t("settings.readOnly")}>
+          <RegistrySettingRow
             setting={enabledSetting}
             rowId={rowId(section, "ai.org_enabled")}
             changes={changes}
@@ -106,7 +106,7 @@ export function AiOrgSection({ section }: { section: SectionDef }) {
             inheritable={false}
             found={found === rowId(section, "ai.org_enabled")}
           />
-        </Card>
+        </SettingCard>
       )}
       <ProvidersCard
         scope={{ kind: "org", orgId }}
@@ -115,13 +115,7 @@ export function AiOrgSection({ section }: { section: SectionDef }) {
         notAllowedText={t("ai.org.providers.notAllowed")}
         onNotAllowed={() => setRefused(true)}
       />
-      <Card aria-labelledby={limitsId}>
-        <div className="ai-card__head">
-          <div className="ai-card__title">
-            <h3 id={limitsId}>{t("ai.org.limits.title")}</h3>
-            <p className="settings-hint">{t("ai.org.limits.lead")}</p>
-          </div>
-        </div>
+      <SettingCard title={t("ai.org.limits.title")} titleAs="h3" lead={t("ai.org.limits.lead")}>
         {LIMIT_KEYS.map((key) => {
           const setting = byKey.get(key);
           if (setting === undefined) {
@@ -139,7 +133,7 @@ export function AiOrgSection({ section }: { section: SectionDef }) {
             />
           );
         })}
-      </Card>
+      </SettingCard>
       <UsageCard
         scope={{ kind: "org", orgId }}
         who={t("ai.org.usage.member")}
@@ -173,39 +167,25 @@ function InheritNumberRow({
   found: boolean;
 }) {
   const { t, language } = useI18n();
-  const titleId = useId();
-  const errorId = `${titleId}-error`;
   const inputRef = useRef<HTMLInputElement>(null);
   const text = settingText(t, setting);
-  const badge = lockedBadge(t, setting, canWrite);
-  const lock = lockHint(t, setting);
+  const locked = lockHint(t, setting) !== undefined;
+  const readOnly = !locked && !canWrite;
   const inherits = setting.value === INHERIT || typeof setting.value !== "number";
   const [own, setOwn] = useState(!inherits);
   const [draft, setDraft] = useState(inherits ? "" : String(setting.value));
-  const [shown, setShown] = useState(setting.value);
+  const [seen, setSeen] = useState(setting.value);
   const [local, setLocal] = useState<string | undefined>(undefined);
-  if (shown !== setting.value) {
-    setShown(setting.value);
+  if (seen !== setting.value) {
+    setSeen(setting.value);
     setOwn(!inherits);
     setDraft(inherits ? "" : String(setting.value));
     setLocal(undefined);
   }
   const rejected = changes.rejected?.key === setting.key ? changes.rejected.message : undefined;
   const error = local ?? rejected;
-  const lockId = lock === undefined ? undefined : `${titleId}-lock`;
-  const labelled = {
-    "aria-labelledby": titleId,
-    "aria-describedby": [
-      error === undefined ? undefined : errorId,
-      `${titleId}-description`,
-      lockId,
-    ]
-      .filter((id) => id !== undefined)
-      .join(" "),
-  };
-  const ownDescribed = [error === undefined ? undefined : errorId, lockId]
-    .filter((id) => id !== undefined)
-    .join(" ");
+  const shown = (value: unknown) =>
+    typeof value === "number" ? numberText(language, value) : t("settings.inherit");
 
   function commit() {
     const value = Number(draft);
@@ -219,81 +199,73 @@ function InheritNumberRow({
     }
   }
 
-  let control: ReactNode;
-  if (badge !== undefined && lock === undefined) {
-    control = (
-      <output className="settings-value" aria-labelledby={titleId}>
-        {inherits
-          ? t("settings.inherit")
-          : new Intl.NumberFormat(language).format(Number(setting.value))}
-      </output>
-    );
-  } else {
-    control = (
-      <>
-        <Select
-          className="settings-select"
-          value={own ? "own" : INHERIT}
-          title={own ? t("ai.org.limits.own") : t("settings.inherit")}
-          {...labelled}
-          onChange={(next) => {
-            if (next === INHERIT) {
-              setOwn(false);
-              setLocal(undefined);
-              if (setting.value !== INHERIT) {
-                changes.apply(setting, INHERIT);
-              }
-            } else {
-              setOwn(true);
-              queueMicrotask(() => inputRef.current?.focus());
-            }
-          }}
-        >
-          <option value={INHERIT}>{t("settings.inherit")}</option>
-          <option value="own">{t("ai.org.limits.own")}</option>
-        </Select>
-        {own ? (
-          <Input
-            ref={inputRef}
-            className="settings-input settings-input--number"
-            type="number"
-            min={0}
-            step={1}
-            value={draft}
-            aria-label={t("ai.org.limits.valueFor", { name: text.label ?? setting.key })}
-            aria-invalid={error === undefined ? undefined : true}
-            aria-describedby={ownDescribed === "" ? undefined : ownDescribed}
-            onChange={(event) => setDraft(event.currentTarget.value)}
-            onBlur={commit}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                commit();
-              }
-            }}
-          />
-        ) : null}
-      </>
-    );
-    if (lock !== undefined) {
-      // Set in kalzit.toml or the environment: shown as it is, turned off, without undo.
-      control = <LockedControl>{control}</LockedControl>;
-    }
-  }
   return (
-    <RowFrame
+    <SettingRow
       id={id}
-      title={text.label ?? setting.key}
-      titleId={titleId}
-      description={text.description}
-      badge={badge}
-      lock={lock}
+      label={text.label ?? setting.key}
+      help={text.description}
+      state={readOnly ? undefined : settingState(t, setting, changes, shown)}
       error={error}
-      errorId={errorId}
+      width={readOnly ? undefined : "field"}
       found={found}
     >
-      {control}
-    </RowFrame>
+      {(labelled) => {
+        if (readOnly) {
+          return (
+            <output className="settings-value" aria-labelledby={labelled["aria-labelledby"]}>
+              {shown(setting.value)}
+            </output>
+          );
+        }
+        const control = (
+          <>
+            <Select
+              value={own ? "own" : INHERIT}
+              title={own ? t("ai.org.limits.own") : t("settings.inherit")}
+              aria-labelledby={labelled["aria-labelledby"]}
+              aria-describedby={labelled["aria-describedby"]}
+              onChange={(next) => {
+                if (next === INHERIT) {
+                  setOwn(false);
+                  setLocal(undefined);
+                  if (setting.value !== INHERIT) {
+                    changes.apply(setting, INHERIT);
+                  }
+                } else {
+                  setOwn(true);
+                  queueMicrotask(() => inputRef.current?.focus());
+                }
+              }}
+            >
+              <option value={INHERIT}>{t("settings.inherit")}</option>
+              <option value="own">{t("ai.org.limits.own")}</option>
+            </Select>
+            {own ? (
+              <Input
+                ref={inputRef}
+                type="number"
+                min={0}
+                step={1}
+                value={draft}
+                aria-label={t("ai.org.limits.valueFor", { name: text.label ?? setting.key })}
+                aria-invalid={labelled["aria-invalid"]}
+                aria-describedby={labelled["aria-describedby"]}
+                onChange={(event) => setDraft(event.currentTarget.value)}
+                onBlur={commit}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    commit();
+                  }
+                }}
+              />
+            ) : null}
+          </>
+        );
+        // Set in kalzit.toml or the environment: shown as it is, turned off, without undo.
+        return locked ? <LockedControl>{control}</LockedControl> : control;
+      }}
+    </SettingRow>
   );
 }
 
@@ -303,7 +275,6 @@ function InheritNumberRow({
  */
 function ReadableSources({ orgId }: { orgId: string }) {
   const { t } = useI18n();
-  const titleId = useId();
   const sources = useQuery({ ...datasourcesQuery(orgId), enabled: orgId !== "" });
   const readable = useQuery({
     queryKey: aiAdminKeys.readable(orgId),
@@ -313,13 +284,7 @@ function ReadableSources({ orgId }: { orgId: string }) {
   const open = new Set(readable.data ?? []);
   const loaded = sources.data !== undefined && readable.data !== undefined;
   return (
-    <Card aria-labelledby={titleId}>
-      <div className="ai-card__head">
-        <div className="ai-card__title">
-          <h3 id={titleId}>{t("ai.org.sources.title")}</h3>
-          <p className="settings-hint">{t("ai.org.sources.lead")}</p>
-        </div>
-      </div>
+    <Card title={t("ai.org.sources.title")} description={t("ai.org.sources.lead")}>
       {!loaded ? (
         <div className="ai-card__body">
           <LoadState

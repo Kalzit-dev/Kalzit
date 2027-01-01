@@ -13,12 +13,15 @@ import { createPortal } from "react-dom";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Input } from "../../../components/Field";
+import { FilterChip, FilterChipPart, FilterChips } from "../../../components/FilterChip";
+import { focusables } from "../../../components/focus";
 import { Icon } from "../../../components/Icon";
-import { placeMenu } from "../../../components/menuPlacement";
-import { isInsideSelectPopup } from "../../../components/Select";
+import { Popover } from "../../../components/Popover";
+import { RangeSlider } from "../../../components/RangeSlider";
+import { RowButton } from "../../../components/RowButton";
+import { SegmentedControl } from "../../../components/SegmentedControl";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
-import { useEscapeLayer } from "../../../lib/layers";
 import { matchesShortcut } from "../../../shortcuts/registry";
 import type { GraphModel } from "../model";
 import { parseConditionNumber } from "../style/evaluate";
@@ -48,7 +51,6 @@ import {
   type GraphFilterSet,
   newFilterId,
 } from "./model";
-import "../../../components/iconButton.css";
 import "../graph.css";
 import "./filters.css";
 
@@ -193,6 +195,10 @@ export function FilterBar({
 
   function remove(id: string) {
     const index = set.filters.findIndex((f) => f.id === id);
+    const inCard =
+      open?.kind === "card" &&
+      open.id === id &&
+      document.activeElement !== chipRefs.current.get(id);
     if (open?.kind === "card" && open.id === id) {
       setOpen(null);
       setAnchor(null);
@@ -205,11 +211,15 @@ export function FilterBar({
       t("graphCanvas.filter.step.remove", { name }),
     );
     announce(t("graphCanvas.filter.announceRemoved", { name }));
-    // The focus goes to the next chip, or "+ Filter" after the last.
+    // On a chip FilterChips moves the focus on. Removed in its card or by "Remove the last filter"
+    // the focus leaves with the button: then it goes to the next chip, or "+ Filter".
     const next = set.filters[index + 1] ?? set.filters[index - 1];
-    requestAnimationFrame(() =>
-      ((next === undefined ? null : chipRefs.current.get(next.id)) ?? addRef.current)?.focus(),
-    );
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (inCard || active === null || active === document.body) {
+        ((next === undefined ? null : chipRefs.current.get(next.id)) ?? addRef.current)?.focus();
+      }
+    });
   }
 
   function onChipKey(event: KeyboardEvent<HTMLButtonElement>, id: string) {
@@ -231,68 +241,57 @@ export function FilterBar({
     // biome-ignore lint/a11y/useSemanticElements: a group of controls, not a field set
     <div className="graph-filterbar" role="group" aria-label={t("graphCanvas.filter.bar")}>
       <div className="graph-filterbar__row">
-        {set.filters.length > 0 ? (
-          <ul className="graph-filterbar__chips" aria-label={t("graphCanvas.filter.list")}>
-            {set.filters.map((filter) => {
-              const report = reportOf(filter.id);
-              const missing = report?.state === "missing";
-              const name = filterName(t, filter);
-              return (
-                <li key={filter.id} className="graph-filterbar__chip" data-state={report?.state}>
-                  <button
-                    ref={(element) => {
-                      if (element === null) chipRefs.current.delete(filter.id);
-                      else chipRefs.current.set(filter.id, element);
-                    }}
-                    type="button"
-                    className="graph-filterbar__chip-open"
-                    aria-haspopup="dialog"
-                    aria-expanded={open?.kind === "card" && open.id === filter.id}
-                    onClick={(event) => {
-                      if (open?.kind === "card" && open.id === filter.id) close(false);
-                      else {
-                        setOpen({ kind: "card", id: filter.id });
-                        setAnchor(event.currentTarget);
-                      }
-                    }}
-                    onKeyDown={(event) => onChipKey(event, filter.id)}
-                  >
-                    <span className="graph-filterbar__chip-text">
-                      {missing ? (
-                        <>
-                          <s>{name}</s>
-                          <span className="visually-hidden">
-                            {` ${t("graphCanvas.filter.missingShort")}`}
-                          </span>
-                        </>
-                      ) : (
-                        `${name}: ${conditionText(t, format, filter.condition)}`
-                      )}
-                    </span>
-                    {report === undefined || missing ? null : (
-                      <span className="graph-filterbar__chip-count">
-                        {t("graphCanvas.filter.ofCount", {
+        <FilterChips label={t("graphCanvas.filter.list")} afterLast={addRef}>
+          {set.filters.map((filter) => {
+            const report = reportOf(filter.id);
+            const missing = report?.state === "missing";
+            const name = filterName(t, filter);
+            const isOpen = open?.kind === "card" && open.id === filter.id;
+            return (
+              <FilterChip
+                key={filter.id}
+                removeLabel={t("graphCanvas.filter.removeOne", { name })}
+                onRemove={() => remove(filter.id)}
+                resting={missing || report?.state === "open"}
+              >
+                <FilterChipPart
+                  ref={(element) => {
+                    if (element === null) chipRefs.current.delete(filter.id);
+                    else chipRefs.current.set(filter.id, element);
+                  }}
+                  open={isOpen}
+                  count={
+                    report === undefined || missing
+                      ? undefined
+                      : t("graphCanvas.filter.ofCount", {
                           count: number.format(report.matched),
                           total: number.format(report.inScope),
-                        })}
+                        })
+                  }
+                  onClick={(event) => {
+                    if (isOpen) close(false);
+                    else {
+                      setOpen({ kind: "card", id: filter.id });
+                      setAnchor(event.currentTarget);
+                    }
+                  }}
+                  onKeyDown={(event) => onChipKey(event, filter.id)}
+                >
+                  {missing ? (
+                    <>
+                      <s>{name}</s>
+                      <span className="visually-hidden">
+                        {` ${t("graphCanvas.filter.missingShort")}`}
                       </span>
-                    )}
-                  </button>
-                  <Button
-                    variant="ghost"
-                    size="small"
-                    className="icon-button graph-filterbar__chip-remove"
-                    aria-label={t("graphCanvas.filter.removeOne", { name })}
-                    title={t("graphCanvas.filter.removeOne", { name })}
-                    onClick={() => remove(filter.id)}
-                  >
-                    <Icon name="close" />
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
+                    </>
+                  ) : (
+                    `${name}: ${conditionText(t, format, filter.condition)}`
+                  )}
+                </FilterChipPart>
+              </FilterChip>
+            );
+          })}
+        </FilterChips>
         <Button
           variant="ghost"
           size="small"
@@ -334,27 +333,20 @@ export function FilterBar({
                     totalEdges: number.format(counts.totalEdges),
                   })}
             </span>
-            {/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a field set */}
-            <div
-              className="graph__segmented"
-              role="group"
-              aria-label={t("graphCanvas.filter.mode")}
-            >
-              {(["dim", "hide"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className="graph__segment"
-                  aria-pressed={set.mode === mode}
-                  onClick={() => {
-                    if (set.mode === mode) return;
-                    onChange({ ...set, mode }, t(`graphCanvas.filter.step.${mode}`));
-                    announce(t(`graphCanvas.filter.announceMode.${mode}`));
-                  }}
-                >
-                  {t(`graphCanvas.filter.${mode}`)}
-                </button>
-              ))}
+            <div className="graph__choice">
+              <SegmentedControl
+                size="small"
+                label={t("graphCanvas.filter.mode")}
+                value={set.mode}
+                options={(["dim", "hide"] as const).map((mode) => ({
+                  value: mode,
+                  label: t(`graphCanvas.filter.${mode}`),
+                }))}
+                onChange={(mode) => {
+                  onChange({ ...set, mode }, t(`graphCanvas.filter.step.${mode}`));
+                  announce(t(`graphCanvas.filter.announceMode.${mode}`));
+                }}
+              />
             </div>
             <Button
               variant="ghost"
@@ -450,15 +442,6 @@ function suggest(catalog: readonly CatalogEntry[]): CatalogEntry[] {
   return out.slice(0, SUGGESTIONS);
 }
 
-/** Elements that take the focus inside a popup, in order. */
-function focusable(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]',
-    ),
-  );
-}
-
 /**
  * A card or the property list, drawn in the window under its chip (a sheet from the bottom on a
  * phone): Escape and a click outside close it, Tab past its end goes back to the bar.
@@ -472,62 +455,39 @@ export function FilterPopup({
 }: {
   anchor: HTMLElement;
   label: string;
+  /** Another card is another box: placed anew, its first control takes the focus. */
   version: string;
   onClose: (returnFocus: boolean) => void;
   children: ReactNode;
 }) {
-  const popupRef = useRef<HTMLDivElement>(null);
-  const host = anchor.closest("main") ?? document.body;
-  useEscapeLayer(true, () => onClose(true));
-
-  // Placed when it opens and when it shows another card; the first control takes the focus.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new card has another size
-  useLayoutEffect(() => {
-    const popup = popupRef.current;
-    if (popup === null) return;
-    placeMenu(anchor, popup);
-    (popup.querySelector<HTMLElement>("[data-autofocus]") ?? focusable(popup)[0])?.focus();
-  }, [anchor, version]);
-
-  const outside = useEffectEvent((event: PointerEvent) => {
-    const target = event.target;
-    if (
-      target instanceof Node &&
-      !anchor.contains(target) &&
-      popupRef.current?.contains(target) !== true &&
-      !isInsideSelectPopup(target)
-    ) {
-      onClose(false);
-    }
-  });
-  useEffect(() => {
-    const pointer = (event: PointerEvent) => outside(event);
-    document.addEventListener("pointerdown", pointer);
-    return () => document.removeEventListener("pointerdown", pointer);
-  }, []);
+  const anchorRef = useMemo(() => ({ current: anchor }), [anchor]);
 
   function onKey(event: KeyboardEvent<HTMLDivElement>) {
-    const popup = popupRef.current;
-    if (popup === null || event.key !== "Tab") return;
-    const stops = focusable(popup).filter((element) => element.tabIndex >= 0);
-    const edge = event.shiftKey ? stops[0] : stops.at(-1);
-    if (document.activeElement === edge) {
+    if (event.key !== "Tab") return;
+    const stops = focusables(event.currentTarget).filter((element) => element.tabIndex >= 0);
+    if (document.activeElement === (event.shiftKey ? stops[0] : stops.at(-1))) {
       event.preventDefault();
       onClose(true);
     }
   }
 
   return createPortal(
-    <div
-      ref={popupRef}
-      role="dialog"
-      aria-label={label}
-      className="menu toolbar-menu__list graph-filterbar__popup"
-      onKeyDown={onKey}
+    <Popover
+      key={version}
+      open
+      onClose={onClose}
+      anchorRef={anchorRef}
+      title={label}
+      hideTitle
+      initialFocus="control"
+      sheet
     >
-      {children}
-    </div>,
-    host,
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: Tab past the end goes back to the bar */}
+      <div className="graph-filterbar__popup" onKeyDown={onKey}>
+        {children}
+      </div>
+    </Popover>,
+    anchor.closest("main") ?? document.body,
   );
 }
 
@@ -605,15 +565,15 @@ function AddFilter({
           <section key={key} className="graph-filterbar__group" aria-label={group.title}>
             <h3 className="graph-filterbar__group-title">{group.title}</h3>
             {group.entries.map((entry) => (
-              <Button
+              <RowButton
                 key={entry.key}
-                variant="entry"
+                layout="entry"
                 data-entry=""
                 detail={entryText(t, format, entry)}
                 onClick={() => onPick(entry)}
               >
                 {propertyName(t, entry.property)}
-              </Button>
+              </RowButton>
             ))}
           </section>
         ))}
@@ -826,30 +786,23 @@ function RangeCard({
             })}
           </svg>
           {domainMax > domainMin ? (
-            <div className="graph-filterbar__handles">
-              <input
-                type="range"
-                className="graph-filterbar__handle"
-                min={domainMin}
-                max={domainMax}
-                step={step}
-                value={low ?? domainMin}
-                aria-label={t("graphCanvas.filter.fromSlider", { name })}
-                aria-valuetext={show(low ?? domainMin)}
-                onChange={(event) => setEnds(Number(event.target.value), high)}
-              />
-              <input
-                type="range"
-                className="graph-filterbar__handle"
-                min={domainMin}
-                max={domainMax}
-                step={step}
-                value={high ?? domainMax}
-                aria-label={t("graphCanvas.filter.toSlider", { name })}
-                aria-valuetext={show(high ?? domainMax)}
-                onChange={(event) => setEnds(low, Number(event.target.value))}
-              />
-            </div>
+            <RangeSlider
+              min={domainMin}
+              max={domainMax}
+              step={step}
+              low={{
+                value: low ?? domainMin,
+                label: t("graphCanvas.filter.fromSlider", { name }),
+                valueText: show(low ?? domainMin),
+              }}
+              high={{
+                value: high ?? domainMax,
+                label: t("graphCanvas.filter.toSlider", { name }),
+                valueText: show(high ?? domainMax),
+              }}
+              onLow={(next) => setEnds(next, high)}
+              onHigh={(next) => setEnds(low, next)}
+            />
           ) : null}
         </div>
       )}

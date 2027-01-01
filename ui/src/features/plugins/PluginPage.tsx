@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
+import { BackLink } from "../../components/BackLink";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
@@ -168,10 +169,9 @@ export function PluginPage({ pluginId }: { pluginId: string }) {
 
   return (
     <div className="plugins">
-      <Link to="/admin/server/$section" params={{ section: "plugins" }} className="back-link">
-        <Icon name="back" />
+      <BackLink link={{ to: "/admin/server/$section", params: { section: "plugins" } }}>
         {t("plugins.details.back")}
-      </Link>
+      </BackLink>
       {list.data === undefined ? null : (
         <UnsignedBanner
           list={list.data}

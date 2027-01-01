@@ -1,0 +1,92 @@
+/* Writing a message (Composer.tsx): a field, a row of choices, one round button, a quiet line. */
+@layer kit.composed {
+  .composer {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .composer__box {
+    display: grid;
+    min-width: 0;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-raised);
+  }
+
+  /*
+   * The room around the text belongs to the field: a tap there writes, high enough for a finger.
+   * None below it: a long text would scroll through that room as half a line.
+   */
+  .composer__field {
+    --input-frame: var(--space-3);
+
+    min-height: max(var(--control-height), calc(var(--input-rows-low) * 1lh + var(--input-frame)));
+    padding: var(--space-3) var(--space-3) 0;
+  }
+
+  /* The whole box takes the ring of its field; its buttons keep their own. */
+  .composer__box:has(> .composer__field:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  /* Nothing can be sent now: the box sinks back, the field stays writable. */
+  .composer__box.is-blocked {
+    background: var(--bg-surface);
+  }
+
+  .composer__row {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  }
+
+  /* The choices start on the text's edge, their own padding pulled back, and wrap. */
+  .composer__controls {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    min-height: var(--control-height);
+    margin-inline-start: var(--space-ghost-pull);
+  }
+
+  /* A choice among them is as high as the buttons and as wide as its value. */
+  .composer__controls .multi-select__button {
+    min-width: 0;
+    min-height: var(--control-height);
+    padding-inline-start: var(--space-2);
+    border-radius: var(--radius-md);
+  }
+
+  .composer__note {
+    align-self: center;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  /* Stop is no main action: the text color as a fill, apart from the accent of Send. */
+  .composer .composer__box .composer__row .composer__button.is-stop {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .composer .composer__box .composer__row .composer__button.is-stop:hover {
+    background: var(--text-muted);
+  }
+
+  .composer__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    padding-inline: var(--space-half);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+}

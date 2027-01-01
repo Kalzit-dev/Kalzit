@@ -1,8 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
+import { Card, CardBody } from "../../components/Card";
 import { FieldError } from "../../components/Field";
+import { FileButton } from "../../components/FileButton";
+import { Hint } from "../../components/Hint";
+import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
 import { useCurrentOrg } from "../../org/useOrg";
 import { settingName } from "../admin/catalog";
@@ -38,7 +41,6 @@ export function TransferSection() {
   const queryClient = useQueryClient();
   const notice = useNotice();
   const id = useId();
-  const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | undefined>(undefined);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
@@ -137,35 +139,32 @@ export function TransferSection() {
   const shown = (key: string, value: unknown) => shownValue(t, key, value, { language, timeZone });
   return (
     <div className="settings-transfer">
-      <Card>
-        <div className="settings-card__heading">
-          <h3>{t("settings.transfer.export")}</h3>
-        </div>
+      <SettingCard title={t("settings.transfer.export")} titleAs="h3">
         {canServer ? (
-          <div className="settings-row">
-            <div className="settings-row__text">
-              <h4 className="settings-row__title">{t("settings.transfer.exportServer")}</h4>
-              <p className="settings-row__description">{t("settings.transfer.exportServerHint")}</p>
-            </div>
-            <div className="settings-row__control">
+          <SettingRow
+            labelAs="h4"
+            label={t("settings.transfer.exportServer")}
+            help={t("settings.transfer.exportServerHint")}
+          >
+            {(control) => (
               <Button
+                aria-describedby={control["aria-labelledby"]}
                 onClick={() => void download({ kind: "server" }, "kalzit-server-settings.json")}
               >
                 {t("settings.transfer.download")}
               </Button>
-            </div>
-          </div>
+            )}
+          </SettingRow>
         ) : null}
         {canOrg && access.orgId !== undefined ? (
-          <div className="settings-row">
-            <div className="settings-row__text">
-              <h4 className="settings-row__title">
-                {t("settings.transfer.exportOrg", { name: org?.name ?? "" })}
-              </h4>
-              <p className="settings-row__description">{t("settings.transfer.exportOrgHint")}</p>
-            </div>
-            <div className="settings-row__control">
+          <SettingRow
+            labelAs="h4"
+            label={t("settings.transfer.exportOrg", { name: org?.name ?? "" })}
+            help={t("settings.transfer.exportOrgHint")}
+          >
+            {(control) => (
               <Button
+                aria-describedby={control["aria-labelledby"]}
                 onClick={() =>
                   void download(
                     { kind: "org", orgId: access.orgId ?? "" },
@@ -175,44 +174,28 @@ export function TransferSection() {
               >
                 {t("settings.transfer.download")}
               </Button>
-            </div>
-          </div>
+            )}
+          </SettingRow>
         ) : null}
-      </Card>
+      </SettingCard>
 
-      <Card>
-        <div className="settings-card__heading">
-          <h3>{t("settings.transfer.import")}</h3>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row__text">
-            <p className="settings-row__description" id={`${id}-hint`}>
-              {t("settings.transfer.importHint")}
-            </p>
-            {error === undefined ? null : <FieldError>{error}</FieldError>}
-          </div>
-          <div className="settings-row__control">
-            <input
-              ref={input}
-              type="file"
+      <Card title={t("settings.transfer.import")}>
+        <CardBody>
+          <Hint id={`${id}-hint`}>{t("settings.transfer.importHint")}</Hint>
+          {error === undefined ? null : <FieldError>{error}</FieldError>}
+          <div>
+            <FileButton
               accept="application/json,.json"
-              hidden
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (file !== undefined) {
-                  void read(file);
-                }
-              }}
-            />
-            <Button aria-describedby={`${id}-hint`} onClick={() => input.current?.click()}>
+              aria-describedby={`${id}-hint`}
+              onFile={(file) => void read(file)}
+            >
               {t("settings.transfer.choose")}
-            </Button>
+            </FileButton>
           </div>
-        </div>
+        </CardBody>
         {pending === null ? null : (
           <div className="settings-import">
-            <h4 className="settings-row__title">
+            <h4 className="settings-title">
               {t("settings.transfer.previewTitle", { file: pending.file })}
             </h4>
             <div className="settings-import__scroll">
@@ -239,7 +222,7 @@ export function TransferSection() {
             </div>
             <div className="settings-import__actions">
               {changeCount === 0 ? (
-                <p className="settings-hint">{t("settings.transfer.nothing")}</p>
+                <Hint>{t("settings.transfer.nothing")}</Hint>
               ) : (
                 <Button
                   variant="primary"

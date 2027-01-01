@@ -3,7 +3,6 @@ import {
   type ComponentProps,
   type FocusEvent,
   memo,
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   useCallback,
   useDeferredValue,
@@ -22,11 +21,13 @@ import { ApiError, isRecord } from "../../api/client";
 import type { FieldType, Shape, TimeRange } from "../../api/generated/shapes";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
+import { DisclosureSection } from "../../components/Disclosure";
 import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { Splitter } from "../../components/Splitter";
 import { Switch } from "../../components/Switch";
 import { Tabs } from "../../components/Tabs";
@@ -45,7 +46,6 @@ import {
 import { schemaOf } from "../../documents/schema";
 import { useI18n } from "../../i18n/i18n";
 import { openLayerCount } from "../../lib/layers";
-import { tabForKey } from "../../lib/tabKeys";
 import { useOrgPermissions } from "../../org/useOrg";
 import { FieldConfigEditor } from "../../panels/fieldConfig/FieldConfigEditor";
 import {
@@ -400,6 +400,8 @@ export function PanelEditor({
     [look, targets, steps],
   );
   const latest = useRef(compose);
+  // The same for the buttons of the bar, never a new function: typing a query leaves them alone.
+  const composeNow = useCallback(() => latest.current(), []);
   const isChanged = useCallback(
     () =>
       JSON.stringify(compose()) !==
@@ -961,6 +963,7 @@ export function PanelEditor({
   useEffect(() => {
     backRef.current = back;
   });
+  const goBack = useCallback(() => backRef.current(), []);
   // Esc goes back, unless something inside took it first (a completion list, a menu, a dialog,
   // the chart's readout): those stop the event or hold an escape layer.
   useEffect(() => {
@@ -1198,7 +1201,11 @@ export function PanelEditor({
       <div className="panel-editor__bar">
         <Button
           className="panel-editor__back"
-          onClick={back}
+          // On a phone the arrow stands alone.
+          aria-label={
+            fromView === undefined ? t("dashboards.editor.back") : fromView.dashboardTitle
+          }
+          onClick={goBack}
           title={
             fromView === undefined
               ? t("dashboards.editor.backHint", { keys: shortcutText("panelEditor.back") })
@@ -1227,7 +1234,7 @@ export function PanelEditor({
                 {t("dashboards.editor.discard")}
               </Button>
               <Button
-                onClick={back}
+                onClick={goBack}
                 disabled={cannotApply}
                 title={t("dashboards.editor.applyHint")}
               >
@@ -1235,7 +1242,7 @@ export function PanelEditor({
               </Button>
               <Button
                 variant="primary"
-                onClick={() => onSave(compose())}
+                onClick={() => onSave(composeNow())}
                 disabled={cannotApply}
                 aria-describedby={blocked ? `${titleId}-blocked` : undefined}
               >
@@ -1251,7 +1258,7 @@ export function PanelEditor({
               )}
               <Button
                 variant="primary"
-                onClick={() => fromView.onSave(compose())}
+                onClick={() => fromView.onSave(composeNow())}
                 disabled={viewSaveDisabled}
                 loading={fromView.saving}
                 title={
@@ -1283,7 +1290,7 @@ export function PanelEditor({
                     key: "continueInEdit",
                     label: t("dashboards.editor.continueInEdit"),
                     description: t("dashboards.editor.continueInEditHint"),
-                    onSelect: () => fromView.onContinueInEdit(compose()),
+                    onSelect: () => fromView.onContinueInEdit(composeNow()),
                     reason: cannotApply ? t("dashboards.editor.problem") : undefined,
                   },
                 ]}
@@ -1306,7 +1313,7 @@ export function PanelEditor({
                   <Button
                     variant="secondary"
                     size="small"
-                    onClick={() => fromView.onCopy?.(compose())}
+                    onClick={() => fromView.onCopy?.(composeNow())}
                   >
                     {t("dashboards.editor.copyChange")}
                   </Button>
@@ -1646,14 +1653,12 @@ function LowerPane({
  * option its own group and a search across them; the groups here are the coarse ones.
  */
 function OptionGroup({
-  id,
   title,
   summary,
   open: initiallyOpen = true,
   overrides = false,
   children,
 }: {
-  id: string;
   title: string;
   /** Shown next to the title while the group is closed (the chosen visualization). */
   summary?: string | undefined;
@@ -1670,32 +1675,23 @@ function OptionGroup({
     return null;
   }
   return (
-    <section
+    <DisclosureSection
+      size="small"
       className="option-group"
-      aria-labelledby={`${id}-heading`}
       data-option={titleMatches ? "" : undefined}
+      title={title}
+      summary={
+        summary === undefined ? undefined : (
+          <span className="truncate" title={summary}>
+            {summary}
+          </span>
+        )
+      }
+      open={open}
+      onToggle={() => setOpen((current) => !current)}
     >
-      <h3 className="option-group__heading" id={`${id}-heading`}>
-        <button
-          type="button"
-          className="option-group__toggle"
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={() => setOpen((current) => !current)}
-        >
-          <Icon name="chevron" className="option-group__chevron" />
-          <span className="option-group__title">{title}</span>{" "}
-          {summary === undefined || open ? null : (
-            <span className="option-group__summary truncate" title={summary}>
-              {summary}
-            </span>
-          )}
-        </button>
-      </h3>
-      <div className="option-group__body" id={`${id}-body`} hidden={!open}>
-        <OptionFilterContext value={inner}>{children}</OptionFilterContext>
-      </div>
-    </section>
+      <OptionFilterContext value={inner}>{children}</OptionFilterContext>
+    </DisclosureSection>
   );
 }
 
@@ -1818,7 +1814,6 @@ function OptionsPane({
       {/* The visualization first: open for a new panel, folded to its name for one that has it. */}
       {filtering && (view !== "all" || !matchesQuery(vizTitle, query)) ? null : (
         <OptionGroup
-          id={`${titleId}-viz`}
           title={vizTitle}
           summary={plugin === undefined ? look.type : panelName(t, plugin)}
           open={isNew}
@@ -1848,11 +1843,12 @@ function OptionsPane({
         view={view}
         onView={pickView}
       />
+      {/* biome-ignore lint/a11y/useSemanticElements: the list the views filter, not a form's field set */}
       <div
         className="options-pane__list"
-        role="tabpanel"
         id={`${titleId}-options-list`}
-        aria-labelledby={`${titleId}-options-${view}`}
+        role="group"
+        aria-label={t(OPTION_VIEW_LABELS[view])}
       >
         <OptionFilterContext value={filter}>
           <OptionGroups
@@ -1920,7 +1916,7 @@ function OptionGroups({
   const Editor = plugin?.Editor;
   return (
     <>
-      <OptionGroup id={`${titleId}-panel`} title={t("dashboards.editor.group.panel")}>
+      <OptionGroup title={t("dashboards.editor.group.panel")}>
         <OptionField label={t("dashboards.editor.panelTitle")} value={look.title}>
           <Field label={t("dashboards.editor.panelTitle")} id={`${titleId}-title`}>
             <Input
@@ -1960,7 +1956,7 @@ function OptionGroups({
         <OptionField
           label={t("dashboards.editor.panelTransparent")}
           value={look.transparent === true}
-          className="field"
+          className="panel-editor__option"
         >
           <label className="panel-editor__switch" htmlFor={`${titleId}-transparent`}>
             <span>{t("dashboards.editor.panelTransparent")}</span>
@@ -1985,7 +1981,7 @@ function OptionGroups({
         </OptionField>
       </OptionGroup>
       {plugin === undefined || Editor === undefined ? null : (
-        <OptionGroup id={`${titleId}-panel-options`} title={t("dashboards.editor.panelOptions")}>
+        <OptionGroup title={t("dashboards.editor.panelOptions")}>
           <Editor
             options={plugin.options(look.options)}
             onChange={(options: unknown) => onLook((p) => ({ ...p, options }))}
@@ -1998,11 +1994,7 @@ function OptionGroups({
       )}
       {plugin === undefined ||
       !(STYLED_GRAPH_PANELS.has(look.type) || plugin.shapes.includes("frame")) ? null : (
-        <OptionGroup
-          id={`${titleId}-interplay`}
-          title={t("panels.interplay.editor.title")}
-          open={look.interplay !== undefined}
-        >
+        <OptionGroup title={t("panels.interplay.editor.title")} open={look.interplay !== undefined}>
           <InterplayEditorPiece
             value={look.interplay}
             graph={STYLED_GRAPH_PANELS.has(look.type)}
@@ -2029,7 +2021,7 @@ function OptionGroups({
         </OptionGroup>
       )}
       {plugin?.fieldOptions === undefined ? null : (
-        <OptionGroup id={`${titleId}-fields`} title={t("panels.fieldOptions")} overrides>
+        <OptionGroup title={t("panels.fieldOptions")} overrides>
           <FieldConfigEditor
             value={look.fieldConfig}
             groups={plugin.fieldOptions}
@@ -2038,7 +2030,7 @@ function OptionGroups({
           />
         </OptionGroup>
       )}
-      <OptionGroup id={`${titleId}-extras`} title={t("dashboards.editor.group.extras")}>
+      <OptionGroup title={t("dashboards.editor.group.extras")}>
         {/* The own range and shift moved to the query options; this note says where, for one
             version (ParityEditors board, decision 9). */}
         <FieldHint>{t("dashboards.queryOptions.moved")}</FieldHint>
@@ -2060,7 +2052,12 @@ function OptionGroups({
 const EDITOR_EXTRAS: readonly PanelExtrasPart[] = ["library", "row", "repeat", "links"];
 
 type OptionView = "all" | "changed" | "overrides";
-const OPTION_VIEWS: readonly OptionView[] = ["all", "changed", "overrides"];
+
+const OPTION_VIEW_LABELS = {
+  all: "dashboards.editor.optionsAll",
+  changed: "dashboards.editor.optionsChanged",
+  overrides: "dashboards.editor.optionsOverrides",
+} as const;
 
 /** The options search and the views All, Changed and Overrides (PanelEditor board). */
 function OptionsFilterBar({
@@ -2077,20 +2074,6 @@ function OptionsFilterBar({
   onView: (view: OptionView) => void;
 }) {
   const { t } = useI18n();
-  const labels: Record<OptionView, string> = {
-    all: t("dashboards.editor.optionsAll"),
-    changed: t("dashboards.editor.optionsChanged"),
-    overrides: t("dashboards.editor.optionsOverrides"),
-  };
-  function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-    const next = tabForKey(OPTION_VIEWS, view, event.key);
-    if (next === undefined) {
-      return;
-    }
-    event.preventDefault();
-    onView(next);
-    document.getElementById(`${idPrefix}-${next}`)?.focus();
-  }
   return (
     <div className="options-pane__filter">
       <div className="options-pane__search">
@@ -2104,27 +2087,18 @@ function OptionsFilterBar({
           onChange={(event) => onSearch(event.currentTarget.value)}
         />
       </div>
-      <div
-        className="options-pane__views"
-        role="tablist"
-        aria-label={t("dashboards.editor.optionsViews")}
-        onKeyDown={onKeyDown}
-      >
-        {OPTION_VIEWS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`${idPrefix}-${name}`}
-            className="options-pane__view"
-            aria-selected={view === name}
-            aria-controls={`${idPrefix}-list`}
-            tabIndex={view === name ? 0 : -1}
-            onClick={() => onView(name)}
-          >
-            {labels[name]}
-          </button>
-        ))}
+      <div>
+        <SegmentedControl
+          size="small"
+          label={t("dashboards.editor.optionsViews")}
+          value={view}
+          options={[
+            { value: "all", label: t("dashboards.editor.optionsAll") },
+            { value: "changed", label: t("dashboards.editor.optionsChanged") },
+            { value: "overrides", label: t("dashboards.editor.optionsOverrides") },
+          ]}
+          onChange={onView}
+        />
       </div>
     </div>
   );

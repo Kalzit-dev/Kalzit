@@ -210,7 +210,15 @@ export function MenuSeparator() {
 }
 
 /** A quiet heading over the items that follow, not itself an item. */
-export function MenuHeading({ id, children }: { id?: string | undefined; children: ReactNode }) {
+export function MenuHeading({
+  id,
+  children,
+}: {
+  /** For the `aria-labelledby` of the items it names. */
+  id?: string | undefined;
+  /** The words. */
+  children: ReactNode;
+}) {
   return (
     <div id={id} className="menu__label" role="presentation">
       {children}

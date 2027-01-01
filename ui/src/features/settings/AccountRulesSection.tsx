@@ -1,11 +1,10 @@
-import { useId } from "react";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
+import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
 import { adminKeys, listOrgs, MAX_PAGE_SIZE } from "../admin/api";
 import { usePagedList } from "../admin/components/lists";
 import { LoadState } from "../admin/components/Section";
-import { RowFrame, SettingRow } from "./rows";
+import { RegistrySettingRow } from "./rows";
 import { useFoundRow } from "./SectionPage";
 import { PlainRow, RowsConflict, useServerRows } from "./serverRows";
 
@@ -19,7 +18,6 @@ export function AccountRulesSection() {
   const { t } = useI18n();
   const { settings, changes, byKey } = useServerRows();
   const found = useFoundRow();
-  const createId = useId();
   // Every organization, page by page: "Load more" below the row loads the next page.
   const orgs = usePagedList([...adminKeys.orgs, "picker"], (cursor) =>
     listOrgs(cursor, MAX_PAGE_SIZE),
@@ -37,9 +35,9 @@ export function AccountRulesSection() {
       ? []
       : [{ value: current, label: current }];
   return (
-    <Card>
+    <SettingCard>
       {orgSetting === undefined ? null : (
-        <SettingRow
+        <RegistrySettingRow
           setting={orgSetting}
           rowId={orgSetting.key}
           changes={changes}
@@ -65,7 +63,7 @@ export function AccountRulesSection() {
         </Button>
       ) : null}
       {roleSetting === undefined || orgSetting?.value === "" ? null : (
-        <SettingRow
+        <RegistrySettingRow
           setting={roleSetting}
           rowId={roleSetting.key}
           changes={changes}
@@ -78,18 +76,21 @@ export function AccountRulesSection() {
           }))}
         />
       )}
-      <RowFrame
+      <SettingRow
         id="orgs.create"
-        title={t("settings.accountRules.createTitle")}
-        titleId={createId}
-        description={t("settings.accountRules.createText")}
+        label={t("settings.accountRules.createTitle")}
+        help={t("settings.accountRules.createText")}
         note={t("settings.accountRules.fixed")}
         found={found === "orgs.create"}
       >
-        <span>{t("settings.accountRules.createValue")}</span>
-      </RowFrame>
+        {({ "aria-labelledby": labelledby }) => (
+          <output className="settings-value" aria-labelledby={labelledby}>
+            {t("settings.accountRules.createValue")}
+          </output>
+        )}
+      </SettingRow>
       <PlainRow setting={byKey.get("orgs.trash_retention_days")} changes={changes} />
       <RowsConflict changes={changes} />
-    </Card>
+    </SettingCard>
   );
 }

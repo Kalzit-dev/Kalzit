@@ -32,6 +32,25 @@ function Harness({ onChange }: { onChange?: (value: Theme) => void }) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("SegmentedControl", () => {
+  it("keeps the room of the heavier weight for words, also beside an icon", () => {
+    render(
+      <SegmentedControl
+        label="View"
+        value="list"
+        options={[
+          { value: "list", icon: "rows", label: "List" },
+          { value: "count", label: <b>12</b> },
+        ]}
+        onChange={() => undefined}
+      />,
+    );
+    const list = screen.getByRole("radio", { name: "List" });
+    expect(list.querySelector("svg")).not.toBeNull();
+    expect(list.querySelector<HTMLElement>(".segmented-control__text")?.dataset.text).toBe("List");
+    const count = screen.getByRole("radio", { name: "12" });
+    expect(count.querySelector(".segmented-control__text")).toBeNull();
+  });
+
   it("is a named radio group with the chosen part checked and the only tab stop", () => {
     render(<Harness />);
     const group = screen.getByRole("radiogroup", { name: "Farbschema" });

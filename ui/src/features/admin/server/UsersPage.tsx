@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { type FormEvent, useDeferredValue, useId, useRef, useState } from "react";
+import { useDeferredValue, useId, useRef, useState } from "react";
 import { meQuery } from "../../../api/auth";
 import { isApiError } from "../../../api/client";
 import {
@@ -15,15 +15,14 @@ import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../../components/ContextMenu";
-import { ConfirmDialog, Dialog, DialogText } from "../../../components/Dialog";
+import { ConfirmDialog, DialogText, FormDialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../../components/ListToolbar";
-import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
 import { TextField } from "../../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
-import { type MessageKey, useI18n } from "../../../i18n/i18n";
+import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
 import { resetUserSecondFactor } from "../../security/api";
 import { UserSignInsDialog } from "../../security/RecentSignIns";
 import { ResetSecondFactorDialog, SecondFactorBadge } from "../../security/ResetDialog";
@@ -108,6 +107,31 @@ const CONFIRM_TEXT: Record<
   },
 };
 
+/** A second factor that is locked, or missing where it is required, stands beside the name. */
+function needsLook({ secondFactor }: AdminUser): boolean {
+  return (
+    secondFactor !== undefined &&
+    (secondFactor.lockedUntil !== null ||
+      (secondFactor.required && secondFactor.methods.length === 0))
+  );
+}
+
+/** No second factor where none is required: the first of the facts. */
+function lacksSecondFactor(user: AdminUser): boolean {
+  return user.secondFactor?.methods.length === 0 && !needsLook(user);
+}
+
+/** An ordinary second factor as one of the facts: the methods in use. */
+function secondFactorFact(t: Translate, user: AdminUser): string | undefined {
+  const methods = user.secondFactor?.methods ?? [];
+  if (methods.length === 0 || needsLook(user)) {
+    return undefined;
+  }
+  return `${t("security.admin.label")}: ${methods
+    .map((method) => t(method === "passkey" ? "security.admin.passkey" : "security.admin.app"))
+    .join(", ")}`;
+}
+
 /** Every account on the server: create, rename, lock, make server admin, set a password. */
 export function UsersPage() {
   const { dateLocale, t, timeZone } = useI18n();
@@ -140,6 +164,15 @@ export function UsersPage() {
     queryFn: fetchSignInOverview,
     enabled: access.isServerAdmin,
   });
+  // The filters that are set, by name: a phone's button shows the one or their number.
+  const chosen = [
+    filter === "" ? undefined : t(`admin.users.filter.${filter}`),
+    source === ""
+      ? undefined
+      : source === "local"
+        ? t("admin.users.sourceLocal")
+        : providers.data?.providers.find((provider) => provider.id === source)?.name,
+  ].filter((name) => name !== undefined);
   const notice = useNotice();
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<AdminUser | null>(null);
@@ -299,40 +332,60 @@ export function UsersPage() {
     >
       <Notice notice={notice.notice} onDismiss={notice.clear} />
       <ContextMenu {...rowMenu.props} />
-      <ListToolbar className="admin-users-toolbar">
-        <ListSearch label={t("admin.users.search")} value={search} onChange={setSearch} />
-        <LabelledSelect
-          label={t("admin.users.filter")}
-          value={filter}
-          onChange={(next) => setFilter(USER_FILTERS.find((option) => option === next) ?? "")}
-        >
-          <option value="">{t("admin.users.filterAll")}</option>
-          {USER_FILTERS.map((option) => (
-            <option key={option} value={option}>
-              {t(`admin.users.filter.${option}`)}
-            </option>
-          ))}
-        </LabelledSelect>
-        <LabelledSelect label={t("admin.users.source")} value={source} onChange={setSource}>
-          <option value="">{t("admin.users.sourceAll")}</option>
-          <option value="local">{t("admin.users.sourceLocal")}</option>
-          {(providers.data?.providers ?? []).map((provider) => (
-            <option key={provider.id} value={provider.id}>
-              {provider.name}
-            </option>
-          ))}
-        </LabelledSelect>
-        <LabelledSelect
-          label={t("admin.users.sort")}
-          value={sort}
-          onChange={(next) => setSort(USER_SORTS.find((option) => option === next) ?? "created")}
-        >
-          {USER_SORTS.map((option) => (
-            <option key={option} value={option}>
-              {t(`admin.users.sort.${option}`)}
-            </option>
-          ))}
-        </LabelledSelect>
+      <ListToolbar
+        filters={{
+          count: chosen.length,
+          chosen: chosen[0],
+          onReset: () => {
+            setFilter("");
+            setSource("");
+          },
+          controls: (
+            <>
+              <LabelledSelect
+                label={t("admin.users.filter")}
+                value={filter}
+                onChange={(next) => setFilter(USER_FILTERS.find((option) => option === next) ?? "")}
+              >
+                <option value="">{t("admin.users.filterAll")}</option>
+                {USER_FILTERS.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`admin.users.filter.${option}`)}
+                  </option>
+                ))}
+              </LabelledSelect>
+              <LabelledSelect label={t("admin.users.source")} value={source} onChange={setSource}>
+                <option value="">{t("admin.users.sourceAll")}</option>
+                <option value="local">{t("admin.users.sourceLocal")}</option>
+                {(providers.data?.providers ?? []).map((provider) => (
+                  <option key={provider.id} value={provider.id}>
+                    {provider.name}
+                  </option>
+                ))}
+              </LabelledSelect>
+              <LabelledSelect
+                label={t("admin.users.sort")}
+                value={sort}
+                onChange={(next) =>
+                  setSort(USER_SORTS.find((option) => option === next) ?? "created")
+                }
+              >
+                {USER_SORTS.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`admin.users.sort.${option}`)}
+                  </option>
+                ))}
+              </LabelledSelect>
+            </>
+          ),
+        }}
+      >
+        <ListSearch
+          label={t("admin.users.search")}
+          placeholder={t("admin.users.searchShort")}
+          value={search}
+          onChange={setSearch}
+        />
       </ListToolbar>
       {list.items !== undefined &&
       users.length === 0 &&
@@ -344,57 +397,56 @@ export function UsersPage() {
       ) : (
         <List label={t("admin.users.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
           {users.map((user, index) => (
-            <Row key={user.id} {...keys.rowProps(index)} {...rowMenu.row(user.id)}>
-              <div className="admin-row__main">
-                <span className="admin-row__title">
-                  <Link
-                    className="admin-title-link"
-                    to="/admin/server/users/$userId"
-                    params={{ userId: user.id }}
-                  >
+            <Row
+              key={user.id}
+              entry
+              {...keys.rowProps(index)}
+              {...rowMenu.row(user.id)}
+              title={
+                <>
+                  <Link to="/admin/server/users/$userId" params={{ userId: user.id }}>
                     {user.name}
                   </Link>
-                  {user.id === me.id ? (
-                    <span className="admin-row__meta"> {t("admin.users.you")}</span>
-                  ) : null}
+                  {user.id === me.id ? <span>{t("admin.users.you")}</span> : null}
                   {user.isServerAdmin ? <Badge>{t("admin.users.serverAdmin")}</Badge> : null}
                   {user.disabled ? <Badge>{t("admin.users.lockedLabel")}</Badge> : null}
                   {user.technical === true ? (
                     <Badge>{t("admin.users.technicalLabel")}</Badge>
                   ) : null}
-                </span>
-                <span className="admin-row__meta">{user.email}</span>
-                <span className="admin-row__meta">
-                  {(user.orgs ?? []).length === 0
-                    ? t("admin.users.noOrg")
-                    : (user.orgs ?? [])
-                        .map((org) =>
-                          t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
-                        )
-                        .join(", ")}
-                </span>
-                <span className="admin-row__meta">
-                  {[
-                    user.lastActiveAt == null
-                      ? t("admin.users.neverActive")
-                      : t("admin.users.lastActive", {
-                          date: formatDateTime(user.lastActiveAt, dateLocale, timeZone),
-                        }),
-                    user.signInProvider == null
-                      ? t("admin.users.viaPassword")
-                      : t("admin.users.viaProvider", { provider: user.signInProvider }),
-                  ].join(" · ")}
-                </span>
-                <SecondFactorBadge summary={user.secondFactor} />
-              </div>
-              <div className="admin-row__actions">
+                  {needsLook(user) ? <SecondFactorBadge summary={user.secondFactor} named /> : null}
+                </>
+              }
+              // A phone shows one line: what matters first, the address last.
+              facts={[
+                lacksSecondFactor(user)
+                  ? { text: t("security.admin.none"), strong: true }
+                  : undefined,
+                (user.orgs ?? []).length === 0
+                  ? t("admin.users.noOrg")
+                  : (user.orgs ?? [])
+                      .map((org) =>
+                        t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
+                      )
+                      .join(", "),
+                user.lastActiveAt == null
+                  ? t("admin.users.neverActive")
+                  : t("admin.users.lastActive", {
+                      date: formatDateTime(user.lastActiveAt, dateLocale, timeZone),
+                    }),
+                user.signInProvider == null
+                  ? t("admin.users.viaPassword")
+                  : t("admin.users.viaProvider", { provider: user.signInProvider }),
+                secondFactorFact(t, user),
+                user.email,
+              ].filter((fact) => fact !== undefined)}
+              actions={
                 <ToolbarMenu
                   label={t("admin.users.moreFor", { name: user.name })}
                   icon="more"
                   entries={rowEntries(user)}
                 />
-              </div>
-            </Row>
+              }
+            />
           ))}
         </List>
       )}
@@ -545,11 +597,7 @@ function CreateUserDialog({
     },
   });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (create.isPending) {
-      return;
-    }
+  function submit() {
     // The same rules as for the first account at setup; token and organization do not apply.
     const all = validateSetup({ ...values, token: "-", orgName: "-" });
     const found: FieldErrors<NewUserField> = {};
@@ -583,19 +631,19 @@ function CreateUserDialog({
   };
 
   return (
-    <Dialog
-      open
+    <FormDialog
       title={t("admin.users.createTitle")}
       onClose={onClose}
       initialFocus={refs.name}
       onSubmit={submit}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
-          <Button variant="primary" type="submit" aria-disabled={create.isPending}>
-            {t("admin.users.createSubmit")}
-          </Button>
-        </>
+      submitLabel={t("admin.users.createSubmit")}
+      busy={create.isPending}
+      error={
+        create.error === null ||
+        fieldFromServer(NEW_USER_FIELDS, create.error) !== undefined ||
+        conflictField(create.error) !== undefined
+          ? null
+          : errorText(t, create.error, SERVER_ADMIN_ERRORS)
       }
     >
       <TextField
@@ -654,14 +702,7 @@ function CreateUserDialog({
           </Select>
         </Field>
       )}
-      {create.error === null ||
-      fieldFromServer(NEW_USER_FIELDS, create.error) !== undefined ||
-      conflictField(create.error) !== undefined ? null : (
-        <KitNotice tone="danger" role="alert">
-          {errorText(t, create.error, SERVER_ADMIN_ERRORS)}
-        </KitNotice>
-      )}
-    </Dialog>
+    </FormDialog>
   );
 }
 
@@ -683,11 +724,7 @@ function SetPasswordDialog({
     onSuccess: () => onDone(user.name),
   });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (save.isPending) {
-      return;
-    }
+  function submit() {
     const problem = newPasswordMessage(password);
     setError(problem === undefined ? undefined : t(problem.key, problem.params));
     if (problem !== undefined) {
@@ -698,20 +735,14 @@ function SetPasswordDialog({
   }
 
   return (
-    <Dialog
-      open
+    <FormDialog
       title={t("admin.users.setPasswordTitle", { name: user.name })}
       onClose={onClose}
       initialFocus={inputRef}
       onSubmit={submit}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
-          <Button variant="primary" type="submit" aria-disabled={save.isPending}>
-            {t("admin.users.setPasswordSubmit")}
-          </Button>
-        </>
-      }
+      submitLabel={t("admin.users.setPasswordSubmit")}
+      busy={save.isPending}
+      error={save.error === null ? null : errorText(t, save.error)}
     >
       <DialogText>{t("admin.users.setPasswordText")}</DialogText>
       <TextField
@@ -727,11 +758,6 @@ function SetPasswordDialog({
         }}
         error={error}
       />
-      {save.error === null ? null : (
-        <KitNotice tone="danger" role="alert">
-          {errorText(t, save.error)}
-        </KitNotice>
-      )}
-    </Dialog>
+    </FormDialog>
   );
 }

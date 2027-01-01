@@ -346,48 +346,6 @@
 }
 
 @layer shell {
-  /* Skip link: hidden until it receives keyboard focus. */
-
-  .skip-link {
-    position: fixed;
-    inset-block-start: var(--space-2);
-    inset-inline-start: var(--space-2);
-    z-index: var(--z-skip-link);
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    color: var(--text);
-    box-shadow: var(--shadow-menu);
-    transform: translateY(-200%);
-  }
-
-  .skip-link:focus-visible {
-    transform: none;
-  }
-
-  /*
-   * A value in a panel that sets a dashboard variable when clicked (a table cell, a field of a
-   * document card): it reads as the value, with a dotted underline that says it can be clicked.
-   */
-  .value-pick {
-    max-width: 100%;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: inherit;
-    text-decoration: underline dotted;
-    text-underline-offset: 0.2em;
-    cursor: pointer;
-  }
-
-  .value-pick:hover {
-    background: var(--bg-hover);
-  }
-
   /* The sign-in and setup pages live in auth/auth.css. */
 
   /* A labelled select in a row; shrinks with its select, so a long option cannot widen the row. */
@@ -462,6 +420,8 @@
   }
 
   .shell__nav {
+    /* Its hidden texts (absolute) stay inside what scrolls here, not the page around it. */
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-x: hidden;
@@ -733,6 +693,11 @@
     }
   }
 
+  /* The footer of a page to read stands on the window's edge as well, and keeps its own room. */
+  .shell__main:has(.page__footer) {
+    padding-block-end: 0;
+  }
+
   /* The page keeps the second column while the sidebar floats out of the grid (peek, focus mode). */
   .shell[data-layout="rail"] > .shell__main,
   .shell[data-layout="hidden"] > .shell__main {
@@ -833,14 +798,15 @@
   }
 
   /*
-   * One way back to a parent list: a quiet link with a back mark, in muted text, underlined on
-   * hover. Pages use it above their content (a trash, a history, a team, a role).
+   * One way back to the page above (BackLink.tsx): a quiet link with a back mark, in muted text,
+   * underlined on hover, over the page's title. On touch it is a target of full height.
    */
   .back-link {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
     justify-self: start;
+    min-height: var(--size-tap);
     color: var(--text-muted);
     font-size: var(--font-size-sm);
     text-decoration: none;
@@ -889,12 +855,17 @@
     border-style: solid;
     border-width: 0 var(--border-width-strong) var(--border-width-strong) 0;
     color: var(--text-muted);
+    /* The two strokes stand off the box's middle: moved back so the arrow turns on its spot. */
+    translate: calc(var(--size-chevron) / -6) 0;
     transform: rotate(-45deg);
-    transition: transform var(--duration-fast) var(--easing);
+    transition:
+      transform var(--duration-fast) var(--easing),
+      translate var(--duration-fast) var(--easing);
   }
 
   details[open] > summary:not([class])::before,
   details[open] > :where(summary.disclosure)::before {
+    translate: 0 calc(var(--size-chevron) / -6);
     transform: rotate(45deg);
   }
 
@@ -918,6 +889,65 @@
     max-width: none;
   }
 
+  /*
+   * A page to read (Page width="reading"): one column of running text in the middle of the main
+   * area, at least a window high, so its footer stands at the lower edge from the start. A place
+   * with another height than the window sets --page-height.
+   */
+  .page-frame {
+    --page-room: var(--page-height, calc(100dvh - var(--top-bar-height, 0px)));
+
+    display: flex;
+    min-width: 0;
+    min-height: var(--page-room);
+  }
+
+  .page--reading {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    max-width: var(--size-reading);
+    margin-inline: auto;
+  }
+
+  @media (width >= 120rem) {
+    .page--reading {
+      max-width: var(--size-reading-wide);
+    }
+  }
+
+  .page--reading > * {
+    flex: none;
+    min-width: 0;
+  }
+
+  /* The page's ground behind it: the text goes away under it. */
+  .page__footer {
+    position: sticky;
+    inset-block-end: var(--keyboard-inset, 0px);
+    z-index: var(--z-sticky);
+    margin-block-start: auto;
+    padding-block: var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--bg);
+  }
+
+  .page-frame__aside {
+    position: sticky;
+    inset-block-start: var(--top-bar-height, 0px);
+    flex: none;
+    align-self: flex-start;
+    width: var(--size-drawer);
+    height: var(--page-room);
+    margin-inline-start: var(--space-5);
+    padding-block-end: var(--space-3);
+  }
+
+  /* A drawer in it that is closed or floats over the page takes no room beside the text. */
+  .page-frame__aside:empty {
+    display: none;
+  }
+
   /* The heading on the left, the page's actions on the right (PageActions). */
   .page__top {
     display: flex;
@@ -932,7 +962,7 @@
     justify-content: flex-end;
   }
 
-  .page__top--bare:has(> .page__actions:empty) {
+  .page__top--bare:not(:has(> .page__actions > :not(:empty))) {
     display: none;
   }
 
@@ -945,6 +975,7 @@
     flex: 1 1 var(--size-header-heading);
     gap: var(--space-1);
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .page__actions {
@@ -954,13 +985,15 @@
     gap: var(--space-2);
   }
 
-  .page__actions:empty {
+  /* Without an action, also while the content's place for its own (PageHeader) is still empty. */
+  .page__actions:not(:has(> :not(:empty))) {
     display: none;
   }
 
   .page__lead {
     max-width: var(--content-max-width);
     color: var(--text-muted);
+    text-wrap: pretty;
   }
 
   /* User menu */

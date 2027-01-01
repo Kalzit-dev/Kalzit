@@ -1,37 +1,18 @@
 @layer features {
   /*
-   * Open invitations above the members (docs/design/blueprint/Identity.dc.html, frame 7) and the
+   * Open invitations beside the members (docs/design/blueprint/Identity.dc.html, frame 7) and the
    * invite and link dialogs. How a mail went is text with an icon; a refusal tints only its icon
    * and text, never a frame.
    */
   .invitations {
-    margin-block-end: var(--space-2);
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
   }
 
-  /* The card's title line: the heading with its count, the rule of the links on the right. */
-  .invitations__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: var(--border-width) solid var(--border);
-  }
-
-  .invitations__heading {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .invitations__lead {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
+  .invitations > .admin-table-card {
+    justify-self: stretch;
+    min-width: 0;
   }
 
   .invitations__email {
@@ -102,13 +83,6 @@
 
   .signups .select {
     min-width: 8rem;
-  }
-
-  /* What the card is about stands under its heading, where the eye is, not at the far end. */
-  .signups__head {
-    display: grid;
-    justify-content: start;
-    gap: var(--space-1);
   }
 
   /* Both decisions on one line, at the row's end. */

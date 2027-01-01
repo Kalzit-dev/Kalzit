@@ -176,7 +176,7 @@ for (const width of [900, 1280, 1500]) {
       await page.goto(path);
       await expect(page.locator("#settings-section-title")).toBeVisible();
       const nav = await boxes(page, ".settings-nav");
-      const search = await boxes(page, ".settings-search__field");
+      const search = await boxes(page, ".settings-search .combobox-field");
       expectInside(search.box, nav.box, `${path}: the search field in its card`);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
@@ -224,13 +224,15 @@ for (const width of [900, 1280, 1500]) {
 
     // The selects of a card beside their text start on one edge.
     await page.goto("/admin/org/general");
-    await expect(page.locator(".settings-row .settings-select").first()).toBeVisible();
+    await expect(
+      page.locator(".setting-row--field .select, .setting-row--field select").first(),
+    ).toBeVisible();
     // The rows of one card share a parent; per card, the left edges of its selects.
-    const edges = await page.locator(".settings-row").evaluateAll((rows) => {
+    const edges = await page.locator(".setting-row--field").evaluateAll((rows) => {
       const cards = new Map<Element | null, number[]>();
       for (const row of rows) {
-        const text = row.querySelector(".settings-row__text")?.getBoundingClientRect();
-        const select = row.querySelector(".settings-select")?.getBoundingClientRect();
+        const text = row.querySelector(".setting-row__text")?.getBoundingClientRect();
+        const select = row.querySelector(".setting-row__control")?.getBoundingClientRect();
         // Beside the text: the select starts right of it, not under it.
         if (text === undefined || select === undefined || select.left < text.right) continue;
         const card = cards.get(row.parentElement) ?? [];
@@ -251,8 +253,9 @@ for (const width of [900, 1280, 1500]) {
 
 // The extra Konto row made the navigation taller than the sidebar at 1280 x 800 with Explore open,
 // and "Dashboard anheften" was cut at its foot. The first-steps card gives way instead (owner
-// decision of 2026-12-16): it folds to one line, the navigation stays complete.
-test("a sidebar short of height keeps the whole navigation; first steps fold to one line", async ({
+// decision of 2026-12-16): on Start it shows in full while there is room and folds to one line
+// when there is not; beside every other page it is one line until it is opened (design pass D1-14).
+test("a sidebar short of height keeps the whole navigation; first steps fold to one line, off Start always", async ({
   page,
 }) => {
   // A fresh organization, so its owner has first steps to take.
@@ -272,9 +275,9 @@ test("a sidebar short of height keeps the whole navigation; first steps fold to 
   expect(org.ok(), await org.text()).toBe(true);
   await owner.dispose();
 
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 700 });
   await signIn(page, member.email, member.password);
-  await page.goto("/explore");
+  await page.goto("/");
   const steps = page.getByRole("region", { name: t("shell.setup.title") });
   await expect(steps).toBeVisible();
   const unfold = steps.getByRole("button", { name: new RegExp(`^${t("shell.setup.title")}`) });
@@ -299,7 +302,12 @@ test("a sidebar short of height keeps the whole navigation; first steps fold to 
   await page.setViewportSize({ width: 1280, height: 1000 });
   await expect(steps.getByRole("list")).toBeVisible();
   await expect(unfold).toHaveCount(0);
-  await page.setViewportSize({ width: 1280, height: 800 });
+  // Beside any other page it is one line, whatever the room.
+  await page.goto("/dashboards");
+  await expect(unfold).toHaveAttribute("aria-expanded", "false");
+  await page.goto("/");
+  await expect(steps.getByRole("list")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 700 });
   await expect(unfold).toHaveAttribute("aria-expanded", "false");
 
   // A click opens the card again; its own button folds it back; the close works in both forms.
@@ -339,4 +347,46 @@ test("the current entry in view, and the column beside the list on a wide screen
   const gap = column.box.left - nav.box.right;
   expect(gap, "the column starts right after the list").toBeGreaterThanOrEqual(0);
   expect(gap, "no band between the list and the column").toBeLessThanOrEqual(48);
+});
+
+// Board frame 13: on a phone the list and the section are two pages.
+test("on a phone the list is a page, and a section leads back to it", { tag: "@smoke" }, async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await signInOwner(page);
+  await page.goto("/admin");
+  const nav = page.getByRole("navigation", { name: t("settings.frame.adminNav") });
+  await nav.getByRole("radio", { name: t("settings.frame.level.server") }).click();
+  await expect(page).toHaveURL(/\/admin\/server$/);
+  const entry = nav.getByRole("link", { name: t("settings.section.network.label"), exact: true });
+  expect((await entry.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await entry.click();
+  await expect(page).toHaveURL(/\/admin\/server\/network$/);
+  await expect(nav).toHaveCount(0);
+  const back = page.getByRole("link", {
+    name: t("settings.frame.back", { name: t("settings.frame.level.server") }),
+  });
+  expect((await back.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await back.click();
+  // Back at the entry one came from, not at the top of the list.
+  await expect(entry).toBeFocused();
+  await expect(entry).toBeInViewport({ ratio: 1 });
+  // The browser's Back leads to the same place.
+  await entry.click();
+  await expect(back).toBeVisible();
+  await page.goBack();
+  await expect(entry).toBeFocused();
+  await expect(entry).toBeInViewport({ ratio: 1 });
+
+  // A page's actions stay at the lower edge of the window, whole and in reach.
+  await page.goto("/admin/org/teams");
+  const bar = page.getByRole("region", { name: t("settings.frame.actions") });
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  const box = await bar.boundingBox();
+  expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(780);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    "no sideways scrolling",
+  ).toBeLessThanOrEqual(360);
 });
