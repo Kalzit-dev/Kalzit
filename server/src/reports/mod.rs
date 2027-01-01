@@ -5,9 +5,9 @@
 //!   which time it shows, both in the report's time zone.
 //! - `gather`: runs the panels' stored queries and steps with the rights of the report's owner and
 //!   keeps every result in its own shape; `pdf` draws them (Kalzit's own renderer, no browser),
-//!   `units` writes their values as the UI does,
 //!   with the series' names and colours from `look` (the panel's field options, as the UI reads
-//!   them) and the text panels' Markdown from `markdown`, and `csv` writes the tables; `outcome`
+//!   them) their values written by `units`
+//!   and the text panels' Markdown from `markdown`, and `csv` writes the tables; `outcome`
 //!   says per panel what the files hold and why something is missing (Redesign089 D5), and
 //!   `reasons` says it in the report's language; `value_notes` says which values are not raw or
 //!   exact.
