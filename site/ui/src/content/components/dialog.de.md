@@ -11,7 +11,7 @@ accessibility:
   - term: "Auf dem Telefon"
     text: "Ein Dialog füllt den Bildschirm. Eine kurze Frage mit `fit`, wie jeder `ConfirmDialog`, ist ein Blatt am unteren Rand, so hoch wie ihr Inhalt."
   - term: "Getippte Eingaben"
-    text: "Esc und die Zurück-Taste behalten, was getippt wurde, und sagen es. Abbrechen und das X verwerfen es."
+    text: "Esc und die Zurück-Taste behalten, was getippt wurde, und sagen es. Abbrechen und das X verwerfen es. Mit `locked`, solange eine Änderung unterwegs ist, die sich nicht zurücknehmen lässt, warten Esc, die Zurück-Taste und das X auf die Antwort."
 rules:
   - do:
       code: 'footer={<><Button onClick={close}>Abbrechen</Button><Button variant="primary">Umbenennen</Button></>}'
