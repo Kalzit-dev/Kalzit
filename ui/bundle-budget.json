@@ -50,6 +50,7 @@
     "New with presence (2027-01-01): the catalogs i18n-de-presence and i18n-en-presence with 1,200 bytes each. They load with the row of people in the head of a dashboard and with the card in the account, only where presence is on or the account is open.",
     "Raised with #790 (2026-12-30): the catalogs i18n-de-core to 1,800 and i18n-en-core to 1,600 bytes, by the rule above (measured 1,453 and 1,265, and at least 300 more). The texts of the picker of several values moved here from the area dashboards, and those of the paged list, the drop target and the color field are new; they are texts of kit parts that dashboards, the administration and the panel editor share, so they load with the area core, not with the start and not with one page.",
     "Raised with #1002 (2026-12-30): the catalogs i18n-de-core to 2,400 and i18n-en-core to 2,100 bytes, by the rule above (measured 2,050 and 1,780, and at least 300 more). The texts of the kit's new shared parts: the steps, the result frame, the composer, code and running text, the calendar and the names of the page header and the file card. The start page and the total keep their limits.",
+    "New with the comments (2027-01-01): the catalogs i18n-de-comments with 1,600 and i18n-en-comments with 1,500 bytes, by the rule above (measured 1,240 and 1,110, and at least 300 more); they load with the dashboard page. The total to 3,630,000 bytes: it stood at its limit, and profile pictures, presence and comments together brought it to 3,608,000. All of their code except the marks and buttons loads only where they are on; the first page load keeps its limit.",
     "Raise a limit only in the pull request that needs it, and say why there."
   ],
   "start": 295000,
@@ -64,6 +65,7 @@
     "i18n-de-analysis": 7600,
     "i18n-de-annotations": 1200,
     "i18n-de-apps": 1100,
+    "i18n-de-comments": 1600,
     "i18n-de-core": 2400,
     "i18n-de-dashboardTools": 3100,
     "i18n-de-dashboards": 11500,
@@ -111,6 +113,7 @@
     "i18n-en-analysis": 6900,
     "i18n-en-annotations": 1000,
     "i18n-en-apps": 1000,
+    "i18n-en-comments": 1500,
     "i18n-en-core": 2100,
     "i18n-en-dashboardTools": 2700,
     "i18n-en-dashboards": 10300,
@@ -157,5 +160,5 @@
     "elk-worker.min": 510000,
     "DashboardPage": 119000
   },
-  "total": 3590000
+  "total": 3630000
 }
