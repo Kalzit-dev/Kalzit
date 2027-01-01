@@ -122,7 +122,9 @@ function measure(page: Page): Promise<Measured> {
     }
     // The buttons of a row stand at the list's right edge, not at the start of a wide last column.
     for (const cell of frame.querySelectorAll("[data-columns] > tbody > tr > td:last-child")) {
-      const buttons = [...cell.querySelectorAll(":scope > button, :scope > * > button")];
+      const buttons = [...cell.querySelectorAll("button, a")].filter(
+        (one) => one.getBoundingClientRect().width > 0,
+      );
       const last = Math.max(...buttons.map((one) => one.getBoundingClientRect().right));
       const end = cell.getBoundingClientRect().right;
       if (buttons.length > 0 && end - last > 32) {

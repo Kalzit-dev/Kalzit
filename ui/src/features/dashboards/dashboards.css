@@ -474,10 +474,6 @@
     width: calc(var(--size-target-min) + var(--space-4));
   }
 
-  .dashboard-table__actions {
-    text-align: end;
-  }
-
   /*
    * On a phone a dashboard is one calm row: the star before it and "…" after it, both in the
    * middle of the first two lines; between them the title, then folder and last change, always

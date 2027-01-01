@@ -10,7 +10,7 @@ import "./kitGallery.css";
 /*
  * Lists over the whole width (board FullWidth, frames 3 and 7). The gallery is narrower than the
  * steps, so the table is told its room here; in the app a TableScroll or a ListArea measures it. A
- * group of its own, so the pictures of the other groups stay as they are.
+ * group of its own, and not the last one: the popovers need the end of the page.
  */
 
 export function WideLists() {
@@ -46,7 +46,9 @@ export function WideLists() {
                     <TableCell label={g("kitGallery.panels")} numeric>
                       {row.count}
                     </TableCell>
-                    <TableCell step={2}>{row.changed}</TableCell>
+                    <TableCell label={g("kitGallery.changed")} step={2}>
+                      {row.changed}
+                    </TableCell>
                     <TableCell actions>
                       <IconButton icon="more" label={`More for ${row.name}`} />
                     </TableCell>
@@ -57,24 +59,15 @@ export function WideLists() {
           </ListRoomProvider>
         </div>
       </Case>
-      <Case name="List columns, one row without a fact">
-        <div className="kit-gallery__fill" data-list-room={1}>
-          <ListRoomProvider room={1}>
-            <List columns label={g("kitGallery.members")}>
-              <Row
-                title="Mira Hansen"
-                facts={["Admin", g("kitGallery.twoSources"), "mira@example.com"]}
-                actions={<IconButton icon="more" label="More for Mira Hansen" />}
-              />
-              <Row title="Jonas Weber" facts={["Viewer", null, "jonas@example.com"]} />
-            </List>
-          </ListRoomProvider>
-        </div>
-      </Case>
-      <Case name="ListArea: the same list where it measures itself">
+      <Case name="List columns in a ListArea, one row without a fact">
         <ListArea className="kit-gallery__fill">
           <List columns label={g("kitGallery.members")}>
-            <Row title="Mira Hansen" facts={["Admin", g("kitGallery.twoSources")]} />
+            <Row
+              title="Mira Hansen"
+              facts={["Admin", g("kitGallery.twoSources"), "mira@example.com"]}
+              actions={<IconButton icon="more" label="More for Mira Hansen" />}
+            />
+            <Row title="Jonas Weber" facts={["Viewer", null, "jonas@example.com"]} />
           </List>
         </ListArea>
       </Case>

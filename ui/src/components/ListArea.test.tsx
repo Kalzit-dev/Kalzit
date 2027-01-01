@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Held } from "../shell/Held";
 import { List, Row } from "./List";
 import { countShares, ListArea, ListStep, listRoom, shareColumns } from "./ListArea";
 import {
@@ -166,5 +167,29 @@ describe("List in columns", () => {
     expect(facts(list)).toEqual(["Admin · Technik", ""]);
     resize(1600);
     expect(facts(list)).toEqual(["Admin · Technik", "", " · heute"]);
+  });
+
+  it("has its columns in the render that shows it, when it waited hidden", () => {
+    boxes(1200);
+    // As in a browser: a box in a hidden part has no width. No observer tells of it here.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.closest("[hidden]") === null ? 1200 : 0;
+    });
+    const page = (shown: boolean) => (
+      <Held until={shown}>
+        <ListArea>
+          <List columns label="Personen">
+            <Row title="Mira" facts={["Admin"]} />
+          </List>
+        </ListArea>
+      </Held>
+    );
+    const { rerender } = render(page(false));
+    const list = screen.getByRole("list", { name: "Personen", hidden: true });
+    expect(list.className).toBe("list");
+    rerender(page(true));
+    expect(list.className).toBe("list list--columns");
   });
 });

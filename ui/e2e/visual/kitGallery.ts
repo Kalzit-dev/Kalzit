@@ -46,6 +46,7 @@ export const GROUPS = [
   "forms",
   "cut",
   "settings",
+  "wide-lists",
   "values",
   "legends",
   "choice-cards",
@@ -59,7 +60,6 @@ export const GROUPS = [
   "editor-frame",
   "calendar",
   "popovers",
-  "wide-lists",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 

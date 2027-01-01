@@ -7,6 +7,7 @@ import {
   useCallback,
   useState,
 } from "react";
+import { useShown } from "../shell/Held";
 
 /**
  * How a list fills its place (board FullWidth, frame 3). All columns grow together: the name takes
@@ -46,23 +47,31 @@ export function useListRoom(): ListRoom {
 
 /**
  * Measures the box around a list: `room` before the first paint and again when the box takes
- * another step. The width is the box's own content width, whatever the list in it does.
+ * another step. The width is the box's own content width, whatever the list in it does. A list
+ * that waits hidden (`Held`) is measured in the render that shows it.
  */
 export function useMeasuredRoom(): { ref: RefCallback<HTMLElement>; room: ListRoom } {
   const [room, setRoom] = useState<ListRoom>(0);
-  const ref = useCallback((box: HTMLElement | null) => {
-    if (box === null || typeof ResizeObserver === "undefined") {
-      return undefined;
-    }
-    const measure = () => {
-      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      setRoom(listRoom(box.clientWidth / rem));
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    measure();
-    return () => observer.disconnect();
-  }, []);
+  const shown = useShown();
+  const ref = useCallback(
+    (box: HTMLElement | null) => {
+      if (box === null || typeof ResizeObserver === "undefined") {
+        return undefined;
+      }
+      const measure = () => {
+        const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        setRoom(listRoom(box.clientWidth / rem));
+      };
+      const observer = new ResizeObserver(measure);
+      observer.observe(box);
+      // `shown` changes the ref, so the box is taken anew as it shows.
+      if (shown || box.clientWidth > 0) {
+        measure();
+      }
+      return () => observer.disconnect();
+    },
+    [shown],
+  );
   return { ref, room };
 }
 

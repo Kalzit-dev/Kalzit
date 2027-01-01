@@ -130,8 +130,11 @@
     [data-columns=""]:has(> thead > tr > th[data-share="fit"]:last-child)
     > tbody
     > tr
-    > td:last-child
-    > .menu-anchor:only-child {
+    > td:last-child:not(:first-child) {
+    text-align: end;
+  }
+
+  [data-list-room] [data-columns=""] > tbody > tr > td:last-child > .menu-anchor:only-child {
     width: fit-content;
     margin-inline-start: auto;
   }
