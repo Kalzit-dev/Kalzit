@@ -89,7 +89,7 @@ export default function CommentsDrawer({
   const bodyRef = useRef<HTMLDivElement>(null);
   const writerRef = useRef<HTMLTextAreaElement>(null);
   const threadRef = useRef<HTMLElement>(null);
-  const { access, counts, filter, selected, target, focus } = useCommentsState(hub);
+  const { access, counts, filter, selected, linked: link, target, focus } = useCommentsState(hub);
   const list = useInfiniteQuery(listQuery(scope, filter));
   useLost(scope, hub, list.error);
   const threads = list.data?.pages.flatMap((page) => page.items) ?? [];
@@ -120,15 +120,13 @@ export default function CommentsDrawer({
     (at === "compose" && writerRef.current !== null ? writerRef : bodyRef).current?.focus();
   }, [at, request]);
   // The thread of a link is selected and comes into view once, when it has arrived.
-  const shownRequest = useRef(0);
   useEffect(() => {
-    if (at === "thread" && found !== null && shownRequest.current !== request) {
-      shownRequest.current = request;
+    if (link !== null && found !== null) {
       hub.select(found);
       threadRef.current?.focus({ preventScroll: true });
       threadRef.current?.scrollIntoView({ block: "nearest" });
     }
-  }, [at, found, hub, request]);
+  }, [found, hub, link]);
 
   const targetTitle = target === null ? undefined : titles.get(target);
   const about = targetTitle === undefined ? null : target;

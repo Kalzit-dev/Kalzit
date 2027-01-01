@@ -16,6 +16,8 @@ export interface CommentsState {
   filter: ThreadFilter;
   /** The thread that is opened up, its panel tinted and its time shown there. */
   selected: string | null;
+  /** What a link named, until its thread has arrived or the person selects one. */
+  linked: string | null;
   /** The selected thread's panel and time, for the panel itself. */
   place: { panelId: string; span: TimeSpan | null } | null;
   /** What a new thread is about: a panel, or the whole dashboard (`null`). */
@@ -32,6 +34,7 @@ const START: CommentsState = {
   open: false,
   filter: { state: "open", panelId: null },
   selected: null,
+  linked: null,
   place: null,
   target: null,
   focus: { at: "list", request: 0 },
@@ -102,6 +105,7 @@ export class CommentsHub {
     const panelId = thread?.panelId ?? null;
     this.set({
       selected: thread?.id ?? null,
+      linked: null,
       place: panelId === null ? null : { panelId, span: thread?.timeRange ?? null },
     });
   }
@@ -112,6 +116,7 @@ export class CommentsHub {
       open: true,
       filter: { state: "open", panelId: null },
       selected: threadId,
+      linked: threadId,
       place: null,
       target: null,
       focus: this.focused("thread"),

@@ -419,10 +419,14 @@ describe("comments on a dashboard", () => {
     expect(document.activeElement?.closest("article")).toBe(within(side).getByRole("article"));
   });
 
-  it("says so when a linked thread is gone", async () => {
-    setup(undefined, "?comment=nope");
+  it("says so when a linked thread is gone, and leaves the focus alone after that", async () => {
+    const { user } = setup(undefined, "?comment=nope");
     const side = await drawer();
     expect(await within(side).findByText("This thread no longer exists.")).toBeTruthy();
+    const head = within(side).getByRole("button", { name: "Inlet" });
+    await user.click(head);
+    await waitFor(() => expect(head.getAttribute("aria-expanded")).toBe("true"));
+    expect(document.activeElement).toBe(head);
   });
 
   it("reads the thread the live connection names, and nothing else", async () => {
