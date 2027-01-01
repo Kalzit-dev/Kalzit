@@ -29,4 +29,6 @@ related:
 
 ## PictureTile
 
-Eine Möglichkeit, bei der das Aussehen zählt, etwa eine Darstellung: ein Bild, darunter der Name und ein Haken, wenn sie gewählt ist. Die `columns` der Gruppe ordnen die Kacheln an.
+Eine Möglichkeit, bei der das Aussehen zählt, etwa eine Darstellung: ein Bild, darunter der Name und ein Haken, wenn sie gewählt ist. Die `columns` der Gruppe ordnen die Kacheln an, `layout="row"` stellt das Bild für eine schmale Liste neben die Wörter.
+
+Eine Kachel, die gerade nicht wählbar ist, ist `unavailable`: Sie wird weiter mit der Tastatur erreicht, ihr `hint` sagt, warum, und eine `action` darunter kann helfen. Ein `badge` steht nach dem Namen.

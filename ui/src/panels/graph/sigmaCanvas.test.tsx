@@ -811,8 +811,13 @@ describe("one drawing for changes that come together", () => {
     const same = { ...base, view, visibility: allVisible(view), ranks: labelRanks(view) };
     const panel = render(<Answered title="Kunden" model={model} canvas={same} />);
     try {
+      refresh.mockClear();
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
-      await waitFor(() => expect(screen.getByTestId("strong").textContent).toBe("0"));
+      // The answer is on the page before the effect that draws its path has run.
+      await waitFor(() => {
+        expect(screen.getByTestId("strong").textContent).toBe("0");
+        expect(refresh).toHaveBeenCalled();
+      });
       refresh.mockClear();
       panel.rerender(<Answered title="Kundinnen" model={model} canvas={same} />);
       expect(screen.getByRole("region", { name: "Kundinnen" })).toBeTruthy();

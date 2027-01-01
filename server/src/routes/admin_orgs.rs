@@ -236,6 +236,7 @@ async fn create(
     let name = super::clean_name(&req.name, "name").map_err(|e| e.with_field("name"))?;
     let id = super::new_id();
     let now = state.clock.now_ms();
+    let comments_from = crate::settings::get(&state, crate::comments::FROM_DEFAULT).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     // Locks the owner's row, which also makes the transaction write first (docs/ARCHITECTURE.md,
     // "write first"): a disable of that account waits for this to finish.
@@ -267,6 +268,7 @@ async fn create(
         .bind(joined_by)
         .execute(&mut *tx)
         .await?;
+    crate::comments::start_org(&mut tx, &id, &comments_from, &admin.id, now).await?;
     // Owner of another organization now: no SCIM owns the account any more.
     crate::scim::release(&mut tx, &req.owner_user_id, Some(&id)).await?;
     let actor = Actor { user_id: &admin.id, info: &info, at_ms: now };

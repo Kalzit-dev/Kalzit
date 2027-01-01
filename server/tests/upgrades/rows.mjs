@@ -55,6 +55,7 @@ export const ENCRYPTED = [
 /** Tables that may hold nothing when a server stops, with the reason. */
 export const MAY_BE_EMPTY = new Map([
   ["cluster_events", "messages between servers, deleted after minutes"],
+  ["presence", "who has a dashboard open right now, written only while several servers run"],
   ["acme_challenges", "answers to a certificate order, deleted after minutes"],
 ]);
 
@@ -65,6 +66,7 @@ export const MAY_BE_EMPTY = new Map([
  * when the table stays empty. An entry can go once a stored state has rows of its table.
  */
 export const FILLED_BY_API = new Map([
+  ["report_csv_options", "POST /reports"],
   ["analysis_stars", "PUT /analyses/{analysisId}/star"],
   ["start_views", "POST /start/views"],
   ["sign_in_pictures", "PUT /admin/branding/sign-in-picture"],
@@ -90,6 +92,80 @@ export function rows(made) {
   return [
     ["acme_shared", [{ name: "upgrade-state", envelope: "{}", updated_at: before }]],
     ["acme_challenges", [{ kind: "http-01", name: "a", value: "b", order_id: "c", created_at: now }]],
+    [
+      "profile_pictures",
+      [
+        {
+          user_id: editor,
+          origin: "own",
+          provider_id: null,
+          sha256: hash("picture"),
+          source_sha256: hash("picture file"),
+          small: Buffer.from("small").toString("base64"),
+          medium: Buffer.from("medium").toString("base64"),
+          large: Buffer.from("large").toString("base64"),
+          updated_at: before,
+        },
+      ],
+    ],
+    [
+      "profile_details",
+      [
+        {
+          user_id: editor,
+          job: "Leitung Instandhaltung",
+          picture_removed_at: null,
+          refused_source: hash("removed picture"),
+          presence_hidden: 1,
+          updated_at: before,
+        },
+      ],
+    ],
+    [
+      "comments",
+      [
+        {
+          id: "comment-1",
+          org_id: org,
+          dashboard_id: dashboard,
+          thread_id: null,
+          panel_id: "p1",
+          panel_title: "Umsatz",
+          from_ms: before - 3_600_000,
+          to_ms: before,
+          author_id: editor,
+          body: "Woran lag das?",
+          created_at: before,
+          edited_at: before + 1000,
+          resolved_at: null,
+          resolved_by: null,
+          deleted_at: null,
+          deleted_by: null,
+        },
+        {
+          id: "comment-2",
+          org_id: org,
+          dashboard_id: dashboard,
+          thread_id: "comment-1",
+          panel_id: null,
+          panel_title: null,
+          from_ms: null,
+          to_ms: null,
+          author_id: viewer,
+          body: `Inventur, sagt @[user:${editor}]`,
+          created_at: before + 2000,
+          edited_at: null,
+          resolved_at: null,
+          resolved_by: null,
+          deleted_at: null,
+          deleted_by: null,
+        },
+      ],
+    ],
+    [
+      "comment_mentions",
+      [{ id: "mention-1", comment_id: "comment-2", user_id: editor, team_id: null }],
+    ],
     ["cluster_jobs", [{ name: "upgrade-state", holder: null, lease_until: 0, last_done_at: before }]],
     ["plugin_catalog", [{ id: "catalog", accepted: "{}", source_url: null, checked_at: before }]],
     [

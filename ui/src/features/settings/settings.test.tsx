@@ -9,7 +9,7 @@ import { pickOption } from "../../test/select";
 import { openAdmin, sent } from "../admin/test/openAdmin";
 import { numberText, parseNumber } from "./rows";
 import { buildIndex, search } from "./search";
-import { SECTIONS } from "./sections";
+import { ALL_SECTIONS, SECTIONS } from "./sections";
 
 function nav() {
   return screen.findByRole("navigation", { name: "Administration sections" });
@@ -193,7 +193,7 @@ describe("settings shell", () => {
   });
 
   it("places every setting of the registry in a section", () => {
-    const placed = new Set(SECTIONS.flatMap((section) => section.keys ?? []));
+    const placed = new Set(ALL_SECTIONS.flatMap((section) => section.keys ?? []));
     expect(generatedUnion("SettingKey").filter((key) => !placed.has(key as never))).toEqual([]);
   });
 

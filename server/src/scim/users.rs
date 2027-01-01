@@ -808,6 +808,10 @@ async fn save(ctx: &Ctx<'_>, id: &str, change: impl FnOnce(&UserData) -> ScimRes
     let body = answer(&mut tx, ctx, id).await?;
     crate::db::commit(tx).await?;
     crate::sso::rights_changed(ctx.state, &touched).await;
+    if current.active && !next.active {
+        // Their sessions ended, in every organization.
+        crate::live::check_person(ctx.state, id).await;
+    }
     Ok(body)
 }
 

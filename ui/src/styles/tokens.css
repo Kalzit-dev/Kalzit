@@ -1060,6 +1060,10 @@
     /* The split layout: the widest the sheet of form and panel gets, and the left edge the mark,
        the form and the fine print share, which grows with the window. */
     --size-access-split: 96rem;
+    /* Where the text of a notice across the whole page begins and ends (notice.css); an area whose
+       page has other margins sets them on itself. */
+    --space-notice-start: var(--space-6);
+    --space-notice-end: var(--space-6);
     --space-access-edge: clamp(
       var(--space-6),
       calc((100vw - 64rem) / 4 + var(--space-6)),
@@ -1239,6 +1243,8 @@
 
     --font-size-display: 2rem;
     --size-picker-card: 7rem;
+    /* A tile of the chart picker: two beside each other in the options at their first width. */
+    --size-picker-tile: 8.75rem;
     --size-bar-gauge: 1.5rem;
   }
 }

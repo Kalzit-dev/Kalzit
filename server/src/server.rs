@@ -389,6 +389,7 @@ pub async fn start_holding(
     crate::backups::spawn(state.clone());
     crate::sharing::spawn_cleanup(state.clone());
     crate::sharing::spawn_views_flusher(state.clone());
+    crate::comments::spawn_cleanup(state.clone());
     crate::graph_hold::spawn_sweeper(state.clone());
     match listen(&config, &state).await {
         Ok(mut running) => {

@@ -1388,7 +1388,7 @@
 
     /* The announcement begins on the line of the form, or of the tools where the picture is first. */
     .access__banner:has(~ .access--split.access--left) {
-      --notice-inset-start: calc(
+      --space-notice-start: calc(
         max(0px, (100% - var(--size-access-split)) / 2) +
         var(--space-access-edge)
       );
@@ -1425,7 +1425,8 @@
   }
 
   .access__banner:has(~ .access--full) {
-    --notice-inset: var(--space-4);
+    --space-notice-start: var(--space-4);
+    --space-notice-end: var(--space-4);
   }
 
   /* The mark in its larger sizes: the picture keeps its shape, up to the widest there is. */
@@ -1669,7 +1670,8 @@
     }
 
     .access__banner {
-      --notice-inset: var(--space-4);
+      --space-notice-start: var(--space-4);
+      --space-notice-end: var(--space-4);
     }
 
     /* Without its name, a logo with a ground of its own stands right on the picture. */

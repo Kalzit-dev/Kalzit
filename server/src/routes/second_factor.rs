@@ -463,6 +463,7 @@ async fn setup(
     };
     crate::audit::record(&mut tx, &event).await?;
     let (out, me) = complete(tx, &state, &rules, &info, &headers, &pending, Some(method), taken, now).await?;
+    crate::live::check_person(&state, &pending.user_id).await;
     // The first setup, which the person just did themselves while signing in, changes nothing they
     // need to be told about by mail.
     let body = SignedIn { me, recovery_codes_remaining: None, recovery_codes: Some(codes) };

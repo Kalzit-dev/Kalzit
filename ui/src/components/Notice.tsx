@@ -21,7 +21,7 @@ export interface NoticeProps extends Omit<HTMLAttributes<HTMLDivElement>, "class
   /**
    * One strip from edge to edge instead of a box, for what concerns the whole page (an
    * announcement): square corners, nothing around it. Its text stands on the page's margins: the
-   * area around it sets `--notice-inset` and, where the start differs, `--notice-inset-start`.
+   * area around it sets `--space-notice-start` and `--space-notice-end` where they differ.
    */
   strip?: boolean;
   /** Buttons at the end (Undo, Dismiss); they wrap under the text when the notice is narrow. */

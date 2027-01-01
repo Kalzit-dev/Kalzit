@@ -931,6 +931,103 @@ pub const REGISTRY: &[SettingDef] = &[
                       they answer as not available; they are kept.",
     },
     SettingDef {
+        key: crate::pictures::ENABLED,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Profile pictures. Off, everyone is shown with their initials; stored pictures are kept.",
+    },
+    SettingDef {
+        key: crate::pictures::FROM_SIGN_IN,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Take a person's picture from their sign-in service when they sign in. Their own picture goes \
+                      first.",
+    },
+    SettingDef {
+        key: crate::pictures::MAX_BYTES,
+        scope: Scope::Server,
+        default: || json!(5 * 1024 * 1024),
+        ui_editable: true,
+        description: "The largest file a person may upload as their picture, in bytes. Kalzit keeps only small copies.",
+    },
+    SettingDef {
+        key: crate::pictures::ORG_ENABLED,
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Profile pictures in this organization, while the server allows them. Off, its members see each \
+                      other's initials.",
+    },
+    SettingDef {
+        key: crate::presence::ENABLED,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Show who has a dashboard open right now to the others who may read it. Nothing is kept.",
+    },
+    SettingDef {
+        key: crate::presence::IDLE_MINUTES,
+        scope: Scope::Server,
+        default: || json!(5),
+        ui_editable: true,
+        description: "After this many minutes without anything done in the window a person is shown as idle.",
+    },
+    SettingDef {
+        key: crate::live::MAX_CONNECTIONS,
+        scope: Scope::Server,
+        default: || json!(crate::live::DEFAULT_CONNECTIONS),
+        ui_editable: true,
+        description: "How many live connections one server holds at once, all people together. Every open \
+                      window that shows live updates, presence or comments has one; beyond the limit a window \
+                      loads its data without them.",
+    },
+    SettingDef {
+        key: crate::presence::ORG_ENABLED,
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Show who has a dashboard open in this organization, while the server allows it.",
+    },
+    SettingDef {
+        key: crate::comments::ENABLED,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Comments on dashboards and panels. Off, they are kept and not shown.",
+    },
+    SettingDef {
+        key: crate::comments::KEEP_RESOLVED_DAYS,
+        scope: Scope::Server,
+        default: || json!(0),
+        ui_editable: true,
+        description: "Delete comment threads this many days after they were marked as done; 0 keeps them.",
+    },
+    SettingDef {
+        key: crate::comments::FROM_DEFAULT,
+        scope: Scope::Server,
+        default: || json!("view"),
+        ui_editable: true,
+        description: "Who may comment in a new organization: whoever may view the dashboard, or only who may edit \
+                      it. Each organization sets it for itself.",
+    },
+    SettingDef {
+        key: crate::comments::ORG_ENABLED,
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Comments on this organization's dashboards, while the server allows them.",
+    },
+    SettingDef {
+        key: crate::comments::ORG_FROM,
+        scope: Scope::Org,
+        default: || json!("view"),
+        ui_editable: true,
+        description: "Who may comment, next to the permission comments:write: whoever may view the dashboard, or \
+                      only who may edit it.",
+    },
+    SettingDef {
         key: "paths.plugins_dir",
         scope: Scope::Server,
         // The folder in use is shown, so the default is `plugins` in the default data directory.
@@ -1990,6 +2087,17 @@ fn rule(key: &str) -> Option<Rule> {
         "reports.history_retention_days" => Rule::Int { min: 1, max: 3_650 },
         // An organization may only turn public sharing off; the server's switch decides first.
         "sharing.public_enabled" | "sharing.org_public_enabled" => Rule::Bool,
+        crate::pictures::ENABLED | crate::pictures::FROM_SIGN_IN | crate::pictures::ORG_ENABLED => Rule::Bool,
+        crate::presence::ENABLED | crate::presence::ORG_ENABLED => Rule::Bool,
+        crate::comments::ENABLED | crate::comments::ORG_ENABLED => Rule::Bool,
+        crate::comments::KEEP_RESOLVED_DAYS => Rule::Int { min: 0, max: 3_650 },
+        crate::comments::ORG_FROM | crate::comments::FROM_DEFAULT => Rule::OneOf(&["view", "edit"]),
+        crate::presence::IDLE_MINUTES => Rule::Int { min: 1, max: 60 },
+        crate::live::MAX_CONNECTIONS => {
+            // Below the connections of every kind the server takes, so requests keep finding room.
+            Rule::Int { min: 10, max: 3 * crate::http_limits::MAX_CONNECTIONS as i64 / 4 }
+        }
+        crate::pictures::MAX_BYTES => Rule::Int { min: 100 * 1024, max: 20 * 1024 * 1024 },
         "sharing.max_expiry_days" => Rule::Int { min: 1, max: 3_650 },
         "sharing.snapshot_max_bytes" => Rule::Int { min: 64 * 1024, max: 256 * 1024 * 1024 },
         "sharing.snapshots_per_org" => Rule::Int { min: 1, max: 100_000 },
