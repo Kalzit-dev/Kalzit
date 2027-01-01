@@ -29,10 +29,10 @@ import {
   updateOrgSetting,
   updateServerSetting,
 } from "../admin/api";
-import { settingText } from "../admin/catalog";
 import { OrgLimitsCards } from "../admin/components/OrgLimits";
 import { LoadState } from "../admin/components/Section";
 import { ConflictDialog, useSettingChanges } from "../admin/components/Settings";
+import { settingText } from "../admin/settingTexts";
 import { SignInSection } from "../admin/sso/SignInSection";
 import { AiOrgSection } from "../ai/admin/AiOrgSection";
 import { AiServerSection } from "../ai/admin/AiServerSection";
