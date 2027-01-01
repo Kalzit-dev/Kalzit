@@ -2,7 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as client from "../api/client";
 import { openAdmin } from "../features/admin/test/openAdmin";
+import * as toasts from "../lib/toasts";
 import * as api from "./api";
+import * as built from "./builtIn/render";
 import { readPicture } from "./readPicture";
 
 const NONE: api.OwnPicture = {
@@ -165,5 +167,67 @@ describe("readPicture", () => {
     pictureOf(width, height);
     expect(await readPicture(file(), 100)).toEqual({ reason });
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:me");
+  });
+});
+
+describe("the built-in pictures", () => {
+  const FOX = { ...MINE, picture: "fox-1", uploadsLeft: 9 };
+  const drawn = () => new Blob(["fox"], { type: "image/png" });
+
+  it("stores one with a click, marks it, and Undo removes it again", async () => {
+    const render = vi.spyOn(built, "renderBuiltIn").mockResolvedValue(drawn());
+    const upload = vi.spyOn(api, "uploadPicture").mockResolvedValue(FOX);
+    const remove = vi.spyOn(api, "removePicture").mockResolvedValue(NONE);
+    const { user, card } = await openCard(NONE);
+    const fox = await within(card).findByRole("radio", { name: "Fox" });
+    expect(within(card).getAllByRole("radio")).toHaveLength(16);
+
+    await user.click(fox);
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+    expect(render).toHaveBeenCalledTimes(1);
+    expect((await screen.findByText("Picture saved.")).textContent).toBeTruthy();
+    await waitFor(() => expect(fox).toHaveProperty("checked", true));
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(fox).toHaveProperty("checked", false));
+  });
+
+  it("does not guess which one a stored picture is", async () => {
+    const { card } = await openCard(MINE);
+    await within(card).findByRole("radio", { name: "Fox" });
+    expect(within(card).queryByRole("radio", { checked: true })).toBeNull();
+  });
+
+  it("stores nothing while the arrow keys go through them; Enter takes one", async () => {
+    vi.spyOn(built, "renderBuiltIn").mockResolvedValue(drawn());
+    const upload = vi.spyOn(api, "uploadPicture").mockResolvedValue(FOX);
+    const { user, card } = await openCard(NONE);
+    const fox = await within(card).findByRole("radio", { name: "Fox" });
+    fox.focus();
+    await user.keyboard("{ArrowRight}{ArrowRight}{ArrowLeft}");
+    expect(document.activeElement).toBe(within(card).getByRole("radio", { name: "Owl" }));
+    expect(upload).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+  });
+
+  it("says why the server refused one", async () => {
+    vi.spyOn(built, "renderBuiltIn").mockResolvedValue(drawn());
+    vi.spyOn(api, "uploadPicture").mockRejectedValue(
+      new client.ApiError("rate_limited", 429, "Too many"),
+    );
+    const toast = vi.spyOn(toasts, "showErrorToast");
+    const { user, card } = await openCard(NONE);
+    await user.click(await within(card).findByRole("radio", { name: "Fox" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+    expect(within(card).queryByRole("radio", { checked: true })).toBeNull();
+  });
+
+  it("offers none to take once no upload is left", async () => {
+    const { card } = await openCard({ ...NONE, uploadsLeft: 0 });
+    const fox = await within(card).findByRole("radio", { name: "Fox" });
+    expect(fox).toHaveProperty("disabled", true);
+    expect(within(card).getByText(/You have uploaded 10 pictures/)).toBeTruthy();
   });
 });

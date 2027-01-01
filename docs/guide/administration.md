@@ -26,7 +26,8 @@ Open your name at the bottom of the sidebar, then **Your account** (it opens **A
 
 - **Profile picture** (when the server allows pictures): **Upload picture** takes a PNG, JPEG or
   WebP file, then you choose the round part that shows, by dragging, with the slider or with the
-  arrow keys, **Page Up** and **Page Down**. It applies at once, with undo; **Remove** brings back your initials,
+  arrow keys, **Page Up** and **Page Down**. Or pick one of Kalzit's own pictures, minerals and
+  animals, under **Or pick one of ours**. It applies at once, with undo; **Remove** brings back your initials,
   or the picture of your sign-in service. Kalzit keeps only a small copy, in its own database.
 - **Profile**: your name and your **Task**, one line others see when they point at your picture
   (both apply when you leave the field, with undo); the email address is changed by a server admin.

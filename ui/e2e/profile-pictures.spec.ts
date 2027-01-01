@@ -75,3 +75,21 @@ test("a picture is uploaded, seen by someone else and removed by an administrato
   await expect(card.getByText(removed)).toBeVisible();
   await expect(card.locator(".avatar img")).toHaveCount(0);
 });
+
+test("one of Kalzit's own pictures is picked and shows in the sidebar", async ({ page }) => {
+  const owner = await Api.owner();
+  await owner.setServerSetting("collaboration.pictures_enabled", true);
+  const member = await owner.createMember(unique("Fiona Fox"), "viewer");
+  await owner.dispose();
+
+  await signIn(page, member.email, member.password);
+  await page.goto("/account/profile");
+  const card = page.getByRole("region", { name: t("people.picture.title"), exact: true });
+  const fox = card.getByRole("radio", { name: t("people.picture.builtIn.fox") });
+  await expect(fox).toBeVisible();
+  await fox.click();
+  await expect(fox).toBeChecked();
+  const shown = page.locator(".user-button .avatar img");
+  await expect(shown).toHaveJSProperty("complete", true);
+  await expect(shown).toHaveJSProperty("naturalWidth", 64);
+});
