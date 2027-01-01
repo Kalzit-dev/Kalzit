@@ -6,7 +6,7 @@ import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
-import { forgetKeptDrafts } from "./drafts";
+import { forgetKeptDrafts } from "./keptDrafts";
 import type { FakeCommentsState } from "./test/fakeComments";
 import { fakeComment, fakeThread, JONAS } from "./test/fakeComments";
 
