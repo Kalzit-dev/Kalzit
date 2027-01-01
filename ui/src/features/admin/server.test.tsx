@@ -383,6 +383,7 @@ describe("administration section list", () => {
     expect(await listed()).toEqual([
       "/admin/org/general",
       "/admin/org/sharing",
+      "/admin/org/collaboration",
       "/admin/org/alerting",
       "/admin/org/reports",
       "/admin/org/ai",

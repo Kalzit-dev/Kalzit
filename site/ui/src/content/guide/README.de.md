@@ -1,4 +1,4 @@
-<!-- source: sha256:c18b2680f51b4dbde5b71cf3f13c26360ca8a68a7174af966a282fc0c64c513a -->
+<!-- source: sha256:f79927924b5ff904fe54a558d4b029292dacc0bae493d78452ae810596eef070 -->
 # Das Kit von Kalzit
 
 Jeder Bildschirm von Kalzit ist aus den Komponenten in diesem Ordner gebaut. In M9 wird daraus das
@@ -267,7 +267,7 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **Slider**: der des Systems: Die Pfeiltasten bewegen um einen Schritt, Bild auf und Bild ab
   weiter, Pos1 und Ende an die Grenzen; `valueText` wird statt der Zahl vorgelesen.
 - **PictureCrop**: ein Tab-Halt; die Pfeiltasten verschieben den Ausschnitt, mit Umschalt weiter,
-  „+“ und „-“ machen das Bild größer und kleiner. `describedBy` nennt den Text, der das sagt.
+  Bild auf und Bild ab machen das Bild größer und kleiner. `describedBy` nennt den Text, der das sagt.
 - **RangeSlider**: zwei Tab-Halte, jeder mit den Tasten eines `Slider`; jeder Griff hält am anderen
   an.
 - **NumberStepper**, **NumberInput**: Tippen und die Pfeiltasten ändern nur den Text; er gilt mit

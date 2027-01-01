@@ -990,13 +990,15 @@ export function AnalysisList({
                   {item.ownerTeam !== null ? (
                     // A team that owns the analysis is its owner, before whoever created it.
                     <span className="analysis-row__owner">
-                      <Avatar name={item.ownerTeam.name} size="small" className="analysis-row__avatar" />
+                      <span className="analysis-row__avatar">
+                        <Avatar name={item.ownerTeam.name} size="small" />
+                      </span>
                       {item.ownerTeam.name}
                       <span className="visually-hidden">{`, ${t("analyses.list.ownerTeam")}`}</span>
                     </span>
                   ) : item.createdBy === null ? null : (
                     <span className="analysis-row__owner">
-                      <PersonAvatar
+                      <span className="analysis-row__avatar"><PersonAvatar
                         id={item.createdBy}
                         name={
                           item.createdBy === meId
@@ -1004,8 +1006,7 @@ export function AnalysisList({
                             : (item.createdByName ?? t("analyses.list.unknownPerson"))
                         }
                         size="small"
-                        className="analysis-row__avatar"
-                      />
+                      /></span>
                       {nameOf(item.createdBy, item.createdByName)}
                     </span>
                   )}

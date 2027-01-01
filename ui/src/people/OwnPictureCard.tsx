@@ -26,6 +26,7 @@ import {
   uploadPicture,
 } from "./api";
 import { personQuery } from "./people";
+import type { CropDialogProps } from "./CropDialog";
 import {
   type ChosenPicture,
   PICTURE_TYPES,
@@ -36,7 +37,9 @@ import "./ownPicture.css";
 
 export const OWN_PICTURE_KEY = ["own-picture"] as const;
 
-const CROP = pieceSource(() => import("./CropDialog").then((m) => ({ default: m.CropDialog })));
+const CROP = pieceSource<CropDialogProps>(() =>
+  import("./CropDialog").then((module) => ({ default: module.CropDialog })),
+);
 
 function problemText(
   t: Translate,
@@ -46,16 +49,16 @@ function problemText(
 ): string {
   switch (problem.reason) {
     case "pictures.too_large":
-      return t("admin.picture.tooLarge", {
+      return t("people.picture.tooLarge", {
         max: formatLimitBytes(maxBytes, language),
         size: formatLimitBytes(problem.size, language),
       });
     case "pictures.format":
-      return t("admin.picture.format");
+      return t("people.picture.format");
     case "pictures.pixels":
-      return t("admin.picture.pixels");
+      return t("people.picture.pixels");
     case "pictures.dimensions":
-      return t("admin.picture.sides");
+      return t("people.picture.sides");
     case "pictures.unreadable":
       return t("datasources.reason.pictures.unreadable");
   }
@@ -121,7 +124,7 @@ export function OwnPictureCard({ me }: { me: Me }) {
       );
       setCropping(false);
       setProblem(null);
-      const message = t(next.kind === "save" ? "admin.picture.saved" : "admin.picture.removed");
+      const message = t(next.kind === "save" ? "people.picture.saved" : "people.picture.removed");
       showToast(
         undo || back === null
           ? { message }
@@ -160,7 +163,7 @@ export function OwnPictureCard({ me }: { me: Me }) {
     // Nothing to do about a failure here; the card comes back with the next visit.
     return null;
   }
-  const title = t("admin.picture.title");
+  const title = t("people.picture.title");
   const avatar = (
     <Avatar
       name={me.name}
@@ -175,7 +178,7 @@ export function OwnPictureCard({ me }: { me: Me }) {
         <div className="own-picture">
           {avatar}
           <div className="own-picture__text">
-            {data === undefined ? null : <Hint>{t("admin.picture.off")}</Hint>}
+            {data === undefined ? null : <Hint>{t("people.picture.off")}</Hint>}
           </div>
         </div>
       </Card>
@@ -183,17 +186,17 @@ export function OwnPictureCard({ me }: { me: Me }) {
   }
   const busy = change.isPending;
   return (
-    <Card title={title} description={t("admin.picture.lead")} padded>
+    <Card title={title} description={t("people.picture.lead")} padded>
       <div className="own-picture">
         {avatar}
         <div className="own-picture__text">
           <Hint>
-            {t("admin.picture.hint", { max: formatLimitBytes(data.maxBytes, language) })}
+            {t("people.picture.hint", { max: formatLimitBytes(data.maxBytes, language) })}
           </Hint>
-          {data.origin === "provider" ? <Hint>{t("admin.picture.fromProvider")}</Hint> : null}
+          {data.origin === "provider" ? <Hint>{t("people.picture.fromProvider")}</Hint> : null}
           {data.removedAt !== null && data.origin !== "own" ? (
             <Hint>
-              {t("admin.picture.removedByAdmin", {
+              {t("people.picture.removedByAdmin", {
                 date: dateTimeFormat(dateLocale, {
                   dateStyle: "medium",
                   ...zoneOption(timeZone),
@@ -207,7 +210,7 @@ export function OwnPictureCard({ me }: { me: Me }) {
               aria-disabled={busy}
               onFile={(file) => void choose(file, data.maxBytes)}
             >
-              {t("admin.picture.upload")}
+              {t("people.picture.upload")}
             </FileButton>
             {chosen !== null && data.origin === "own" ? (
               <Button
@@ -219,7 +222,7 @@ export function OwnPictureCard({ me }: { me: Me }) {
                   }
                 }}
               >
-                {t("admin.picture.changePart")}
+                {t("people.picture.changePart")}
               </Button>
             ) : null}
             {data.origin === "own" ? (
@@ -231,7 +234,7 @@ export function OwnPictureCard({ me }: { me: Me }) {
                   }
                 }}
               >
-                {t("admin.picture.remove")}
+                {t("people.picture.remove")}
               </Button>
             ) : null}
           </div>

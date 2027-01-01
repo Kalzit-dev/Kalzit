@@ -249,7 +249,7 @@ Each component brings its keyboard handling; a screen adds none of its own.
   its `target`.
 - **Slider**: the system's: the arrow keys move by a step, Page Up and Page Down further, Home and
   End to the limits; `valueText` is read instead of the number.
-- **PictureCrop**: one tab stop; the arrow keys move the part, with Shift further, "+" and "-" make
+- **PictureCrop**: one tab stop; the arrow keys move the part, with Shift further, Page Up and Page Down make
   the picture larger and smaller. `describedBy` names the text that says so.
 - **RangeSlider**: two tab stops, each with the keys of a `Slider`; each handle stops at the other.
 - **NumberStepper**, **NumberInput**: typing and the arrow keys change only the text; it counts on

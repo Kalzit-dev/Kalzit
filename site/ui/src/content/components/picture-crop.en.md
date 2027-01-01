@@ -4,7 +4,7 @@ since: "0.9.2"
 example: picture-crop
 accessibility:
   - term: "Keyboard"
-    text: "One tab stop: the arrow keys move the part, with Shift further, “+” and “-” make the picture larger and smaller. Say so in a text and name it with `describedBy`."
+    text: "One tab stop: the arrow keys move the part, with Shift further, Page Up and Page Down make the picture larger and smaller. Say so in a text and name it with `describedBy`."
   - term: "Pointer"
     text: "Dragging moves the picture, with a mouse, a pen or a finger."
   - term: "Limits"

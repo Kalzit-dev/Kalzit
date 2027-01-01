@@ -12,7 +12,7 @@ import "./ownPicture.css";
 /** How far the picture can be enlarged, in percent of the largest part. */
 const MAX_ZOOM = 800;
 
-interface CropDialogProps {
+export interface CropDialogProps {
   picture: ChosenPicture;
   busy: boolean;
   /** Why the last attempt to save failed. */
@@ -31,8 +31,8 @@ export function CropDialog({ picture, busy, error, onSave, onClose }: CropDialog
   const shown = { src, sides, square };
   return (
     <FormDialog
-      title={t("admin.picture.cropTitle")}
-      submitLabel={t("admin.picture.save")}
+      title={t("people.picture.cropTitle")}
+      submitLabel={t("people.picture.save")}
       size="small"
       busy={busy}
       error={error}
@@ -43,12 +43,12 @@ export function CropDialog({ picture, busy, error, onSave, onClose }: CropDialog
         <PictureCrop
           {...shown}
           smallest={MIN_SIDE}
-          label={t("admin.picture.part")}
+          label={t("people.picture.part")}
           describedBy={keys}
           onChange={setSquare}
         />
         <div className="crop-dialog__side">
-          <Field label={t("admin.picture.size")}>
+          <Field label={t("people.picture.size")}>
             <Slider
               min={100}
               max={Math.max(100, Math.min(MAX_ZOOM, Math.floor((largest / MIN_SIDE) * 100)))}
@@ -61,12 +61,12 @@ export function CropDialog({ picture, busy, error, onSave, onClose }: CropDialog
             />
           </Field>
           <div className="crop-dialog__previews" aria-hidden="true">
-            <span>{t("admin.picture.preview")}</span>
+            <span>{t("people.picture.preview")}</span>
             <CropPreview {...shown} size="xlarge" />
             <CropPreview {...shown} size="large" />
             <CropPreview {...shown} size="small" />
           </div>
-          <Hint id={keys}>{t("admin.picture.keys")}</Hint>
+          <Hint id={keys}>{t("people.picture.keys")}</Hint>
         </div>
       </div>
     </FormDialog>
