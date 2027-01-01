@@ -5,7 +5,7 @@
 - Administration, "Working together": whether there are comments, who may comment, and when resolved
   ones are deleted. Each organization turns comments off for itself and sets who may comment;
   resetting that leads back to the server's value.
-- Roles: the role editor shows `comments:write` where comments are on. The list of roles marks the
+- Roles: the role editor shows `comments:write`. Where comments are on, the list of roles marks the
   custom roles that cannot comment yet.
 
 ## Checklist for Windows (manual)
