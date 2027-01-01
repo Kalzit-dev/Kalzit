@@ -468,6 +468,12 @@ async function seed(at, work) {
     await people.editor.post(`${org}/start/views`, { name: "Schicht", from: "default", doc });
     await people.editor.post(`${org}/start/views`, { name: "Leer", from: "empty" });
   });
+  await part("selection", "0.9.2", async () => {
+    // Its settings are rows (rows.mjs): the API takes them only while a setting is on that the
+    // release before does not list.
+    const model = dashboardModel("Auswahl", made.source);
+    made.selection = (await owner.post(`${org}/dashboards`, { folderId: made.folder, model })).id;
+  });
   await part("explore", "0.6.0", () =>
     people.editor.post(`${org}/query`, {
       explore: true,

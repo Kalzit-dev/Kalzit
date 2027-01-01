@@ -22,6 +22,7 @@ use crate::config::Config;
 mod deadline;
 mod joining;
 mod renewing;
+mod selection;
 mod slots_perf;
 mod slow_source;
 mod waiting;
@@ -35,7 +36,7 @@ pub(super) struct T {
     clock: Arc<ManualClock>,
     pub(super) state: AppState,
     org: String,
-    owner: String,
+    pub(super) owner: String,
     pub(super) dir: tempfile::TempDir,
 }
 
@@ -101,6 +102,17 @@ impl T {
 
     pub(super) fn set(&self, key: &str, value: Value) {
         self.state.datasources.test_settings.lock().unwrap().insert(key.into(), value);
+    }
+
+    /// Saves a setting of the server or (`scope` "org") of the organization, as its page does.
+    pub(super) async fn setting(&self, scope: &str, key: &str, value: Value) {
+        let list = if scope == "server" { "/api/admin/settings".to_string() } else { self.path("/settings") };
+        let current = self.send(Method::GET, &list, None, Some(&self.owner)).await;
+        let items = current.body["items"].as_array().unwrap();
+        let version = items.iter().find(|s| s["key"] == key).unwrap()["version"].clone();
+        let body = json!({ "value": value, "version": version });
+        let r = self.send(Method::PATCH, &format!("{list}/{key}"), Some(body), Some(&self.owner)).await;
+        assert_eq!(r.status, StatusCode::OK, "{key}: {}", r.text);
     }
 
     /// A signed-in user: the owner from setup (`role` None), or a new member with `role`.
@@ -1943,7 +1955,7 @@ impl T {
         r.body["id"].as_str().unwrap().to_string()
     }
 
-    async fn panel(&self, cookie: &str, dashboard: &str, panel: &str, body: Value) -> Reply {
+    pub(super) async fn panel(&self, cookie: &str, dashboard: &str, panel: &str, body: Value) -> Reply {
         let path = self.path(&format!("/dashboards/{dashboard}/panels/{panel}/query"));
         self.send(Method::POST, &path, Some(body), Some(cookie)).await
     }

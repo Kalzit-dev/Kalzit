@@ -125,6 +125,8 @@ Server settings:
 | `datasources.file_dirs` | `[]` | up to 100 texts of 1 to 1024 characters |
 | `datasources.allowed_targets` | `[]` | up to 100 texts of 1 to 1024 characters |
 | `datasources.query_timeout_secs` | `30` | whole number 1 to 3600 |
+| `cross_filter.enabled` | `false` | `true` or `false`; a selection in one panel may narrow the queries of others (docs/api/datasources.md, "Selection") |
+| `cross_filter.requests_per_minute` | `120` | whole number; different selections one person may make on a dashboard in a minute |
 | `datasources.max_rows` | `100000` | whole number 1 to 10,000,000 |
 | `datasources.max_response_bytes` | `134217728` (128 MiB) | whole number 1024 to 1 GiB; a memory budget: results count what they hold in memory, not their JSON text |
 | `datasources.cache_enabled` | `true` | `true`, `false`; the query cache (docs/api/datasources.md, "Query cache"); off lets go of every kept answer |
@@ -179,6 +181,7 @@ Organization settings:
 | Key | Default | Accepts |
 |---|---|---|
 | `dashboards.default_time_range` | `{"from": "now-6h", "to": "now"}` | a time range as in the dashboard model; new dashboards without `timeRange` get it |
+| `cross_filter.org_enabled` | `true` | `true` or `false`; `false` turns the selection off in the organization, `true` does not turn it on where the server has it off |
 | `dashboards.new_in_team_space` | `false` | `true` or `false`; new dashboards go into the team space of the member's team context (`docs/api/access.md`, "Team context") |
 | `appearance.accent`, `appearance.density`, `appearance.font_size`, `appearance.start_page`, `appearance.time_zone`, `appearance.week_start`, `appearance.regional_format` | `"inherit"` | `"inherit"` (the server's value) or what the server setting of the same key accepts |
 
@@ -720,6 +723,61 @@ interface Panel {
   fieldConfig?: unknown;                        // default {}
 }
 ```
+
+### Selection
+
+How the panels take part when someone marks a value in one of them (docs/api/datasources.md,
+"Selection"). While the selection is on for the server and the organization, a `Dashboard` has
+
+```ts
+interface Selection {
+  enabled: boolean;                 // default true
+  matchBy: "names" | "settings";    // which panels follow; default "names"
+  atSource: boolean;                // false: queries stay as stored; default true
+  inLinks: boolean;                 // the selection may be part of a copied address; default true
+  panels: Record<string, {          // by panel id; a panel without settings is left out
+    role: "givesAndFollows" | "gives" | "follows" | "none";
+    gives: string[];                // fields it offers; empty: those it shows
+    follows: {                      // released fields
+      field: string;                // as the data source calls it
+      parameter?: string;           // Cypher and GSQL: the constant that takes the values
+      values?: "text" | "number";   // what the parameter's list holds; default "text"
+    }[];
+    mappings: { field: string; here: string }[];  // another panel's field under its name here
+    released: boolean;              // follows holds for the queries the panel has now
+  }>;
+}
+```
+
+`POST` and `PUT` of a dashboard take `selection` in the same form without `released`, with all of
+its panels; left out, the settings stay. `PUT` of one panel takes that panel's entry. They are not
+part of the model, its versions, drafts or exports: restoring a version leaves them, and a copied
+panel or dashboard starts without them. A panel that leaves the dashboard loses its own. Version
+0.9.1 ignores them.
+
+**Releasing a field** lets everyone who reads the dashboard find out which of its values the
+panel's rows have, even if the panel does not show it. Adding one to `follows` therefore takes
+`datasources:query` on every data source of the panel (`403 forbidden`,
+`selection.release_forbidden`). It holds for the panel's queries as they are, on the source each
+runs on by default and with the variables they use as the dashboard stores them: after a change of
+one of these, `released` is `false` and the fields filter nothing until someone with that permission
+saves the panel's entry with `renew: true`. For a reader who picks another source the fields are not
+released, nor for one who gives a variable another value than the dashboard opens with, unless the
+query can be shown to take it only as a value. That is a variable the query does not use, and: in SQL
+one that is only compared with columns in `WHERE`, `HAVING` or `JOIN ... ON`, or stands alone as the
+number of `LIMIT`, `OFFSET`, `TOP` or `FETCH`; in PromQL and LogQL one in a label matcher (not on
+`__name__`) or a line filter, or a length or number by itself, next to no other variable; in Cypher
+any, in a query without `CALL`, dynamic labels, types or property keys, and functions that read more
+than their arguments (with `CASE`, or with `labels`, `type`, `keys` or `properties` before its
+answer, only if each parameter is compared with a property, and outside of `CASE`); in GSQL a variable the query does
+not declare as a parameter, or a parameter to which it gives the value itself. Another value of a
+variable counts for those whose options depend on it, too. Any value of a variable that opens with
+none counts as another one where the panel may use it.
+Keeping or shortening the list needs no permission on a source.
+
+Errors (`422 validation`, `field: selection`): `selection.off` (switched off),
+`selection.panel_unknown`, `selection.parameter` (no constant variable of the dashboard with a
+list), `selection.names` (at most 50 names of 1 to 200 characters a list).
 
 ### Transformations
 

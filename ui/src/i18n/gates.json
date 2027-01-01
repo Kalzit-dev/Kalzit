@@ -23,6 +23,7 @@
   "features/admin/server/UpdatesPage.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "core",
     "dashboards",
@@ -230,7 +231,13 @@
   "features/graphPatterns/TemplateInputs.tsx": ["core", "graphPatterns"],
   "features/plugins/PluginPage.tsx": ["access", "admin", "core", "panels", "plugins", "settings"],
   "features/plugins/apps/AppPage.tsx": ["analyses", "apps", "plugins"],
-  "features/plugins/apps/OrgAppsSection.tsx": ["admin", "apps", "core", "settings"],
+  "features/plugins/apps/OrgAppsSection.tsx": [
+    "admin",
+    "admin.settings",
+    "apps",
+    "core",
+    "settings"
+  ],
   "features/plugins/apps/PluginAppCard.tsx": ["apps", "core", "plugins"],
   "features/plugins/apps/parts.tsx": ["apps"],
   "features/provisioning/GrafanaImportPage.tsx": [
@@ -252,6 +259,7 @@
   "features/settings/AccountRulesSection.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "core",
     "dashboards",
@@ -267,6 +275,7 @@
   "features/settings/BackupsSection.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "alerting",
     "annotations",
@@ -285,6 +294,7 @@
   "features/settings/CorsSection.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "core",
     "dashboards",
@@ -303,6 +313,7 @@
   "features/settings/RegistrationSection.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "core",
     "dashboards",
@@ -319,6 +330,7 @@
   "features/settings/SectionPage.tsx": [
     "access",
     "admin",
+    "admin.settings",
     "ai",
     "core",
     "dashboards",
@@ -331,7 +343,7 @@
     "sso",
     "toolbar"
   ],
-  "features/settings/SettingsLayout.tsx": ["admin", "core", "settings"],
+  "features/settings/SettingsLayout.tsx": ["admin", "admin.settings", "core", "settings"],
   "features/settings/releaseNotes/ReleaseNotes.tsx": ["handbook"],
   "features/sharing/ExplorationShareDialog.tsx": [
     "core",
@@ -399,6 +411,7 @@
   ],
   "features/usage/UsagePage.tsx": [
     "admin",
+    "admin.settings",
     "annotations",
     "core",
     "dashboards",

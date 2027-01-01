@@ -1,5 +1,5 @@
 import { type Catalog, catalogs, LANGUAGES, type Language, type MessageKey } from "../../i18n/i18n";
-import { isKnownSetting, settingMessage } from "../admin/catalog";
+import { isKnownSetting, settingMessage } from "../admin/settingTexts";
 import {
   LOGO_ROW,
   rowId,

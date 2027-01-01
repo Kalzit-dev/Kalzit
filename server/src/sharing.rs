@@ -1246,7 +1246,7 @@ fn shown_as(
             None => {}
         }
     }
-    let ok = |result| QueryOutcome::Ok { result, steps: None, cache: None, elapsed_ms: None };
+    let ok = |result| QueryOutcome::Ok { result, steps: None, cache: None, elapsed_ms: None, selection: None };
     let mut results: BTreeMap<String, QueryOutcome> = BTreeMap::new();
     let control = Control::new(cancelled, timeout_secs);
     match steps::run_outputs(&steps, inputs, &control, &done) {
@@ -2739,7 +2739,7 @@ pub fn public_response(response: QueryResponse) -> QueryResponse {
             let outcome = match outcome {
                 QueryOutcome::Ok { mut result, .. } => {
                     result.strip_for_sharing();
-                    QueryOutcome::Ok { result, steps: None, cache: None, elapsed_ms: None }
+                    QueryOutcome::Ok { result, steps: None, cache: None, elapsed_ms: None, selection: None }
                 }
                 QueryOutcome::Err { error } => QueryOutcome::Err { error: neutral_error(&error) },
             };
@@ -2978,8 +2978,20 @@ mod tests {
         let response = QueryResponse {
             panel_options: None,
             results: BTreeMap::from([
-                ("G".into(), QueryOutcome::Ok { result: graph.clone(), steps: None, cache: None, elapsed_ms: Some(5) }),
-                ("F".into(), QueryOutcome::Ok { result: frame, steps: None, cache: None, elapsed_ms: None }),
+                (
+                    "G".into(),
+                    QueryOutcome::Ok {
+                        result: graph.clone(),
+                        steps: None,
+                        cache: None,
+                        elapsed_ms: Some(5),
+                        selection: None,
+                    },
+                ),
+                (
+                    "F".into(),
+                    QueryOutcome::Ok { result: frame, steps: None, cache: None, elapsed_ms: None, selection: None },
+                ),
                 ("E".into(), QueryOutcome::Err { error }),
             ]),
         };
@@ -3042,7 +3054,13 @@ mod tests {
     }
 
     fn ok(result: Value) -> QueryOutcome {
-        QueryOutcome::Ok { result: serde_json::from_value(result).unwrap(), steps: None, cache: None, elapsed_ms: None }
+        QueryOutcome::Ok {
+            result: serde_json::from_value(result).unwrap(),
+            steps: None,
+            cache: None,
+            elapsed_ms: None,
+            selection: None,
+        }
     }
 
     fn panel(value: Value) -> model::Panel {

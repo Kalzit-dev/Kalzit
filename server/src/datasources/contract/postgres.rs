@@ -6,7 +6,9 @@ use serde_json::{Value, json};
 use sqlx::AssertSqlSafe;
 use sqlx::postgres::PgPool;
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin};
+use super::{
+    Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Selected, Source, T, WrongLogin, sql_selections,
+};
 use crate::shapes::Shape;
 
 pub(super) struct Postgres;
@@ -106,6 +108,10 @@ impl Endpoint for Database {
             { "name": "hoehe", "type": "number", "values": [7.25, 12.5] }
         ]);
         vec![(self.asked(format!("SELECT id, name, hoehe FROM orte_{} ORDER BY id", self.suffix)), fields)]
+    }
+
+    fn selections(&self) -> Vec<Selected> {
+        sql_selections(&format!("orte_{}", self.suffix), ["name", "hoehe"], |sql| self.asked(sql))
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {
