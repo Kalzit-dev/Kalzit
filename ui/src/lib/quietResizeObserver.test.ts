@@ -37,11 +37,9 @@ describe("quietResizeObserver", () => {
   it("watches nothing while sizes render inside a report, and everything from the next frame on", () => {
     const quiet = quietResizeObserver(() => undefined);
     const { watched } = FakeObserver.last;
-    const [pane, label, late] = [0, 1, 2].map(() => document.createElement("div")) as [
-      Element,
-      Element,
-      Element,
-    ];
+    const pane = document.createElement("div");
+    const label = document.createElement("div");
+    const late = document.createElement("div");
     quiet.observe(pane);
     quiet.observe(label);
     expect([...watched]).toEqual([pane, label]);
