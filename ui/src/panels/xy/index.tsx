@@ -249,6 +249,8 @@ function XYEditor({ options, onChange, fields = [] }: PanelEditorProps<XYOptions
         min={XY_SIZE.min}
         max={XY_SIZE.max}
         step={1}
+        required
+        waits={(size) => size > options.sizeMax}
         onChange={(sizeMin) =>
           sizeMin !== undefined && Number.isInteger(sizeMin)
             ? onChange({ ...options, sizeMin, sizeMax: Math.max(sizeMin, options.sizeMax) })
@@ -261,6 +263,8 @@ function XYEditor({ options, onChange, fields = [] }: PanelEditorProps<XYOptions
         min={XY_SIZE.min}
         max={XY_SIZE.max}
         step={1}
+        required
+        waits={(size) => size < options.sizeMin}
         onChange={(sizeMax) =>
           sizeMax !== undefined && Number.isInteger(sizeMax)
             ? onChange({ ...options, sizeMax, sizeMin: Math.min(sizeMax, options.sizeMin) })
@@ -292,6 +296,7 @@ function XYEditor({ options, onChange, fields = [] }: PanelEditorProps<XYOptions
         min={OPACITY.min}
         max={OPACITY.max}
         step={1}
+        required
         onChange={(pointOpacity) =>
           pointOpacity !== undefined && Number.isInteger(pointOpacity)
             ? onChange({ ...options, pointOpacity })

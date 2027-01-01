@@ -3,6 +3,7 @@ import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { Field, FieldHint, FieldLabel, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
+import { useNumberText } from "../../components/useNumberText";
 import type { GroupLevel } from "../../features/datasources/heldResults";
 import { useI18n } from "../../i18n/i18n";
 import { usePanelHost } from "../host";
@@ -88,13 +89,14 @@ function TextOption({
   );
 }
 
-/** A whole number field that keeps what is typed and stores it once it is in range. */
+/** A whole number field; what is typed counts at once, within the limits (`useNumberText`). */
 function NumberOption({
   label,
   hint,
   value,
   min = 1,
   max,
+  waits,
   onChange,
 }: {
   label: string;
@@ -102,29 +104,30 @@ function NumberOption({
   value: number;
   min?: number;
   max: number;
+  /** Numbers that change another option too: they count only once the field is left. */
+  waits?: (value: number) => boolean;
   onChange: (value: number) => void;
 }) {
   const id = useId();
-  const [text, setText] = useState(String(value));
-  const parsed = Number(text);
-  const valid = /^\d+$/.test(text.trim()) && parsed >= min && parsed <= max;
+  const { note, said, input } = useNumberText({
+    value,
+    min,
+    max,
+    whole: true,
+    required: true,
+    waits,
+    onChange: (next) => {
+      if (next !== undefined) onChange(next);
+    },
+  });
   return (
     <OptionField label={label} value={value}>
-      <Field id={id} label={label}>
-        <FieldHint id={`${id}-hint`}>{hint}</FieldHint>
-        <Input
-          inputMode="numeric"
-          value={text}
-          aria-invalid={valid ? undefined : true}
-          aria-describedby={`${id}-hint`}
-          onChange={(event) => {
-            const next = event.currentTarget.value;
-            setText(next);
-            if (/^\d+$/.test(next.trim()) && Number(next) >= min && Number(next) <= max) {
-              onChange(Number(next));
-            }
-          }}
-        />
+      <Field id={id} label={label} hint={note}>
+        <FieldHint id={`${id}-about`}>{hint}</FieldHint>
+        <Input {...input} inputMode="numeric" step={1} aria-describedby={`${id}-about`} />
+        <span className="visually-hidden" aria-live="polite">
+          {said}
+        </span>
       </Field>
     </OptionField>
   );
@@ -541,15 +544,19 @@ export function GraphEditor({
               max: number.format(MAX_SIZE),
             })}
             value={options.sizeMin}
+            min={MIN_SIZE}
             max={MAX_SIZE}
-            onChange={(sizeMin) => set({ sizeMin: Math.max(MIN_SIZE, sizeMin) })}
+            waits={(size) => size > options.sizeMax}
+            onChange={(sizeMin) => set({ sizeMin, sizeMax: Math.max(sizeMin, options.sizeMax) })}
           />
           <NumberOption
             label={t("graphCanvas.options.sizeMax")}
             hint={t("graphCanvas.options.sizeMaxHint")}
             value={options.sizeMax}
+            min={MIN_SIZE}
             max={MAX_SIZE}
-            onChange={(sizeMax) => set({ sizeMax: Math.max(MIN_SIZE, sizeMax) })}
+            waits={(size) => size < options.sizeMin}
+            onChange={(sizeMax) => set({ sizeMax, sizeMin: Math.min(sizeMax, options.sizeMin) })}
           />
         </div>
       </Group>
