@@ -126,13 +126,13 @@ describe("the policy tree's second line (board Redesign089, frame 16)", () => {
     };
     const points = POINTS as never;
     expect(timingSentence(de, at("org-root"), points)).toBe(
-      "Gebündelt nach Regel · erste Nachricht nach 30 s, weitere alle 5 min, Wiederholung alle 4 h",
+      "Gebündelt nach Regel · erste Nachricht nach 30\u00a0s, weitere alle 5\u00a0min, Wiederholung alle 4\u00a0h",
     );
     expect(timingSentence(de, at("p-lager"), points)).toBe(
-      "Erste Nachricht nach 2 min · 1 aktive Gruppe",
+      "Erste Nachricht nach 2\u00a0min · 1 aktive Gruppe",
     );
     expect(timingSentence(de, at("p-vertrieb"), points)).toBe(
-      "Zeiten wie „Standard“ · 3 aktive Gruppen · eskaliert nach 30 min an #lager-alerts",
+      "Zeiten wie „Standard“ · 3 aktive Gruppen · eskaliert nach 30\u00a0min an #lager-alerts",
     );
   });
 });

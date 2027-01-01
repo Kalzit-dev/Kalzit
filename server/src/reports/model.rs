@@ -19,7 +19,7 @@ pub const MAX_PANELS: usize = 100;
 pub enum ReportFormat {
     /// One PDF file with every panel, drawn by Kalzit's own renderer.
     Pdf,
-    /// One CSV file per table result; several go in a zip file.
+    /// One CSV file per table result, several in a zip file; or one for all (`csvOneFile`).
     Csv,
 }
 
@@ -105,6 +105,11 @@ pub struct ReportInput {
     /// An IANA time zone: when the schedule runs and how times in the report read.
     pub time_zone: String,
     pub formats: Vec<ReportFormat>,
+    /// All queries in one CSV file: their rows one below the other, with a column that names the
+    /// query and, with several panels, one that names the panel. Counts only with the CSV format.
+    #[serde(default)]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub csv_one_file: bool,
     pub language: ReportLanguage,
     #[serde(default)]
     #[cfg_attr(test, ts(as = "Option<Vec<Recipient>>", optional))]
@@ -157,6 +162,8 @@ pub struct Report {
     pub schedule: Schedule,
     pub time_zone: String,
     pub formats: Vec<ReportFormat>,
+    /// All queries in one CSV file instead of one file each.
+    pub csv_one_file: bool,
     pub language: ReportLanguage,
     pub recipients: Vec<RecipientView>,
     pub paused: bool,
