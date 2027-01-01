@@ -347,6 +347,27 @@ ihm gespeichert.
 
 ![Ein Dashboard mit Live: Die Schaltfläche zum Aktualisieren zeigt Live, und jedes Panel sagt, wie es aktuell bleibt](../../screenshots/dashboard-live-dark.png)
 
+## Wer gerade da ist
+
+Hat ein Server-Admin die Anwesenheit eingeschaltet, zeigt der Kopf eines Dashboards, wer es außer
+dir offen hat: Bilder oder Initialen, zuerst wer bearbeitet (mit einem kleinen Stift), dann wer
+zuletzt kam.
+
+- Zeig auf ein Bild oder geh mit Tab hin: Du liest den Namen, die Aufgabe und was die Person tut,
+  zum Beispiel **bearbeitet seit 14:02**. Ein verblasstes Bild heißt untätig.
+- Ein Klick auf ein Bild oder auf **+3** öffnet die Liste aller. Auf dem Telefon stehen die Bilder
+  neben dem Titel, und die Liste kommt von unten.
+- Beginnst du zu bearbeiten und jemand anderes bearbeitet auch, sagt das eine kurze Meldung.
+  Speichern geht weiter wie unter [Versionen und Verlauf](#versionen-und-verlauf) beschrieben.
+- **Mich hier zeigen** in dieser Liste oder **Anwesenheit** unter **Konto** > **Profil und Sprache**
+  legt fest, ob andere dich sehen, auf allen Dashboards. Aus heißt: Du siehst sie auch nicht. Eine
+  Ausnahme: Wer gleichzeitig dasselbe Dashboard bearbeitet, sieht einander immer.
+- Du erscheinst einmal, auch mit mehreren Fenstern. Bei mehr als 8 Fenstern zeigen die weiteren das
+  Dashboard ohne Anwesenheit und sagen das.
+
+Niemand sieht deinen Zeitraum oder deine Variablen, und es gibt keinen Verlauf, wer hier war.
+Öffentliche Links zeigen niemanden und zählen nicht mit.
+
 ## Anmerkungen
 
 Anmerkungen markieren Zeitpunkte oder Zeitspannen in jedem Zeitdiagramm.

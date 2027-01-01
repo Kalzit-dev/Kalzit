@@ -502,6 +502,9 @@
   "kitGallery.theFocusStays": "The focus stays where it is until you press the button.",
   "kitGallery.openTheRow": "Open the row",
   "kitGallery.closeTheRow": "Close the row",
+  "kitGallery.peopleHere": "8 people are here",
+  "kitGallery.edits": "editing",
+  "kitGallery.watches": "watching",
   "kitGallery.pictures": "Pictures",
   "kitGallery.visiblePart": "Visible part",
   "kitGallery.cropKeys": "Drag the picture, or use the arrow keys."
