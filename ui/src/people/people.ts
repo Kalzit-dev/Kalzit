@@ -74,6 +74,8 @@ export function useWithPicture(ids: readonly string[], on: boolean): ReadonlySet
 
 function withPicture(results: readonly { data: Person | undefined }[]): ReadonlySet<string> {
   return new Set(
-    results.flatMap(({ data }) => (data === undefined || data.picture === null ? [] : [data.userId])),
+    results.flatMap(({ data }) =>
+      data === undefined || data.picture === null ? [] : [data.userId],
+    ),
   );
 }

@@ -22,8 +22,8 @@ import { TextField } from "../../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
 import { useTogether } from "../../../org/useTogether";
-import { useWithPicture } from "../../../people/people";
 import { PersonAvatar } from "../../../people/PersonAvatar";
+import { useWithPicture } from "../../../people/people";
 import { RemovePictureDialog } from "../../../people/RemovePictureDialog";
 import { relativeTime } from "../../../shell/startData";
 import { errorReason, reasonText } from "../../datasources/reasons";
@@ -358,7 +358,7 @@ export function MembersPage() {
         ? [
             {
               key: "picture",
-              label: t("admin.picture.removeOfAsk"),
+              label: t("people.picture.removeOfAsk"),
               onSelect: () => setPictureOf({ id: member.userId, name: member.name }),
             },
           ]
@@ -431,7 +431,7 @@ export function MembersPage() {
               <tbody {...STACK_ROLES.rowgroup} {...keys.listProps}>
                 {members.map((member, index) => {
                   const managed = member.idpManaged === true;
-                  const { canChange, canRemove } = rightsOf(member);
+                  const { canChange } = rightsOf(member);
                   return (
                     <tr
                       key={member.userId}

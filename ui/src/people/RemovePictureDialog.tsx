@@ -25,14 +25,14 @@ export function RemovePictureDialog({ person, orgId, onClose }: RemovePictureDia
       orgId === undefined ? removeUserPicture(id) : removeMemberPicture(orgId, id),
     onSuccess: async (_, { id, name }) => {
       onClose();
-      showToast({ message: t("admin.picture.removedOf", { name }) });
+      showToast({ message: t("people.picture.removedOf", { name }) });
       await queryClient.invalidateQueries({ queryKey: [PEOPLE_KEY, id] });
     },
   });
   return (
     <ConfirmDialog
       open={person !== null}
-      title={t("admin.picture.removeOf")}
+      title={t("people.picture.removeOf")}
       confirmLabel={t("admin.common.remove")}
       busy={remove.isPending}
       error={remove.error === null ? null : errorText(t, remove.error)}
@@ -46,7 +46,7 @@ export function RemovePictureDialog({ person, orgId, onClose }: RemovePictureDia
         }
       }}
     >
-      {t("admin.picture.removeOfText", { name: person?.name ?? "" })}
+      {t("people.picture.removeOfText", { name: person?.name ?? "" })}
     </ConfirmDialog>
   );
 }

@@ -119,11 +119,7 @@ export function UserMenu({
           // The rail shows only the avatar; the name is the tooltip there.
           title={rail ? me.name : undefined}
         >
-          <PersonAvatar
-            id={me.id}
-            name={me.name}
-            title={rail ? me.name : undefined}
-          />
+          <PersonAvatar id={me.id} name={me.name} title={rail ? me.name : undefined} />
           <span className="user-button__text">
             <span className="user-button__name truncate" title={me.name}>
               {me.name}

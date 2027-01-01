@@ -24,8 +24,8 @@ import { TextField } from "../../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
 import { useTogether } from "../../../org/useTogether";
-import { useWithPicture } from "../../../people/people";
 import { PersonAvatar } from "../../../people/PersonAvatar";
+import { useWithPicture } from "../../../people/people";
 import { RemovePictureDialog } from "../../../people/RemovePictureDialog";
 import { resetUserSecondFactor } from "../../security/api";
 import { UserSignInsDialog } from "../../security/RecentSignIns";
@@ -292,7 +292,7 @@ export function UsersPage() {
     if (!self && pictured.has(user.id)) {
       entries.push({
         key: "picture",
-        label: t("admin.picture.removeOfAsk"),
+        label: t("people.picture.removeOfAsk"),
         onSelect: () => setPictureOf({ id: user.id, name: user.name }),
       });
     }

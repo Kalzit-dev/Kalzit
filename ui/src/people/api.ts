@@ -84,8 +84,7 @@ export interface Square {
 
 /** Stores a file as the person's picture: the square of it, or the largest one in the middle. */
 export async function uploadPicture(file: Blob, square?: Square): Promise<OwnPicture> {
-  const query =
-    square === undefined ? "" : `?x=${square.x}&y=${square.y}&size=${square.size}`;
+  const query = square === undefined ? "" : `?x=${square.x}&y=${square.y}&size=${square.size}`;
   return ownPicture(await request("PUT", `/api/me/picture${query}`, file));
 }
 

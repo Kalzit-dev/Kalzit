@@ -18,8 +18,8 @@ test("a picture is uploaded, seen by someone else and removed by an administrato
 
   await signIn(page, member.email, member.password);
   await page.goto("/account/profile");
-  const card = page.getByRole("region", { name: t("admin.picture.title"), exact: true });
-  const upload = card.getByRole("button", { name: t("admin.picture.upload") });
+  const card = page.getByRole("region", { name: t("people.picture.title"), exact: true });
+  const upload = card.getByRole("button", { name: t("people.picture.upload") });
   await expect(upload).toBeVisible();
   // A picture wider than high, drawn by the browser itself.
   const png = await page.evaluate(() => {
@@ -43,12 +43,12 @@ test("a picture is uploaded, seen by someone else and removed by an administrato
     buffer: Buffer.from(png, "base64"),
   });
 
-  const dialog = page.getByRole("dialog", { name: t("admin.picture.cropTitle") });
-  const part = dialog.getByRole("application", { name: t("admin.picture.part") });
+  const dialog = page.getByRole("dialog", { name: t("people.picture.cropTitle") });
+  const part = dialog.getByRole("application", { name: t("people.picture.part") });
   await part.focus();
   await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("+");
-  await dialog.getByRole("button", { name: t("admin.picture.save") }).click();
+  await page.keyboard.press("PageUp");
+  await dialog.getByRole("button", { name: t("people.picture.save") }).click();
   await expect(dialog).toBeHidden();
   const shown = card.locator(".avatar img");
   await expect(shown).toHaveJSProperty("complete", true);
@@ -61,15 +61,17 @@ test("a picture is uploaded, seen by someone else and removed by an administrato
   await other.goto("/admin/org/members");
   const row = other.getByRole("row", { name: member.name });
   await expect(row.locator(".avatar img")).toHaveJSProperty("naturalWidth", 64);
-  await row.getByRole("button", { name: t("admin.members.moreFor", { name: member.name }) }).click();
-  await other.getByRole("menuitem", { name: t("admin.picture.removeOfAsk") }).click();
-  const ask = other.getByRole("dialog", { name: t("admin.picture.removeOf") });
+  await row
+    .getByRole("button", { name: t("admin.members.moreFor", { name: member.name }) })
+    .click();
+  await other.getByRole("menuitem", { name: t("people.picture.removeOfAsk") }).click();
+  const ask = other.getByRole("dialog", { name: t("people.picture.removeOf") });
   await ask.getByRole("button", { name: t("admin.common.remove") }).click();
   await expect(ask).toBeHidden();
   await expect(row.locator(".avatar img")).toHaveCount(0);
 
   await page.reload();
-  const removed = t("admin.picture.removedByAdmin", { date: "|" }).split("|")[0] ?? "";
+  const removed = t("people.picture.removedByAdmin", { date: "|" }).split("|")[0] ?? "";
   await expect(card.getByText(removed)).toBeVisible();
   await expect(card.locator(".avatar img")).toHaveCount(0);
 });
