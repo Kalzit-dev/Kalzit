@@ -14,6 +14,11 @@
     min-width: 0;
   }
 
+  /* Empty it stays in the tree for screen readers and takes no gap under the buttons. */
+  .own-picture__text > .form-alert:empty {
+    position: absolute;
+  }
+
   .own-picture__actions {
     display: flex;
     flex-wrap: wrap;
@@ -36,8 +41,14 @@
 
   .crop-dialog__previews {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     color: var(--text-muted);
+  }
+
+  /* On a line of its own, so it never breaks beside the pictures. */
+  .crop-dialog__caption {
+    flex: 1 0 100%;
   }
 }

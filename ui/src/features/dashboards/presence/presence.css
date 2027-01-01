@@ -5,6 +5,16 @@
     margin-inline-end: var(--space-2);
   }
 
+  /* From edge to edge of the box, so the rows' own inset puts the pictures under the title. */
+  .presence__list {
+    margin-inline: calc(-1 * var(--space-4));
+  }
+
+  /* The row's inset is not added to the box's at the end. */
+  .presence__me {
+    margin-block-end: calc(-1 * var(--space-3));
+  }
+
   .presence__note {
     color: var(--text-muted);
     font-size: var(--font-size-sm);

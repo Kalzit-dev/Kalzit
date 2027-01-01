@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { ActionTile } from "../components/ActionTile";
+import { Badge } from "../components/Badge";
+import { Button } from "../components/Button";
 import { ChoiceCard, PictureTile } from "../components/ChoiceCard";
 import { Icon } from "../components/Icon";
 import { RadioGroup } from "../components/Radio";
@@ -19,6 +21,8 @@ export function ChoiceCards() {
   const [way, setWay] = useState<"alpha" | "beta">("alpha");
   const [start, setStart] = useState<"alpha" | "beta" | "off">("beta");
   const [look, setLook] = useState<"north" | "checkout" | "production">("north");
+  const [tile, setTile] = useState<"north" | "checkout">("north");
+  const [row, setRow] = useState<"north" | "checkout">("north");
   return (
     <Group id="kit-choice-cards" title={g("kitGallery.choicesAsCards")}>
       <Case name="ChoiceCard: with a mark, a note and a sentence">
@@ -73,6 +77,52 @@ export function ChoiceCards() {
               label={g("kitGallery.production")}
               picture={<span className="kit-gallery__picture" />}
               disabled
+            />
+          </RadioGroup>
+        </div>
+      </Case>
+      <Case name="PictureTile: with a badge, one unavailable with its reason and a way to it">
+        <div className="kit-gallery__fill">
+          <RadioGroup columns={3} label={g("kitGallery.name")} value={tile} onChange={setTile}>
+            <PictureTile
+              value="north"
+              label={g("kitGallery.north")}
+              badge={<Badge>{g("kitGallery.recommended")}</Badge>}
+              hint={g("kitGallery.aSecondQuieterLine")}
+              picture={<span className="kit-gallery__picture" />}
+            />
+            <PictureTile
+              value="checkout"
+              label={g("kitGallery.checkout")}
+              hint={g("kitGallery.typesHint")}
+              picture={<span className="kit-gallery__picture" />}
+              unavailable
+              action={
+                <Button size="small" icon="plus">
+                  {g("kitGallery.name")}
+                </Button>
+              }
+            />
+          </RadioGroup>
+        </div>
+      </Case>
+      <Case name="PictureTile: as rows">
+        <div className="kit-gallery__fill">
+          <RadioGroup label={g("kitGallery.name")} value={row} onChange={setRow}>
+            <PictureTile
+              layout="row"
+              value="north"
+              label={g("kitGallery.north")}
+              hint={g("kitGallery.aSecondQuieterLine")}
+              picture={<span className="kit-gallery__picture" />}
+            />
+            <PictureTile
+              layout="row"
+              value="checkout"
+              label={g("kitGallery.checkout")}
+              hint={g("kitGallery.typesHint")}
+              picture={<span className="kit-gallery__picture" />}
+              unavailable
             />
           </RadioGroup>
         </div>

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { TagInput } from "../../components/TagInput";
@@ -14,6 +14,12 @@ import "./reports.css";
 
 /** What ends an address besides Enter; the comma comes last, a name may have one ("Hopper, Grace"). */
 const SEPARATORS = [";", ","] as const;
+
+/**
+ * What was entered and still stands in the input: it waits for the members, or it was refused.
+ * `null` when nothing was entered that is not on the list.
+ */
+export type RecipientEntry = "waits" | "refused" | null;
 
 /** Tells the recipients of one report apart. */
 const keyOf = (recipient: DraftRecipient) => recipient.userId ?? recipient.key ?? recipient.email;
@@ -41,20 +47,29 @@ export function RecipientsField({
   orgId,
   recipients,
   onChange,
+  onEntry,
+  onTyping,
   error,
   errorIndex,
   status,
+  saving,
   disabled,
 }: {
   id: string;
   orgId: string;
   recipients: readonly DraftRecipient[];
   onChange: (recipients: DraftRecipient[]) => void;
+  /** What became of the last entry. */
+  onEntry: (entry: RecipientEntry) => void;
+  /** Something else is typed: nothing entered stands in the input any more. */
+  onTyping: () => void;
   /** The field's error: the browser's own check or the server's refusal. */
   error: string | undefined;
   /** The recipient the server's refusal names. */
   errorIndex: number | undefined;
   status: ReportsStatus | undefined;
+  /** The report is being saved: nothing is added or removed meanwhile. */
+  saving: boolean;
   disabled: boolean;
 }) {
   const { t } = useI18n();
@@ -68,11 +83,14 @@ export function RecipientsField({
   });
   const [text, setText] = useState<TagInputDraft>("");
   const [own, setOwn] = useState<string | undefined>(undefined);
+  // What was to be added before the members were here; it stands in the input since.
+  const waiting = useRef<readonly string[] | null>(null);
   const chosen = new Set(recipients.map((recipient) => recipient.userId ?? recipient.email));
   const everyone = members.data ?? [];
   const open = everyone.filter((member) => !chosen.has(member.userId));
   // Until the members are here, a comma may stand in one of their names.
   const namesKnown = !canList || !members.isPending;
+  const membersFailed = members.isError && members.data === undefined;
 
   function memberFor(value: string) {
     const needle = value.trim().toLowerCase();
@@ -103,15 +121,21 @@ export function RecipientsField({
     return parts.flatMap((part) => valuesIn(part, weaker));
   }
 
-  /** Adds what may be added in one change; the rest stays in the input with the first reason. */
-  function add(texts: readonly string[]) {
+  /**
+   * Adds what may be added in one change; the rest stays in the input with the first reason. Until
+   * the members are here, a text may be one of them: it waits in the input without a reason.
+   * `waits` says that they are not, also when they are only about to be read again.
+   */
+  function add(texts: readonly string[], waits = !namesKnown) {
     const added: DraftRecipient[] = [];
     const refused: string[] = [];
+    let held = false;
     let reason: string | undefined;
     const taken = new Set(chosen);
     for (const value of texts.flatMap((entry) => valuesIn(entry))) {
       const member = memberFor(value);
       const address = value.toLowerCase();
+      const outside = status === undefined || status.allowExternalRecipients;
       const problem =
         member !== undefined
           ? taken.has(member.userId)
@@ -119,14 +143,21 @@ export function RecipientsField({
             : undefined
           : taken.has(address)
             ? t("reports.reason.recipient_duplicate")
-            : !looksLikeEmail(value)
-              ? t("reports.reason.recipient_email_invalid")
-              : status !== undefined && !status.allowExternalRecipients
-                ? t("reports.reason.external_not_allowed")
-                : undefined;
+            : looksLikeEmail(value) && outside
+              ? undefined
+              : membersFailed
+                ? // Perhaps a member: nobody knows without the list.
+                  t("reports.recipients.membersFailed")
+                : looksLikeEmail(value)
+                  ? t("reports.reason.external_not_allowed")
+                  : t("reports.reason.recipient_email_invalid");
       if (problem !== undefined) {
         refused.push(value);
-        reason ??= problem;
+        if (waits && !taken.has(address)) {
+          held = true;
+        } else {
+          reason ??= problem;
+        }
       } else {
         added.push(member ?? { email: address });
         taken.add(member?.userId ?? address);
@@ -135,9 +166,31 @@ export function RecipientsField({
     if (added.length > 0) {
       onChange([...recipients, ...added]);
     }
+    waiting.current = held ? refused : null;
     setText(refused);
     setOwn(reason);
+    onEntry(held ? "waits" : refused.length > 0 ? "refused" : null);
   }
+
+  /** Enter or the button: after a failure the members are read again first. */
+  function enter(texts: readonly string[]) {
+    add(texts, !namesKnown || membersFailed);
+    if (membersFailed && waiting.current !== null) {
+      void members.refetch();
+    }
+  }
+
+  const membersCame = useEffectEvent(() => {
+    const held = waiting.current;
+    if (held !== null) {
+      add(held);
+    }
+  });
+  useEffect(() => {
+    if (namesKnown) {
+      membersCame();
+    }
+  }, [namesKnown]);
 
   return (
     <Field id={id} label={t("reports.recipients.add")} error={own ?? error} announceError>
@@ -165,12 +218,20 @@ export function RecipientsField({
             onValueChange={(value) => {
               setText(value);
               setOwn(undefined);
+              // No longer what was entered.
+              waiting.current = null;
+              onTyping();
             }}
-            onAdd={add}
+            onAdd={enter}
             onRemove={(key) => {
               onChange(recipients.filter((recipient) => keyOf(recipient) !== key));
-              setOwn(undefined);
+              // The one it was twice may be gone now; any other reason still stands.
+              if (own === t("reports.reason.recipient_duplicate")) {
+                setOwn(undefined);
+                onTyping();
+              }
             }}
+            busy={saving ? t("common.setting.saving") : undefined}
             // A name with a comma in it can only be typed where a comma does not end it.
             separators={SEPARATORS.filter(
               (separator) =>
@@ -182,7 +243,9 @@ export function RecipientsField({
               .map(({ email, name }) => ({ value: email, label: name }))}
           />
         </div>
-        <Button onClick={() => add(draftValues(text))}>{t("reports.recipients.addButton")}</Button>
+        <Button disabled={saving} onClick={() => enter(draftValues(text))}>
+          {t("reports.recipients.addButton")}
+        </Button>
       </div>
     </Field>
   );

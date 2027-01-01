@@ -25,6 +25,11 @@
     margin-inline-start: var(--space-avatar-overlap);
   }
 
+  /* The pen stands out at the side: the next one leaves it whole, its own ground included. */
+  .avatar-row__item:has(.avatar__pen) + .avatar-row__item {
+    margin-inline-start: calc(var(--space-1) + var(--size-avatar-gap));
+  }
+
   /* The one pointed at or focused lies over its neighbors, whole. */
   .avatar-row__item:is(:hover, :focus-within) {
     z-index: var(--z-over-neighbor);
