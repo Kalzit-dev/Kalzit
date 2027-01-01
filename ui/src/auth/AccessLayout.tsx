@@ -72,10 +72,15 @@ export function AccessNoticePlace() {
 /** Where the mark stands: in the bar above the page, at the head of the column or in the panel. */
 type BrandPlace = "bar" | "corner" | "column" | "panel";
 
-function brandPlace(layout: SignInDesign["layout"], position: LogoPosition): BrandPlace {
+function brandPlace(
+  layout: SignInDesign["layout"],
+  position: LogoPosition,
+  photo: boolean,
+): BrandPlace {
   if (layout === "split") {
     // The bar of the split layout begins where the form does, so its mark stands above the form.
-    return position === "form" ? "bar" : position;
+    // Next to an own picture the form stands in the middle of the height, and the mark with it.
+    return position !== "form" ? position : photo ? "column" : "bar";
   }
   if (position === "corner" || (position === "panel" && layout === "full")) {
     return "corner";
@@ -221,16 +226,23 @@ export function AccessLayout({
     ),
   ];
 
-  const place = width === "done" ? "bar" : brandPlace(layout, design.logoPosition);
-  const mark = (at: BrandPlace) => (
-    <Link to="/" className={`access__brand access__brand--${at} access__brand--${design.logoSize}`}>
-      <span className="access__mark brand-tile">
-        <BrandMark size={design.logoSize === "small" ? undefined : "xl"} />
-      </span>
-      <span className="access__product">{brand.productName}</span>
-      {context === undefined ? null : <span className="access__context">{context}</span>}
-    </Link>
-  );
+  const place = width === "done" ? "bar" : brandPlace(layout, design.logoPosition, photo !== null);
+  const mark = (at: BrandPlace) => {
+    // Over a picture or the drawing the link itself is the logo's one surface, without a tile.
+    const over = at === "panel" || (at === "corner" && layout === "full");
+    return (
+      <Link
+        to="/"
+        className={`access__brand access__brand--${at} access__brand--${design.logoSize}${over ? " access__brand--over" : ""}`}
+      >
+        <span className={over ? "access__mark" : "access__mark brand-tile"}>
+          <BrandMark size={design.logoSize === "small" ? undefined : "xl"} />
+        </span>
+        <span className="access__product">{brand.productName}</span>
+        {context === undefined ? null : <span className="access__context">{context}</span>}
+      </Link>
+    );
+  };
   const classes = ["access"];
   if (width !== "done") {
     classes.push(`access--${layout}`, `access--${side}`);
@@ -318,7 +330,10 @@ export function AccessLayout({
       <SkipLink target={main}>{t("access.top.skip")}</SkipLink>
       {announcement === undefined || announcement === null ? null : (
         <section className="access__banner" aria-label={t("access.banner.label")}>
-          <Notice tone={announcement.kind === "warning" ? "warning" : "info"}>
+          <Notice
+            tone={announcement.kind === "warning" ? "warning" : "info"}
+            className="access__strip"
+          >
             <LimitedMarkdown text={announcement.text} className="limited-markdown" />
           </Notice>
         </section>

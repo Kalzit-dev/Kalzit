@@ -286,7 +286,7 @@
   "admin.settings.signin.accent.label": "Akzentfarbe der Anmeldeseite",
   "admin.settings.signin.accent.description": "Gilt nur vor der Anmeldung. Leer: wie der Server.",
   "admin.settings.signin.logo_size.label": "Größe des Logos",
-  "admin.settings.signin.logo_size.description": "Höhe des Logos auf den Seiten vor der Anmeldung.",
+  "admin.settings.signin.logo_size.description": "Höhe des Logos auf den Seiten vor der Anmeldung. Über einem Bild ist es höchstens so hoch wie die Leiste für Sprache und Design daneben.",
   "admin.settings.signin.logo_position.label": "Platz des Logos",
   "admin.settings.signin.logo_position.description": "Über dem Formular, oben am Rand der Seite oder in der Bildfläche.",
   "admin.settings.signin.links.label": "Fußzeile",

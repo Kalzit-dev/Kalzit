@@ -17,6 +17,8 @@
    */
   .access-frame {
     --access-height: 100dvh;
+    /* What stands on a picture, the mark and the tools, has one height: a button and its inset. */
+    --access-pill: calc(var(--control-height) + var(--space-1) * 2);
 
     display: flex;
     flex-direction: column;
@@ -97,6 +99,16 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* A logo with a ground of its own needs no frame around it. */
+  .access__mark:has(> .brand-mark__img:is([data-tone="opaque"], [data-tone="solid"])) {
+    border-color: transparent;
+    background-clip: padding-box;
+  }
+
+  .access__mark:has(> .brand-mark__img[data-tone="solid"]) {
+    background: none;
   }
 
   .access__tools {
@@ -1310,21 +1322,76 @@
     /* The mark in the panel's upper corner; the one in the bar is for narrow pages. */
     .access--split .access__brand--panel {
       position: absolute;
-      inset-block-start: var(--space-6);
-      inset-inline-start: var(--space-6);
+      /* On one line with the tools, which stand in the middle of the top bar. */
+      inset-block-start: calc((var(--size-access-top) - var(--access-pill)) / 2 - var(--space-3));
+      inset-inline-start: var(--space-3);
       z-index: var(--z-sticky);
       display: flex;
-      padding: var(--space-2) var(--space-3);
     }
 
     .access--split.access--right .access__brand--panel {
-      inset-inline: auto var(--space-6);
+      inset-inline: auto var(--space-3);
+    }
+
+    /*
+     * Next to an own picture: what stands on it keeps one distance to its edges, and the form
+     * stands in the middle of the height.
+     */
+    .access--photo.access--split .access__panel {
+      border: 0;
+    }
+
+    .access--photo.access--split .access__brand--panel {
+      inset-block-start: var(--space-3);
+    }
+
+    .access--photo.access--split .access__top {
+      box-sizing: border-box;
+      min-height: calc(var(--access-pill) + var(--space-6) * 2);
     }
 
     .access--photo.access--split .access__tools {
-      inset-block-start: var(--space-5);
-      height: auto;
+      box-sizing: border-box;
+      inset-block-start: var(--space-6);
+      height: var(--access-pill);
       padding: var(--space-1);
+    }
+
+    .access--photo.access--split .access__column {
+      display: flex;
+      justify-content: center;
+      gap: var(--space-4);
+      padding-block: var(--space-4);
+    }
+
+    .access--photo.access--split .access__above {
+      align-self: auto;
+    }
+
+    .access--photo.access--split .access__flow {
+      flex: none;
+      padding-block-start: 0;
+    }
+
+    /* The notice at the picture's foot, clear of the mark and the tools however long it is. */
+    .access--photo.access--split .access__panel-body:has(.access__notice) {
+      grid-row: 1 / -1;
+      align-self: end;
+      padding: calc(var(--access-pill) + var(--space-6)) var(--space-3) var(--space-3);
+    }
+
+    .access--photo.access--split .access__notice {
+      border: 0;
+      background: var(--bg);
+      box-shadow: none;
+    }
+
+    /* The announcement begins on the line of the form, or of the tools where the picture is first. */
+    .access__banner:has(~ .access--split.access--left) .access__strip {
+      padding-inline-start: calc(
+        max(0px, (100% - var(--size-access-split)) / 2) +
+        var(--space-access-edge)
+      );
     }
 
     .access--split .access__panel:has(> .access__brand--panel) ~ .access__tools {
@@ -1350,16 +1417,20 @@
    * layout with the form on the left, needs none of it.
    */
 
-  /* The announcement: above the whole page, as wide as it. */
+  /* The announcement: one strip above the whole page, from edge to edge; its text on the margins
+     of the page below. */
   .access__banner {
-    padding: var(--space-3) var(--space-3) 0;
     background: var(--bg);
     color: var(--text);
   }
 
-  /* A picture behind the whole page starts right below it. */
-  .access__banner:has(~ .access--full) {
-    padding-block-end: var(--space-3);
+  .access__strip {
+    padding: var(--space-3) var(--space-6);
+    border-radius: 0;
+  }
+
+  .access__banner:has(~ .access--full) .access__strip {
+    padding-inline: var(--space-4);
   }
 
   /* The mark in its larger sizes: the picture keeps its shape, up to the widest there is. */
@@ -1419,14 +1490,66 @@
   }
 
   /* What stands over a picture has a surface of its own, so its contrast never hangs on it. */
-  .access--full :is(.access__tools, .access__fine, .access__brand--corner),
-  .access--photo :is(.access__tools, .access__brand--panel) {
+  .access--full :is(.access__tools, .access__fine, .access__brand--over),
+  .access--photo :is(.access__tools, .access__brand--over) {
     border-radius: var(--radius-lg);
     background: var(--bg);
   }
 
-  .access--none .access__fine,
-  .access--full .access__fine {
+  .access--full .access__tools {
+    box-sizing: border-box;
+    height: var(--access-pill);
+    padding: var(--space-1);
+  }
+
+  /*
+   * The mark over a picture: one surface with the logo and the name, as high as the tools opposite.
+   * A see-through logo that would vanish on it turns this surface to the other scheme, and the
+   * name with it; there is never a second one around the logo.
+   */
+  .access__brand--over {
+    box-sizing: border-box;
+    height: var(--access-pill);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  }
+
+  .access__brand--over .access__mark {
+    flex: 0 1 auto;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    box-sizing: border-box;
+    width: auto;
+    min-width: calc(var(--access-pill) - var(--space-1) * 2);
+    max-width: var(--size-access-logo-widest);
+    height: 100%;
+    overflow: hidden;
+    border: 0;
+    background: none;
+  }
+
+  .access__brand--over.access__brand--small .access__mark {
+    height: var(--space-6);
+  }
+
+  .access .access__brand--over:has(.brand-mark__img[data-tone="dark"]) {
+    background: var(--logo-plate-light);
+    color: var(--light-text);
+  }
+
+  .access .access__brand--over:has(.brand-mark__img[data-tone="light"]) {
+    background: var(--logo-plate-dark);
+    color: var(--dark-text);
+  }
+
+  /* On the drawing, which is as calm as the page, neither the mark nor the tools need a surface. */
+  .access--split:not(.access--photo) .access__brand--over {
+    background: none;
+  }
+
+  /* The fine print is as wide as the column above it and stands on its lines. */
+  .access--none .access__fine {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--size-access-column) + var(--space-8));
     margin-inline: auto;
   }
 
@@ -1447,19 +1570,15 @@
   }
 
   .access--full .access__top {
-    padding-inline: var(--space-3);
-    padding-block-start: var(--space-3);
-  }
-
-  .access--full .access__brand--corner {
-    padding: var(--space-2) var(--space-3);
+    align-items: start;
+    box-sizing: border-box;
+    min-height: calc(var(--access-pill) + var(--space-4) * 2);
+    padding: var(--space-4);
   }
 
   .access--full .access__tools {
-    inset-block-start: var(--space-3);
-    inset-inline-end: var(--space-3);
-    height: auto;
-    padding: var(--space-1);
+    inset-block-start: var(--space-4);
+    inset-inline-end: var(--space-4);
   }
 
   .access--full .access__column {
@@ -1475,36 +1594,29 @@
   }
 
   /* Without a panel, and over a picture: the column at the side the admin chose. */
-  .access--none.access--left .access__column,
-  .access--full.access--left .access__column {
-    margin-inline-start: var(--space-access-edge);
+  :is(.access--none, .access--full).access--left :is(.access__column, .access__fine) {
+    margin-inline: var(--space-access-edge) auto;
   }
 
-  .access--none.access--right .access__column,
-  .access--full.access--right .access__column {
-    margin-inline-end: var(--space-access-edge);
+  :is(.access--none, .access--full).access--right :is(.access__column, .access__fine) {
+    margin-inline: auto var(--space-access-edge);
   }
 
   .access--full .access__fine {
-    width: fit-content;
-    max-width: calc(100% - var(--space-8));
-    margin-block: var(--space-4) var(--space-3);
+    box-sizing: border-box;
+    width: calc(100% - var(--space-8));
+    max-width: calc(var(--size-access-column) + var(--space-8) * 2);
+    margin: var(--space-4) auto;
     padding: var(--space-2) var(--space-4);
   }
 
   @container access (width < 48rem) {
     .access--full .access__column {
-      margin-block: var(--space-4);
       padding: var(--space-5) var(--space-4) var(--space-6);
     }
 
-    .access--full.access--left .access__column,
-    .access--full.access--right .access__column {
-      margin-inline: auto;
-    }
-
-    .access--none.access--left .access__column,
-    .access--none.access--right .access__column {
+    :is(.access--none, .access--full):is(.access--left, .access--right)
+      :is(.access__column, .access__fine) {
       margin-inline: auto;
     }
 
@@ -1561,6 +1673,28 @@
       padding: 0 var(--space-3) 0 var(--space-4);
     }
 
+    .access__strip {
+      padding-inline: var(--space-4);
+    }
+
+    /* Without its name, a logo with a ground of its own stands right on the picture. */
+    .access__brand--over {
+      padding-inline-end: var(--space-1);
+    }
+
+    .access
+      .access__brand--over:has(.brand-mark__img:is([data-tone="opaque"], [data-tone="solid"])) {
+      padding: 0;
+      background: none;
+    }
+
+    .access__brand--over:has(.brand-mark__img:is([data-tone="opaque"], [data-tone="solid"]))
+      .access__mark {
+      min-width: var(--access-pill);
+      height: 100%;
+      border-radius: var(--radius-lg);
+    }
+
     .access__tools {
       inset-inline-end: var(--space-3);
     }
@@ -1608,6 +1742,10 @@
 
   /* 16 px text in fields, so iOS does not zoom in. */
   @media (max-width: 40rem) {
+    .access-frame {
+      --access-pill: calc(var(--size-access-field) + var(--space-1) * 2);
+    }
+
     .access .input {
       font-size: var(--font-size-access-input);
     }

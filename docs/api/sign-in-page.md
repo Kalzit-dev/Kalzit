@@ -25,7 +25,7 @@ Server settings (`GET /admin/settings`, `PATCH /admin/settings/{key}`,
 | `signin.picture_dim` | `30` | 0 to 80 percent of the surface's color over the picture (dimmed in dark themes, lightened in light ones) |
 | `signin.scheme` | `"visitor"` | `"visitor"`, `"light"`, `"dark"` |
 | `signin.accent` | `""` | empty (the server's), a name of `appearance.accent` or `#rrggbb` |
-| `signin.logo_size` | `"small"` | `"small"`, `"medium"`, `"large"` (24, 40, 64 pixels high) |
+| `signin.logo_size` | `"small"` | `"small"`, `"medium"`, `"large"` (24, 40, 64 pixels high; over a picture at most as high as the bar with language and theme) |
 | `signin.logo_position` | `"form"` | `"form"`, `"corner"`, `"panel"` (in the picture area; above the form where there is none) |
 | `signin.links` | `{}` | `{imprint, privacy, support: {target, shown}, own: [{label: {de, en}, target, shown}], hintHidden}`, at most two of your own |
 | `signin.banner` | `{}` | `{text: {de, en}, kind: "note" or "warning", from, until}`; one line of up to 300 characters; `until` is required and at most 90 days ahead (Unix milliseconds) |

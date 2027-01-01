@@ -2,7 +2,7 @@ import type { Page, TestInfo } from "@playwright/test";
 import { seriousViolations } from "./support/axe";
 import { t } from "./support/i18n";
 import { findOverflow } from "./support/overflow";
-import { png } from "./support/png";
+import { markPng, png } from "./support/png";
 import { expect, test } from "./support/test";
 
 /**
@@ -21,6 +21,13 @@ const harbor = png(960, 540, (x, y) => {
   }
   return Math.hypot(x - 670, y - 190) < 60 ? [255, 240, 180, 255] : [240 - y / 3, 150, 90, 255];
 });
+
+const LOGO_HASH: Record<string, string> = {
+  "on its own ground": "c1".repeat(32),
+  "see-through": "c2".repeat(32),
+  "see-through and black": "c3".repeat(32),
+  "see-through and white": "c4".repeat(32),
+};
 
 async function arrange(page: Page, signIn: Record<string, unknown>): Promise<void> {
   await page.route(/\/api\/branding(\?|$)/, async (route) => {
@@ -187,24 +194,104 @@ test.describe("what the designed sign-in page does", () => {
     });
   }
 
-  test("an announcement keeps its distance from a picture behind the page", async ({ page }) => {
-    await arrange(page, {
-      layout: "full",
-      formSide: "center",
-      picture: PICTURE,
-      banner: { text: "Maintenance on Saturday", kind: "note" },
-    });
-    await page.goto("/login");
-    const banner = page.getByRole("region", { name: t("access.banner.label") });
-    await expect(banner).toBeVisible();
-    const padding = await page
-      .locator(".access__banner")
-      .evaluate((element) => [
-        getComputedStyle(element).paddingTop,
-        getComputedStyle(element).paddingBottom,
-      ]);
-    expect(padding[1]).toBe(padding[0]);
-  });
+  for (const width of [390, 1280]) {
+    for (const layout of ["split", "full", "none"] as const) {
+      test(`an announcement is one strip from edge to edge, ${layout} at ${width}`, async ({
+        page,
+      }, testInfo) => {
+        await page.setViewportSize({ width, height: 800 });
+        await arrange(page, {
+          layout,
+          picture: PICTURE,
+          banner: { text: "Maintenance on Saturday", kind: "warning" },
+        });
+        await page.goto("/login");
+        const strip = page.getByRole("region", { name: t("access.banner.label") });
+        await expect(strip).toBeVisible();
+        const tinted = strip.locator(".notice");
+        expect(await tinted.boundingBox()).toEqual(await strip.boundingBox());
+        expect(await strip.boundingBox()).toMatchObject({ x: 0, y: 0, width });
+        await expect(tinted).toHaveCSS("border-radius", "0px");
+        await attach(page, testInfo, `announcement ${layout} ${width}`);
+      });
+    }
+  }
+
+  const MARK = [30, 90, 200, 255] as const;
+  const LOGOS = [
+    { name: "on its own ground", bare: true, image: markPng(256, 256, [255, 255, 255, 255], MARK) },
+    { name: "see-through", bare: false, image: markPng(256, 256, MARK) },
+    { name: "see-through and black", bare: false, image: markPng(256, 256, [12, 12, 14, 255]) },
+    { name: "see-through and white", bare: false, image: markPng(256, 256, [250, 250, 250, 255]) },
+  ] as const;
+  const PHOTOS = [
+    { name: "bright", image: png(96, 54, () => [255, 255, 255, 255]) },
+    { name: "dark", image: png(96, 54, () => [0, 0, 0, 255]) },
+  ] as const;
+  for (const logo of LOGOS) {
+    for (const width of [390, 1280]) {
+      test(`a logo ${logo.name} has one surface on a picture at ${width}`, async ({
+        page,
+      }, testInfo) => {
+        await page.setViewportSize({ width, height: 800 });
+        for (const photo of PHOTOS) {
+          for (const scheme of ["light", "dark"] as const) {
+            await page.unrouteAll({ behavior: "wait" });
+            await page.route(/\/api\/branding(\?|$)/, async (route) => {
+              const answer = await route.fetch();
+              const body = (await answer.json()) as { signIn: Record<string, unknown> };
+              await route.fulfill({
+                response: answer,
+                json: {
+                  ...body,
+                  productName: "Nordheim",
+                  logo: { contentType: "image/png", sha256: LOGO_HASH[logo.name] },
+                  signIn: {
+                    ...body.signIn,
+                    layout: "full",
+                    formSide: "center",
+                    logoPosition: "corner",
+                    logoSize: "large",
+                    picture: { ...PICTURE, dim: 0 },
+                    scheme,
+                  },
+                },
+              });
+            });
+            await page.route(/\/api\/branding\/logo(\?|$)/, (route) =>
+              route.fulfill({ body: logo.image, contentType: "image/png" }),
+            );
+            await page.route(/\/api\/branding\/sign-in-picture(\?|$)/, (route) =>
+              route.fulfill({ body: photo.image, contentType: "image/png" }),
+            );
+            await page.goto("/login");
+            await expect(page.locator(".access-photo__img")).toBeVisible();
+            const brand = page.locator(".access__brand--over");
+            await expect(brand.locator("img[data-tone]")).toBeVisible();
+            // As high as the tools opposite, on one line with them.
+            const [mark, tools] = [
+              await brand.boundingBox(),
+              await page.locator(".access__tools").boundingBox(),
+            ];
+            expect([mark?.y, mark?.height]).toEqual([tools?.y, tools?.height]);
+            // One surface at most: the tile inside has neither a fill nor a frame.
+            const inner = brand.locator(".access__mark");
+            await expect(inner).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+            await expect(inner).toHaveCSS("border-top-width", "0px");
+            const bare = logo.bare && width === 390;
+            if (bare) {
+              await expect(brand).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+              expect(await inner.boundingBox()).toMatchObject({ height: mark?.height });
+            } else {
+              await expect(brand).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+            }
+            expect(await seriousViolations(page)).toEqual([]);
+            await attach(page, testInfo, `${logo.name} ${photo.name} ${scheme} ${width}`);
+          }
+        }
+      });
+    }
+  }
 
   test("a method that is not shown is reached with its address", async ({ page }) => {
     const provider = { slug: "corp", name: "Corp", kind: "oidc", label: "" };

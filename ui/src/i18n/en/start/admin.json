@@ -286,7 +286,7 @@
   "admin.settings.signin.accent.label": "Accent color of the sign-in page",
   "admin.settings.signin.accent.description": "Applies only before sign-in. Empty: same as the server.",
   "admin.settings.signin.logo_size.label": "Logo size",
-  "admin.settings.signin.logo_size.description": "Height of the logo on the pages before sign-in.",
+  "admin.settings.signin.logo_size.description": "Height of the logo on the pages before sign-in. Over a picture it is at most as high as the bar for language and theme next to it.",
   "admin.settings.signin.logo_position.label": "Logo position",
   "admin.settings.signin.logo_position.description": "Above the form, in the top corner or in the picture area.",
   "admin.settings.signin.links.label": "Footer",
