@@ -17,14 +17,19 @@ describe("the parts of the browser tests", () => {
     expect(files.length).toBeGreaterThan(E2E_PARTS);
     expect(files).not.toContain(BUDGET_SPEC);
     expect(shareOut(files).flat().sort()).toEqual(files);
+    expect(shareOut(files).filter((part) => part.length === 0)).toEqual([]);
   });
 
   it("give a new file a part of its own accord", () => {
     expect(shareOut([...files, "new.spec.ts"]).flat()).toContain("new.spec.ts");
   });
 
+  it("keep the order of a whole run", () => {
+    expect(shareOut(files).flat()).toEqual(files);
+  });
+
   it("put the longest files into different parts", () => {
-    const long = ["glitch-rules.spec.ts", "focus-rings.spec.ts", "kit-gallery.spec.ts"];
+    const long = ["a11y.spec.ts", "glitch-rules.spec.ts", "layout-rules.spec.ts"];
     const found = shareOut(files, 3).map((part) => part.filter((file) => long.includes(file)));
     expect(found).toEqual(long.map((file) => [file]));
   });

@@ -173,8 +173,9 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
   needs a line there, and the job `changes` fails without it.
 - **Browser tests in parts** (`ci.yml`, runs on GitHub). The jobs `e2e build (<os>)` build the
   server once per system, and the others take that binary. In the full suite `e2e tests (<os>, <n>)`
-  runs the browser tests in three parts per system at the same time, whole spec files shared out by
-  the time they take (`ui/e2e/support/e2e-parts.ts`; a new spec file gets a part by itself); the
+  runs the browser tests in three parts per system at the same time: the spec files in
+  their order, cut by the time they take (`ui/e2e/support/e2e-parts.ts`; a new spec file gets a
+  part by itself), so each spec keeps the neighbours it has in a whole run; the
   performance budgets follow the first part, alone. The fast gate's smoke set stays one job per
   system. `node e2e/tools/parts-check.ts` in `ui/`, a step of `ui checks`, compares the tests
   Playwright lists for the parts with those of one whole run, per project, for the browser tests and

@@ -2,8 +2,8 @@ import { readdirSync } from "node:fs";
 
 /**
  * The browser tests (playwright.config.ts) in parts that run at the same time, one job of ci.yml
- * each (`KALZIT_E2E_PART`, counted from 1). A part is a list of whole spec files, shared out by
- * the time they take: Playwright's own `--shard` counts tests, and a third of them took 18, 26 or
+ * each (`KALZIT_E2E_PART`, counted from 1). A part is a run of whole spec files, cut by the time
+ * they take: Playwright's own `--shard` counts tests, and a third of them took 18, 26 or
  * 17 minutes. Every spec file gets a part, one that is new or not listed below too. Without the
  * variable a run takes every file.
  */
@@ -51,18 +51,21 @@ export function specFiles(dir: string): string[] {
     .sort();
 }
 
-/** The files of each part: the longest first, each to the part with the least to do so far. */
+/**
+ * The files of each part: the list in its order, cut where the test time so far passes a part's
+ * share. A file goes where its middle lies. So the specs keep the neighbours they have in a whole
+ * run: two that run at the same time on one server could disturb each other.
+ */
 export function shareOut(files: readonly string[], count: number = E2E_PARTS): string[][] {
-  const parts = Array.from({ length: count }, () => ({ files: [] as string[], minutes: 0 }));
-  const longestFirst = [...files].sort(
-    (a, b) => minutesOf(b) - minutesOf(a) || (a < b ? -1 : a > b ? 1 : 0),
-  );
-  for (const file of longestFirst) {
-    const least = parts.reduce((best, part) => (part.minutes < best.minutes ? part : best));
-    least.files.push(file);
-    least.minutes += minutesOf(file);
+  const parts = Array.from({ length: count }, (): string[] => []);
+  const total = files.reduce((sum, file) => sum + minutesOf(file), 0);
+  let before = 0;
+  for (const file of files) {
+    const middle = before + minutesOf(file) / 2;
+    parts[Math.min(count - 1, Math.floor((middle / total) * count))]?.push(file);
+    before += minutesOf(file);
   }
-  return parts.map((part) => part.files);
+  return parts;
 }
 
 /**
