@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SettingSpec } from "./api";
 import {
   MASK,
+  maskPassword,
   parseConnectionString,
   supportsConnectionString,
   toConnectionString,
@@ -136,6 +137,68 @@ describe("connection strings", () => {
     });
   });
 
+  it("refuse an unescaped /, ? or # in the login, without naming a part of it", () => {
+    for (const [kind, text, specs] of [
+      ["postgres", "postgres://reader:pa/ss@db.intern/shop", POSTGRES],
+      ["postgres", "postgres://reader:12/ss@db.intern/shop", POSTGRES],
+      ["postgres", "postgres://reader:pa?ss@db.intern/shop", POSTGRES],
+      ["postgres", "postgres://reader:pa#ss@db.intern/shop", POSTGRES],
+      ["postgres", "postgres://reader:p@a/ss@db.intern/shop", POSTGRES],
+      ["postgres", "postgres://reader:p@a/ss@db.intern", POSTGRES],
+      ["mongodb", "mongodb://reader:pa/ss@a.intern,b.intern/o", MONGO],
+    ] as const) {
+      expect(parseConnectionString(kind, text, specs), text).toEqual({
+        ok: false,
+        error: "password",
+      });
+      const masked = maskPassword(text);
+      expect(masked).not.toMatch(/pa|ss|12|p@a/);
+      expect(masked).toContain(text.slice(text.lastIndexOf("@")));
+      // Still refused, so the source is not added without its password.
+      expect(parseConnectionString(kind, masked, specs)).toEqual({ ok: false, error: "password" });
+    }
+    expect(
+      parseConnectionString("postgres", "postgres://reader:pa%2Fss@db.intern/shop", POSTGRES),
+    ).toMatchObject({ ok: true, password: "pa/ss" });
+  });
+
+  it("take an @ in a parameter's value for what it is, not for a cut login", () => {
+    expect(
+      parseConnectionString(
+        "mongodb",
+        "mongodb://u:pw@h.intern:10255/?replicaSet=@globaldb@&tls=true",
+        MONGO,
+      ),
+    ).toMatchObject({
+      ok: true,
+      values: { hosts: "h.intern:10255", user: "u", replicaSet: "@globaldb@" },
+      password: "pw",
+    });
+    expect(
+      parseConnectionString("mongodb", "mongodb://u:pw@h.intern/?appName=@acct@", MONGO),
+    ).toEqual({ ok: false, error: "param", detail: "appname" });
+    expect(maskPassword("mongodb://u:pw@h.intern/?replicaSet=@acct@")).toBe(
+      `mongodb://u:${MASK}@h.intern/?replicaSet=@acct@`,
+    );
+    // Here the "@" ends a login whose password holds the "/" and the "?".
+    for (const text of ["mongodb://u:12/?a=b@h.intern/o", "mongodb://u:p@a?ss@h.intern/o"]) {
+      expect(parseConnectionString("mongodb", text, MONGO)).toEqual({
+        ok: false,
+        error: "password",
+      });
+    }
+  });
+
+  it("mask the whole login when it cannot be taken apart", () => {
+    const masked = maskPassword("postgres://rea/der:secret@db.intern/shop");
+    expect(masked).toBe(`postgres://${MASK}@db.intern/shop`);
+    // Refused until the login is entered again: the mask is no user name.
+    expect(parseConnectionString("postgres", masked, POSTGRES)).toEqual({
+      ok: false,
+      error: "password",
+    });
+  });
+
   it("split each parameter at its first = and name broken escapes", () => {
     expect(parseConnectionString("mongodb", "mongodb://h/o?replicaSet=a=b", MONGO)).toMatchObject({
       ok: true,
@@ -200,6 +263,25 @@ describe("connection strings", () => {
       ok: false,
       error: "format",
     });
+  });
+
+  it("masks only the password, everything else as it was typed", () => {
+    expect(maskPassword("postgres://reader:secret@db.example.test/shop?sslmode=require")).toBe(
+      `postgres://reader:${MASK}@db.example.test/shop?sslmode=require`,
+    );
+    // An unescaped "@" or ":" in the password belongs to it.
+    expect(maskPassword("postgres://reader:se@cr:et@db:5433/shop")).toBe(
+      `postgres://reader:${MASK}@db:5433/shop`,
+    );
+    for (const same of [
+      "postgres://reader@db:5433/shop",
+      "postgres://reader:@db/shop",
+      "postgres://db:5433/shop",
+      `postgres://reader:${MASK}@db/shop`,
+      "no string",
+    ]) {
+      expect(maskPassword(same)).toBe(same);
+    }
   });
 
   it("write the fields back, the password only as the mask", () => {

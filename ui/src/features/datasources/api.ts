@@ -667,35 +667,36 @@ export async function fetchKinds(orgId: string, signal?: AbortSignal): Promise<D
 /** One page of the list, or of the trash. */
 export async function fetchDatasourcePage(
   orgId: string,
-  options: { cursor?: string | undefined; trash?: boolean } = {},
+  options: { cursor?: string | undefined; trash?: boolean; limit?: number } = {},
   signal?: AbortSignal,
 ): Promise<Page<DatasourceSummary>> {
   const params = new URLSearchParams();
   if (options.trash === true) params.set("trash", "true");
+  if (options.limit !== undefined) params.set("limit", String(options.limit));
   if (options.cursor !== undefined) params.set("cursor", options.cursor);
   const query = params.toString();
   const path = orgPath(orgId, "datasources") + (query === "" ? "" : `?${query}`);
   return parsePage(await send("GET", path, undefined, signal), parseSummary, "data source list");
 }
 
-/** Pages after this are not read for pickers; no organization keeps that many sources. */
-const PICKER_PAGES = 20;
+/** The most sources one request answers (docs/api/datasources.md): nearly every organization's all. */
+const ALL_PAGE = 200;
 
-/** Every data source, for pickers in Explore and the panel editor. */
+/**
+ * Every data source: for the list, whose order, filters and figures are about all of them, and
+ * for pickers. All or nothing: a page that fails fails the whole, so no part passes for the rest.
+ */
 export async function fetchAllDatasources(
   orgId: string,
   signal?: AbortSignal,
 ): Promise<DatasourceSummary[]> {
   const all: DatasourceSummary[] = [];
   let cursor: string | undefined;
-  for (let page = 0; page < PICKER_PAGES; page++) {
-    const next = await fetchDatasourcePage(orgId, { cursor }, signal);
+  do {
+    const next = await fetchDatasourcePage(orgId, { cursor, limit: ALL_PAGE }, signal);
     all.push(...next.items);
-    if (next.nextCursor === null) {
-      break;
-    }
-    cursor = next.nextCursor;
-  }
+    cursor = next.nextCursor ?? undefined;
+  } while (cursor !== undefined);
   return all;
 }
 
@@ -744,7 +745,10 @@ export async function restoreDatasource(orgId: string, id: string): Promise<void
   await send("POST", orgPath(orgId, "datasources", id, "restore"));
 }
 
-/** Moves several sources to the trash, or brings them back: all of them or none. */
+/** The most sources one bulk request takes (docs/api/datasources.md). */
+export const BULK_MAX = 100;
+
+/** Moves up to `BULK_MAX` sources to the trash, or brings them back: all of them or none. */
 export async function bulkDatasources(
   orgId: string,
   action: "delete" | "restore",
@@ -1100,10 +1104,10 @@ export function kindsQuery(orgId: string) {
 
 export const DATASOURCES_KEY = "datasources";
 
-/** All data sources, for pickers. */
 /** Pickers and the nav read the list often; changes here invalidate it (DATASOURCES_KEY). */
 const LIST_STALE_MS = 60_000;
 
+/** All data sources, for the list, pickers and the nav. */
 export function datasourcesQuery(orgId: string) {
   return queryOptions({
     queryKey: [DATASOURCES_KEY, orgId, "all"],
