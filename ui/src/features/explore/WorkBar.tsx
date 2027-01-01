@@ -56,7 +56,8 @@ export interface WorkBarProps {
  * Explore's one row of tools (board Explore091, frames 3, 11 and 12): the source, quiet icons,
  * time range and Live without a frame, Save with one, and Run as the only filled button. Where it
  * gets narrow the saved note goes first (it also stands in Save's menu), then the icons fold into
- * "More", then Save and Run get short, and at last Live is in "More" too. What a person may not use is not there. On a phone it is
+ * "More", then Save and Run get short, and at last Live is in "More" too and
+ * the source's mark goes. What a person may not use is not there. On a phone it is
  * the source, a menu and Run (frame 14); the time range is in the editor's foot there.
  */
 export function WorkBar({
@@ -176,7 +177,7 @@ export function WorkBar({
   return (
     <Toolbar label={t("explore.bar.label")} moreLabel={t("explore.bar.more")}>
       <ToolbarGroup>
-        <ToolbarItem>
+        <ToolbarItem fold={4}>
           <KindMark kind={source.kind} small />
         </ToolbarItem>
       </ToolbarGroup>

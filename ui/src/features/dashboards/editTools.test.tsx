@@ -384,12 +384,14 @@ describe("the tools of the view in a narrow row", () => {
       return found;
     };
     const back = "Move the time range back";
-    expect(screen.getByRole("button", { name: back })).toBeTruthy();
+    // The name goes on with the shortcut.
+    const backButton = { name: new RegExp(`^${back}`) };
+    expect(screen.getByRole("button", backButton)).toBeTruthy();
     expect(await inMore(back)).toBe(false);
 
     // Range with three steps, refresh, Share, View, Edit and More: 440 px.
     await resize(400);
-    expect(screen.queryByRole("button", { name: back })).toBeNull();
+    expect(screen.queryByRole("button", backButton)).toBeNull();
     expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
     expect(await inMore(back)).toBe(true);
     expect(await inMore("Share")).toBe(false);
@@ -399,7 +401,7 @@ describe("the tools of the view in a narrow row", () => {
     expect(await inMore("Share")).toBe(true);
 
     await resize(1000);
-    expect(screen.getByRole("button", { name: back })).toBeTruthy();
+    expect(screen.getByRole("button", backButton)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
     expect(await inMore(back)).toBe(false);
   });
