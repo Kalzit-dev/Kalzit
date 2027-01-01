@@ -202,7 +202,8 @@ export function RoleHolders({
                   title={
                     holder.kind === "member" ? (
                       <>
-                        <PersonAvatar id={holder.id} name={holder.name} size="small" /> {holder.name}
+                        <PersonAvatar id={holder.id} name={holder.name} size="small" />{" "}
+                        {holder.name}
                       </>
                     ) : (
                       holder.name

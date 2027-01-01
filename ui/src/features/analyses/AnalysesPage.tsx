@@ -998,15 +998,17 @@ export function AnalysisList({
                     </span>
                   ) : item.createdBy === null ? null : (
                     <span className="analysis-row__owner">
-                      <span className="analysis-row__avatar"><PersonAvatar
-                        id={item.createdBy}
-                        name={
-                          item.createdBy === meId
-                            ? meName
-                            : (item.createdByName ?? t("analyses.list.unknownPerson"))
-                        }
-                        size="small"
-                      /></span>
+                      <span className="analysis-row__avatar">
+                        <PersonAvatar
+                          id={item.createdBy}
+                          name={
+                            item.createdBy === meId
+                              ? meName
+                              : (item.createdByName ?? t("analyses.list.unknownPerson"))
+                          }
+                          size="small"
+                        />
+                      </span>
                       {nameOf(item.createdBy, item.createdByName)}
                     </span>
                   )}
