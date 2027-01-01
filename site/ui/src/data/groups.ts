@@ -43,6 +43,7 @@ export const GROUPS: readonly Group[] = [
       "TagInput",
       "ColorInput",
       "FileDrop",
+      "PictureCrop",
       "Calendar",
       "Composer",
       "EditorFrame",
