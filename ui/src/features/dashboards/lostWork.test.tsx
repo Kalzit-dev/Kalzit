@@ -50,8 +50,15 @@ function saveElsewhere(stored: StoredDashboard) {
   });
 }
 
-/** As after a lost connection: everything on the page is read again. */
-const readAgain = (app: Rendered["app"]) => act(() => app.queryClient.invalidateQueries());
+/**
+ * As after a lost connection: everything on the page is read again. The query cache tells the page
+ * in a task of its own, so this waits for that too: what a test then finds is what was drawn.
+ */
+const readAgain = (app: Rendered["app"]) =>
+  act(async () => {
+    await app.queryClient.invalidateQueries();
+    await new Promise((done) => setTimeout(done, 0));
+  });
 
 async function openEditing() {
   const rendered = renderApp("/dashboards/d-main?edit=true");
@@ -117,9 +124,7 @@ describe("a newer version read while editing", () => {
     saveElsewhere(stored);
     await readAgain(app);
     await user.click(screen.getByRole("button", { name: "Finish editing" }));
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Discard changes" }),
-    );
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Discard" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Main by Anna" })).toBeTruthy();
     expect(screen.getByRole("article", { name: "Stock" })).toBeTruthy();
   });

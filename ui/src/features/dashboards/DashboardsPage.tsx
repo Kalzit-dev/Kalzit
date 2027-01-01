@@ -1043,9 +1043,7 @@ function DashboardList({
           </table>
         </div>
       )}
-      {list.isFetchNextPageError ? (
-        <FormAlert>{errorMessage(t, list.error)}</FormAlert>
-      ) : null}
+      {list.isFetchNextPageError ? <FormAlert>{errorMessage(t, list.error)}</FormAlert> : null}
       {list.hasNextPage ? (
         <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
           {t("dashboards.loadMore")}

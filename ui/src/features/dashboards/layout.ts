@@ -248,7 +248,9 @@ export function putBack(
     })
     .map((p) => p.id);
   // The uppermost first: each one that goes back makes room for the next.
-  for (const old of before.filter((p) => moved.includes(p.id)).sort((a, b) => a.grid.y - b.grid.y)) {
+  for (const old of before
+    .filter((p) => moved.includes(p.id))
+    .sort((a, b) => a.grid.y - b.grid.y)) {
     const taken = result.some(
       (p) => p.id !== old.id && p.rowId === old.rowId && overlaps(p.grid, old.grid),
     );

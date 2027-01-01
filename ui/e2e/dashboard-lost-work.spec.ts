@@ -90,10 +90,7 @@ function stored(id: string): Promise<Stored> {
 }
 
 /** Another person saves the dashboard; answers the new version. */
-function saveElsewhere(
-  id: string,
-  change: (model: StoredModel) => StoredModel,
-): Promise<number> {
+function saveElsewhere(id: string, change: (model: StoredModel) => StoredModel): Promise<number> {
   return withOwner(async (owner) => {
     const path = `/api/orgs/${owner.orgId}/dashboards/${id}`;
     const now = (await (await owner.context.get(path)).json()) as Stored;
@@ -105,8 +102,7 @@ function saveElsewhere(
   });
 }
 
-const card = (page: Page, id: string): Locator =>
-  page.locator(`article[data-panel-id="${id}"]`);
+const card = (page: Page, id: string): Locator => page.locator(`article[data-panel-id="${id}"]`);
 
 /** A panel's place as the page draws it. */
 async function placeOf(page: Page, id: string): Promise<Grid> {
@@ -254,7 +250,10 @@ test("DASH-1c unsaved changes outlive Undo of the panel saved just before", asyn
     .click();
   const undo = page.locator(".toast").getByRole("button", { name: t("common.undo") });
   await expect(undo).toBeVisible();
-  await page.getByRole("button", { name: t("dashboards.edit"), exact: true }).first().click();
+  await page
+    .getByRole("button", { name: t("dashboards.edit"), exact: true })
+    .first()
+    .click();
   const width = await widen(page, "p2");
   await undo.click();
   await expect.poll(async () => (await stored(id)).version).toBe(3);
@@ -423,7 +422,13 @@ test("DASH-6c a folder chosen in the settings can still be saved after Cancel", 
 test("DASH-7c new fixed values reach the bar and the panels while editing", async ({ page }) => {
   const id = await plain("Werte beim Bearbeiten", {
     variables: [
-      { name: "stage", label: "Stage", type: "custom", options: ["alpha", "beta"], current: "alpha" },
+      {
+        name: "stage",
+        label: "Stage",
+        type: "custom",
+        options: ["alpha", "beta"],
+        current: "alpha",
+      },
     ],
   });
   await signInOwner(page);
@@ -449,7 +454,13 @@ test("DASH-7c new fixed values reach the bar and the panels while editing", asyn
 test("DASH-7 a variable's new fixed values replace the old value in the bar", async ({ page }) => {
   const id = await plain("Neue feste Werte", {
     variables: [
-      { name: "stage", label: "Stage", type: "custom", options: ["alpha", "beta"], current: "alpha" },
+      {
+        name: "stage",
+        label: "Stage",
+        type: "custom",
+        options: ["alpha", "beta"],
+        current: "alpha",
+      },
     ],
     panels: [
       {
@@ -491,7 +502,10 @@ test("DASH-25 Undo of a duplicated panel puts the panels below back", async ({ p
   const before = await shownPanels(page);
   await panelMenu(page, "p1", /^Duplicate “/);
   await expect.poll(async () => (await shownPanels(page)).length).toBe(3);
-  await page.locator(".toast").getByRole("button", { name: t("common.undo") }).click();
+  await page
+    .locator(".toast")
+    .getByRole("button", { name: t("common.undo") })
+    .click();
   await expect.poll(async () => (await shownPanels(page)).length).toBe(2);
   await later(1_000);
   expect(await shownPanels(page), "the layout is as before the duplicate").toEqual(before);
@@ -573,7 +587,13 @@ test("CRAWL-11 on a phone a playlist's buttons stand below the row of a panel sh
     const boxes = await row.locator("button:visible").evaluateAll((buttons) =>
       buttons.map((button) => {
         const { left, right, top, bottom } = button.getBoundingClientRect();
-        return { name: button.getAttribute("aria-label") ?? button.textContent, left, right, top, bottom };
+        return {
+          name: button.getAttribute("aria-label") ?? button.textContent,
+          left,
+          right,
+          top,
+          bottom,
+        };
       }),
     );
     expect(boxes.length).toBeGreaterThan(5);
