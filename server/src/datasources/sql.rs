@@ -680,7 +680,13 @@ pub fn only_a_value(query: &serde_json::Value, engine: Engine, variable: &str) -
         match piece {
             Piece::Text(t) => text.push_str(t),
             Piece::Comment(_) => text.push(' '),
-            Piece::Variable(name) if *name == variable => text.push_str(VALUE_MARKER),
+            Piece::Variable(name) if *name == variable => {
+                // The parser takes a number or placeholder there, no name.
+                if after_fetch(&text) {
+                    text.push(':');
+                }
+                text.push_str(VALUE_MARKER);
+            }
             Piece::Variable(_) => text.push('1'),
             Piece::Identifier(_) => text.push_str(NAME_MARKER),
             Piece::Filter | Piece::TimeFilter(_) | Piece::UnixEpochFilter { .. } => text.push_str("(1 = 1)"),
@@ -719,7 +725,20 @@ fn compared_in_query(query: &Query) -> usize {
 
 /// Whether `limit` is the value marker and nothing else.
 fn is_the_value(limit: &Expr) -> bool {
-    matches!(limit, Expr::Identifier(name) if name.value == VALUE_MARKER)
+    match limit {
+        Expr::Identifier(name) => name.value == VALUE_MARKER,
+        Expr::Value(value) => {
+            matches!(&value.value, sqlparser::ast::Value::Placeholder(p) if p.strip_prefix(':') == Some(VALUE_MARKER))
+        }
+        _ => false,
+    }
+}
+
+/// Whether `text` ends with `FETCH FIRST` or `FETCH NEXT`.
+fn after_fetch(text: &str) -> bool {
+    let mut words = text.split_whitespace().rev();
+    let first = words.next().is_some_and(|w| w.eq_ignore_ascii_case("first") || w.eq_ignore_ascii_case("next"));
+    first && words.next().is_some_and(|w| w.eq_ignore_ascii_case("fetch"))
 }
 
 fn compared_in_set(set: &SetExpr) -> usize {
@@ -890,6 +909,7 @@ fn selected_column(
 /// Functions that read nothing but their arguments and the clock. Any other may be an aggregate, one a user
 /// made included, or count rows.
 const ROW_FUNCTIONS: &[&str] = &[
+    NAME_MARKER,
     "abs",
     "ascii",
     "atan",
