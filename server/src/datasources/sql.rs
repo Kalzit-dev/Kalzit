@@ -13,9 +13,9 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use sqlparser::ast::{
-    BinaryOperator, Distinct, Expr, Function, GroupByExpr, Ident, ObjectName, ObjectNamePart, OrderBy, Query, Select,
-    SelectItem, SetExpr, Statement, TableAlias, TableFactor, TableWithJoins, Visit, Visitor, WildcardAdditionalOptions,
-    WindowType, visit_expressions,
+    BinaryOperator, Distinct, Expr, Function, GroupByExpr, Ident, InTarget, ObjectName, ObjectNamePart, OrderBy, Query,
+    Select, SelectItem, SetExpr, Statement, TableAlias, TableFactor, TableWithJoins, Visit, Visitor,
+    WildcardAdditionalOptions, WindowType, visit_expressions,
 };
 use sqlparser::dialect::{
     BigQueryDialect, ClickHouseDialect, DatabricksDialect, Dialect, MsSqlDialect, MySqlDialect, OracleDialect,
@@ -738,13 +738,15 @@ fn compared_in_condition(condition: &Expr) -> usize {
         Expr::BinaryOp { left, op: And | Or, right } => {
             return compared_in_condition(left) + compared_in_condition(right);
         }
-        Expr::Exists { subquery, .. } | Expr::InSubquery { subquery, .. } => return compared_in_query(subquery),
+        Expr::Exists { subquery, .. } | Expr::In { target: InTarget::Subquery(subquery), .. } => {
+            return compared_in_query(subquery);
+        }
         Expr::BinaryOp { left, op: Eq | NotEq | Lt | LtEq | Gt | GtEq, right }
         | Expr::AnyOp { left, right, .. }
         | Expr::Like { expr: left, pattern: right, .. }
         | Expr::ILike { expr: left, pattern: right, .. } => vec![left, right],
         Expr::Between { expr, low, high, .. } => vec![expr, low, high],
-        Expr::InList { expr, list, .. } => std::iter::once(expr.as_ref()).chain(list).collect(),
+        Expr::In { expr, target: InTarget::List(list), .. } => std::iter::once(expr.as_ref()).chain(list).collect(),
         _ => return 0,
     };
     if sides.iter().all(|side| names_nothing(side)) { sides.into_iter().map(markers).sum() } else { 0 }
@@ -759,7 +761,8 @@ fn names_nothing(expr: &Expr) -> bool {
         let fine = match expr {
             Expr::Function(function) => matches!(function.name.0.as_slice(), [ObjectNamePart::Identifier(name)]
                 if ROW_FUNCTIONS.contains(&name.value.to_ascii_lowercase().as_str())),
-            Expr::Subquery(_) | Expr::Exists { .. } | Expr::InSubquery { .. } => false,
+            Expr::In { target, .. } => matches!(target, InTarget::List(_)),
+            Expr::Subquery(_) | Expr::Exists { .. } => false,
             Expr::Identifier(name) => column(name),
             Expr::CompoundIdentifier(parts) => parts.iter().all(column),
             _ => true,
@@ -3368,6 +3371,7 @@ mod tests {
             "SELECT * FROM kunden WHERE tableoid = $x",
             "SELECT * FROM kunden WHERE id = geheim($x)",
             "SELECT * FROM kunden WHERE id = (SELECT max(id) FROM lese($x))",
+            "SELECT * FROM kunden WHERE id IN (SELECT id FROM lese($x))",
             "SELECT * FROM kunden ORDER BY $x",
             "SELECT * FROM kunden WHERE ort = $x AND",
         ] {
