@@ -10,7 +10,7 @@
   "comments.loadFailed": "Die Kommentare ließen sich nicht laden. Versuche es noch einmal.",
   "comments.wholeDashboard": "Ganzes Dashboard",
   "comments.panelGone": "Ohne Panel · früher „{title}“",
-  "comments.groupNamed": "Kommentare: {title}",
+  "comments.groupLabel": "Kommentare: {title}",
   "comments.filter.state": "Zustand",
   "comments.filter.open": "Offen {count}",
   "comments.filter.resolved": "Erledigt {count}",

@@ -280,7 +280,7 @@ export default function CommentsDrawer({
               key={group.key}
               className="comments-drawer__group"
               // Not the panel's own name, which its region has already.
-              aria-label={t("comments.groupNamed", { title: group.title })}
+              aria-label={t("comments.groupLabel", { title: group.title })}
             >
               <h3 className="comments-drawer__heading">{group.title}</h3>
               {group.threads.map((thread) => (
