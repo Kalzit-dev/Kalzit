@@ -202,9 +202,15 @@
     "alerting",
     "core",
     "dashboards",
-    "datasources"
+    "datasources",
+    "datasources.connString"
   ],
-  "features/datasources/DataSourceForm.tsx": ["core", "dashboards", "datasources"],
+  "features/datasources/DataSourceForm.tsx": [
+    "core",
+    "dashboards",
+    "datasources",
+    "datasources.connString"
+  ],
   "features/datasources/DataSourcesPage.tsx": [
     "admin",
     "ai",
@@ -212,6 +218,7 @@
     "core",
     "dashboards",
     "datasources",
+    "datasources.connString",
     "graph",
     "graphCanvas",
     "provisioning"

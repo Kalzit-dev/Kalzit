@@ -17,6 +17,7 @@ export const AREAS = [
   "dashboards",
   "dashboardTools",
   "datasources",
+  "datasources.connString",
   "dependencies",
   "documents",
   "explore",
@@ -93,6 +94,7 @@ export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/dashboards.json") &
   typeof import("./en/dashboardTools.json") &
   typeof import("./en/datasources.json") &
+  typeof import("./en/datasources.connString.json") &
   typeof import("./en/dependencies.json") &
   typeof import("./en/documents.json") &
   typeof import("./en/explore.json") &
