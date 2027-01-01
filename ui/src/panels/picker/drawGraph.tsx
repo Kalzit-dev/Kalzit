@@ -1,6 +1,6 @@
 import type { Edge, Node } from "../../api/generated/shapes";
 import { type GraphPanelOptions, LABEL_TONES } from "../graph/options";
-import { at, BOX, Bar } from "./draw";
+import { at, Bar, BOX } from "./draw";
 import type { MiniInput } from "./entry";
 import type { GraphSample } from "./sample";
 

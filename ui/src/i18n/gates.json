@@ -443,6 +443,7 @@
     "panels",
     "picker"
   ],
+  "panels/picker/drawGraph.tsx": ["core", "panels"],
   "panels/timeseries/UplotTimeSeriesChart.tsx": ["annotations", "core", "dashboards", "panels"],
   "panels/trace/TracePanel.tsx": [
     "access",
@@ -455,6 +456,7 @@
     "panels",
     "traces"
   ],
+  "panels/trace/mini.tsx": ["core"],
   "shell/AllOrgsDialog.tsx": ["shell"],
   "shell/ServerAdminBand.tsx": ["shell"],
   "shell/ShortcutsHelp.tsx": ["shortcuts"]
