@@ -64,6 +64,7 @@ import { shortcutText } from "../../shortcuts/registry";
 import { AccessDialog } from "../admin/access";
 import type { CommentsDrawerProps } from "../comments/CommentsDrawer";
 import type { CommentsSyncProps } from "../comments/CommentsSync";
+import { keptDrafts } from "../comments/drafts";
 import { CommentsContext, CommentsHub, useCommentsButton } from "../comments/hub";
 import { datasourcesQuery } from "../datasources/api";
 import { preloadCodeEditor } from "../datasources/editors/CodeEditor";
@@ -482,9 +483,14 @@ export function DashboardScreen({
   const { t } = useI18n();
   // What the dashboard's parts share about its comments; it outlives a saved version, so the
   // drawer and what was typed in it stay. Kiosk and TV show none.
-  const [comments, setComments] = useState(() => ({ dashboardId, hub: new CommentsHub() }));
+  const userId = appRoute.useRouteContext().me.id;
+  const newComments = () => ({
+    dashboardId,
+    hub: new CommentsHub(keptDrafts(userId, orgId, dashboardId)),
+  });
+  const [comments, setComments] = useState(newComments);
   if (comments.dashboardId !== dashboardId) {
-    setComments({ dashboardId, hub: new CommentsHub() });
+    setComments(newComments());
   }
   const { hub } = comments;
   const commentsOn = useTogether().comments && display.mode === "normal";

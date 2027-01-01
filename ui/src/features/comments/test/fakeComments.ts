@@ -15,6 +15,10 @@ export interface FakeCommentsState {
   requests: string[];
   /** The bodies of what was written. */
   written: Record<string, unknown>[];
+  /** The server answers writes only once this is over. */
+  holdWrites: Promise<unknown> | null;
+  /** The dashboard may not be read any more, or is gone. */
+  lost: 403 | 404 | null;
   /** Refuses the next write. */
   refuse: { status: number; code: string; reason: string; params?: Record<string, string> } | null;
 }
@@ -64,6 +68,8 @@ export function commentsFake(): FakeArea<FakeCommentsState> {
     threads: [],
     requests: [],
     written: [],
+    holdWrites: null,
+    lost: null,
     refuse: null,
   };
   let nextId = 1;
@@ -88,6 +94,9 @@ export function commentsFake(): FakeArea<FakeCommentsState> {
     const [area, , routes, id, action] = route.split("/").slice(4);
     if (area !== "dashboards" || routes !== "comments") return undefined;
     state.requests.push(`${method} ${route}`);
+    if (state.lost !== null) {
+      return error(state.lost, state.lost === 403 ? "forbidden" : "not_found");
+    }
     if (!state.on) return refused(409, { code: "conflict", reason: "comments.off" });
     if (method === "GET" && id === undefined) {
       const wanted = state.threads.filter(
@@ -149,5 +158,12 @@ export function commentsFake(): FakeArea<FakeCommentsState> {
     return answer(thread.id);
   }
 
-  return { state, handle };
+  return {
+    state,
+    handle: (request) => {
+      const held = request.method === "GET" ? null : state.holdWrites;
+      const done = handle(request);
+      return held === null || done === undefined ? done : held.then(() => done);
+    },
+  };
 }

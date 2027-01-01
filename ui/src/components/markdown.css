@@ -5,8 +5,15 @@
     color: var(--text-muted);
   }
 
-  /* Who is mentioned in a comment: weight, no colour; the name stays in one direction. */
+  /*
+   * Who is mentioned in a comment: on a neutral ground that no typed text can have, so that a bold
+   * "@name" is not taken for a mention. No accent; the name stays in one direction.
+   */
   .md-mention {
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-sm);
+    box-decoration-break: clone;
+    background: var(--bg-active);
     font-weight: var(--font-weight-semibold);
   }
 

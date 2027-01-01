@@ -5,6 +5,7 @@ import { liveClient } from "../../live/client";
 import { errorReason } from "../datasources/reasons";
 import { refreshAll, refreshThread, summaryQuery } from "./cache";
 import type { CommentsHub } from "./hub";
+import { useLost } from "./useLost";
 
 /** The first wait before following is asked for again, doubled up to the last. */
 export const FOLLOW_AGAIN_MS = 30_000;
@@ -31,6 +32,7 @@ export default function CommentsSync({ orgId, dashboardId, trashed, hub }: Comme
   const scope = { orgId, dashboardId };
   const summary = useQuery(summaryQuery(scope));
   const { data, error } = summary;
+  useLost(scope, hub, error);
   useEffect(() => {
     if (data !== undefined) {
       const { counts, ...access } = data;

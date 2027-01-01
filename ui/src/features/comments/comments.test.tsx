@@ -3,9 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installFakeLive } from "../../test/fakeLive";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
+import { pickOption } from "../../test/select";
 import { emptyModel, type PanelModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
+import { copyForImage } from "../../panels/image";
 import { FOLLOW_AGAIN_MS } from "./CommentsSync";
+import { forgetKeptDrafts } from "./drafts";
 import { type FakeCommentsState, fakeComment, fakeThread, JONAS } from "./test/fakeComments";
 
 /** The comments of a dashboard through the whole app, the live socket played by the test. */
@@ -19,6 +22,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   live.reset();
+  forgetKeptDrafts();
   vi.useRealTimers();
 });
 
@@ -91,6 +95,103 @@ describe("comments on a dashboard", () => {
     expect(comments.written).toEqual([{ text: "Fan replaced", panelId: "p1" }]);
     expect(screen.getByRole("button", { name: "2 open comments on “Inlet”" })).toBeTruthy();
   });
+
+  it("leaves the mark out of the panel's picture", async () => {
+    setup();
+    const mark = await screen.findByRole("button", { name: "1 open comment on “Inlet”" });
+    const card = screen.getByRole("article", { name: "Inlet" });
+    expect(card.contains(mark)).toBe(true);
+    const copy = copyForImage(card) as HTMLElement;
+    expect(copy.textContent).toContain("Hello");
+    expect(copy.querySelector('[aria-label^="1 open comment"]')).toBeNull();
+  });
+
+  it("keeps a text, and the time with it, with what it was written about", async () => {
+    const { user, comments } = setup((state) => {
+      state.threads = [];
+    });
+    const side = await openAll(user);
+    const whole = { name: "Comment on the whole dashboard" };
+    await user.type(within(side).getByRole("textbox", whole), "For all");
+    // Picked in the filter, the panel has a field of its own.
+    await pickOption(user, within(side).getByRole("combobox", { name: "Panel" }), "Inlet");
+    const about = await drawer("Comments · Inlet");
+    const field = within(about).getByRole("textbox", { name: "Comment on “Inlet”" });
+    expect((field as HTMLTextAreaElement).value).toBe("");
+    await user.click(within(about).getByRole("button", { name: "Time range" }));
+    await user.type(field, "For the panel{Enter}");
+    await within(about).findByText("For the panel");
+    expect(comments.written).toEqual([
+      { text: "For the panel", panelId: "p1", timeRange: expect.anything() },
+    ]);
+    // Back at the whole dashboard, its text is there and carries no time.
+    await user.click(within(about).getByRole("button", { name: "On the whole dashboard" }));
+    const again = within(about).getByRole("textbox", whole);
+    expect((again as HTMLTextAreaElement).value).toBe("For all");
+    await waitFor(() => expect(document.activeElement).toBe(again));
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(comments.written).toHaveLength(2));
+    expect(comments.written[1]).toEqual({ text: "For all" });
+  });
+
+  it("sends a comment once, also when the drawer is closed and opened meanwhile", async () => {
+    let arrive = () => {};
+    const { user, comments } = setup((state) => {
+      state.threads = [];
+      state.holdWrites = new Promise<void>((resolve) => {
+        arrive = resolve;
+      });
+    });
+    const named = { name: "Comment on the whole dashboard" };
+    const side = await openAll(user);
+    await user.type(within(side).getByRole("textbox", named), "Once{Enter}");
+    await waitFor(() => expect(comments.written).toHaveLength(1));
+    await user.click(within(side).getByRole("button", { name: "Close" }));
+    const again = await openAll(user);
+    const field = within(again).getByRole("textbox", named) as HTMLTextAreaElement;
+    expect(field.value).toBe("Once");
+    await user.type(field, "{Enter}");
+    // What is typed meanwhile is the next comment.
+    await user.type(field, " and more");
+    await act(async () => arrive());
+    await waitFor(() => expect(field.value).toBe("and more"));
+    expect(comments.written).toEqual([{ text: "Once" }]);
+  });
+
+  it("keeps an unsent text while the person is on another page", async () => {
+    const { user, app } = setup();
+    const named = { name: "Comment on the whole dashboard" };
+    await user.type(within(await openAll(user)).getByRole("textbox", named), "Half a th");
+    await act(() => app.router.navigate({ to: "/dashboards" }));
+    await waitFor(() => expect(screen.queryByRole("textbox", named)).toBeNull());
+    await act(() =>
+      app.router.navigate({ to: "/dashboards/$dashboardId", params: { dashboardId: "d-main" } }),
+    );
+    const field = within(await openAll(user)).getByRole("textbox", named);
+    expect((field as HTMLTextAreaElement).value).toBe("Half a th");
+  });
+
+  it.each([403, 404] as const)(
+    "takes the comments off the screen once they may not be read (%i)",
+    async (status) => {
+      const { user, comments } = setup();
+      const side = await openAll(user);
+      await within(side).findByText("warm");
+      await waitFor(() => expect(live.sockets).toHaveLength(1));
+      const socket = live.last();
+      act(() => socket.open());
+      const follow = socket.sent.find((message) => message.type === "comments");
+      comments.lost = status;
+      act(() => socket.receive({ type: "comments", id: String(follow?.id) }));
+      await waitFor(() => expect(within(side).queryByText("warm")).toBeNull());
+      expect(await within(side).findByRole("alert")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /open comment on/ })).toBeNull();
+      // It does not keep asking.
+      const asked = comments.requests.length;
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(comments.requests.length).toBe(asked);
+    },
+  );
 
   it("keeps what was typed when the server refuses it, and says why", async () => {
     const { user } = setup((state) => {

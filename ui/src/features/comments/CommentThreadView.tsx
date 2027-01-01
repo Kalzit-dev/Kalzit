@@ -27,6 +27,7 @@ import {
 } from "./api";
 import { CommentWriter } from "./CommentWriter";
 import { applyAnswer, type CommentsScope, refreshAll } from "./cache";
+import { isWriting, useWriting } from "./drafts";
 import type { CommentsHub } from "./hub";
 import { type MentionWords, mentionParts, toDraft } from "./mentionText";
 import "./comments.css";
@@ -82,7 +83,9 @@ export function CommentThreadView({
   const { t, language, dateLocale, timeZone } = useI18n();
   const client = useQueryClient();
   const words = useMentionWords();
-  const [answering, setAnswering] = useState(hub.drafts.has(`answer:${thread.id}`));
+  const answerPlace = `answer:${thread.id}`;
+  const [opened, setOpened] = useState(false);
+  const answering = useWriting(hub.drafts, answerPlace, isWriting) || opened;
   const [unfolded, setUnfolded] = useState(false);
   const answerRef = useRef<HTMLButtonElement>(null);
   const { orgId, dashboardId } = scope;
@@ -209,14 +212,14 @@ export function CommentThreadView({
       {access.mayWrite && answering && !resolved ? (
         <CommentWriter
           hub={hub}
-          place={`answer:${thread.id}`}
+          place={answerPlace}
           label={t("comments.answerTo", { name: firstName })}
           placeholder={t("comments.answerPlaceholder")}
           submitLabel={t("comments.answer")}
           focusOnOpen
           onSend={async (text) => take(await answerThread(orgId, dashboardId, thread.id, text))}
           onSent={() => {
-            setAnswering(false);
+            setOpened(false);
             requestAnimationFrame(() => answerRef.current?.focus());
           }}
           controls={
@@ -224,8 +227,8 @@ export function CommentThreadView({
               variant="ghost"
               size="small"
               onClick={() => {
-                hub.drafts.delete(`answer:${thread.id}`);
-                setAnswering(false);
+                hub.drafts.forget(answerPlace);
+                setOpened(false);
                 requestAnimationFrame(() => answerRef.current?.focus());
               }}
             >
@@ -236,7 +239,7 @@ export function CommentThreadView({
       ) : (
         <div className="comment-thread__actions">
           {!access.mayWrite || resolved ? null : (
-            <Button ref={answerRef} variant="ghost" size="small" onClick={() => setAnswering(true)}>
+            <Button ref={answerRef} variant="ghost" size="small" onClick={() => setOpened(true)}>
               {t("comments.answer")}
             </Button>
           )}
@@ -295,7 +298,8 @@ function CommentView({
   const { t } = useI18n();
   const { orgId, dashboardId } = scope;
   const place = `edit:${comment.id}`;
-  const [editing, setEditing] = useState(hub.drafts.has(place));
+  const [opened, setOpened] = useState(false);
+  const editing = useWriting(hub.drafts, place, isWriting) || opened;
   const [deleting, setDeleting] = useState(false);
   const remove = useMutation({
     mutationFn: () => deleteComment(orgId, dashboardId, comment.id),
@@ -323,7 +327,7 @@ function CommentView({
       key: "edit",
       label: t("comments.edit"),
       icon: "edit",
-      onSelect: () => setEditing(true),
+      onSelect: () => setOpened(true),
     });
   }
   if (comment.own || access.mayModerate) {
@@ -336,8 +340,8 @@ function CommentView({
     });
   }
   const stopEditing = () => {
-    hub.drafts.delete(place);
-    setEditing(false);
+    hub.drafts.forget(place);
+    setOpened(false);
   };
 
   return (
@@ -373,6 +377,7 @@ function CommentView({
             label={t("comments.editLabel")}
             submitLabel={t("comments.save")}
             initial={toDraft(comment.text, comment.mentions, words)}
+            whole
             focusOnOpen
             onSend={async (text) =>
               onAnswer(await changeComment(orgId, dashboardId, comment.id, text))

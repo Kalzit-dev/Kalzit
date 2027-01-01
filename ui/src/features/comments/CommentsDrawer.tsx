@@ -16,7 +16,9 @@ import { type CommentThread, createThread, type ReadOnly, type TimeSpan } from "
 import { CommentThreadView } from "./CommentThreadView";
 import { CommentWriter } from "./CommentWriter";
 import { applyAnswer, type CommentsScope, listQuery, threadQuery } from "./cache";
+import { newPlace, useWriting } from "./drafts";
 import { type CommentsHub, useCommentsState } from "./hub";
+import { useLost } from "./useLost";
 import "./comments.css";
 
 export interface CommentsDrawerProps {
@@ -83,8 +85,9 @@ export default function CommentsDrawer({
   const bodyRef = useRef<HTMLDivElement>(null);
   const writerRef = useRef<HTMLTextAreaElement>(null);
   const threadRef = useRef<HTMLElement>(null);
-  const { access, counts, filter, selected, target, span, focus } = useCommentsState(hub);
+  const { access, counts, filter, selected, target, focus } = useCommentsState(hub);
   const list = useInfiniteQuery(listQuery(scope, filter));
+  useLost(scope, hub, list.error);
   const threads = list.data?.pages.flatMap((page) => page.items) ?? [];
   // A thread that a link names may be resolved or on a later page: it stands first then.
   const missing =
@@ -122,6 +125,8 @@ export default function CommentsDrawer({
 
   const targetTitle = target === null ? undefined : titles.get(target);
   const about = targetTitle === undefined ? null : target;
+  const place = newPlace(about);
+  const span = useWriting(hub.drafts, place, (writing) => writing.span);
   const spanText = (value: TimeSpan) =>
     shortRangeLabel(
       t,
@@ -148,7 +153,8 @@ export default function CommentsDrawer({
         access === null ? null : access.mayWrite ? (
           <CommentWriter
             hub={hub}
-            place="new"
+            key={place}
+            place={place}
             label={
               about === null
                 ? t("comments.write.dashboard")
@@ -161,11 +167,11 @@ export default function CommentsDrawer({
             }
             submitLabel={t("comments.write.send")}
             fieldRef={writerRef}
-            onSend={async (text) => {
+            onSend={async (text, timeRange) => {
               const answer = await createThread(scope.orgId, scope.dashboardId, {
                 text,
                 panelId: about,
-                timeRange: span,
+                timeRange,
               });
               if (answer.thread !== null) {
                 applyAnswer(client, scope, answer.thread.id, answer);
@@ -174,7 +180,6 @@ export default function CommentsDrawer({
                 }
               }
             }}
-            onSent={() => hub.set({ span: null })}
             controls={
               <>
                 <Button
@@ -183,12 +188,12 @@ export default function CommentsDrawer({
                   icon="clock"
                   pressed={span !== null}
                   title={t("comments.write.spanHint")}
-                  onClick={() => hub.set({ span: span === null ? range : null })}
+                  onClick={() => hub.drafts.set(place, { span: span === null ? range : null })}
                 >
                   {span === null ? t("comments.write.span") : spanText(span)}
                 </Button>
                 {about === null ? null : (
-                  <Button variant="ghost" size="small" onClick={() => hub.set({ target: null })}>
+                  <Button variant="ghost" size="small" onClick={() => hub.compose(null)}>
                     {t("comments.write.toDashboard")}
                   </Button>
                 )}

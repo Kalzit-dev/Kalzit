@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Prose } from "./Prose";
@@ -7,6 +9,17 @@ const status = () => screen.getByRole("status").textContent;
 describe("Prose", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("gives a mention a look that a name typed in bold cannot have", () => {
+    const id = "0b7c1f3e-5a77-4a53-9d0e-1f2a3b4c5d6e";
+    const { container } = render(
+      <Prose text={`@[user:${id}] **@Jonas Brandt**`} mention={() => "Jonas Brandt"} />,
+    );
+    expect(container.querySelector("strong")?.textContent).toBe("@Jonas Brandt");
+    expect(container.querySelectorAll(".md-mention")).toHaveLength(1);
+    const css = readFileSync(resolve(import.meta.dirname, "markdown.css"), "utf8");
+    expect(/\.md-mention \{[^}]*background: var\(--bg-active\)/.test(css)).toBe(true);
   });
 
   it("lets Tab reach code and a table by name while they are wider than the text", () => {

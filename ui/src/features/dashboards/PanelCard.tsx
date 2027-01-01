@@ -431,6 +431,7 @@ export function PanelCard({
             timeEnd: commentPlace.span.to,
             text: t("comments.spanMark"),
             tags: [],
+            screenOnly: true,
           },
         ];
   const annotations: PanelAnnotations | null =
