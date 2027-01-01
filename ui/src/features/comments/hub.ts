@@ -1,5 +1,5 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
-import type { CommentAccess, CommentCounts, ThreadFilter, TimeSpan } from "./api";
+import type { CommentAccess, CommentCounts, CommentThread, ThreadFilter, TimeSpan } from "./api";
 import { CommentDrafts } from "./drafts";
 
 /**
@@ -97,7 +97,16 @@ export class CommentsHub {
     this.set({ target, focus: this.focused("compose") });
   }
 
-  /** One thread, from a link. */
+  /** Opens one thread up, its panel tinted and its time shown there; `null` closes it again. */
+  select(thread: CommentThread | null): void {
+    const panelId = thread?.panelId ?? null;
+    this.set({
+      selected: thread?.id ?? null,
+      place: panelId === null ? null : { panelId, span: thread?.timeRange ?? null },
+    });
+  }
+
+  /** One thread, from a link; the drawer selects it once it has arrived. */
   showThread(threadId: string): void {
     this.set({
       open: true,

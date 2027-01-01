@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { type ReactNode, type Ref, useState, useSyncExternalStore } from "react";
+import { type ReactNode, type Ref, useRef, useState, useSyncExternalStore } from "react";
 import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
@@ -70,6 +70,17 @@ function useMentionWords(): MentionWords {
   return { person: t("comments.deletedPerson"), team: t("comments.hiddenTeam") };
 }
 
+/** Before a thread leaves the list: the focus on its button goes to the thread after it, or before. */
+function passFocus(button: HTMLElement | null): void {
+  if (button === null || document.activeElement !== button) return;
+  const body = button.closest<HTMLElement>(".comments-drawer__body");
+  const heads = [
+    ...(body?.querySelectorAll<HTMLElement>(".comment-thread__about h3 button") ?? []),
+  ];
+  const at = heads.findIndex((head) => head.closest("article")?.contains(button));
+  (heads[at + 1] ?? heads[at - 1] ?? body)?.focus();
+}
+
 interface ThreadProps {
   scope: CommentsScope;
   hub: CommentsHub;
@@ -120,13 +131,13 @@ export function CommentThreadView({
   const firstName = first?.author?.name ?? t("comments.deletedPerson");
   const take = (answer: ThreadAnswer) => applyAnswer(client, scope, thread.id, answer);
 
+  const doneRef = useRef<HTMLButtonElement>(null);
   const resolve = useMutation({
     mutationFn: (done: boolean) => setResolved(orgId, dashboardId, thread.id, done),
     onSuccess: (answer, done) => {
+      passFocus(doneRef.current);
       take(answer);
-      if (selected) {
-        hub.set({ selected: null, place: null });
-      }
+      if (selected) hub.select(null);
       showToast({
         message: t(done ? "comments.resolved" : "comments.reopened"),
         ...(done ? { undo: () => resolve.mutate(false) } : {}),
@@ -139,11 +150,7 @@ export function CommentThreadView({
     },
   });
 
-  const select = () => {
-    const { panelId, timeRange } = thread;
-    const place = panelId === null ? null : { panelId, span: timeRange };
-    hub.set({ selected: thread.id, place });
-  };
+  const select = () => hub.select(thread);
 
   async function copyLink() {
     const url = new URL(`/dashboards/${encodeURIComponent(dashboardId)}`, window.location.origin);
@@ -205,6 +212,10 @@ export function CommentThreadView({
         const inside = target instanceof Element && currentTarget.contains(target);
         if (inside && !selected && target.closest("a, button") === null) select();
       }}
+      onInput={() => {
+        // So its field stays under the hand, also once it is empty again.
+        if (!selected) select();
+      }}
     >
       <div className="comment-thread__head">
         <div className="comment-thread__about">
@@ -214,7 +225,7 @@ export function CommentThreadView({
               size="small"
               icon={icon}
               aria-expanded={open}
-              onClick={() => (selected ? hub.set({ selected: null, place: null }) : select())}
+              onClick={() => hub.select(selected ? null : thread)}
             >
               <span className="truncate" title={about}>
                 {about}
@@ -230,6 +241,7 @@ export function CommentThreadView({
         {access.mayWrite ? (
           <div className="comment-thread__done">
             <IconButton
+              ref={doneRef}
               icon={resolved ? "undo" : "check"}
               label={t(resolved ? "comments.reopen" : "comments.resolve")}
               shape="round"

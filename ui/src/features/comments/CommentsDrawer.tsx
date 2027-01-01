@@ -100,7 +100,7 @@ export default function CommentsDrawer({
   const linked = useQuery({ ...threadQuery(scope, selected ?? ""), enabled: missing });
   const first = missing ? (linked.data?.thread ?? null) : null;
   const gone = missing && (linked.isError || (linked.data !== undefined && first === null));
-  const found = selected !== null && (first !== null || (!missing && list.data !== undefined));
+  const found = selected === null ? null : (threads.find(chosen) ?? first);
 
   const titles = new Map(panels.map((panel) => [panel.id, panel.title]));
   const types = new Map(panels.map((panel) => [panel.id, panel.type]));
@@ -119,15 +119,16 @@ export default function CommentsDrawer({
     if (request === 0) return;
     (at === "compose" && writerRef.current !== null ? writerRef : bodyRef).current?.focus();
   }, [at, request]);
-  // The thread of a link comes into view once, when it has arrived.
+  // The thread of a link is selected and comes into view once, when it has arrived.
   const shownRequest = useRef(0);
   useEffect(() => {
-    if (at === "thread" && found && shownRequest.current !== request) {
+    if (at === "thread" && found !== null && shownRequest.current !== request) {
       shownRequest.current = request;
+      hub.select(found);
       threadRef.current?.focus({ preventScroll: true });
       threadRef.current?.scrollIntoView({ block: "nearest" });
     }
-  }, [at, found, request]);
+  }, [at, found, hub, request]);
 
   const targetTitle = target === null ? undefined : titles.get(target);
   const about = targetTitle === undefined ? null : target;

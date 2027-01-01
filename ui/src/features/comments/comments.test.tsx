@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copyForImage } from "../../panels/image";
 import { installFakeLive } from "../../test/fakeLive";
@@ -7,6 +7,7 @@ import { renderApp } from "../../test/renderApp";
 import { emptyModel, type PanelModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { FOLLOW_AGAIN_MS } from "./CommentsSync";
+import { CommentsHub, usePanelPlace } from "./hub";
 import { forgetKeptDrafts } from "./keptDrafts";
 import { type FakeCommentsState, fakeComment, fakeThread, JONAS } from "./test/fakeComments";
 
@@ -130,6 +131,13 @@ describe("comments on a dashboard", () => {
     expect(inlet?.getAttribute("aria-current")).toBeNull();
     const field = within(inlet as HTMLElement).getByRole("textbox") as HTMLTextAreaElement;
     expect(field.value).toBe("Half an ans");
+    // Typing in it chooses its thread, so the field stays while it is empty.
+    await user.clear(field);
+    expect(inlet?.getAttribute("aria-current")).toBe("true");
+    expect(document.activeElement).toBe(field);
+    // Emptied, it is no draft that would keep the field there.
+    await user.click(within(whole as HTMLElement).getByRole("button", { name: "Whole dashboard" }));
+    expect(within(inlet as HTMLElement).queryByRole("textbox")).toBeNull();
   });
 
   it("copies a thread's link from the menu of its first comment", async () => {
@@ -360,6 +368,55 @@ describe("comments on a dashboard", () => {
     expect(await within(side).findByText("Long done")).toBeTruthy();
     await waitFor(() => expect(document.activeElement?.tagName).toBe("ARTICLE"));
     await waitFor(() => expect(app.router.state.location.search).not.toHaveProperty("comment"));
+  });
+
+  it.each(["t1", "a1"])("tints the panel of the thread a link names (%s)", async (id) => {
+    setup((state) => {
+      state.threads[0]?.comments.push(fakeComment("a1", "An answer"));
+    }, `?comment=${id}`);
+    await within(await drawer()).findByText("An answer");
+    const card = screen.getByRole("article", { name: "Inlet" });
+    await waitFor(() => expect(card.classList.contains("panel-card--selected")).toBe(true));
+  });
+
+  it("shows the time of the selected thread on its panel only", () => {
+    const hub = new CommentsHub();
+    const inlet = renderHook(() => usePanelPlace(hub, "p1"));
+    const other = renderHook(() => usePanelPlace(hub, "p2"));
+    const timeRange = { from: 1, to: 2 };
+    act(() => {
+      hub.showThread("t1");
+      hub.select(fakeThread("t1", [], { panelId: "p1", timeRange }));
+    });
+    expect(inlet.result.current).toEqual({ chosen: true, span: timeRange });
+    expect(other.result.current).toEqual({ chosen: false, span: null });
+    act(() => hub.select(null));
+    expect(inlet.result.current).toEqual({ chosen: false, span: null });
+  });
+
+  it("gives the focus to the next thread when one is done or reopened, or to the list", async () => {
+    const { user } = setup();
+    const side = await openAll(user);
+    await within(side).findByText("warm");
+    const press = async (name: string) => {
+      const [button] = within(side).getAllByRole("button", { name });
+      act(() => button?.focus());
+      await user.keyboard("{Enter}");
+    };
+    const list = () => side.querySelector(".comments-drawer__body");
+    await press("Mark as resolved");
+    await waitFor(() => expect(within(side).queryByText("warm")).toBeNull());
+    expect(document.activeElement).toBe(
+      within(side).getByRole("button", { name: "Whole dashboard" }),
+    );
+    await press("Mark as resolved");
+    await within(side).findByRole("heading", { name: "No comments yet" });
+    expect(document.activeElement).toBe(list());
+    await user.click(within(side).getByRole("tab", { name: "Resolved 2" }));
+    await within(side).findByText("warm");
+    await press("Reopen");
+    await waitFor(() => expect(within(side).getAllByRole("article")).toHaveLength(1));
+    expect(document.activeElement?.closest("article")).toBe(within(side).getByRole("article"));
   });
 
   it("says so when a linked thread is gone", async () => {

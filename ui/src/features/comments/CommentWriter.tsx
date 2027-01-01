@@ -107,7 +107,8 @@ export function CommentWriter({
     onError: (failure) => drafts.failed(place, failure),
   });
   const write = (next: MentionDraft) => {
-    drafts.set(place, { draft: next, error: null });
+    // An emptied field is no draft, except for a comment that is changed: that starts with its text.
+    drafts.set(place, { draft: next.text === "" && !whole ? null : next, error: null });
   };
 
   // Behind a name that was put in, before the next key arrives.
