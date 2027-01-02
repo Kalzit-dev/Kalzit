@@ -26,7 +26,7 @@ const LIMITS: Record<string, number> = {
   "Open the account menu": 40,
   "Open a dialog": 50,
   "Change to a list of 300": 190,
-  "Change to the alert rules": 750,
+  "Change to the alert rules": 540,
   "Refresh 20 panels: first answer": 180,
   "Choose a time range: 20 panels updated": 750,
   "Open a panel's menu in edit mode": 100,

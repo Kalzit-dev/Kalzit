@@ -570,22 +570,37 @@ Nothing here needs to be shorter but the sign-in.
 `ui/e2e/snappy/guard.snappy.ts` measures eight interactions nine times each, at 1280 px and 4x, after two rounds that do not
 count. The number is the median; on a machine slower than the reference (a fixed script takes 140 ms, as in the bundle
 budget's page load test) it is divided by how much slower, on a faster one it stays. It only reports; with `SNAPPY_GUARD=1` a
-number over its limit fails. Six runners, the same build:
+number over its limit fails, and it then refuses any profile but `1280-4x`. It fails in any case when what a step waits for
+does not come, when a panel shows an error, and when the calibration is more than three times the reference.
 
-| Interaction | As measured | At the reference | Median | Limit |
+It sees changes of the document only. What is drawn on a canvas (time series) or inside an SVG is not in the numbers, and a
+request counts as answered when its headers arrive. "20 panels updated" is therefore not "20 charts drawn": slower drawing of
+a chart can go unseen.
+
+First measured on the kit's branch with six runners (run 52989400531); measured again on 2027-01-02 on main with the full
+width and faster loading (#1067) and the new Explore (#1028), with two runners (run 53305042766):
+
+| Interaction | Six runners, before: median | Now, at the reference | Limit before | Limit |
 |---|---|---|---|---|
-| Open the account menu | 21 to 29 | 21 to 28 | 24 | 40 |
-| Open a dialog | 23 to 35 | 23 to 33 | 30 | 50 |
-| Change to a list of 300 | 113 to 166 | 113 to 152 | 125 | 190 |
-| Change to the alert rules | 390 to 620 | 390 to 582 | 477 | 750 |
-| Refresh 20 panels: first answer | 107 to 153 | 107 to 147 | 115 | 180 |
-| Choose a time range: 20 panels drawn | 433 to 636 | 433 to 611 | 487 | 750 |
-| Open a panel's menu in edit mode | 53 to 79 | 53 to 74 | 66 | 100 |
-| A key in the query editor | 22 to 32 | 22 to 32 | 24 | 40 |
+| Open the account menu | 24 | 29, 33 | 40 | 40 |
+| Open a dialog | 30 | 30, 33 | 50 | 50 |
+| Change to a list of 300 | 125 | 192, 207 | 190 | 190 |
+| Change to the alert rules | 477 | 338, 357 | 750 | 540 |
+| Refresh 20 panels: first answer | 115 | 141, 141 | 180 | 180 |
+| Choose a time range: 20 panels updated | 487 | 492, 532 | 750 | 750 |
+| Open a panel's menu in edit mode | 66 | 70, 74 | 100 | 100 |
+| A key in the query editor | 24 | 27, 28 | 40 | 40 |
 
-The limits are about 1.5 times the median of the six, rounded up, and never under the slowest one seen. Another six runners, measured before, all stay under these limits too. With `SNAPPY_GUARD=1` all eight were kept (run 53000519019). So the guard finds an interaction
-that became half as slow again, not one that lost 10 %. It is not part of the gate; it should first run there as a report only for
-two weeks before it may block. When a finding is fixed its limit comes down in the same pull request.
+A limit is about 1.5 times the median, rounded up, never under the slowest one seen, and it only comes down: where 1.5 times
+the new numbers would be higher, it stays. So the guard finds an interaction that became half as slow again, not one that lost
+10 %. By the same margin it would not see the loss of what #1067 won on Refresh and the time range, and hardly on the alert
+rules (477 before).
+
+**Open:** the list of 300 is over its limit on both new runners (192 and 207 ms against 190, from a median of 125). The limit
+is not raised; the cause was not looked up.
+
+The guard is not part of the gate and nothing fails a pull request over it. It stays report-only for two weeks, from
+2027-01-02; only after that may it block. When a finding is fixed its limit comes down in the same pull request.
 
 ## Not measured
 
