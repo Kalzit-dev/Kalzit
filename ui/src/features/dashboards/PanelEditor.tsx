@@ -303,6 +303,8 @@ const INTERPLAY_EDITOR = pieceSource<InterplayEditorProps>(() =>
 export function preloadPanelEditor(): void {
   void preloadCodeEditor()?.catch(() => undefined);
   preloadPiece(INTERPLAY_EDITOR);
+  // Loaded by the time it is chosen, so the choice draws at once.
+  preloadPiece(ANALYSIS_PICKER);
 }
 
 /**
