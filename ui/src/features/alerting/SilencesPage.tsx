@@ -60,7 +60,11 @@ export function SilencesPage() {
   if (opened !== null && opened.address !== address) {
     setOpened(null);
   } else if (opened === null && address !== null) {
-    const start = startOf(search, fromRule.data, fromRule.fetchStatus === "idle");
+    const start = startOf(
+      search,
+      fromRule.data,
+      fromRule.isSuccess && fromRule.fetchStatus === "idle",
+    );
     if (start !== null) setOpened({ address, start });
   }
   const start = again ?? (opened?.address === address ? opened.start : null);
@@ -131,6 +135,7 @@ export function SilencesPage() {
       {start === null ? null : start.goneFrom !== undefined ? (
         <SilenceGoneDialog
           rule={start.goneFrom}
+          hidden={start.hidden === true}
           onWholeRule={() =>
             address !== null && setOpened({ address, start: { matchers: start.matchers } })
           }
@@ -159,7 +164,8 @@ function addressOf(search: SilencesSearch): string | null {
 /**
  * What the dialog starts with for an address; null while its rule is not read. An instance that is
  * not among the rule's is gone only once the rule was `read` afresh, and is never widened to the
- * whole rule without a word (`goneFrom`).
+ * whole rule without a word (`goneFrom`). Nor is one whose data the person may not see (`hidden`):
+ * it may well exist, its labels are just not theirs to read.
  */
 function startOf(
   search: SilencesSearch,
@@ -177,9 +183,12 @@ function startOf(
   if (rule === undefined) return null;
   const whole: Matcher = { label: "alertname", op: "=", value: rule.name };
   if (search.fingerprint === undefined) return { matchers: [whole] };
-  const instance = rule.instances?.find((item) => item.fingerprint === search.fingerprint);
+  const hidden = rule.dataHidden;
+  const instance = hidden
+    ? undefined
+    : rule.instances?.find((item) => item.fingerprint === search.fingerprint);
   if (instance === undefined) {
-    return read ? { matchers: [whole], goneFrom: rule.name } : null;
+    return read ? { matchers: [whole], goneFrom: rule.name, hidden } : null;
   }
   return {
     matchers: [

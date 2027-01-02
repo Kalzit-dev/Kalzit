@@ -28,7 +28,13 @@ import {
 import { policiesQuery, routingAvailable } from "./policies";
 import { alertingErrorText, deliveryResultText, evalErrorText } from "./reasons";
 import type { HistorySearch } from "./routes";
-import { formatNumber, instanceKey, labelPairs, STATE_ORDER, timelineRows } from "./ruleModel";
+import {
+  formatNumber,
+  labelPairs,
+  STATE_ORDER,
+  type TimelineRow,
+  timelineOfAnswers,
+} from "./ruleModel";
 import { AlertingLayout, AlertingLoadFailed, StateLabel, stateKey, useAlerting } from "./shared";
 
 const RANGES = [1, 6, 24, 24 * 7, 24 * 30] as const;
@@ -40,6 +46,8 @@ const RANGE_KEYS: Record<number, MessageKey> = {
   720: "alerting.history.range.month",
 };
 const PAGE = 200;
+/** How many answers the timeline reads at most to cover a filtered list. */
+const TIMELINE_ANSWERS = 10;
 const LABEL_FILTER = /^[A-Za-z_][A-Za-z0-9_]*=.+$/;
 
 const EVENT_KEYS: Record<string, MessageKey> = {
@@ -143,8 +151,9 @@ export function HistoryView({
   const failure = loadFailure(history);
   const entries = history.data?.pages.flatMap((page) => page.items) ?? [];
   // The timeline needs every change: filtered by a state, the one that ended it is missing. The
-  // filter then only chooses whose line is drawn.
+  // filter then only chooses whose line is drawn. They are read as far back as the list goes.
   const filtered = search.state !== undefined;
+  const oldest = entries.at(-1)?.at;
   const changes: HistoryFilter = {
     from,
     to,
@@ -154,15 +163,16 @@ export function HistoryView({
     ...(search.label === undefined ? {} : { label: search.label }),
   };
   const whole = useQuery({
-    queryKey: [...alertingKeys.all(orgId), "timeline", changes],
-    queryFn: async ({ signal }) => (await fetchHistory(orgId, changes, signal)).items,
-    enabled: orgId !== "" && filtered,
+    queryKey: [...alertingKeys.all(orgId), "timeline", changes, oldest],
+    queryFn: ({ signal }) => changesSince(orgId, changes, oldest ?? to, signal),
+    enabled: orgId !== "" && filtered && oldest !== undefined,
     placeholderData: keepPreviousData,
   });
-  const named = new Set(entries.map(instanceKey));
-  const drawn = filtered
-    ? (whole.data ?? []).filter((entry) => named.has(instanceKey(entry)))
-    : entries;
+  const wholeFailure = filtered && oldest !== undefined ? loadFailure(whole) : null;
+  const rows = filtered
+    ? timelineOfAnswers(whole.data?.answers ?? [], from, to, new Set(entries.map(({ id }) => id)))
+    : timelineOfAnswers(history.data?.pages.map((page) => page.items) ?? [], from, to);
+  const read = (whole.data?.answers ?? []).reduce((sum, answer) => sum + answer.length, 0);
   const pointName = new Map(
     (points.data ?? []).map((point: ContactPoint) => [point.id, point.name]),
   );
@@ -295,7 +305,19 @@ export function HistoryView({
           onRetry={failure.retry}
         />
       )}
-      <Timeline entries={drawn} from={from} to={to} />
+      {wholeFailure === null ? null : (
+        <AlertingLoadFailed
+          title={t("alerting.history.timelineFailed")}
+          error={wholeFailure.error}
+          onRetry={wholeFailure.retry}
+        />
+      )}
+      <Timeline rows={rows.slice(0, 20)} from={from} to={to} />
+      {filtered && oldest !== undefined && whole.data?.cut === true ? (
+        <p className="alert-hint">
+          {t("alerting.history.timelineCut", { count: formatNumber(read, language) })}
+        </p>
+      ) : null}
       {/* Nothing in the range: the one muted line in the card, no header row over nothing. */}
       {history.isSuccess && entries.length === 0 ? (
         <p className="alert-card alert-pad alert-muted">{t("alerting.history.none")}</p>
@@ -402,6 +424,27 @@ export function HistoryView({
   );
 }
 
+/**
+ * The changes of state back to `oldest`, answer by answer, newest first; `cut` when there were too
+ * many to read them all.
+ */
+async function changesSince(
+  orgId: string,
+  filter: HistoryFilter,
+  oldest: number,
+  signal: AbortSignal,
+): Promise<{ answers: HistoryEntry[][]; cut: boolean }> {
+  const answers: HistoryEntry[][] = [];
+  let cursor: string | null = null;
+  do {
+    const page = await fetchHistory(orgId, cursor === null ? filter : { ...filter, cursor }, signal);
+    answers.push(page.items);
+    const last = page.items.at(-1)?.at;
+    cursor = last !== undefined && last >= oldest ? page.nextCursor : null;
+  } while (cursor !== null && answers.length < TIMELINE_ANSWERS);
+  return { answers, cut: cursor !== null };
+}
+
 /** What a delivery noted besides its result (`jira.transition_failed`). */
 function noteText(t: ReturnType<typeof useI18n>["t"], note: string): string {
   const key = `alerting.note.${note}`;
@@ -458,16 +501,15 @@ export const STATE_TONES: Readonly<Record<AlertState, StripTone>> = {
 const AXIS_SHARES = [0, 0.25, 0.5, 0.75];
 
 function Timeline({
-  entries,
+  rows,
   from,
   to,
 }: {
-  entries: readonly HistoryEntry[];
+  rows: readonly TimelineRow[];
   from: number;
   to: number;
 }) {
   const { t, dateLocale, timeZone } = useI18n();
-  const rows = timelineRows(entries, from, to).slice(0, 20);
   const clock = dateTimeFormat(dateLocale, { timeStyle: "short", ...zoneOption(timeZone) });
   if (rows.length === 0) {
     return null;

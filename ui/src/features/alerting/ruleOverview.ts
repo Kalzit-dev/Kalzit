@@ -17,6 +17,8 @@ export const RECENT_CHANGES = 5;
  * Each instance's states between `from` and `to` from its changes in the history. An instance
  * without a change in that time has been in its state since `stateSince`: one stretch from then
  * (or from `from`, if earlier). Before an instance's first known state the strip stays empty.
+ * Changes with hidden data name their instance by an id of the history's own answer, which is
+ * another one here: they are not used, the instance's own state is.
  */
 export function instanceSegments(
   entries: readonly HistoryEntry[],
@@ -25,7 +27,11 @@ export function instanceSegments(
   to: number,
 ): Map<string, Segment[]> {
   const rows = new Map(
-    timelineRows(entries, from, to).map((row) => [row.key.slice(row.key.indexOf(":") + 1), row]),
+    timelineRows(
+      entries.filter((entry) => entry.dataHidden !== true),
+      from,
+      to,
+    ).map((row) => [row.key.slice(row.key.indexOf(":") + 1), row]),
   );
   const out = new Map<string, Segment[]>();
   for (const instance of instances) {

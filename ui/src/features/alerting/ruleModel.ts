@@ -338,7 +338,9 @@ const PLAIN_NUMBER = /^[-+]?(\d+[.,]?\d*|[.,]\d+)(e[-+]?\d+)?$/i;
  * ("10,000" in English, "10.000" in German), and a comma or a point for decimals where it can
  * mean nothing else ("1,5" in English too). Null for what is no number, and for what has two
  * readings: "10.000" in English is ten to the page and ten thousand to many who type it. Nobody
- * ends decimals in 0 by themselves and no stored number does, so "1.255" is read.
+ * ends decimals in 0 by themselves and no stored number does, so "1.255" is read. The language's
+ * own group sign before three or more digits is never taken for the decimals of a number that
+ * could have groups: "1000,000" in English is no thousand.
  */
 export function parseNumber(text: string, language: string = getLanguage()): number | null {
   const trimmed = text.trim();
@@ -355,22 +357,24 @@ export function parseNumber(text: string, language: string = getLanguage()): num
 }
 
 function hasTwoReadings(trimmed: string, language: string): boolean {
-  const { decimal } = separators(language);
-  return new RegExp(`^[-+]?[1-9]\\d{0,2}[${decimal}]\\d{2}0$`).test(trimmed);
+  const { group, decimal } = separators(language);
+  return new RegExp(
+    `^[-+]?[1-9](\\d{0,2}[${decimal}]\\d{2}0|\\d*[${group}]\\d{3,})$`,
+  ).test(trimmed);
 }
 
 /** Why a field holds no number: what it could mean, where it has two readings. */
 function numberError(text: string, language: string): NonNullable<DraftErrors["value"]> {
   const trimmed = text.trim();
-  return hasTwoReadings(trimmed, language)
-    ? {
-        key: "alerting.editor.error.numberTwoWays",
-        params: {
-          large: trimmed.replace(/[.,]/, ""),
-          small: trimmed.replace(/0+$/, "").replace(/[.,]$/, ""),
-        },
-      }
-    : { key: "alerting.editor.error.number" };
+  if (!hasTwoReadings(trimmed, language)) return { key: "alerting.editor.error.number" };
+  const { decimal } = separators(language);
+  return {
+    key: "alerting.editor.error.numberTwoWays",
+    params: {
+      large: trimmed.replace(/[.,]/, ""),
+      small: trimmed.replace(/0+$/, "").replace(/[.,]$/, "").replace(/[.,]/, decimal),
+    },
+  };
 }
 
 /** Whether a label name may be used in a rule (and in a silence's condition). */
@@ -968,12 +972,23 @@ export function instanceKey(entry: Pick<HistoryEntry, "ruleId" | "fingerprint">)
   return `${entry.ruleId}:${entry.fingerprint ?? ""}`;
 }
 
-/** The states of each instance over the range, from its changes, oldest first. */
+/** An instance's line over a range. */
+export interface TimelineRow {
+  key: string;
+  title: string;
+  segments: Segment[];
+}
+
+/**
+ * The states of each instance over the range, from its changes, oldest first. `within` names a
+ * shorter stretch for an instance of which only that is known.
+ */
 export function timelineRows(
   entries: readonly HistoryEntry[],
-  from: number,
-  to: number,
-): { key: string; title: string; segments: Segment[] }[] {
+  rangeFrom: number,
+  rangeTo: number,
+  within?: ReadonlyMap<string, { from: number; to: number }>,
+): TimelineRow[] {
   const byInstance = new Map<string, HistoryEntry[]>();
   for (const entry of entries) {
     if (entry.kind !== "transition" || entry.toState === null) continue;
@@ -986,6 +1001,7 @@ export function timelineRows(
     const sorted = [...list].sort((a, b) => a.at - b.at);
     const first = sorted[0] as HistoryEntry;
     const segments: Segment[] = [];
+    const { from, to } = within?.get(key) ?? { from: rangeFrom, to: rangeTo };
     let state: AlertState = first.fromState ?? "ok";
     let at = from;
     for (const entry of sorted) {
@@ -999,6 +1015,40 @@ export function timelineRows(
     const instance = values.length === 0 ? "" : ` · ${values.join(", ")}`;
     return { key, title: `${first.ruleName}${instance}`, segments };
   });
+}
+
+/**
+ * The timeline of a history read in several answers, each newest first and the newest answer
+ * first. The id of an instance with hidden data holds within one answer only: each answer gives it
+ * a line of its own, which spans what that answer covers. With `wanted` (ids of entries, the same
+ * in every answer) only the instances that hold one of them are drawn.
+ */
+export function timelineOfAnswers(
+  answers: readonly (readonly HistoryEntry[])[],
+  from: number,
+  to: number,
+  wanted?: ReadonlySet<string>,
+): TimelineRow[] {
+  const within = new Map<string, { from: number; to: number }>();
+  const entries = answers.flatMap((answer, index) =>
+    answer.map((entry) => {
+      if (entry.dataHidden !== true) return entry;
+      const own = { ...entry, fingerprint: `${entry.fingerprint ?? ""}/${index}` };
+      within.set(instanceKey(own), {
+        from: index === answers.length - 1 ? from : (answer.at(-1)?.at ?? from),
+        to: answers[index - 1]?.at(-1)?.at ?? to,
+      });
+      return own;
+    }),
+  );
+  if (wanted === undefined) return timelineRows(entries, from, to, within);
+  const named = new Set(entries.filter((entry) => wanted.has(entry.id)).map(instanceKey));
+  return timelineRows(
+    entries.filter((entry) => named.has(instanceKey(entry))),
+    from,
+    to,
+    within,
+  );
 }
 
 /** Whether a silence's conditions all match an instance (its labels and the rule's name). */

@@ -250,10 +250,13 @@ function SilenceRow({
  */
 export function SilenceGoneDialog({
   rule,
+  hidden,
   onWholeRule,
   onClose,
 }: {
   rule: string;
+  /** The instance's data is hidden from the person, so whether it still exists is not known. */
+  hidden: boolean;
   onWholeRule: () => void;
   onClose: () => void;
 }) {
@@ -266,7 +269,11 @@ export function SilenceGoneDialog({
       onClose={onClose}
       footer={<Button onClick={onWholeRule}>{t("alerting.silences.wholeRule")}</Button>}
     >
-      <p>{t("alerting.silences.instanceGone", { rule })}</p>
+      <p>
+        {t(hidden ? "alerting.silences.instanceHidden" : "alerting.silences.instanceGone", {
+          rule,
+        })}
+      </p>
     </Dialog>
   );
 }

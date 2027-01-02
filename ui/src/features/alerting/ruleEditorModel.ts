@@ -96,19 +96,20 @@ export function sameQuery(asked: RuleDraft, draft: RuleDraft): boolean {
   return of(asked) === of(draft);
 }
 
+/**
+ * Whether the values of an answer to `asked` are those `draft` is about: its query, its range and
+ * what the result is reduced to. A condition only judges them.
+ */
+export function sameValues(asked: RuleDraft, draft: RuleDraft): boolean {
+  const of = (one: RuleDraft) => JSON.stringify([one.variables, one.rangeSecs, reduceOf(one)]);
+  return sameQuery(asked, draft) && of(asked) === of(draft);
+}
+
 /** Whether evaluating `draft` could give another result than `asked` gave: names and ways do not. */
 export function evaluatesAlike(asked: RuleDraft, draft: RuleDraft): boolean {
   const of = (one: RuleDraft) =>
-    JSON.stringify([
-      one.variables,
-      one.rangeSecs,
-      reduceOf(one),
-      conditionOf(one),
-      one.forSecs,
-      one.noDataState,
-      one.errorState,
-    ]);
-  return sameQuery(asked, draft) && of(asked) === of(draft);
+    JSON.stringify([conditionOf(one), one.forSecs, one.noDataState, one.errorState]);
+  return sameValues(asked, draft) && of(asked) === of(draft);
 }
 
 /** A function in words with its technical name behind it (D11): "Mittelwert (mean)". */

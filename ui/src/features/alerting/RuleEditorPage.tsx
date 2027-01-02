@@ -63,7 +63,13 @@ import { RulePreview } from "./RulePreview";
 import { DirectNote, PolicyRoutes } from "./RuleRouting";
 import { alertingErrorText, reasonField } from "./reasons";
 import type { NewRuleSearch } from "./routes";
-import { changedRuleParts, functionKey, PART_LABELS, sameQuery } from "./ruleEditorModel";
+import {
+  changedRuleParts,
+  functionKey,
+  PART_LABELS,
+  sameQuery,
+  sameValues,
+} from "./ruleEditorModel";
 import {
   conditionOf,
   type DraftErrors,
@@ -364,7 +370,6 @@ function RuleEditor({
   // On a phone the preview is a sheet from below, opened from the bar at the lower edge (D17).
   const phone = usePhone();
   const [sheet, setSheet] = useState(false);
-  useDocumentTitle(read === undefined ? "alerting.editor.newTitle" : "alerting.editor.title");
   const [shown, setShown] = useState<DraftErrors>({});
   // The language the form's numbers are written in stays, whatever the page is switched to.
   const [written] = useState(first.language);
@@ -376,6 +381,7 @@ function RuleEditor({
     onTake: () => setShown({}),
   });
   const { stored, initial, draft, setDraft, conflict } = form;
+  useDocumentTitle(stored === undefined ? "alerting.editor.newTitle" : "alerting.editor.title");
   const paused = (conflict ?? stored)?.paused ?? false;
   const version = stored?.version ?? 0;
   const sources = useQuery({ ...alertingSourcesQuery(orgId), enabled: orgId !== "" });
@@ -411,20 +417,22 @@ function RuleEditor({
       return updateRule(orgId, stored.id, input, over);
     },
     onSuccess: async (saved, { sent }) => {
-      if (stored !== undefined) form.onSaved(saved, sent);
+      // A rule made here with nothing typed since: on to its page, no change is lost on the way.
+      // Otherwise the form stays, from now on as that rule's.
+      const goesOn = read === undefined && changedRuleParts(sent, draft).length === 0;
+      if (!goesOn) form.onSaved(saved, sent);
       showToast({ message: t("alerting.editor.saved", { name: saved.name }) });
       queryClient.setQueryData([ALERTING_KEY, orgId, "rule", saved.id], saved);
+      if (goesOn) {
+        leave.release();
+        void navigate({ to: "/alerting/rules/$ruleId", params: { ruleId: saved.id } });
+      }
       // Not the editor's own route check: a saved rule changes no policy, and the answer for its
       // labels was just asked.
       await queryClient.invalidateQueries({
         queryKey: [ALERTING_KEY, orgId],
         predicate: (query) => !query.queryKey.includes("route-labels"),
       });
-      if (stored === undefined) {
-        // Saved: nothing is lost on the way to the new rule.
-        leave.release();
-        void navigate({ to: "/alerting/rules/$ruleId", params: { ruleId: saved.id } });
-      }
     },
     onError: (error) => {
       if (isApiError(error, "version_conflict") && error.current !== undefined) {
@@ -514,6 +522,9 @@ function RuleEditor({
   // The values of another data source are not drawn beside this one's rule.
   const answer =
     evaluated?.asked.datasourceId === draft.datasourceId ? evaluated.preview : undefined;
+  // Nor are those of another query or function: only what this rule's own values would be.
+  const values =
+    evaluated !== undefined && sameValues(evaluated.asked, draft) ? evaluated.preview : undefined;
 
   const queryFields = (
     <>
@@ -984,7 +995,7 @@ function RuleEditor({
         <PolicyRoutes
           orgId={orgId}
           draft={draft}
-          instances={answer?.instances}
+          instances={values?.instances}
           points={points.data ?? []}
           canContacts={canContacts}
           ruleId={stored?.id}
@@ -1247,7 +1258,7 @@ function RuleEditor({
               </RuleStep>
               <RuleStep number={3} title={t("alerting.editor.step.condition")}>
                 {conditionFields}
-                <ConditionChart preview={answer} condition={conditionOf(draft)} />
+                <ConditionChart preview={values} condition={conditionOf(draft)} />
               </RuleStep>
             </ol>
           </Card>

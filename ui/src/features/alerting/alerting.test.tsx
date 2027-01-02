@@ -302,6 +302,19 @@ describe("rule editor logic", () => {
     expect(parseNumber("1.255", "en")).toBe(1.255);
     expect(parseNumber("1,255", "de")).toBe(1.255);
     expect(parseNumber("1.234,5", "en")).toBeNull();
+    // The language's own group sign in the wrong place is no decimal sign (review of ALERTS-9).
+    for (const [text, language] of [
+      ["1000,000", "en"],
+      ["10,0000", "en"],
+      ["1,2555", "en"],
+      ["1000.000", "de"],
+      ["10.0000", "de"],
+    ] as const) {
+      expect(parseNumber(text, language), `${text} in ${language}`).toBeNull();
+    }
+    expect(parseNumber("1,5", "en")).toBe(1.5);
+    expect(parseNumber("-0,125", "en")).toBe(-0.125);
+    expect(parseNumber("0.1255", "de")).toBe(0.1255);
     expect(labelNameValid("team")).toBe(true);
     expect(labelNameValid("_x1")).toBe(true);
     expect(labelNameValid("1team")).toBe(false);
