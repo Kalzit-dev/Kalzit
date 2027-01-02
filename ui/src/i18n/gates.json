@@ -100,6 +100,25 @@
     "explore"
   ],
   "features/analyses/AnalysesTrashPage.tsx": ["analyses", "core"],
+  "features/analyses/AnalysisPicker.tsx": [
+    "ai",
+    "alerting",
+    "analyses",
+    "analysis",
+    "annotations",
+    "comments",
+    "core",
+    "dashboardTools",
+    "dashboards",
+    "datasources",
+    "documents",
+    "graph",
+    "libraryPanels",
+    "live",
+    "panelPlugins",
+    "panels",
+    "toolbar"
+  ],
   "features/analyses/AnalysisVersionsPage.tsx": [
     "analyses",
     "analysis",

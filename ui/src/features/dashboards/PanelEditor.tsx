@@ -91,7 +91,7 @@ import type { PanelField, TableColumn } from "../../panels/types";
 import { KEYS_SLOT, KeysInText } from "../../shortcuts/Keys";
 import { matchesShortcut, shortcutAria, shortcutText } from "../../shortcuts/registry";
 import { errorText } from "../admin/errors";
-import { AnalysisPicker, type ApplyMode } from "../analyses/AnalysisPicker";
+import type { AnalysisPicker, ApplyMode } from "../analyses/AnalysisPicker";
 import { type Analysis, templateParameters } from "../analyses/api";
 import type { LinkedQueries } from "../analyses/LinkedQueries";
 import { PanelCopyPicker, type PanelStart, PanelStartChoice } from "../analyses/PanelSources";
@@ -236,6 +236,11 @@ function unlinked(panel: PanelModel): PanelModel {
 // The queries tab of a panel linked to a saved analysis, and a search template's inputs.
 const LINKED_QUERIES = pieceSource<ComponentProps<typeof LinkedQueries>>(() =>
   import("../analyses/LinkedQueries").then((module) => ({ default: module.LinkedQueries })),
+);
+
+// The choice of a saved analysis to start a panel from: only who takes that way loads it.
+const ANALYSIS_PICKER = pieceSource<ComponentProps<typeof AnalysisPicker>>(() =>
+  import("../analyses/AnalysisPicker").then((module) => ({ default: module.AnalysisPicker })),
 );
 
 /**
@@ -1097,12 +1102,21 @@ export function PanelEditor({
               />
             )}
             {start === "analysis" ? (
-              <AnalysisPicker
-                orgId={orgId}
-                meId={userId}
-                team={dashboardTeam}
-                range={range}
-                onApply={applyAnalysis}
+              <LazyPiece
+                source={ANALYSIS_PICKER}
+                props={{
+                  orgId,
+                  meId: userId,
+                  team: dashboardTeam,
+                  range,
+                  onApply: applyAnalysis,
+                }}
+                pending={
+                  <p className="loading" role="status">
+                    {t("common.loading")}
+                  </p>
+                }
+                failed={(retry) => <ChunkFailed onRetry={retry} />}
               />
             ) : start === "panel" ? (
               <PanelCopyPicker
