@@ -193,8 +193,28 @@ describe("settings shell", () => {
   });
 
   it("places every setting of the registry in a section", () => {
-    const placed = new Set(ALL_SECTIONS.flatMap((section) => section.keys ?? []));
+    const placed = new Set(
+      ALL_SECTIONS.flatMap((section) => [...(section.keys ?? []), ...(section.laterKeys ?? [])]),
+    );
     expect(generatedUnion("SettingKey").filter((key) => !placed.has(key as never))).toEqual([]);
+  });
+
+  it("shows what belongs to a later page neither in the cards nor in the search", () => {
+    const access = {
+      permissions: { has: () => true, isServerAdmin: true, loaded: true },
+      orgId: "o1",
+    };
+    const index = buildIndex(SECTIONS, access);
+    for (const section of SECTIONS) {
+      const inCards = section.cards?.flatMap((card) => card.keys);
+      if (inCards !== undefined) {
+        expect(inCards, section.id).toEqual(section.keys);
+      }
+      for (const key of section.laterKeys ?? []) {
+        expect(section.keys, key).not.toContain(key);
+        expect(index.some((entry) => entry.rowId === key)).toBe(false);
+      }
+    }
   });
 
   it("searches only sections the user may open", () => {
@@ -271,6 +291,28 @@ describe("server settings rows", () => {
     expect(document.activeElement).toBe(rows.getByRole("textbox"));
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(stored).toMatchObject({ value: 500, source: "database" }));
+  });
+
+  it("leads who may comment back to the server's default, and undo to what was there", async () => {
+    const key = "collaboration.comments_from";
+    const { user, admin, server } = await openAdmin("/admin/org/collaboration", {
+      setup: (state) => {
+        const [other] = state.orgSettings;
+        // An organization from before the server had its default: none of its own.
+        if (other !== undefined) {
+          state.orgSettings.push({ ...other, key, value: "view", default: "edit" });
+        }
+      },
+    });
+    const rows = within(await row(`org.${key}`));
+    expect(rows.getByText("Changed · default: Edit")).toBeTruthy();
+    await user.click(rows.getByRole("button", { name: /^Reset / }));
+    const stored = admin.orgSettings.find((s) => s.key === key);
+    await waitFor(() => expect(stored?.value).toBe("edit"));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(stored?.value).toBe("view"));
+    const batches = server.calls.filter((call) => call.path.endsWith("/settings/batch"));
+    expect(batches).toHaveLength(1);
   });
 
   it("names the value in effect beside a refused one and discards what was typed", async () => {
@@ -905,6 +947,49 @@ describe("export and import", () => {
       changes: [{ key: "datasources.max_rows", reset: true, version: 1 }],
     });
   });
+
+  it.each([
+    { was: "view", serverDefault: "edit", change: { value: "view" } },
+    { was: "edit", serverDefault: "edit", change: { reset: true } },
+  ])(
+    "undoes an import of who may comment to $was where the server's default is $serverDefault",
+    async ({ was, serverDefault, change }) => {
+      const key = "collaboration.comments_from";
+      const { user, admin, server } = await openAdmin("/admin/server/transfer", {
+        isServerAdmin: true,
+        setup: (state) => {
+          const [other] = state.orgSettings;
+          if (other !== undefined) {
+            state.orgSettings.push({ ...other, key, value: was, default: serverDefault });
+          }
+        },
+      });
+      await screen.findByRole("heading", { level: 1, name: "Export and import" });
+      const imported = was === "view" ? "edit" : "view";
+      await user.upload(
+        document.querySelector<HTMLInputElement>('input[type="file"]') as HTMLInputElement,
+        new File(
+          [
+            JSON.stringify({
+              format: "kalzit.settings",
+              formatVersion: 1,
+              scope: "org",
+              settings: { [key]: imported },
+            }),
+          ],
+          "settings.json",
+          { type: "application/json" },
+        ),
+      );
+      await user.click(await screen.findByRole("button", { name: "Apply 1 changes" }));
+      const stored = admin.orgSettings.find((s) => s.key === key);
+      await waitFor(() => expect(stored?.value).toBe(imported));
+      await user.click(await screen.findByRole("button", { name: "Undo" }));
+      await waitFor(() => expect(stored?.value).toBe(was));
+      const batches = server.calls.filter((call) => call.path.endsWith("/settings/batch"));
+      expect(batches.at(-1)?.body).toEqual({ changes: [{ key, ...change, version: 1 }] });
+    },
+  );
 
   it("undoes a logo upload and a removal", async () => {
     const { user, server } = await openAdmin("/admin/server/appearance", { isServerAdmin: true });

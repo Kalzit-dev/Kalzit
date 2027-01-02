@@ -10,6 +10,7 @@ import { Hint } from "../../../components/Hint";
 import { List, Row } from "../../../components/List";
 import { Select } from "../../../components/Select";
 import { useI18n } from "../../../i18n/i18n";
+import { PersonAvatar } from "../../../people/PersonAvatar";
 import {
   adminKeys,
   changeMemberRole,
@@ -198,7 +199,16 @@ export function RoleHolders({
                       />
                     ) : null
                   }
-                  title={holder.name}
+                  title={
+                    holder.kind === "member" ? (
+                      <>
+                        <PersonAvatar id={holder.id} name={holder.name} size="small" />{" "}
+                        {holder.name}
+                      </>
+                    ) : (
+                      holder.name
+                    )
+                  }
                   actions={<Badge>{t(KIND_TEXT[holder.kind])}</Badge>}
                 />
               );

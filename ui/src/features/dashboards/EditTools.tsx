@@ -41,6 +41,8 @@ function followIntoMore(part: HTMLElement | null): (() => void) | undefined {
  * always there and blocked until something changed, so nothing moves with the first change.
  */
 export function EditTools({
+  presence,
+  comments,
   time,
   refresh,
   refreshRuns,
@@ -52,6 +54,10 @@ export function EditTools({
   more,
   rangeError,
 }: {
+  /** Who else has the dashboard open, first in the row. */
+  presence?: ReactNode;
+  /** Left out where comments are off; where the row is narrowest it is in "More". */
+  comments?: { count: number; open: boolean; toggle: () => void } | undefined;
   /** The time range's button; `short` with the shorter name of the range. */
   time: (short: boolean) => ReactNode;
   /** Refresh with its menu; `short` as one button that says what runs. */
@@ -66,7 +72,11 @@ export function EditTools({
   onSave: () => void;
   savable: boolean;
   /** The overflow menu, with what the row has no room for now. */
-  more: (folded: { refresh: boolean; settings: boolean }) => readonly ToolbarMenuEntry[];
+  more: (folded: {
+    refresh: boolean;
+    settings: boolean;
+    comments: boolean;
+  }) => readonly ToolbarMenuEntry[];
   rangeError?: string | undefined;
 }) {
   const { t } = useI18n();
@@ -76,6 +86,25 @@ export function EditTools({
     <div className="dash-toolbar__tools dash-toolbar__tools--edit" data-shortcuts="time">
       <Toolbar label={t("toolbar.editing")} moreLabel={t("toolbar.more")} onLevelChange={setLevel}>
         <ToolbarGroup align="end">
+          {presence === undefined || presence === null ? null : (
+            <ToolbarItem key="presence">{presence}</ToolbarItem>
+          )}
+          {comments === undefined ? null : (
+            <ToolbarItem key="comments" shortFrom={SHORT} fold={SHORTEST}>
+              {(short) => (
+                <Button
+                  variant="ghost"
+                  icon="channel"
+                  pressed={comments.open}
+                  aria-label={t("comments.toolbarCount", { count: comments.count })}
+                  onClick={comments.toggle}
+                >
+                  {short ? null : t("comments.title")}
+                  {comments.count === 0 ? null : ` ${comments.count}`}
+                </Button>
+              )}
+            </ToolbarItem>
+          )}
           <ToolbarItem key="time" shortFrom={SHORT}>
             {time}
           </ToolbarItem>
@@ -138,7 +167,11 @@ export function EditTools({
               <ToolbarMenu
                 label={t("toolbar.more")}
                 icon="more"
-                entries={more({ refresh: shortest && !refreshRuns, settings: shortest })}
+                entries={more({
+                  refresh: shortest && !refreshRuns,
+                  settings: shortest,
+                  comments: shortest,
+                })}
               />
             </span>
           </ToolbarItem>

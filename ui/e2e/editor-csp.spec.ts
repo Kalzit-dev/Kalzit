@@ -107,11 +107,13 @@ test("the query editor is styled under the server's Content-Security-Policy", as
     const scroller = document.querySelector(".cm-scroller");
     const content = document.querySelector(".cm-content");
     const line = document.querySelector(".cm-line");
-    if (cm === null || scroller === null || content === null || line === null) {
+    const frame = cm?.closest(".editor-frame") ?? null;
+    if (cm === null || scroller === null || content === null || line === null || frame === null) {
       throw new Error("the editor is incomplete");
     }
     const editorStyle = getComputedStyle(cm);
     const scrollerStyle = getComputedStyle(scroller);
+    const frameStyle = getComputedStyle(frame);
     const result = {
       // CodeMirror's base theme.
       display: editorStyle.display,
@@ -119,6 +121,10 @@ test("the query editor is styled under the server's Content-Security-Policy", as
       overflowX: scrollerStyle.overflowX,
       whiteSpace: getComputedStyle(content).whiteSpace,
       // Kalzit's theme, from the design tokens. The box is the frame's around it.
+      borderWidth: frameStyle.borderTopWidth,
+      expectedBorderWidth: px(token("--border-width")),
+      radius: frameStyle.borderTopLeftRadius,
+      expectedRadius: px(token("--radius-md")),
       linePadding: getComputedStyle(line).paddingLeft,
       expectedLinePadding: px(token("--space-3")),
       contentPadding: getComputedStyle(content).paddingTop,
@@ -138,6 +144,9 @@ test("the query editor is styled under the server's Content-Security-Policy", as
   expect(styles.overflowX).toBe("auto");
   // "pre", or "break-spaces" with line wrapping; without the styles it would be "normal".
   expect(["pre", "break-spaces"]).toContain(styles.whiteSpace);
+  expect(styles.borderWidth).toBe(styles.expectedBorderWidth);
+  expect(styles.borderWidth).not.toBe("0px");
+  expect(styles.radius).toBe(styles.expectedRadius);
   expect(styles.linePadding).toBe(styles.expectedLinePadding);
   expect(styles.linePadding).not.toBe("0px");
   expect(styles.contentPadding).toBe(styles.expectedContentPadding);

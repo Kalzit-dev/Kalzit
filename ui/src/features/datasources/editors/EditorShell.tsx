@@ -108,10 +108,10 @@ export function FramedEditor({
         ) : undefined
       }
       fields={fields}
+      lead={start}
       foot={
         offers ? (
           <>
-            {start}
             {macros === undefined ? null : <MacroPopover {...macros} />}
             {aroundFoot}
             {foot}
@@ -127,6 +127,8 @@ export function FramedEditor({
         ) : undefined
       }
       status={t("datasources.editor.readOnly")}
+      // The foot of a phone is one row: the word's icon stands for it.
+      statusIcon={phone && offers ? "lock" : undefined}
       help={hint}
       helpId={hintId}
       helpLabel={t("datasources.editor.help")}

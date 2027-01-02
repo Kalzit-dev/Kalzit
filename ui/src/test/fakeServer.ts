@@ -8,6 +8,7 @@ import { aiChatFake } from "../features/ai/chat/test/fakeAiChat";
 import { aiAdminFake, handleAiAdminRoute } from "../features/ai/test/fakeAiAdmin";
 import { alertingFake } from "../features/alerting/test/fakeAlerting";
 import { analysesFake } from "../features/analyses/test/fakeAnalyses";
+import { commentsFake } from "../features/comments/test/fakeComments";
 import { dashboardFeaturesFake } from "../features/dashboards/test/fakeDashboardFeatures";
 import { dashboardsFake } from "../features/dashboards/test/fakeDashboards";
 import { datasourcesFake } from "../features/datasources/test/fakeDatasources";
@@ -149,6 +150,8 @@ const AREA_FAKES = {
   datasources: datasourcesFake,
   exploreHistory: exploreHistoryFake,
   analyses: analysesFake,
+  // Before dashboards: it answers a dashboard's comments.
+  comments: commentsFake,
   // Before dashboards: it answers /dashboards/validate and the annotation routes.
   dashboardFeatures: dashboardFeaturesFake,
   dashboards: dashboardsFake,
@@ -679,7 +682,11 @@ export function installFakeServer(options: FakeServerOptions = {}): FakeServer {
       if (gate !== undefined) {
         return error(403, gate);
       }
-      return json(200, { ...membership, permissions: permissionsOf(membership.role) });
+      return json(200, {
+        ...membership,
+        permissions: permissionsOf(membership.role),
+        together: { pictures: false, presence: false, comments: areaStates.comments.on },
+      });
     }
     if (path.startsWith("/api/orgs/")) {
       if (!state.signedIn) {

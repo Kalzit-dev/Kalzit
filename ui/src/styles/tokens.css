@@ -81,6 +81,17 @@
     --chart-7: light-dark(oklch(49.9% 0.095 88), oklch(77.3% 0.133 105));
     --chart-8: light-dark(oklch(28% 0.006 286), oklch(58% 0.006 286));
 
+    /* The fill behind a person's initials (Avatar.tsx; board Together092, frame 3): eight quiet
+       tints, one per person. Only ever a fill, never a frame and never a state. */
+    --person-1: light-dark(oklch(91% 0.03 261), oklch(40.3% 0.062 259));
+    --person-2: light-dark(oklch(91.4% 0.033 67), oklch(41.4% 0.046 62));
+    --person-3: light-dark(oklch(92% 0.031 156), oklch(43.2% 0.056 159));
+    --person-4: light-dark(oklch(91.1% 0.034 349), oklch(41.2% 0.061 346));
+    --person-5: light-dark(oklch(90.4% 0.037 296), oklch(40.8% 0.076 291));
+    --person-6: light-dark(oklch(92% 0.048 99), oklch(43.8% 0.052 97));
+    --person-7: light-dark(oklch(92.3% 0.029 197), oklch(43.6% 0.051 201));
+    --person-8: light-dark(oklch(90.4% 0.032 27), oklch(41.4% 0.057 24));
+
     /* Shadows only for what floats (menus, popovers); cards stand on hairline borders. */
     --shadow-color: light-dark(oklch(21% 0.006 286 / 0.14), oklch(0% 0 0 / 0.55));
     --shadow-menu: 0 0.5rem 1.5rem -0.5rem var(--shadow-color), 0 1px 2px var(--shadow-color);
@@ -106,6 +117,10 @@
      * them, so points, nodes and edges stay in front in every theme and scheme.
      */
     --map-tile-veil: color-mix(in oklch, var(--bg-surface) 45%, transparent);
+
+    /* Over the picture of someone idle, and over what a picture loses outside its round part. */
+    --person-veil: color-mix(in oklch, var(--bg) 50%, transparent);
+    --picture-veil: color-mix(in oklch, var(--bg-raised) 70%, transparent);
 
     /*
      * Typography: the website's faces, bundled with the app (see the @font-face rules at the end of
@@ -176,6 +191,8 @@
     /* Layers, lowest first. Below: under the content of its own element (a key cap's surface). */
     --z-below: -1;
     --z-base: 0;
+    /* One of a row that overlaps, over the one beside it (AvatarRow). */
+    --z-over-neighbor: 1;
     /* The first column of a wide table, which stays put while the others scroll under it. */
     --z-sticky-column: 5;
     --z-sticky: 10;
@@ -1045,8 +1062,17 @@
     --size-handbook-toc: 13rem;
     --size-handbook-search: 28rem;
     --size-avatar: 1.75rem;
-    /* A person's initials inside a list row (the owner of a saved analysis). */
-    --size-avatar-small: 1.375rem;
+    /* A person inside a line of a list (the owner of a saved analysis), beside two lines of text,
+       a picture to choose, on their own profile, and the pen of someone who edits. */
+    --size-avatar-small: 1.25rem;
+    --size-avatar-xlarge: 2rem;
+    --size-avatar-choice: 3.5rem;
+    --size-avatar-profile: 6rem;
+    --size-avatar-pen: 0.875rem;
+    --size-avatar-pen-icon: 0.625rem;
+    /* People side by side (AvatarRow.tsx): how far one covers the next, and the ground between. */
+    --space-avatar-overlap: -0.125rem;
+    --size-avatar-gap: 0.125rem;
     /* The data source list: team initials in a row, and the latency line of the last day. */
     --size-avatar-tiny: 1.125rem;
     --size-sparkline-width: 3.25rem;

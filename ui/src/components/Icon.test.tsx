@@ -824,7 +824,6 @@ const SMALL_BY_TYPE: ReadonlySet<string> = new Set(["components/Badge.tsx"]);
  * that places them with the new icons of its area (board KitCss087.dc.html, frame 20).
  */
 const NOT_PLACED_YET: Readonly<Partial<Record<IconName, string>>> = {
-  channel: "a chat contact point (Slack, Teams) in alerting",
   folderOpen: "an open folder in the folder tree of dashboards",
   layers: "the layers of the map panel",
   mapPin: "a point on the map panel",

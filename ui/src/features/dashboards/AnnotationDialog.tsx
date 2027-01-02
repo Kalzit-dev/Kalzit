@@ -32,7 +32,17 @@ export type AnnotationDialogProps = {
   /** May add, change and delete written annotations. */
   canWrite: boolean;
   onClose: () => void;
-} & ({ mode: "add"; time: number; panelId: string | null } | { mode: "open"; mark: DashboardMark });
+} & (
+  | {
+      mode: "add";
+      time: number;
+      panelId: string | null;
+      /** What it starts with when it comes from a comment: the end of its time, and its text. */
+      end?: number | undefined;
+      text?: string | undefined;
+    }
+  | { mode: "open"; mark: DashboardMark }
+);
 
 /** A typed time as wall-clock time in the zone in effect, the zone the input was filled in. */
 function fromLocalInput(text: string): number | null {
@@ -66,12 +76,12 @@ export function AnnotationDialog(props: AnnotationDialogProps) {
   // is sent (or left out of a change) with its full precision.
   const [base, setBase] = useState(() => ({
     time: props.mode === "add" ? props.time : props.mark.time,
-    end: props.mode === "add" ? null : props.mark.timeEnd,
+    end: props.mode === "add" ? (props.end ?? null) : props.mark.timeEnd,
   }));
   const [time, setTime] = useState(toLocalInputSeconds(base.time));
   const [isSpan, setIsSpan] = useState(base.end !== null);
   const [end, setEnd] = useState(toLocalInputSeconds(base.end ?? base.time));
-  const [text, setText] = useState(props.mode === "add" ? "" : props.mark.text);
+  const [text, setText] = useState(props.mode === "add" ? (props.text ?? "") : props.mark.text);
   const [tags, setTags] = useState(props.mode === "add" ? "" : props.mark.tags.join(", "));
   const [problem, setProblem] = useState<string | null>(null);
 

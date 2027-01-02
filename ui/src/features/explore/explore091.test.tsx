@@ -508,6 +508,9 @@ describe("Explore on a phone", () => {
     ).toEqual(["More", "Run query"]);
     const range = screen.getByRole("button", { name: /^Time range/ });
     expect(range.closest(".editor-frame__foot")).not.toBeNull();
+    // One row: the time range gives way, and "Read-only" is its icon with the words as its name.
+    expect(range.closest(".editor-frame__lead")).not.toBeNull();
+    expect(screen.getByTitle("Read-only").querySelector("svg")).not.toBeNull();
     await user.click(within(tools).getByRole("button", { name: "More" }));
     const sheet = within(screen.getByRole("menu", { name: "More" }));
     for (const name of [/^Save/, /^Open/, "Copy link"]) {
@@ -549,9 +552,10 @@ describe("Explore on a phone", () => {
     await user.click(within(await bar()).getByRole("button", { name: "Run query" }));
     await screen.findByText("Grace");
     expect(screen.queryByRole("button", { name: "Close history" })).toBeNull();
-    // How much came back stands in the select, how long it took at the foot.
+    // How much came back stands in the select; at the foot the time stands beside the count,
+    // never alone.
     expect((await views()).textContent).toMatch(/ · \d+ rows?/);
-    expect(screen.getByText(/^\d+ ms$/)).toBeTruthy();
+    expect(screen.getByText(/^\d+ rows? · \d+ ms$/)).toBeTruthy();
   });
 
   it("takes the focus along when what was pressed goes with the card", async () => {

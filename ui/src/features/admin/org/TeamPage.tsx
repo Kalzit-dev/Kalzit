@@ -16,6 +16,7 @@ import { Select } from "../../../components/Select";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import { useWaitAtMost } from "../../../lib/useWaitAtMost";
+import { PersonAvatar } from "../../../people/PersonAvatar";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import {
   adminKeys,
@@ -330,6 +331,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
                   <Row
                     key={member.userId}
                     {...keys.rowProps(index)}
+                    leading={<PersonAvatar id={member.userId} name={member.name} />}
                     title={member.name}
                     // Without users:read the server sends names only (board Access084, frame 10).
                     meta={

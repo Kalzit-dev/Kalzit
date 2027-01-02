@@ -325,6 +325,53 @@ describe("roles", () => {
     expect(await screen.findByText("Role “Auditor” was saved.")).toBeTruthy();
   });
 
+  it("shows the permission to comment, and its hint only where there are comments", async () => {
+    await openAdmin("/admin/org/roles/r1", {
+      setup: (state) => {
+        const role = state.roles.find((each) => each.id === "r1");
+        if (role !== undefined) role.permissions = ["dashboards:read"];
+      },
+    });
+    expect(await screen.findByRole("checkbox", { name: "comments:write" })).toBeTruthy();
+    expect(screen.queryByText(/it lacks the permission/)).toBeNull();
+  });
+
+  it("says which custom role cannot comment, and gives it the permission", async () => {
+    const { user, admin } = await openAdmin("/admin/org/roles/r1", {
+      setup: (state) => {
+        const role = state.roles.find((each) => each.id === "r1");
+        if (role !== undefined) role.permissions = ["dashboards:read"];
+      },
+      setupServer: (server) => {
+        server.areas.comments.on = true;
+      },
+    });
+    expect(await screen.findByText(/it lacks the permission comments:write/)).toBeTruthy();
+    await user.click(screen.getByRole("checkbox", { name: "comments:write" }));
+    await waitFor(() =>
+      expect(admin.roles.find((role) => role.id === "r1")?.permissions).toContain("comments:write"),
+    );
+    await waitFor(() => expect(screen.queryByText(/it lacks the permission/)).toBeNull());
+  });
+
+  it("does not give commenting to a role when the person lacks it", async () => {
+    const { user, server } = await openAdmin("/admin/org/roles", {
+      permissions: ["roles:read", "roles:write", "dashboards:read"],
+      setup: (state) => {
+        const role = state.roles.find((each) => each.id === "r1");
+        if (role !== undefined) role.permissions = ["dashboards:read"];
+      },
+      setupServer: (fake) => {
+        fake.areas.comments.on = true;
+      },
+    });
+    expect(await screen.findByText(/cannot comment/)).toBeTruthy();
+    await user.click(screen.getByRole("link", { name: "Auditor" }));
+    const box = await screen.findByRole("checkbox", { name: "comments:write" });
+    expect((box as HTMLInputElement).disabled).toBe(true);
+    expect(sent(server, "PATCH")).toEqual([]);
+  });
+
   it("saves each change of a custom role at once and undoes it", async () => {
     const { user, admin } = await openAdmin("/admin/org/roles/r1");
     const box = await screen.findByRole("checkbox", { name: "teams:read" });

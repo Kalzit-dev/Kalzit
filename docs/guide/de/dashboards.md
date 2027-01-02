@@ -359,6 +359,27 @@ ihm gespeichert.
 
 ![Ein Dashboard mit Live: Die Schaltfläche zum Aktualisieren zeigt Live, und jedes Panel sagt, wie es aktuell bleibt](../../screenshots/dashboard-live-dark.png)
 
+## Wer gerade da ist
+
+Hat ein Server-Admin die Anwesenheit eingeschaltet, zeigt der Kopf eines Dashboards, wer es außer
+dir offen hat: Bilder oder Initialen, zuerst wer bearbeitet (mit einem kleinen Stift), dann wer
+zuletzt kam.
+
+- Zeig auf ein Bild oder geh mit Tab hin: Du liest den Namen, die Aufgabe und was die Person tut,
+  zum Beispiel **bearbeitet seit 14:02**. Ein verblasstes Bild heißt untätig.
+- Ein Klick auf ein Bild oder auf **+3** öffnet die Liste aller. Auf dem Telefon stehen die Bilder
+  neben dem Titel, und die Liste kommt von unten.
+- Beginnst du zu bearbeiten und jemand anderes bearbeitet auch, sagt das eine kurze Meldung.
+  Speichern geht weiter wie unter [Versionen und Verlauf](#versionen-und-verlauf) beschrieben.
+- **Mich hier zeigen** in dieser Liste oder **Anwesenheit** unter **Konto** > **Profil und Sprache**
+  legt fest, ob andere dich sehen, auf allen Dashboards. Aus heißt: Du siehst sie auch nicht. Eine
+  Ausnahme: Wer gleichzeitig dasselbe Dashboard bearbeitet, sieht einander immer.
+- Du erscheinst einmal, auch mit mehreren Fenstern. Bei mehr als 8 Fenstern zeigen die weiteren das
+  Dashboard ohne Anwesenheit und sagen das.
+
+Niemand sieht deinen Zeitraum oder deine Variablen, und es gibt keinen Verlauf, wer hier war.
+Öffentliche Links zeigen niemanden und zählen nicht mit.
+
 ## Anmerkungen
 
 Anmerkungen markieren Zeitpunkte oder Zeitspannen in jedem Zeitdiagramm.
@@ -373,6 +394,32 @@ Anmerkungen markieren Zeitpunkte oder Zeitspannen in jedem Zeitdiagramm.
   lässt sich ausschalten. Anmerkungen aus Abfragen werden in ihrer Datenquelle geändert, nicht in
   Kalzit.
 - Das Werkzeug **Anmerkungen** in der Spalte blendet sie ein oder aus.
+
+## Kommentare
+
+Mit Kommentaren sprecht ihr über ein Dashboard oder ein Panel, direkt dort, wo die Daten stehen.
+Sie sind aus, bis ein Server-Admin sie einschaltet; eine Organisation kann sie für sich
+ausschalten.
+
+- **Kommentare** in der Leiste zeigt alle Threads des Dashboards, nach Panels geordnet. Die Sprechblase
+  in der Kopfzeile eines Panels zählt seine offenen Threads und öffnet nur diese.
+- **Kommentieren** im Menü eines Panels beginnt einen Thread zu diesem Panel. Enter sendet,
+  Umschalt+Enter beginnt eine neue Zeile. Markdown geht; Bilder und HTML werden nicht gezeigt.
+- Mit `@` und dem Anfang eines Namens erwähnst du eine Person oder ein Team. Die Liste zeigt nur, wer
+  dieses Dashboard lesen darf; wähle mit den Pfeiltasten und Enter, oder schreib einfach weiter.
+- **Zeitraum** gibt den angezeigten Zeitraum mit. Ein Klick auf den Zeitraum eines Threads stellt das
+  Dashboard darauf ein; solange der Thread ausgewählt ist, ist er in Zeitdiagrammen markiert.
+- Ist etwas geklärt, markierst du den Thread als erledigt. Unter **Erledigt** findest du ihn wieder
+  und kannst ihn wieder öffnen.
+- Das Menü eines Threads kopiert einen Link dorthin und macht aus einem Thread mit Zeitraum eine
+  Anmerkung.
+- Deine eigenen Kommentare kannst du ändern und löschen.
+- Lesen darf, wer das Dashboard lesen darf. Schreiben braucht `comments:write`; eine Organisation
+  kann es auf die beschränken, die das Dashboard bearbeiten dürfen. Darfst du nicht schreiben, steht
+  unten der Grund.
+
+Was andere schreiben, erscheint ohne Neuladen. Kommentare ändern keine Version des Dashboards, und
+bei Dashboards aus Dateien bleiben sie bei einer Übernahme erhalten.
 
 ## Links
 

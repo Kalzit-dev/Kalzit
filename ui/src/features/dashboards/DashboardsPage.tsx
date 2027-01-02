@@ -44,6 +44,7 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useWaitAtMost } from "../../lib/useWaitAtMost";
 import { useChooseTeam, useTeamContext } from "../../org/teamContext";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { PersonAvatar } from "../../people/PersonAvatar";
 import { Held } from "../../shell/Held";
 import { HOME_KEY, setStarred } from "../../shell/homeApi";
 import { relativeTime } from "../../shell/startData";
@@ -843,6 +844,10 @@ function DashboardList({
       ? ""
       : t("dashboards.updatedBy", { name: item.updatedByName });
   };
+  const byAvatar = (item: DashboardSummary) =>
+    item.updatedBy == null ? null : (
+      <PersonAvatar id={item.updatedBy} name={item.updatedByName ?? ""} size="small" />
+    );
   const changed = (item: DashboardSummary) =>
     item.updatedAt > 0 ? relativeTime(relative, item.updatedAt, now, t("dashboards.justNow")) : "";
   const starButton = (item: DashboardSummary) => (
@@ -1053,12 +1058,15 @@ function DashboardList({
                           className={trail.length === 0 ? "dashboard-row__by" : "visually-hidden"}
                         >{`\u00a0·\u00a0${by}`}</span>
                       ) : (
-                        <ListStep until={2}>{` · ${by}`}</ListStep>
+                        <ListStep until={2}>
+                          {" · "}
+                          {byAvatar(item)} {by}
+                        </ListStep>
                       )}
                     </td>
                     <ListStep from={2}>
                       <td {...STACK_ROLES.cell} className="data-table__muted">
-                        {item.updatedByName ?? "–"}
+                        {byAvatar(item)} {item.updatedByName ?? "–"}
                       </td>
                     </ListStep>
                     <ListStep from={3}>

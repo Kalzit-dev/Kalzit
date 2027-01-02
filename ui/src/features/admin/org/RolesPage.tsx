@@ -11,9 +11,10 @@ import { ListArea } from "../../../components/ListArea";
 import { Select } from "../../../components/Select";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { useI18n } from "../../../i18n/i18n";
+import { useTogether } from "../../../org/useTogether";
 import { isLocked, ManagedBadge, useManagedOf } from "../../provisioning/Managed";
 import { adminKeys, deleteRole, getRoleHolders, MAX_CUSTOM_ROLES, type Role } from "../api";
-import { holdsAll, roleLabel, shownPermissionCount } from "../catalog";
+import { holdsAll, lacksComments, roleLabel, shownPermissionCount } from "../catalog";
 import { Notice, useNotice } from "../components/Notice";
 import { useRowKeys } from "../components/rows";
 import { LoadState, Section } from "../components/Section";
@@ -30,6 +31,7 @@ export function RolesPage() {
   const links = useAdminLinks();
   const orgId = access.orgId ?? "";
   const queryClient = useQueryClient();
+  const { comments } = useTogether();
   const canRead = access.has("roles:read");
   const canWrite = access.has("roles:write");
   const roles = useRoles(access.orgId, canRead);
@@ -128,14 +130,15 @@ export function RolesPage() {
                   </Link>
                 }
                 meta={role.builtin ? t("admin.roles.builtinText") : role.description}
-                detail={t(
-                  shownPermissionCount(role.permissions) === 1
-                    ? "admin.roles.permissionOne"
-                    : "admin.roles.permissionMany",
-                  {
-                    count: shownPermissionCount(role.permissions),
-                  },
-                )}
+                detail={[
+                  t(
+                    shownPermissionCount(role.permissions) === 1
+                      ? "admin.roles.permissionOne"
+                      : "admin.roles.permissionMany",
+                    { count: shownPermissionCount(role.permissions) },
+                  ),
+                  ...(comments && lacksComments(role) ? [t("admin.roles.noComments")] : []),
+                ].join(" · ")}
                 actions={
                   <span className="admin-role-end">
                     <ManagedBadge record={managed.get(role.id)} name={role.name} compact />

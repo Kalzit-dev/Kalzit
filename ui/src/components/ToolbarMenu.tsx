@@ -32,6 +32,8 @@ interface ToolbarMenuProps {
   size?: ButtonSize | undefined;
   /** The menu half of a joined control: square and without a frame where the button before it ends. */
   joinedStart?: boolean | undefined;
+  /** Something in the menu is set (a filter): shown with a quiet fill. Say what in `label`. */
+  active?: boolean | undefined;
   /** A quiet line above the entries that says what they are about ("Saved 6 min ago by you"). */
   header?: ReactNode;
   /** What the button stands for is running: its icon turns (`aria-busy`). */
@@ -56,6 +58,7 @@ export function ToolbarMenu({
   framed = false,
   size,
   joinedStart,
+  active,
   header,
   busy = false,
 }: ToolbarMenuProps) {
@@ -74,6 +77,7 @@ export function ToolbarMenu({
           variant: framed ? "secondary" : "ghost",
           size,
           joinedStart,
+          pressed: active,
           className: size === "small" ? "icon-button icon-button--small" : "icon-button",
         });
   const button = (

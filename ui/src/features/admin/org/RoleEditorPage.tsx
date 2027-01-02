@@ -11,6 +11,7 @@ import { Form, FormActions } from "../../../components/Form";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
+import { useTogether } from "../../../org/useTogether";
 import { isLocked, ManagedBadge, useManaged } from "../../provisioning/Managed";
 import {
   adminKeys,
@@ -26,6 +27,7 @@ import {
   holdsAll,
   isBuiltInRole,
   isKnownPermission,
+  lacksComments,
   OWNER_ONLY,
   PERMISSION_GROUPS,
   PERMISSION_TEXT,
@@ -72,6 +74,7 @@ export function RoleEditorPage({ roleId }: { roleId: string }) {
   const managed = useManaged("role", isNew ? undefined : role?.id);
   const badge = <ManagedBadge record={managed} name={heading ?? ""} />;
 
+  const { comments } = useTogether();
   let body = null;
   if (isNew) {
     body = access.has("roles:write") ? (
@@ -113,6 +116,9 @@ export function RoleEditorPage({ roleId }: { roleId: string }) {
       back={back}
       allowed={allowedWhen(access, canRead)}
     >
+      {comments && role !== undefined && lacksComments(role) ? (
+        <KitNotice>{t("admin.roles.noCommentsHint", { permission: "comments:write" })}</KitNotice>
+      ) : null}
       {body}
       {/* Who holds it, with moving several to another role at once (RG-43). */}
       {role === undefined || isNew || roles.data === undefined ? null : (

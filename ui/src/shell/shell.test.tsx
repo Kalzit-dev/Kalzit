@@ -211,7 +211,10 @@ describe("app shell", () => {
   });
 
   it.each([
-    ["settings:read", ["General", "Sharing", "Alerting", "Reports", "AI", "Graph"]],
+    [
+      "settings:read",
+      ["General", "Sharing", "Working together", "Alerting", "Reports", "AI", "Graph"],
+    ],
     ["audit:read", ["Audit log", "Usage"]],
   ])("lists the sections a custom role with %s may open", async (permission, sections) => {
     await openShell(

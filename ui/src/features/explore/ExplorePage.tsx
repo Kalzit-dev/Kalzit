@@ -755,10 +755,9 @@ function Explore({
   // A shared state from a link goes into the editor once the sources are there, without running:
   // the link may come from anyone, so the person checks the query and runs it themselves. The
   // address then forgets it, so a reload keeps what was changed since.
-  const shareArrived =
-    share !== undefined && share !== shareSeen && datasources.data !== undefined
-      ? share
-      : undefined;
+  // A kept list may not know a source added a moment ago: the fresh one says whether it is there.
+  const listFresh = datasources.data !== undefined && !listStale;
+  const shareArrived = share !== undefined && share !== shareSeen && listFresh ? share : undefined;
   function openShared(state: SharedExplore | null) {
     const target = state === null ? undefined : list.find((d) => d.id === state.datasourceId);
     if (state === null) {
@@ -803,12 +802,12 @@ function Explore({
       onShareArrived(shareArrived);
     }
   }, [shareArrived]);
-  // The analysis from the address goes into the editor once both it and the sources are there.
+  // The analysis from the address goes into the editor once both it and the fresh sources are there.
   const arrived =
     requested.data !== undefined &&
     requested.data.id === analysisId &&
     saved?.analysis.id !== analysisId &&
-    datasources.data !== undefined
+    listFresh
       ? requested.data
       : undefined;
   const onArrived = useEffectEvent((analysis: Analysis) => load(analysis));
@@ -2001,12 +2000,12 @@ function Explore({
       ]}
     />
   );
-  // The size stands in the select on a phone, so its foot has only the time.
-  const footSize = !phone
-    ? barSize
-    : countOnly || tookMs === undefined
-      ? null
-      : t("explore.size.time", { ms: tookMs });
+  // At the foot the time stands with its count, also where the count is shown elsewhere (the
+  // select on a phone, a network's own panel): alone it reads as a stray mark.
+  const footSize =
+    sizeLabel === null || countOnly || tookMs === undefined
+      ? sizeLabel
+      : t("explore.size.timed", { size: sizeLabel, ms: tookMs });
   const schemaCard = (
     <SchemaList
       state={guide}

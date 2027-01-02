@@ -20,6 +20,15 @@ describe("EditorFrame", () => {
     }
   });
 
+  it("puts what gives way first in the foot and can draw the status as its icon", () => {
+    const { container } = render(
+      <EditorFrame lead={<Button>Last hour</Button>} status="Read-only" statusIcon="lock" />,
+    );
+    expect(part(container, "lead")?.textContent).toBe("Last hour");
+    expect(screen.getByTitle("Read-only").querySelector("svg")).not.toBeNull();
+    expect(screen.getByText("Read-only").className).toBe("visually-hidden");
+  });
+
   it("goes from the head to the assist, the text, the fields and the foot by Tab", async () => {
     const user = userEvent.setup();
     render(

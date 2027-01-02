@@ -44,14 +44,14 @@ describe("the parts of the visual comparison", () => {
     }
   });
 
-  it("have one job of ci.yml each", () => {
-    const workflow = readFileSync(
-      join(import.meta.dirname, "../../../.github/workflows/ci.yml"),
-      "utf8",
-    );
-    const job = /\n {2}visual:\n[\s\S]*?(?=\n {2}[a-z][\w-]*:\n)/.exec(workflow)?.[0] ?? "";
-    const started = /\n {8}part: \[([\d, ]*)\]\n/.exec(job)?.[1]?.split(",").map(Number);
-    expect(started).toEqual(PARTS.map((_, index) => index + 1));
-    expect(job).toContain(`KALZIT_VISUAL_PART: \${{ matrix.part }}`);
+  it("have one job each of ci.yml and of visual.yml", () => {
+    for (const file of ["ci.yml", "visual.yml"]) {
+      const path = join(import.meta.dirname, "../../../.github/workflows", file);
+      const workflow = readFileSync(path, "utf8");
+      const job = /\n {2}visual:\n[\s\S]*?(?=\n {2}[a-z][\w-]*:\n)/.exec(workflow)?.[0] ?? "";
+      const started = /\n {8}part: \[([\d, ]*)\]\n/.exec(job)?.[1]?.split(",").map(Number);
+      expect(started).toEqual(PARTS.map((_, index) => index + 1));
+      expect(job).toContain(`KALZIT_VISUAL_PART: \${{ matrix.part }}`);
+    }
   });
 });

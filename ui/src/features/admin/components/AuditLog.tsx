@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Avatar } from "../../../components/Avatar";
 import { Button } from "../../../components/Button";
 import { CutText } from "../../../components/CutText";
 import { FilterPopover } from "../../../components/FilterPopover";
@@ -10,6 +11,7 @@ import { Radio, RadioGroup } from "../../../components/Radio";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import type { DateLocale } from "../../../lib/regionalFormat";
+import { PersonAvatar } from "../../../people/PersonAvatar";
 import { Held } from "../../../shell/Held";
 import { usePhone } from "../../../styles/breakpoints";
 import { SectionActions } from "../../settings/SectionActions";
@@ -353,11 +355,27 @@ function AuditRow({
   const details = auditDetails(t, event, dateLocale, timeZone);
   const at = formatDateTime(event.createdAt, dateLocale, timeZone);
   const time = <time dateTime={new Date(event.createdAt).toISOString()}>{at}</time>;
-  const facts = [
-    ...(phone ? [{ text: at, node: time }] : []),
+  const who =
     event.actorAddress === null
       ? actor
-      : t("admin.audit.actorFrom", { name: actor, address: event.actorAddress }),
+      : t("admin.audit.actorFrom", { name: actor, address: event.actorAddress });
+  const facts = [
+    ...(phone ? [{ text: at, node: time }] : []),
+    event.actorUserId == null
+      ? who
+      : {
+          text: who,
+          node: (
+            <>
+              {event.actorName == null ? (
+                <Avatar name={name} size="small" gone />
+              ) : (
+                <PersonAvatar id={event.actorUserId} name={name} size="small" />
+              )}{" "}
+              {who}
+            </>
+          ),
+        },
     details.about,
     details.facts,
     ...(orgName === undefined

@@ -113,6 +113,7 @@
   "common.code.less": "Show less",
   "common.prose.writing": "writing…",
   "common.prose.code": "Code",
+  "common.prose.newTab": "opens in a new tab",
   "common.prose.table": "Table",
   "common.leave.lostMany": "Your {count} changes are not saved yet and will be lost."
 }

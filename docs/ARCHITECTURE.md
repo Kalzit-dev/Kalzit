@@ -2269,17 +2269,17 @@ through `settings::get`; new registry entries are requested from the orchestrato
   `server tests`, `plugins`, `postgres`, `ldap`, `acme`, `datasources`, `datasources-sql-kv` (Graphite, Redis,
   Oracle and ClickHouse's native protocol), `datasources-more` and `update-rights` (the privilege
   switch of the update command line, run with sudo against a `kalzit` account) need `server`,
-  `docker` and `packages` (x64 and arm64) need `docker`, `ui checks` needs `ui`, `e2e tests`
-  and `visual comparison` need `e2e`, `sdk`, `devkit`, `roadmap` and `site-ui` their own flags, `devgen` its flag or `server` or
+  `docker` and `packages` (x64 and arm64) need `docker`, `ui checks` needs `ui`, `e2e build`
+  and with it `e2e tests` and `visual comparison` need `e2e`, `sdk`, `devkit`, `roadmap` and `site-ui` their own flags, `devgen` its flag or `server` or
   `ui`, `audit` needs `audit`, and `msi` (the Windows installer built and installed on the runner,
   `.github/scripts/msi-test.ps1`) needs `installer`. A job whose area did not change is skipped
   through its job-level condition and boots no runner; GitHub counts a skipped job as passed,
   also for a required check (`postgres`, `datasources`, `audit`). A draft pull request also
-  holds back `e2e tests`, `visual comparison`, the three data source jobs, `msi`, `docker` and `packages` until it is
+  holds back `e2e build`, `e2e tests`, `visual comparison`, the three data source jobs, `msi`, `docker` and `packages` until it is
   marked ready for review (`ready_for_review` starts a new run). A matrix job skipped as a whole
   reports one check without the matrix value, so the required `server (<os>)`, `ui (<os>)` and
   `e2e (<os>)` are small jobs at the end of `ci.yml` that follow the matrix jobs (`e2e (<os>)`
-  also the visual comparison): on a pull
+  also the builds and the visual comparison): on a pull
   request they are skipped unless the jobs they follow failed (then they fail), in the queue, on
   `main` and in a manual run they always run and pass only when the jobs they follow passed.
   They print `Required check summary: ...`, which the devkit's CI classifier reads as a check

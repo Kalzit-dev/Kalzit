@@ -11,6 +11,7 @@ import { useWideLayout } from "../../shell/sidebarState";
 import type { DashboardPin } from "../../shell/useDashboardPin";
 import { useHeightVar } from "../../shell/useHeightVar";
 import { WIDE_QUERY } from "../../styles/breakpoints";
+import { useCommentsButton } from "../comments/hub";
 import { EditTools } from "./EditTools";
 import { AutoRefreshSheet, type LiveChoice, RefreshControl, refreshState } from "./RefreshControl";
 import { rangeLabel } from "./rangeLabel";
@@ -76,6 +77,8 @@ interface DashboardToolbarProps {
   lockedReason?: string | undefined;
   /** Reports of this dashboard: creating one, and the list of those it has (their count). */
   reports?: { create?: (() => void) | undefined; open: () => void; count: number } | undefined;
+  /** On a wide screen: who else has the dashboard open, first among the tools. */
+  presence?: ReactNode;
   /** The playlist's controls, before the time range. */
   controls?: ReactNode;
   /**
@@ -151,6 +154,7 @@ export function DashboardToolbar({
   can,
   lockedReason,
   reports,
+  presence,
   controls,
   filters,
   mark,
@@ -292,6 +296,7 @@ export function DashboardToolbar({
   };
 
   // The first entries of a phone's sheet: what is done most, and what the row has no room for.
+  const comments = useCommentsButton();
   const first: ToolbarMenuEntry[] = [];
   if (!wide) {
     if (editing) {
@@ -320,6 +325,14 @@ export function DashboardToolbar({
       });
     }
     first.push(share);
+    if (comments !== null) {
+      first.push({
+        key: "comments",
+        label: t("comments.toolbarCount", { count: comments.count }),
+        icon: "channel",
+        onSelect: () => comments.hub.show(),
+      });
+    }
     if (star !== undefined) {
       first.push({
         key: "star",
@@ -478,7 +491,11 @@ export function DashboardToolbar({
 
   // While editing the overflow menu starts with what the row has no room for (EditTools.tsx).
   const [autoRefresh, ...timeSteps] = phoneTime;
-  const editMore = (folded: { refresh: boolean; settings: boolean }): ToolbarMenuEntry[] => [
+  const editMore = (folded: {
+    refresh: boolean;
+    settings: boolean;
+    comments: boolean;
+  }): ToolbarMenuEntry[] => [
     ...timeSteps,
     { key: "time-sep", kind: "separator" },
     ...(folded.refresh && autoRefresh !== undefined
@@ -487,6 +504,16 @@ export function DashboardToolbar({
     share,
     ...shareEntries,
     { key: "share-sep", kind: "separator" },
+    ...(folded.comments && comments !== null
+      ? [
+          {
+            key: "comments",
+            label: t("comments.toolbarCount", { count: comments.count }),
+            icon: "channel" as const,
+            onSelect: () => comments.hub.show(),
+          },
+        ]
+      : []),
     ...(folded.settings && can.edit ? [settings] : []),
     ...more,
   ];
@@ -587,6 +614,16 @@ export function DashboardToolbar({
     const tools = (
       <EditTools
         key="tools"
+        presence={presence}
+        comments={
+          comments === null
+            ? undefined
+            : {
+                count: comments.count,
+                open: comments.open,
+                toggle: () => (comments.open ? comments.hub.close() : comments.hub.show()),
+              }
+        }
         time={(short) => (
           <TimeControls
             value={range}
@@ -645,6 +682,7 @@ export function DashboardToolbar({
       data-shortcuts={moved < 1 ? undefined : "time"}
     >
       {rangeError === undefined ? null : <span className="field__error">{rangeError}</span>}
+      {presence}
       <TimeControls
         value={range}
         onChange={onRange}
@@ -682,6 +720,20 @@ export function DashboardToolbar({
         tvExit
       ) : (
         <>
+          {comments === null || !wide ? null : (
+            <WithTooltip label={t("comments.toolbarCount", { count: comments.count })}>
+              <Button
+                variant="ghost"
+                icon="channel"
+                pressed={comments.open}
+                aria-label={t("comments.toolbarCount", { count: comments.count })}
+                onClick={() => (comments.open ? comments.hub.close() : comments.hub.show())}
+              >
+                <span className="dash-toolbar__text">{t("comments.title")}</span>
+                {comments.count === 0 ? null : ` ${comments.count}`}
+              </Button>
+            </WithTooltip>
+          )}
           {moved >= 2 ? null : (
             // biome-ignore lint/a11y/useSemanticElements: a pair of buttons, not a set of form fields
             <div className="split-control" role="group" aria-label={t("toolbar.share")}>

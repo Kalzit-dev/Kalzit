@@ -13,6 +13,7 @@ export const AREAS = [
   "analysis",
   "annotations",
   "apps",
+  "comments",
   "core",
   "dashboards",
   "dashboardTools",
@@ -37,9 +38,11 @@ export const AREAS = [
   "panelPlugins",
   "panels",
   "panelSave",
+  "people",
   "picker",
   "playlists",
   "plugins",
+  "presence",
   "provisioning",
   "reports",
   "reports.empty",
@@ -91,6 +94,7 @@ export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/analysis.json") &
   typeof import("./en/annotations.json") &
   typeof import("./en/apps.json") &
+  typeof import("./en/comments.json") &
   typeof import("./en/core.json") &
   typeof import("./en/dashboards.json") &
   typeof import("./en/dashboardTools.json") &
@@ -115,9 +119,11 @@ export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/panelPlugins.json") &
   typeof import("./en/panels.json") &
   typeof import("./en/panelSave.json") &
+  typeof import("./en/people.json") &
   typeof import("./en/picker.json") &
   typeof import("./en/playlists.json") &
   typeof import("./en/plugins.json") &
+  typeof import("./en/presence.json") &
   typeof import("./en/provisioning.json") &
   typeof import("./en/reports.json") &
   typeof import("./en/reports.empty.json") &

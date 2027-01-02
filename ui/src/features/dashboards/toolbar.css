@@ -379,6 +379,30 @@
     );
   }
 
+  /* The comments: the kit's drawer as a column, no wider than it is anywhere else. */
+  .dash-sheet--comments > * {
+    flex: 1;
+    min-width: 0;
+    /* Stretched to the sheet, which ends with the window; 100% of no height would be its own. */
+    height: auto;
+  }
+
+  /*
+   * Where the panels need the width themselves, the comments lie over their end instead of taking
+   * a column from them (board Together092: 1280 px).
+   */
+  @media (width < 100rem) {
+    .dash-canvas:has(> .dash-sheet--comments) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dash-sheet--comments {
+      grid-column: 1;
+      justify-self: end;
+      width: min(var(--size-drawer), 50%);
+    }
+  }
+
   .dash-inspector {
     flex: 1;
     min-width: 0;

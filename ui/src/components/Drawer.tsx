@@ -64,6 +64,8 @@ export interface DrawerProps {
   dockLabel?: string | undefined;
   /** Controls at the end of the title line, before the pin and the X. */
   headerEnd?: ReactNode;
+  /** A row under the title line that stays while the body scrolls (the tabs of its content). */
+  headerBelow?: ReactNode;
   /** Actions below the body, always in view. */
   footer?: ReactNode;
   /** The body, which scrolls on its own. */
@@ -89,6 +91,7 @@ export function Drawer({
   onDock,
   dockLabel,
   headerEnd,
+  headerBelow,
   footer,
   children,
 }: DrawerProps) {
@@ -197,6 +200,7 @@ export function Drawer({
           <IconButton icon="close" label={t("common.dialog.close")} onClick={close} />
         </div>
       </div>
+      {headerBelow === undefined ? null : <div className="drawer__below">{headerBelow}</div>}
       <div className="drawer__body">{children}</div>
       {footer === undefined || footer === null ? null : (
         <div className="drawer__footer">{footer}</div>

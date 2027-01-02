@@ -83,6 +83,9 @@ describe("catalogs", () => {
     // here only when it is really used as is in German; translate everything else.
     const same = new Set([
       "Lasso",
+      "Amethyst",
+      "Panda",
+      "Wolf",
       "Server",
       "Admin",
       "Passkey",
@@ -97,6 +100,7 @@ describe("catalogs", () => {
       "Badge",
       // A context menu's kind line: the panel type follows, or the dashboard's folder.
       "Panel · {type}",
+      "Panel: {title}",
       "Dashboard · {folder}",
       // The heading of a panel menu's alert entries (board ContextMenus086, frame 3).
       "Alerts",

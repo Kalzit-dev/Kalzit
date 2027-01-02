@@ -76,6 +76,49 @@ describe("Explore right after a source was added", () => {
   });
 });
 
+describe("Explore opened by an address that names a source just added", () => {
+  const query = { index: "logs-*", search: { query_string: "status:500" }, size: 10 };
+
+  it.each(["analysis", "share"] as const)("waits for the fresh list: %s", async (kind) => {
+    const server = installFakeServer({
+      signedIn: true,
+      user: {
+        ...TEST_USER,
+        isServerAdmin: false,
+        orgs: [{ id: "o1", name: "Org", role: "editor" }],
+      },
+    });
+    const { app } = renderApp("/explore");
+    await screen.findByRole("combobox", { name: "Data source" });
+    await act(() => app.router.navigate({ to: "/dashboards" }));
+    await waitFor(() => expect(screen.queryByRole("combobox", { name: "Data source" })).toBeNull());
+    // The kept list does not know the new source.
+    addSourceKinds(server.areas.datasources);
+    await app.queryClient.invalidateQueries({ queryKey: [DATASOURCES_KEY, "o1"] });
+    const search =
+      kind === "analysis"
+        ? {
+            analysis: addAnalysis(server.areas.analyses, {
+              title: "Errors",
+              datasourceId: ES_ID,
+              query,
+            }).id,
+          }
+        : {
+            share: encodeShare({
+              orgId: "o1",
+              datasourceId: ES_ID,
+              query,
+              range: { from: "now-1h", to: "now" },
+              steps: [],
+            }),
+          };
+    await act(() => app.router.navigate({ to: "/explore", search }));
+    expect(await screen.findByRole("combobox", { name: "Index or pattern" })).toBeTruthy();
+    expect(screen.queryByText(/no longer exists/)).toBeNull();
+  });
+});
+
 describe("Explore opened by an address that names the source", () => {
   const query = { index: "logs-*", search: { query_string: "status:500" }, size: 10 };
 

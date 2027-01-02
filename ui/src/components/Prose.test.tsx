@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Prose } from "./Prose";
@@ -7,6 +9,17 @@ const status = () => screen.getByRole("status").textContent;
 describe("Prose", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("gives a mention a look that a name typed in bold cannot have", () => {
+    const id = "0b7c1f3e-5a77-4a53-9d0e-1f2a3b4c5d6e";
+    const { container } = render(
+      <Prose text={`@[user:${id}] **@Jonas Brandt**`} mention={() => "Jonas Brandt"} />,
+    );
+    expect(container.querySelector("strong")?.textContent).toBe("@Jonas Brandt");
+    expect(container.querySelectorAll(".md-mention")).toHaveLength(1);
+    const css = readFileSync(resolve(import.meta.dirname, "markdown.css"), "utf8");
+    expect(/\.md-mention \{[^}]*background: var\(--bg-active\)/.test(css)).toBe(true);
   });
 
   it("lets Tab reach code and a table by name while they are wider than the text", () => {
@@ -39,6 +52,32 @@ describe("Prose", () => {
     const table = screen.getByRole("group", { name: "Table" });
     expect(table.tabIndex).toBe(0);
     expect(table.contains(screen.getByRole("table"))).toBe(true);
+  });
+
+  it("names who a person mentions, keeps their lines and opens links in a new tab", () => {
+    const id = "0b7c1f3e-5a77-4a53-9d0e-1f2a3b4c5d6e";
+    const { container } = render(
+      <Prose
+        text={`@[user:${id}] look\nat \`@[team:${id}]\`: [runbook](https://wiki.example/x) ![p](https://evil.example/p.png)`}
+        mention={(kind) => (kind === "user" ? "**Eve** [x](https://evil.example)" : "Ops")}
+      />,
+    );
+    // A name is text: it adds neither markup nor a link.
+    expect(container.querySelector(".md-mention")?.textContent).toBe(
+      "@**Eve** [x](https://evil.example)",
+    );
+    expect(container.querySelector("strong, img")).toBeNull();
+    expect(container.querySelector("code")?.textContent).toBe("@Ops");
+    expect(container.querySelectorAll("br")).toHaveLength(1);
+    const link = screen.getByRole("link", { name: /^runbook ?\(opens in a new tab\)$/ });
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("leaves a mention as typed in text that is not from people", () => {
+    const text = "@[user:0b7c1f3e-5a77-4a53-9d0e-1f2a3b4c5d6e] hi";
+    const { container } = render(<Prose text={text} />);
+    expect(container.textContent).toBe(text);
   });
 
   it("shows Markdown as elements and markup as the characters it is, never as HTML", () => {

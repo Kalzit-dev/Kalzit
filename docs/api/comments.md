@@ -12,7 +12,7 @@ Server side: `server/src/comments.rs` (rules, limits, clean-up) and `server/src/
 |---|---|---|---|
 | `collaboration.comments_enabled` | server | `false` | Off, comments are kept and every route answers `comments.off`. |
 | `collaboration.comments_keep_resolved_days` | server | `0` | Threads are deleted this many days after they were marked as done; `0` keeps them. |
-| `collaboration.comments_from_default` | server | `view` | What `comments_from` starts with in a new organization. Existing organizations keep theirs. |
+| `collaboration.comments_from_default` | server | `view` | What `comments_from` starts with in a new organization. Existing organizations keep theirs; resetting `comments_from` in one leads back to this value. |
 | `collaboration.org_comments_enabled` | organization | `true` | An organization can only turn comments off for itself. |
 | `collaboration.comments_from` | organization | `view` | `view`: whoever may read a dashboard may comment on it. `edit`: only who may edit that dashboard. |
 

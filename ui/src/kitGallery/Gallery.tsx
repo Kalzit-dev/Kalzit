@@ -68,6 +68,7 @@ import { WideLists } from "./GalleryLists";
 import { NoticeStrips } from "./GalleryNoticeStrip";
 import { Case, CutLines, Entries, Group, Layout, Parts, wholePixels } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
+import { Pictures } from "./GalleryPictures";
 import { Popovers } from "./GalleryPopovers";
 import { Texts } from "./GalleryProse";
 import { Reading } from "./GalleryReading";
@@ -358,6 +359,12 @@ function Menus() {
       <Case name="ToolbarMenu: icon and button">
         <ToolbarMenu label={g("kitGallery.actions")} icon="more" entries={entries} />
         <ToolbarMenu
+          label={`${g("kitGallery.actions")}: ${g("kitGallery.envProd")}`}
+          icon="filter"
+          active
+          entries={entries}
+        />
+        <ToolbarMenu
           label={g("kitGallery.create")}
           icon="plus"
           text={g("kitGallery.create")}
@@ -629,6 +636,9 @@ function Feedback() {
         </BadgeList>
         <Tag>{g("kitGallery.envProd")}</Tag>
         <Tag mono>{g("kitGallery.host01")}</Tag>
+        <Tag icon="clock" onPress={() => undefined}>
+          13:04 – 14:04
+        </Tag>
         <Tag onRemove={() => undefined} removeLabel={g("kitGallery.removeTagTeamOps")}>
           {g("kitGallery.teamOps")}
         </Tag>
@@ -1022,6 +1032,7 @@ export function Gallery() {
       <Settings />
       <Values />
       <Legends />
+      <Pictures />
       <ChoiceCards />
       <Rows />
       <TextInputs />

@@ -106,8 +106,13 @@ async fn only_people_of_a_shared_organization_see_a_picture_on(t: TestApp) {
     assert_eq!(t.about(&ada, &eve).await, None);
     sqlx::query("UPDATE orgs SET deleted_at = NULL WHERE id = $1").bind(&second).execute(&t.state.db).await.unwrap();
 
-    // Each organization may turn pictures off for its members; the task stays.
+    // Each organization may turn pictures off for its members; the task stays. It says what is on,
+    // so the UI asks for nothing that is off.
+    let r = t.get(&format!("/api/orgs/{org}"), &bob).await;
+    assert_eq!(r.body["together"], json!({ "pictures": true, "presence": false, "comments": false }), "{}", r.body);
     t.set(&format!("/api/orgs/{org}/settings"), "collaboration.org_pictures_enabled", json!(false), &owner).await;
+    let r = t.get(&format!("/api/orgs/{org}"), &bob).await;
+    assert_eq!(r.body["together"]["pictures"], json!(false), "{}", r.body);
     assert_eq!(t.picture(&ada, &bob).await, StatusCode::NOT_FOUND);
     assert_eq!(t.about(&ada, &bob).await, Some((task.clone(), false)));
     for who in [&ada, &owner, &eve] {
@@ -291,12 +296,16 @@ async fn uploads_are_checked_and_counted() {
         let r = t.raw(Method::PUT, "/api/me/picture", vec![0; 102_401], &headers, &owner).await;
         assert_eq!((r.status, r.reason().as_str()), (StatusCode::PAYLOAD_TOO_LARGE, "pictures.too_large"));
     }
-    for _ in 0..5 {
-        assert_eq!(t.upload(png([9, 9, 9], 80), &owner).await.status, StatusCode::OK);
+    // Five are counted, the refused ones too.
+    assert_eq!(t.get("/api/me/picture", &owner).await.body["uploadsLeft"], 5);
+    for left in (0..5).rev() {
+        let r = t.upload(png([9, 9, 9], 80), &owner).await;
+        assert_eq!((r.status, &r.json()["uploadsLeft"]), (StatusCode::OK, &json!(left)));
     }
     let r = t.upload(png([9, 9, 9], 80), &owner).await;
     assert_eq!((r.status, r.reason().as_str()), (StatusCode::TOO_MANY_REQUESTS, "pictures.too_many"));
     t.clock.advance_ms(3_600_000);
+    assert_eq!(t.get("/api/me/picture", &owner).await.body["uploadsLeft"], 10);
     assert_eq!(t.upload(png([9, 9, 9], 80), &owner).await.status, StatusCode::OK);
 
     for (body, field) in [

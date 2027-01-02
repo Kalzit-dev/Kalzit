@@ -44,6 +44,8 @@ export const KEYBOARD_EXAMPLES: Readonly<Record<string, string>> = {
   InputWithButton: "input-with-button",
   SkipLink: "skip-link",
   Slider: "slider",
+  PictureCrop: "picture-crop",
+  AvatarRow: "avatar-row",
   FocusPointField: "focus-point-field",
   RangeSlider: "range-slider",
   "NumberStepper, **NumberInput**": "number-stepper",

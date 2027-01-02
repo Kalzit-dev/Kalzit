@@ -138,19 +138,6 @@
     white-space: nowrap;
   }
 
-  .analysis-row__avatar {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: var(--size-avatar-small);
-    height: var(--size-avatar-small);
-    border-radius: var(--radius-pill);
-    background: var(--bg-active);
-    color: var(--text-muted);
-    font-size: var(--font-size-2xs);
-    font-weight: var(--font-weight-semibold);
-  }
-
   /* The number of analyses in the trash, after its name in the page's header. */
   .analyses-count {
     color: var(--text-muted);
