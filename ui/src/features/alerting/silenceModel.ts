@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { MessageKey, Translate } from "../../i18n/i18n";
 import { fromWall } from "../../lib/zonedTime";
 import type { Matcher, MatcherOp } from "./api";
-import { labelNameValid } from "./ruleModel";
+import { FIELD_LABEL, labelNameValid } from "./ruleModel";
 
 /** The limits of a silence the server checks too (docs/api/alerting.md). */
 export const MAX_MATCHERS = 20;
@@ -28,6 +28,8 @@ export interface DialogStart {
   matchers: Matcher[];
   /** The instance the conditions come from, as `key=value` text. */
   from?: string | undefined;
+  /** The name of the rule whose instance was asked for and is not there any more. */
+  goneFrom?: string | undefined;
 }
 
 /** `name=value` pairs from an address (a routed group's "Stummschalten") as equality matchers,
@@ -103,11 +105,14 @@ function regexValid(value: string): boolean {
   }
 }
 
-/** Whether a matcher cannot be sent: a label name as for rules (`alertname` too), a valid pattern. */
+/**
+ * Whether a matcher cannot be sent: a label name as for rules, or one of the two only the server
+ * gives (`alertname`, and the field name of a table's column), and a valid pattern.
+ */
 export function matcherProblem(matcher: Matcher): boolean {
   const name = matcher.label.trim();
   return (
-    !(name === "alertname" || labelNameValid(name)) ||
+    !(name === "alertname" || name === FIELD_LABEL || labelNameValid(name)) ||
     (matcher.op === "=~" && !regexValid(matcher.value))
   );
 }

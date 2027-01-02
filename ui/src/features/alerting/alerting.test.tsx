@@ -22,6 +22,7 @@ import {
   fittingSteps,
   forChoices,
   inputOf,
+  instanceName,
   labelNameValid,
   labelPairs,
   labelValues,
@@ -287,6 +288,20 @@ describe("rule editor logic", () => {
     expect(parseNumber("1e3")).toBe(1000);
     expect(parseNumber("")).toBeNull();
     expect(parseNumber("12 s")).toBeNull();
+    // Groups as the language writes them: never 10 for ten thousand (ALERTS-9).
+    expect(parseNumber("10,000", "en")).toBe(10_000);
+    expect(parseNumber("-1,234,567.5", "en")).toBe(-1_234_567.5);
+    expect(parseNumber("10.000", "de")).toBe(10_000);
+    expect(parseNumber("1.000,5", "de")).toBe(1000.5);
+    expect(parseNumber("1,5", "de")).toBe(1.5);
+    expect(parseNumber("1.5", "de")).toBe(1.5);
+    expect(parseNumber("0,125", "en")).toBe(0.125);
+    // The other language's groups have two readings; a stored number never ends in 0 like these.
+    expect(parseNumber("10.000", "en")).toBeNull();
+    expect(parseNumber("10,000", "de")).toBeNull();
+    expect(parseNumber("1.255", "en")).toBe(1.255);
+    expect(parseNumber("1,255", "de")).toBe(1.255);
+    expect(parseNumber("1.234,5", "en")).toBeNull();
     expect(labelNameValid("team")).toBe(true);
     expect(labelNameValid("_x1")).toBe(true);
     expect(labelNameValid("1team")).toBe(false);
@@ -306,6 +321,14 @@ describe("rule editor logic", () => {
     const draft = draftFromRule(RULE);
     expect(draft.value).toBe("1.5");
     expect(draft.frameFunction).toBe("max");
+    // Every stored number is read back as it is, in either language.
+    for (const language of ["de", "en"]) {
+      for (const value of [1.255, 1000, 1234.5, 0.001, -7.25, 1e21, 1.5e-7]) {
+        const copy = draftFromRule({ ...RULE, condition: { op: "gt", value } }, language);
+        expect(inputOf(copy).condition, `${value} in ${language}`).toEqual({ op: "gt", value });
+      }
+    }
+    expect(draftFromRule(RULE, "de").value).toBe("1,5");
     const input = inputOf(draft);
     expect(input.condition).toEqual(RULE.condition);
     expect(input.reduce).toEqual(RULE.reduce);
@@ -330,7 +353,12 @@ describe("rule editor logic", () => {
     const draft = draftFromPanel(panel);
     expect(draft.name).toBe("API-Latenz");
     expect(draft.rangeSecs).toBe(21_600);
-    expect(draft.variables).toEqual({ region: "Nord", env: ["a", "b"] });
+    // A constant too: the rule has no dashboard to ask for it (ALERTS-7).
+    expect(draft.variables).toEqual({ region: "Nord", env: ["a", "b"], fixed: "x" });
+    // What the panel's source answers, before anything was evaluated (ALERTS-6).
+    expect(draft.shape).toBe("frame");
+    expect(draftFromPanel(panel, "mongodb").shape).toBe("documents");
+    expect(draftFromPanel(panel, "neo4j").shape).toBe("graph");
     expect(draft.dashboardId).toBe("d1");
     expect(inputOf(filled({ ...draft, value: "1" })).panelId).toBe("p1");
     expect(panelChanged(draft, panel)).toBe(false);
@@ -443,6 +471,13 @@ describe("rule editor logic", () => {
     expect(labelPairs({ __field__: "amount" })).toEqual(["amount"]);
     expect(labelPairs({ host: "a=b" })).toEqual(["host=a=b"]);
     expect(labelValues({ host: "a=b" })).toEqual(["a=b"]);
+    // By its values alone, without an empty part for the field (ALERTS-27).
+    const north = { __field__: "amount", region: "Nord" };
+    const west = { __field__: "amount", region: "West" };
+    expect(instanceName(north, [north, west])).toBe("Nord");
+    expect(instanceName(north, [north, { ...north, __field__: "orders" }])).toBe("amount, Nord");
+    expect(instanceName({ __field__: "amount" }, [{ __field__: "amount" }])).toBe("amount");
+    expect(instanceName({}, [{}])).toBe("");
     expect(labelPairs({})).toEqual([]);
   });
 });
@@ -521,7 +556,9 @@ describe("panel badge", () => {
         status: "expired" as const,
       },
     ];
-    expect(silenceEnd(silences, "R", { team: "lager", instance: "api-1" })).toBe(1000);
+    // Two at once: it stays silenced until the later end (ALERTS-21).
+    expect(silenceEnd(silences, "R", { team: "lager", instance: "api-1" })).toBe(2000);
+    expect(silenceEnd(silences, "R", { instance: "api-1" })).toBe(1000);
     expect(silenceEnd(silences, "R", { team: "lager", instance: "api-3" })).toBe(2000);
     expect(silenceEnd(silences, "S", { instance: "api-1" })).toBeNull();
   });

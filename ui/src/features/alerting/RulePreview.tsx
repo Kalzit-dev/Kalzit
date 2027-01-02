@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { FieldError } from "../../components/Field";
+import { Notice } from "../../components/Notice";
 import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
@@ -17,6 +18,7 @@ import {
 } from "./api";
 import { GroupedMessage } from "./GroupedMessage";
 import { alertingErrorText, evalErrorText } from "./reasons";
+import { evaluatesAlike } from "./ruleEditorModel";
 import {
   conditionOf,
   conditionText,
@@ -50,25 +52,29 @@ export function RulePreview({
   contactPoints: readonly ContactPoint[];
   /** Through the policies the message is a group's, and the contact points are the tree's. */
   routing?: RuleRouting;
-  onPreview?: (preview: Preview) => void;
+  /** An answer, and the draft it was asked for: the form may have changed meanwhile. */
+  onPreview?: (preview: Preview, asked: RuleDraft) => void;
   /** Runs once when it appears: the sheet of a phone opens on "Jetzt auswerten" (D17). */
   runAtOnce?: boolean;
 }) {
   const { dateLocale, t, language } = useI18n();
   const run = useMutation({
-    mutationFn: () => previewRule(orgId, inputOf(draft), language),
-    onSuccess: (preview) => onPreview?.(preview),
+    mutationFn: (asked: RuleDraft) => previewRule(orgId, inputOf(asked), language),
+    onSuccess: (preview, asked) => onPreview?.(preview, asked),
   });
   const preview = run.data;
+  // What the answer was asked for: its values stand beside this condition, not a later one.
+  const asked = preview === undefined ? undefined : run.variables;
+  const outdated = asked !== undefined && !evaluatesAlike(asked, draft);
   const started = useRef(false);
   useEffect(() => {
     if (runAtOnce && canRun && !started.current) {
       started.current = true;
-      run.mutate();
+      run.mutate(draft);
     }
-  }, [runAtOnce, canRun, run]);
+  }, [runAtOnce, canRun, run, draft]);
   const chosen = contactPoints.filter((point) => draft.contactPointIds.includes(point.id));
-  const condition = conditionOf(draft);
+  const condition = conditionOf(asked ?? draft);
   const timeFormat = dateTimeFormat(dateLocale, { timeStyle: "medium" });
 
   return (
@@ -87,7 +93,7 @@ export function RulePreview({
             icon="refresh"
             aria-disabled={!canRun || run.isPending || undefined}
             aria-busy={run.isPending || undefined}
-            onClick={() => canRun && !run.isPending && run.mutate()}
+            onClick={() => canRun && !run.isPending && run.mutate(draft)}
           >
             {t("alerting.preview.run")}
           </Button>
@@ -101,14 +107,17 @@ export function RulePreview({
               <FieldError announce={false}>{alertingErrorText(t, run.error)}</FieldError>
             )
           ) : null}
-          {preview === undefined ? (
+          {outdated && !run.isPending ? (
+            <Notice>{t("alerting.preview.outdated")}</Notice>
+          ) : null}
+          {preview === undefined || asked === undefined ? (
             run.isIdle ? (
               <p className="alert-hint">{t("alerting.preview.idle")}</p>
             ) : null
           ) : (
             <PreviewResult
               preview={preview}
-              draft={draft}
+              draft={asked}
               timeText={timeFormat.format(preview.evaluatedAt)}
             />
           )}
@@ -130,6 +139,7 @@ export function RulePreview({
       </section>
       <MessagePreview
         draft={draft}
+        asked={asked ?? draft}
         preview={preview}
         routing={routing}
         conditionLabel={conditionText(t, condition, language)}
@@ -144,6 +154,7 @@ function PreviewResult({
   timeText,
 }: {
   preview: Preview;
+  /** The draft the preview was asked for. */
   draft: RuleDraft;
   timeText: string;
 }) {
@@ -151,14 +162,18 @@ function PreviewResult({
   const shape = preview.shape ?? draft.shape;
   const summary =
     shape === "frame"
-      ? t("alerting.preview.count.series", { count: preview.series.length })
+      ? preview.series.length === 1
+        ? t("alerting.preview.count.seriesOne")
+        : t("alerting.preview.count.series", { count: preview.series.length })
       : preview.graph !== null
         ? t("alerting.preview.graphSize", {
             nodes: formatNumber(preview.graph.nodes, language),
             edges: formatNumber(preview.graph.edges, language),
           })
         : preview.skippedDocuments > 0
-          ? t("alerting.preview.skipped", { count: preview.skippedDocuments })
+          ? preview.skippedDocuments === 1
+            ? t("alerting.preview.skippedOne")
+            : t("alerting.preview.skipped", { count: preview.skippedDocuments })
           : "";
   const reduce = reduceOf(draft);
   // A graph measure says which step it read and where that step ran (board Graph088, frame 5).
@@ -281,11 +296,14 @@ function resultText(t: ReturnType<typeof useI18n>["t"], preview: Preview): strin
  */
 function MessagePreview({
   draft,
+  asked,
   preview,
   routing,
   conditionLabel,
 }: {
   draft: RuleDraft;
+  /** The draft the values of `preview` are from. */
+  asked: RuleDraft;
   preview: Preview | undefined;
   routing: RuleRouting;
   conditionLabel: string;
@@ -301,7 +319,7 @@ function MessagePreview({
     draft.labels.filter((row) => row.key.trim() !== "").map((row) => [row.key.trim(), row.value]),
   );
   const labels = labelPairs(labelMap);
-  const fn = draft.shape === "frame" ? `${draft.frameFunction} ` : "";
+  const fn = asked.shape === "frame" ? `${asked.frameFunction} ` : "";
   return (
     <section className="alert-card alert-pad alert-preview">
       <header className="alert-preview__head">

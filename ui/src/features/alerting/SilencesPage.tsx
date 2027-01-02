@@ -10,7 +10,9 @@ import { showToast } from "../../lib/toasts";
 import {
   ALERTING_KEY,
   expireSilence,
+  type Matcher,
   previewSilence,
+  type Rule,
   ruleQuery,
   type Silence,
   silencesQuery,
@@ -18,7 +20,7 @@ import {
 import { alertingErrorText } from "./reasons";
 import type { SilencesSearch } from "./routes";
 import { labelPairs } from "./ruleModel";
-import { SilenceDialogRedesign, SilenceList } from "./SilenceList";
+import { SilenceDialogRedesign, SilenceGoneDialog, SilenceList } from "./SilenceList";
 import { AlertingLayout, useAlerting } from "./shared";
 import { type DialogStart, labelMatchers } from "./silenceModel";
 
@@ -51,29 +53,17 @@ export function SilencesPage() {
   });
 
   // The dialog opens from the address (a rule's menu, an instance, "Stummschaltung") or again
-  // from an expired silence.
-  let start: DialogStart | null = again;
-  if (start === null && canWrite) {
-    if (search.rule !== undefined && fromRule.data !== undefined) {
-      const rule = fromRule.data;
-      const instance = rule.instances?.find((item) => item.fingerprint === search.fingerprint);
-      start = {
-        matchers: [
-          { label: "alertname", op: "=", value: rule.name },
-          ...Object.entries(instance?.labels ?? {}).map(([label, value]) => ({
-            label,
-            op: "=" as const,
-            value,
-          })),
-        ],
-        from: instance === undefined ? undefined : labelPairs(instance.labels).join(", "),
-      };
-    } else if (search.label !== undefined) {
-      start = { matchers: labelMatchers(search.label) };
-    } else if (search.create === true) {
-      start = { matchers: [{ label: "", op: "=", value: "" }] };
-    }
+  // from an expired silence. What it starts with is worked out once: reading the rule again never
+  // changes an open dialog.
+  const address = canWrite ? addressOf(search) : null;
+  const [opened, setOpened] = useState<{ address: string; start: DialogStart } | null>(null);
+  if (opened !== null && opened.address !== address) {
+    setOpened(null);
+  } else if (opened === null && address !== null) {
+    const start = startOf(search, fromRule.data, fromRule.fetchStatus === "idle");
+    if (start !== null) setOpened({ address, start });
   }
+  const start = again ?? (opened?.address === address ? opened.start : null);
 
   function closeDialog() {
     setAgain(null);
@@ -138,7 +128,15 @@ export function SilencesPage() {
         onAgain={(silence) => setAgain({ matchers: silence.matchers })}
         onEnd={setEnding}
       />
-      {start === null ? null : (
+      {start === null ? null : start.goneFrom !== undefined ? (
+        <SilenceGoneDialog
+          rule={start.goneFrom}
+          onWholeRule={() =>
+            address !== null && setOpened({ address, start: { matchers: start.matchers } })
+          }
+          onClose={closeDialog}
+        />
+      ) : (
         <SilenceDialogRedesign
           key={JSON.stringify(start)}
           orgId={orgId}
@@ -149,6 +147,51 @@ export function SilencesPage() {
       {endDialog}
     </AlertingLayout>
   );
+}
+
+/** What the address asks to silence, as one key; null when it asks for no dialog. */
+function addressOf(search: SilencesSearch): string | null {
+  if (search.rule !== undefined) return JSON.stringify([search.rule, search.fingerprint ?? null]);
+  if (search.label !== undefined) return JSON.stringify(search.label);
+  return search.create === true ? "create" : null;
+}
+
+/**
+ * What the dialog starts with for an address; null while its rule is not read. An instance that is
+ * not among the rule's is gone only once the rule was `read` afresh, and is never widened to the
+ * whole rule without a word (`goneFrom`).
+ */
+function startOf(
+  search: SilencesSearch,
+  rule: Rule | undefined,
+  read: boolean,
+): DialogStart | null {
+  if (search.rule === undefined) {
+    return {
+      matchers:
+        search.label === undefined
+          ? [{ label: "", op: "=", value: "" }]
+          : labelMatchers(search.label),
+    };
+  }
+  if (rule === undefined) return null;
+  const whole: Matcher = { label: "alertname", op: "=", value: rule.name };
+  if (search.fingerprint === undefined) return { matchers: [whole] };
+  const instance = rule.instances?.find((item) => item.fingerprint === search.fingerprint);
+  if (instance === undefined) {
+    return read ? { matchers: [whole], goneFrom: rule.name } : null;
+  }
+  return {
+    matchers: [
+      whole,
+      ...Object.entries(instance.labels).map(([label, value]) => ({
+        label,
+        op: "=" as const,
+        value,
+      })),
+    ],
+    from: labelPairs(instance.labels).join(", "),
+  };
 }
 
 /**

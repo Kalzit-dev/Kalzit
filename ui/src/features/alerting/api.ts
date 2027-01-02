@@ -1436,7 +1436,7 @@ export const alertingKeys = {
 };
 
 /** States change with every evaluation; lists refresh about as often as the shortest interval. */
-const REFRESH_MS = 30_000;
+export const REFRESH_MS = 30_000;
 
 export function statusQuery(orgId: string) {
   return queryOptions({
@@ -1471,11 +1471,29 @@ export function contactPointsQuery(orgId: string) {
   });
 }
 
+/**
+ * How long until one of the silences ends or starts, when the list has to be read again; false
+ * when none will. One whose time has passed here but not on the server is asked for every 10 s.
+ */
+export function nextSilenceChange(
+  silences: readonly Pick<Silence, "status" | "startsAt" | "endsAt">[],
+  now: number,
+): number | false {
+  const waits = silences.flatMap((silence) => {
+    if (silence.status === "expired") return [];
+    const at = silence.status === "pending" ? silence.startsAt : silence.endsAt;
+    return [at > now ? at - now + 500 : 10_000];
+  });
+  // At most a day: a timer cannot wait longer than about 24 days.
+  return waits.length === 0 ? false : Math.min(86_400_000, ...waits);
+}
+
 export function silencesQuery(orgId: string, status?: SilenceStatus) {
   return queryOptions({
     queryKey: alertingKeys.silences(orgId, status),
     queryFn: ({ signal }) => fetchSilences(orgId, status, signal),
     staleTime: 10_000,
+    refetchInterval: (query) => nextSilenceChange(query.state.data ?? [], Date.now()),
   });
 }
 

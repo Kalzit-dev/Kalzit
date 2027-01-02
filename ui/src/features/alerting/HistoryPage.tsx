@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "../../components/Button";
@@ -28,7 +28,7 @@ import {
 import { policiesQuery, routingAvailable } from "./policies";
 import { alertingErrorText, deliveryResultText, evalErrorText } from "./reasons";
 import type { HistorySearch } from "./routes";
-import { formatNumber, labelPairs, STATE_ORDER, timelineRows } from "./ruleModel";
+import { formatNumber, instanceKey, labelPairs, STATE_ORDER, timelineRows } from "./ruleModel";
 import { AlertingLayout, AlertingLoadFailed, StateLabel, stateKey, useAlerting } from "./shared";
 
 const RANGES = [1, 6, 24, 24 * 7, 24 * 30] as const;
@@ -107,6 +107,12 @@ export function HistoryView({
   const rule = ruleId ?? search.rule;
   const hours = search.hours ?? 24;
   const [label, setLabel] = useState(search.label ?? "");
+  // The box follows the address (Back, a link), not only the other way round.
+  const [asked, setAsked] = useState(search.label);
+  if (asked !== search.label) {
+    setAsked(search.label);
+    setLabel(search.label ?? "");
+  }
   const [to] = useState(() => Date.now());
   const from = to - hours * 3600_000;
   const rules = useQuery({ ...rulesQuery(orgId), enabled: orgId !== "" && ruleId === undefined });
@@ -136,6 +142,27 @@ export function HistoryView({
   });
   const failure = loadFailure(history);
   const entries = history.data?.pages.flatMap((page) => page.items) ?? [];
+  // The timeline needs every change: filtered by a state, the one that ended it is missing. The
+  // filter then only chooses whose line is drawn.
+  const filtered = search.state !== undefined;
+  const changes: HistoryFilter = {
+    from,
+    to,
+    limit: PAGE,
+    kind: "transition",
+    ...(rule === undefined ? {} : { ruleId: rule }),
+    ...(search.label === undefined ? {} : { label: search.label }),
+  };
+  const whole = useQuery({
+    queryKey: [...alertingKeys.all(orgId), "timeline", changes],
+    queryFn: async ({ signal }) => (await fetchHistory(orgId, changes, signal)).items,
+    enabled: orgId !== "" && filtered,
+    placeholderData: keepPreviousData,
+  });
+  const named = new Set(entries.map(instanceKey));
+  const drawn = filtered
+    ? (whole.data ?? []).filter((entry) => named.has(instanceKey(entry)))
+    : entries;
   const pointName = new Map(
     (points.data ?? []).map((point: ContactPoint) => [point.id, point.name]),
   );
@@ -268,7 +295,7 @@ export function HistoryView({
           onRetry={failure.retry}
         />
       )}
-      <Timeline entries={entries} from={from} to={to} />
+      <Timeline entries={drawn} from={from} to={to} />
       {/* Nothing in the range: the one muted line in the card, no header row over nothing. */}
       {history.isSuccess && entries.length === 0 ? (
         <p className="alert-card alert-pad alert-muted">{t("alerting.history.none")}</p>
@@ -305,7 +332,11 @@ export function HistoryView({
                     </td>
                     <td>
                       {entry.reason === "flapping" ? (
-                        t("alerting.history.flapping", { count: entry.attempt ?? 1 })
+                        (entry.attempt ?? 1) === 1 ? (
+                          t("alerting.history.flappingOne")
+                        ) : (
+                          t("alerting.history.flapping", { count: entry.attempt ?? 1 })
+                        )
                       ) : entry.kind === "transition" ? (
                         <span className="alert-change">
                           {entry.fromState === null ? null : (

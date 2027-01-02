@@ -21,6 +21,7 @@ import { Switch } from "../../components/Switch";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { keepTyped, sameValue } from "../../lib/keepTyped";
 import { isMissing, type LoadFailure, loadFailure } from "../../lib/loadFailure";
 import { fill } from "../../lib/sentence";
 import { showToast } from "../../lib/toasts";
@@ -49,7 +50,6 @@ import {
   type GraphMeasure,
   NODE_FUNCTIONS,
   type Preview,
-  type PreviewInstance,
   parseRule,
   RANGES,
   type Rule,
@@ -63,7 +63,7 @@ import { RulePreview } from "./RulePreview";
 import { DirectNote, PolicyRoutes } from "./RuleRouting";
 import { alertingErrorText, reasonField } from "./reasons";
 import type { NewRuleSearch } from "./routes";
-import { changedRuleParts, functionKey, PART_LABELS } from "./ruleEditorModel";
+import { changedRuleParts, functionKey, PART_LABELS, sameQuery } from "./ruleEditorModel";
 import {
   conditionOf,
   type DraftErrors,
@@ -136,6 +136,11 @@ export function NewRulePage() {
     ...ruleQuery(orgId, search.from ?? ""),
     enabled: search.from !== undefined,
   });
+  // What a panel's query yields is known from the kind of its data source.
+  const sources = useQuery({
+    ...datasourcesQuery(orgId),
+    enabled: orgId !== "" && search.dashboard !== undefined,
+  });
   const { t } = useI18n();
   if (permissions.loaded && !permissions.has("alerts:read")) {
     return (
@@ -178,7 +183,7 @@ export function NewRulePage() {
     );
   }
   if (
-    (search.dashboard !== undefined && panel.pending) ||
+    (search.dashboard !== undefined && (panel.pending || awaitsFirstAnswer(sources))) ||
     (search.from !== undefined && from.isPending)
   ) {
     return <p className="loading">{t("common.loading")}</p>;
@@ -190,7 +195,8 @@ export function NewRulePage() {
       name: t("alerting.editor.copyName", { name: from.data.name }),
     };
   } else if (panel.source !== undefined) {
-    initial = draftFromPanel(panel.source);
+    const id = panel.source.target?.datasourceId;
+    initial = draftFromPanel(panel.source, sources.data?.find((one) => one.id === id)?.kind);
   }
   return (
     <RuleEditor
@@ -250,7 +256,8 @@ export function EditRulePage() {
   }
   return (
     <RuleEditor
-      key={`${rule.data.id}:${rule.data.version}`}
+      // Not by version: a newer one never takes what is typed (RuleEditor decides).
+      key={rule.data.id}
       stored={rule.data}
       initial={draftFromRule(rule.data)}
       panel={panel.source}
@@ -322,7 +329,8 @@ const COMPARISON_KEYS: Record<ConditionOp, MessageKey> = {
 /**
  * The rule editor (board Alerting.dc.html, frames 4 to 7): five steps under each other (query,
  * reduce, condition, evaluation, labels and notification), the preview of the evaluation and the
- * message on the right, and one explicit save. A save on an older version shows the stored one.
+ * message on the right, and one explicit save. A newer stored version takes the form's place only
+ * while nothing is changed; otherwise, and when a save meets one, the person chooses.
  *
  * With the alerting switch on it is rebuilt (board Redesign089, frames 12 and 13, D3, D10 to
  * D12): the rule as a sentence on top, three questions instead of five numbers (only query,
@@ -332,11 +340,12 @@ const COMPARISON_KEYS: Record<ConditionOp, MessageKey> = {
  * lower edge with the question before leaving. The fields are the same in both.
  */
 function RuleEditor({
-  initial,
-  stored,
+  initial: first,
+  stored: read,
   panel,
 }: {
   initial: RuleDraft;
+  /** The rule as last read; the editor takes a newer version over itself. */
   stored?: Rule;
   panel: PanelSource | undefined;
 }) {
@@ -349,22 +358,22 @@ function RuleEditor({
     permissions.has("alerts:read") && status === undefined && statusFailure === null;
   const editorSettled = useCodeEditorSettled();
   const routingOn = routingAvailable(status);
-  const [previewed, setPreviewed] = useState<readonly PreviewInstance[] | undefined>(undefined);
-  // Where the steps ran in the last preview, for the badges and sentences on their cards.
-  const [ranSteps, setRanSteps] = useState<Preview["steps"]>([]);
-  // The whole last preview, for the chart of the condition (D12).
-  const [lastPreview, setLastPreview] = useState<Preview | undefined>(undefined);
+  // The last preview and the draft it was asked for: the instances for the ways, where the steps
+  // ran, and the values for the chart of the condition (D12).
+  const [evaluated, setEvaluated] = useState<Evaluated | undefined>(undefined);
   // On a phone the preview is a sheet from below, opened from the bar at the lower edge (D17).
   const phone = usePhone();
   const [sheet, setSheet] = useState(false);
-  useDocumentTitle(stored === undefined ? "alerting.editor.newTitle" : "alerting.editor.title");
-  const [draft, setDraft] = useState(initial);
+  useDocumentTitle(read === undefined ? "alerting.editor.newTitle" : "alerting.editor.title");
+  // The rule the form was started from, and its fields: what the changes are counted from.
+  const [stored, setStored] = useState(read);
+  const [initial, setInitial] = useState(first);
+  const [draft, setDraft] = useState(first);
   const [shown, setShown] = useState<DraftErrors>({});
   const [conflict, setConflict] = useState<Rule | null>(null);
-  const [paused, setPaused] = useState(stored?.paused ?? false);
-  // Pausing and resuming raise the stored version; a later Save sends the one they answered, so
-  // it does not conflict with the person's own change. The draft stays as it is.
-  const [version, setVersion] = useState(stored?.version ?? 0);
+  const [seen, setSeen] = useState(read);
+  const paused = (conflict ?? stored)?.paused ?? false;
+  const version = stored?.version ?? 0;
   const sources = useQuery({ ...alertingSourcesQuery(orgId), enabled: orgId !== "" });
   const allSources = useQuery({ ...datasourcesQuery(orgId), enabled: orgId !== "" });
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: orgId !== "" });
@@ -376,7 +385,8 @@ function RuleEditor({
   };
   // A rule a provisioning set manages is changed through its file, unless unlocked.
   const managed = useManaged("alertRule", stored?.id);
-  const readOnly = !canWrite || stored?.queryHidden === true || isLocked(managed);
+  const mayChange = canWrite && stored?.queryHidden !== true;
+  const readOnly = !mayChange || isLocked(managed);
   const source: AlertingSource | undefined =
     sources.data?.find((item) => item.datasourceId === draft.datasourceId) ??
     (() => {
@@ -391,13 +401,20 @@ function RuleEditor({
   const leave = useLeaveGuard(!readOnly && changes.length > 0, unsavedText(t, changes.length));
 
   const save = useMutation({
-    mutationFn: async (overwrite: Rule | null) => {
-      const input = inputOf(draft, routingOn);
+    mutationFn: async ({ sent, over }: { sent: RuleDraft; over: number }) => {
+      const input = inputOf(sent, routingOn);
       if (stored === undefined) return createRule(orgId, input);
-      return updateRule(orgId, stored.id, input, overwrite?.version ?? version);
+      return updateRule(orgId, stored.id, input, over);
     },
-    onSuccess: async (saved) => {
+    onSuccess: async (saved, { sent }) => {
       setConflict(null);
+      if (stored !== undefined) {
+        // What was typed while it was saved stays, as the next unsaved change.
+        const kept = draftFromRule(saved, sent.language);
+        setStored(saved);
+        setInitial(kept);
+        setDraft((current) => keepTyped(current, sent, kept));
+      }
       showToast({ message: t("alerting.editor.saved", { name: saved.name }) });
       queryClient.setQueryData([ALERTING_KEY, orgId, "rule", saved.id], saved);
       // Not the editor's own route check: a saved rule changes no policy, and the answer for its
@@ -425,8 +442,7 @@ function RuleEditor({
   const pause = useMutation({
     mutationFn: (next: boolean) => setRulePaused(orgId, stored?.id ?? "", next),
     onSuccess: async (saved) => {
-      setPaused(saved.paused);
-      setVersion(saved.version);
+      meet(saved);
       showToast({
         message: t(saved.paused ? "alerting.rules.paused" : "alerting.rules.resumed", {
           name: saved.name,
@@ -437,26 +453,71 @@ function RuleEditor({
     onError: (error) => showToast({ message: alertingErrorText(t, error), error: true }),
   });
 
+  /** The form as `rule` is stored; what was changed goes. */
+  function take(rule: Rule) {
+    const fields = draftFromRule(rule, draft.language);
+    setStored(rule);
+    setInitial(fields);
+    setDraft(fields);
+    setShown({});
+    setConflict(null);
+  }
+
+  /** The same at the person's word ("Gespeicherte Fassung laden", Discard). */
+  function startOver(rule: Rule) {
+    take(rule);
+    save.reset();
+  }
+
+  /**
+   * A newer version of the rule (read again, or answered to pausing). Pausing and resuming change
+   * no field: the next save just counts from it. Other fields come in while the person changed
+   * nothing; otherwise theirs stay and they choose.
+   */
+  function meet(rule: Rule) {
+    if (stored === undefined || rule.version <= version) return;
+    const fields = draftFromRule(rule, draft.language);
+    if (sameValue(fields, initial)) {
+      setStored(rule);
+    } else if (changes.length === 0) {
+      take(rule);
+    } else {
+      setConflict(rule);
+    }
+  }
+
+  // Not while a save runs: the version read then may be its own.
+  if (read !== seen && !save.isPending && !pause.isPending) {
+    setSeen(read);
+    if (read !== undefined) meet(read);
+  }
+
   function update(patch: Partial<RuleDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
   }
 
-  function onPreview(preview: Preview) {
-    setPreviewed(preview.instances);
-    setRanSteps(preview.steps);
-    setLastPreview(preview);
+  /** "Abfrage übernehmen": of another data source, its kind says what it yields. */
+  function takeQuery(from: PanelSource) {
+    const copy = panelQuery(from);
+    const kind = allSources.data?.find((item) => item.id === copy.datasourceId)?.kind;
+    update(
+      copy.datasourceId === draft.datasourceId || kind === undefined
+        ? copy
+        : { ...copy, shape: shapeForKind(kind) },
+    );
+  }
+
+  function onPreview(preview: Preview, asked: RuleDraft) {
+    setEvaluated({ preview, asked });
     // The shape follows the answer, not a choice (D11): what the query gave is what is reduced.
+    // An answer to another query says nothing about this one.
     const answered = preview.shape;
-    if (
-      !readOnly &&
-      (answered === "frame" || answered === "documents" || answered === "graph") &&
-      answered !== draft.shape
-    ) {
-      update({ shape: answered });
+    if (!readOnly && (answered === "frame" || answered === "documents" || answered === "graph")) {
+      setDraft((current) => (sameQuery(asked, current) ? { ...current, shape: answered } : current));
     }
   }
 
-  function submit() {
+  function submit(over: number) {
     const errors = validateDraft(draft, bounds);
     setShown(errors);
     if (Object.keys(errors).length > 0) {
@@ -464,24 +525,26 @@ function RuleEditor({
       document.getElementById(`${ids}-${first}`)?.focus();
       return;
     }
-    save.mutate(null);
+    save.mutate({ sent: draft, over });
   }
 
   // A server reason that belongs to a field shows there; the others above the form.
-  const serverField = save.isError && conflict === null ? reasonField(save.error) : undefined;
+  // The conflict itself is the notice with its two ways out.
+  const failed = save.isError && !(conflict !== null && isApiError(save.error, "version_conflict"));
+  const serverField = failed ? reasonField(save.error) : undefined;
   const fieldError = (field: DraftField): string | undefined => {
     const own = shown[field];
     if (own !== undefined) return t(own.key, own.params ?? {});
     if (serverField === field) return alertingErrorText(t, save.error);
     return undefined;
   };
-  const formError =
-    save.isError && conflict === null && serverField === undefined
-      ? alertingErrorText(t, save.error)
-      : null;
+  const formError = failed && serverField === undefined ? alertingErrorText(t, save.error) : null;
 
   const title = stored === undefined ? t("alerting.editor.newTitle") : stored.name;
   const panelTitle = panel?.dashboardTitle;
+  // The values of another data source are not drawn beside this one's rule.
+  const answer =
+    evaluated?.asked.datasourceId === draft.datasourceId ? evaluated.preview : undefined;
 
   const queryFields = (
     <>
@@ -496,7 +559,7 @@ function RuleEditor({
       {panel !== undefined && stored !== undefined && !readOnly && panelChanged(draft, panel) ? (
         <div className="alert-note alert-note--row">
           <span>{t("alerting.editor.panelChanged")}</span>
-          <Button size="small" onClick={() => update(panelQuery(panel))}>
+          <Button size="small" onClick={() => takeQuery(panel)}>
             {t("alerting.editor.takeQuery")}
           </Button>
         </div>
@@ -586,7 +649,7 @@ function RuleEditor({
           onChange={(steps) => update({ steps })}
           refIds={["A"]}
           inputs={[]}
-          run={stepsRunOf(ranSteps)}
+          run={stepsRunOf(answer?.steps ?? [])}
           kindOf={() => source.kind}
           compact
           ruleShape="graph"
@@ -595,7 +658,9 @@ function RuleEditor({
       ) : draft.steps.length === 0 ? null : (
         <div className="alert-steps">
           <span className="alert-muted">
-            {t("alerting.editor.steps", { count: draft.steps.length })}
+            {draft.steps.length === 1
+              ? t("alerting.editor.stepsOne")
+              : t("alerting.editor.steps", { count: draft.steps.length })}
           </span>
           {draft.steps.map((step, index) => {
             const remove = readOnly
@@ -950,7 +1015,7 @@ function RuleEditor({
         <PolicyRoutes
           orgId={orgId}
           draft={draft}
-          instances={previewed}
+          instances={answer?.instances}
           points={points.data ?? []}
           canContacts={canContacts}
           ruleId={stored?.id}
@@ -1061,7 +1126,7 @@ function RuleEditor({
     source: source?.name ?? t("alerting.editor.noSourceYet"),
     forSecs: draft.forSecs,
   });
-  const answered = lastPreview?.shape ?? null;
+  const answered = answer?.shape ?? null;
   const lead =
     stored === undefined
       ? t("alerting.editor.newLead")
@@ -1109,7 +1174,8 @@ function RuleEditor({
           <label className="alert-switch-row">
             <Switch
               checked={!paused}
-              disabled={readOnly}
+              // Also for a rule from files: pausing is not part of the file.
+              disabled={!mayChange}
               onChange={(event) => !pause.isPending && pause.mutate(!event.currentTarget.checked)}
             />
             {t("alerting.editor.active")}
@@ -1128,17 +1194,15 @@ function RuleEditor({
             role="alert"
             actions={
               <>
-                <Button
-                  size="small"
-                  onClick={() => {
-                    setDraft(draftFromRule(conflict));
-                    setConflict(null);
-                    save.reset();
-                  }}
-                >
+                <Button size="small" onClick={() => startOver(conflict)}>
                   {t("alerting.editor.conflictLoad")}
                 </Button>
-                <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
+                <Button
+                  variant="danger"
+                  size="small"
+                  loading={save.isPending}
+                  onClick={() => !save.isPending && submit(conflict.version)}
+                >
                   {t("alerting.editor.conflictOverwrite")}
                 </Button>
               </>
@@ -1214,7 +1278,7 @@ function RuleEditor({
               </RuleStep>
               <RuleStep number={3} title={t("alerting.editor.step.condition")}>
                 {conditionFields}
-                <ConditionChart preview={lastPreview} condition={conditionOf(draft)} />
+                <ConditionChart preview={answer} condition={conditionOf(draft)} />
               </RuleStep>
             </ol>
           </Card>
@@ -1252,23 +1316,24 @@ function RuleEditor({
           extraOnPhone
           saveLabel={stored === undefined ? t("alerting.editor.create") : undefined}
           saving={save.isPending}
-          onSave={() => !save.isPending && submit()}
+          onSave={() => !save.isPending && submit(version)}
           // On a phone the bar holds two buttons, "Jetzt auswerten" and Save (frame 18).
           onDiscard={
             stored === undefined || phone
               ? undefined
-              : () => {
-                  setDraft(initial);
-                  setShown({});
-                  setConflict(null);
-                  save.reset();
-                }
+              : () => startOver(conflict ?? stored)
           }
         />
       )}
       {leave.dialog}
     </Page>
   );
+}
+
+/** A preview and the draft it was asked for. */
+interface Evaluated {
+  preview: Preview;
+  asked: RuleDraft;
 }
 
 /** The steps of the last preview as a run of the steps editor: where each ran, what it found. */
@@ -1506,7 +1571,7 @@ export function contactSummary(t: ReturnType<typeof useI18n>["t"], point: Contac
   }
   if (point.kind === "mail") {
     const count = point.recipients?.length ?? 0;
-    return t("alerting.contact.mailSummary", {
+    return t(count === 1 ? "alerting.contact.mailSummaryOne" : "alerting.contact.mailSummary", {
       count,
       language: t(point.language === "de" ? "alerting.contact.german" : "alerting.contact.english"),
     });

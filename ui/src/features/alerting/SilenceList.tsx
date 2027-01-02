@@ -80,6 +80,8 @@ export interface SilenceListProps {
  */
 export function SilenceList(props: SilenceListProps) {
   const { t } = useI18n();
+  // "noch 45 min" goes on counting while the page stands open.
+  const now = useMinuteClock();
   const { load, expired, shown } = props;
   const filter = (
     <Segmented
@@ -143,7 +145,7 @@ export function SilenceList(props: SilenceListProps) {
             </TableHead>
             <TableBody>
               {shown.map((silence) => (
-                <SilenceRow key={silence.id} silence={silence} {...props} />
+                <SilenceRow key={silence.id} silence={silence} now={now} {...props} />
               ))}
             </TableBody>
           </Table>
@@ -154,10 +156,13 @@ export function SilenceList(props: SilenceListProps) {
   );
 }
 
-function SilenceRow({ silence, ...props }: SilenceListProps & { silence: Silence }) {
+function SilenceRow({
+  silence,
+  now,
+  ...props
+}: SilenceListProps & { silence: Silence; now: number }) {
   const { t } = useI18n();
   const time = useAlertTime();
-  const now = Date.now();
   const count = props.affected.get(silence.id);
   const matchers = silence.matchers.map(matcherText).join(", ");
   return (
@@ -236,6 +241,33 @@ function SilenceRow({ silence, ...props }: SilenceListProps & { silence: Silence
         </TableCell>
       ) : null}
     </TableRow>
+  );
+}
+
+/**
+ * A link to silence one instance that is not there any more: says so, and the whole rule only at
+ * the person's word.
+ */
+export function SilenceGoneDialog({
+  rule,
+  onWholeRule,
+  onClose,
+}: {
+  rule: string;
+  onWholeRule: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <Dialog
+      open
+      size="medium"
+      title={t("alerting.silences.dialogTitle")}
+      onClose={onClose}
+      footer={<Button onClick={onWholeRule}>{t("alerting.silences.wholeRule")}</Button>}
+    >
+      <p>{t("alerting.silences.instanceGone", { rule })}</p>
+    </Dialog>
   );
 }
 
@@ -323,7 +355,7 @@ export function SilenceDialogRedesign({
     problem !== null && problem.field === field ? problem.text : undefined;
   const update = (index: number, patch: Partial<Matcher>) =>
     setMatchers(matchers.map((m, i) => (i === index ? { ...m, ...patch } : m)));
-  const list = affected.data ?? [];
+  const list = affected.data;
   return (
     <Dialog
       open
@@ -442,6 +474,21 @@ export function SilenceDialogRedesign({
       <section className="silence-dialog__affected" aria-live="polite">
         {valid.length === 0 ? (
           <Hint>{t("alerting.silences.affectedNone")}</Hint>
+        ) : list === undefined ? (
+          affected.isError ? (
+            <Notice
+              tone="warning"
+              actions={
+                <Button size="small" onClick={() => void affected.refetch()}>
+                  {t("common.retry")}
+                </Button>
+              }
+            >
+              {t("alerting.silences.affectedFailed")}
+            </Notice>
+          ) : (
+            <Hint>{t("alerting.silences.affectedLoading")}</Hint>
+          )
         ) : list.length === 0 ? (
           <Hint>{t("alerting.silences.affectedZero")}</Hint>
         ) : (
