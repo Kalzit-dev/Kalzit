@@ -135,22 +135,6 @@
     margin: 0;
   }
 
-  .ai-notice__list {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-1) var(--space-3);
-    margin: 0;
-  }
-
-  .ai-notice__list dt {
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .ai-notice__list dd {
-    margin: 0;
-    color: var(--text-muted);
-  }
-
   .ai-notice__addition {
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-md);
