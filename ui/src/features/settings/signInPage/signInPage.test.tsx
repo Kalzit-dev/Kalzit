@@ -124,6 +124,26 @@ describe("the settings of the sign-in page", () => {
     await waitFor(() => expect(stored(admin, "signin.backdrop")).toBe(true));
   });
 
+  it("saves a text again after someone else saved it first", async () => {
+    const { user, admin } = await open("#content");
+    const [name] = (await row("signin.server_name")).getAllByRole("textbox");
+    if (name === undefined) throw new Error("no field");
+    await user.type(name, "Betrieb");
+    Object.assign(admin.serverSettings.find((s) => s.key === "signin.server_name") ?? {}, {
+      value: "Werk",
+      version: 4,
+    });
+    await user.tab();
+    expect(await screen.findByText(/Someone else saved a newer version/)).toBeTruthy();
+    // What was typed stays, and goes through now that the stored version was read again.
+    expect(name).toHaveProperty("value", "Betrieb");
+    await user.type(name, " Nord");
+    await user.tab();
+    await waitFor(() =>
+      expect(JSON.stringify(stored(admin, "signin.texts"))).toContain("Betrieb Nord"),
+    );
+  });
+
   it("turns the line on the product off at once, with undo", async () => {
     const { user, admin } = await open("#content");
     const line = await row("signin.product_line");

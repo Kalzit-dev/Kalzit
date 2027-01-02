@@ -85,6 +85,7 @@
   "admin.teams.back": "All teams",
   "admin.teams.searchCandidate": "Search members",
   "admin.teams.noCandidate": "Nobody matches the search.",
+  "admin.teams.firstCandidates": "Only the first {count} people are listed. Search to find the others.",
   "admin.read.membersLead": "Who works in {org}. Read only. Admins manage members: {names}.",
   "admin.read.membersLeadPlain": "Who works in {org}. Read only; admins manage members.",
   "admin.read.teamsLead": "The teams in {org}. Read only. Admins and team admins manage teams.",

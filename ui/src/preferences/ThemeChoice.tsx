@@ -25,11 +25,9 @@ import "./themeChoice.css";
  */
 export function ThemeChoice({
   preferences,
-  busy,
-  onChange,
+  onChange: change,
 }: {
   preferences: Preferences;
-  busy: boolean;
   onChange: (patch: PreferencesPatch) => void;
 }) {
   const { t } = useI18n();
@@ -44,11 +42,6 @@ export function ThemeChoice({
   const dark = preferences.themeDark ?? defaultDark;
   const own =
     preferences.theme !== null || preferences.themeLight !== null || preferences.themeDark !== null;
-  const change = (patch: PreferencesPatch) => {
-    if (!busy) {
-      onChange(patch);
-    }
-  };
 
   return (
     <fieldset className="theme-choice" aria-labelledby={titleId}>
@@ -89,7 +82,6 @@ export function ThemeChoice({
           <Button
             variant="ghost"
             size="small"
-            aria-disabled={busy}
             onClick={() => change({ theme: null, themeLight: null, themeDark: null })}
           >
             {t("shell.preferences.themeDefault", {

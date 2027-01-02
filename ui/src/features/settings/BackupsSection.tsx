@@ -16,6 +16,8 @@ import { STACK_ROLES } from "../../components/stackTable";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { forgetsTyped } from "../../lib/forgetsTyped";
+import { keepTyped } from "../../lib/keepTyped";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { adminKeys } from "../admin/api";
 import { ConfirmDialog } from "../admin/components/Dialog";
@@ -428,11 +430,16 @@ function TargetForm({
     )?.focus();
   }, []);
   const [draft, setDraft] = useState(() => toDraft(view.target));
-  const [problem, setProblem] = useState<{ field: BackupField | undefined; text: string } | null>(
-    null,
-  );
+  const [problem, setProblem] = useState<{
+    field: BackupField | undefined;
+    text: string;
+    /** Someone else saved in between: no test failed. */
+    conflict?: boolean;
+  } | null>(null);
+  const [removing, setRemoving] = useState(false);
   /** The values the last passed test ran with. */
   const [passed, setPassed] = useState<string | null>(null);
+  const [seen, setSeen] = useState(view);
   const signature = JSON.stringify(draft);
   const stored = toDraft(view.target);
   const changes = (Object.keys(stored) as (keyof Draft)[]).filter(
@@ -440,7 +447,18 @@ function TargetForm({
   ).length;
   const leave = useLeaveGuard(changes > 0, unsavedText(t, changes));
   const secret = draft.secret === "" ? undefined : draft.secret;
-  const fail = (error: unknown) => {
+  const fail = (error: unknown, removes = false) => {
+    if (isApiError(error, "version_conflict")) {
+      setPassed(null);
+      setProblem({
+        field: undefined,
+        text: t(removes ? "serverAdmin.backup.removeConflict" : "serverAdmin.backup.conflict"),
+        conflict: true,
+      });
+      // With the version the next save needs; the form takes the new values over when it is there.
+      void queryClient.invalidateQueries({ queryKey: backupsKey });
+      return;
+    }
     const field = isApiError(error) ? FIELDS.find((name) => name === error.field) : undefined;
     setProblem({ field, text: failureText(t, error) });
     setPassed(null);
@@ -453,11 +471,15 @@ function TargetForm({
   const test = useMutation({
     mutationFn: (_tested: string) =>
       testBackupTarget(fromDraft(draft), draft.kind === "s3" ? secret : undefined),
+    ...forgetsTyped,
     onSuccess: (_, tested) => {
       setProblem(null);
       setPassed(tested);
     },
-    onError: fail,
+    onError: (error) => fail(error),
+    onSettled: () => {
+      test.reset();
+    },
   });
   const save = useMutation({
     mutationFn: () =>
@@ -467,7 +489,7 @@ function TargetForm({
       await queryClient.invalidateQueries({ queryKey: adminKeys.serverSettings });
       await onSaved(t("serverAdmin.backup.saved"));
     },
-    onError: fail,
+    onError: (error) => fail(error),
   });
   const remove = useMutation({
     mutationFn: () => saveBackupTarget(null, undefined, view.version),
@@ -475,13 +497,32 @@ function TargetForm({
       queryClient.setQueryData(backupsKey, saved);
       await onSaved(t("serverAdmin.backup.removed"));
     },
-    onError: fail,
+    onError: (error) => fail(error, true),
   });
+  // Someone else's target came in while the form was open: what was typed here stays, the rest
+  // shows theirs, and a save goes out only after a new test. The form's own save closes it.
+  if (seen.version !== view.version && !save.isPending && !remove.isPending) {
+    const before = toDraft(seen.target);
+    setSeen(view);
+    setDraft(keepTyped(draft, before, stored));
+    setPassed(null);
+    // The question to remove was about the target before.
+    setRemoving(false);
+    if (
+      problem?.conflict !== true &&
+      (removing || JSON.stringify(draft) !== JSON.stringify(before))
+    ) {
+      setProblem({
+        field: undefined,
+        text: t(removing ? "serverAdmin.backup.removeConflict" : "serverAdmin.backup.conflict"),
+        conflict: true,
+      });
+    }
+  }
   const change = (patch: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...patch }));
     setProblem(null);
   };
-  const [removing, setRemoving] = useState(false);
   const errorFor = (field: BackupField) => (problem?.field === field ? problem.text : undefined);
   const busy = test.isPending || save.isPending || remove.isPending;
   const tested = passed === signature;
@@ -497,8 +538,9 @@ function TargetForm({
         result={
           problem !== null ? (
             <FieldError announce={false}>
-              {t("serverAdmin.backup.testFailed")}
-              {problem.field === undefined ? ` ${problem.text}` : ""}
+              {problem.conflict === true
+                ? problem.text
+                : `${t("serverAdmin.backup.testFailed")}${problem.field === undefined ? ` ${problem.text}` : ""}`}
             </FieldError>
           ) : tested ? (
             <Notice tone="success">{t("serverAdmin.backup.testPassed")}</Notice>

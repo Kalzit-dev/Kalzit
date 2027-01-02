@@ -252,6 +252,9 @@ export function handle075Route(
     if (backups.refuse !== null) {
       return refusal(backups.refuse);
     }
+    if (input.version !== backups.view.version) {
+      return json(409, { error: { code: "version_conflict", message: "changed" } });
+    }
     backups.view = {
       ...backups.view,
       target: (input.target ?? null) as BackupTarget | null,

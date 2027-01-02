@@ -707,7 +707,10 @@ async fn team_admins_rename_their_team_set_roles_they_hold_and_find_candidates()
     let r = t.get(&format!("{candidates}?q=EDD"), &vera).await;
     assert_eq!(r.body, json!([{ "userId": ed.user_id, "name": "Edda" }]));
     assert_eq!(t.get(&format!("{candidates}?q=%25"), &vera).await.body, json!([]), "a percent sign is literal");
-    assert_eq!(t.get(&candidates, &owner).await.status, StatusCode::OK);
+    // An address is no answer and no search for them; those who read the members get both.
+    assert_eq!(t.get(&format!("{candidates}?q=edda%40"), &vera).await.body, json!([]));
+    let r = t.get(&format!("{candidates}?q=EDDA%40"), &owner).await;
+    assert_eq!(r.body, json!([{ "userId": ed.user_id, "name": "Edda", "email": "edda@example.de" }]));
     for who in [&max, &ed] {
         assert_eq!(t.get(&candidates, who).await.status, StatusCode::FORBIDDEN);
     }
@@ -734,6 +737,20 @@ async fn team_admins_rename_their_team_set_roles_they_hold_and_find_candidates()
         r.body["items"].as_array().unwrap().iter().map(|m| m["email"].as_str().unwrap()).collect();
     emails.sort_unstable();
     assert_eq!(emails, ["edda@example.de", "max@example.de", "vera@example.de"], "{}", r.body);
+
+    // The search of the member list goes over the whole team, not over one page of it.
+    let names = |body: &Value| -> Vec<String> {
+        body["items"].as_array().unwrap().iter().map(|m| m["name"].as_str().unwrap().to_string()).collect()
+    };
+    let r = t.get(&format!("{team}/members?limit=1"), &owner).await;
+    let first = names(&r.body);
+    for name in ["Max", "Vera", "Edda"] {
+        let r = t.get(&format!("{team}/members?limit=1&q={}", name.to_uppercase()), &owner).await;
+        assert_eq!(names(&r.body), [name], "the first page holds {first:?}: {}", r.body);
+    }
+    assert_eq!(names(&t.get(&format!("{team}/members?q=max%40"), &owner).await.body), ["Max"]);
+    assert_eq!(names(&t.get(&format!("{team}/members?q=max%40"), &vera).await.body), [""; 0], "addresses stay hidden");
+    assert_eq!(names(&t.get(&format!("{team}/members?q=%25"), &owner).await.body), [""; 0]);
 
     let actions = t.audit_actions().await;
     for action in ["team.renamed", "team.roles_changed", "team.member_added"] {
@@ -1993,6 +2010,58 @@ async fn guessing_the_current_password_is_rate_limited() {
     t.finish().await;
 }
 
+/// The searches of a team's members and of who may join it: upper and lower case by Unicode rules,
+/// a percent sign as itself, and page by page.
+async fn check_people_search(t: &TestApp, owner: &Session, org: &str) {
+    let teams = format!("/api/orgs/{org}/teams");
+    let team = t.post(&teams, json!({ "name": "Suche" }), owner).await.body["id"].as_str().unwrap().to_string();
+    let team = format!("{teams}/{team}");
+    let names = |people: &Value| -> Vec<String> {
+        let mut names: Vec<String> =
+            people.as_array().unwrap().iter().map(|p| p["name"].as_str().unwrap().to_string()).collect();
+        names.sort_unstable();
+        names
+    };
+    // "özlem", "ÖZLEM" and "Özl".
+    let typed = ["%C3%B6zlem", "%C3%96ZLEM", "%C3%96zl"];
+    let mut people = Vec::new();
+    for (name, email) in [("Özlem Ak", "oe.ak@example.de"), ("Özlem Can", "oe.can@example.de")] {
+        people.push(t.member(owner, org, name, email, "viewer").await);
+    }
+    for q in typed {
+        let r = t.get(&format!("{team}/candidates?q={q}"), owner).await;
+        assert_eq!(names(&r.body), ["Özlem Ak", "Özlem Can"], "candidates?q={q}: {}", r.body);
+    }
+    let r = t.get(&format!("{team}/candidates?q=OE.CAN%40"), owner).await;
+    assert_eq!(names(&r.body), ["Özlem Can"], "{}", r.body);
+    assert_eq!(t.get(&format!("{team}/candidates?q=%25"), owner).await.body, json!([]));
+    for person in &people {
+        let r = t.put(&format!("{team}/members/{}", person.user_id), json!({}), owner).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    }
+    for q in typed {
+        let r = t.get(&format!("{team}/members?q={q}"), owner).await;
+        assert_eq!(names(&r.body["items"]), ["Özlem Ak", "Özlem Can"], "members?q={q}: {}", r.body);
+        assert_eq!(t.get(&format!("{team}/candidates?q={q}"), owner).await.body, json!([]), "both are in");
+    }
+    assert_eq!(t.get(&format!("{team}/members?q=%25"), owner).await.body["items"], json!([]));
+    let first = t.get(&format!("{team}/members?limit=1&q=%C3%B6z"), owner).await.body;
+    let cursor = first["nextCursor"].as_str().expect("a second page");
+    let second = t.get(&format!("{team}/members?limit=1&q=%C3%B6z&cursor={cursor}"), owner).await.body;
+    assert_eq!(second["nextCursor"], Value::Null, "{second}");
+    let mut found = [names(&first["items"]), names(&second["items"])].concat();
+    found.sort_unstable();
+    assert_eq!(found, ["Özlem Ak", "Özlem Can"]);
+}
+
+#[tokio::test]
+async fn people_of_a_team_are_searched_by_unicode_rules() {
+    let t = test_app(None).await;
+    let (owner, org) = t.setup().await;
+    check_people_search(&t, &owner, &org).await;
+    t.finish().await;
+}
+
 /// The access model on PostgreSQL, in a throwaway schema so the test database is left as it was.
 #[tokio::test]
 async fn postgres_access_model() {
@@ -2022,6 +2091,7 @@ async fn postgres_access_model() {
     assert_eq!(t.get("/api/me/sessions", &vic).await.body["items"].as_array().unwrap().len(), 1);
     let r = t.patch(&format!("/api/admin/users/{}", owner.user_id), json!({ "disabled": true }), &owner).await;
     assert_eq!(r.code(), "conflict");
+    check_people_search(&t, &owner, &org).await;
     check_disable_races_member_changes(&t, &owner).await;
     check_concurrent_owner_demotions(&t, &owner, &org).await;
     check_concurrent_admin_revocations(&t, &owner).await;

@@ -316,6 +316,20 @@ describe("Explore's tips", () => {
     await waitFor(() => expect(server.state.preferences.showTips).toBe(false));
   });
 
+  it("say so when they could not be turned off", async () => {
+    const { server, user } = await openPg("editor", { tips: true });
+    const start = await startPanel();
+    await user.click(within(start).getByRole("button", { name: "Count all rows" }));
+    const tip = await screen.findByRole("note", { name: "Tip" });
+    await waitFor(() =>
+      expect(server.state.preferences.seenTips).toContain("explore.first-result"),
+    );
+    server.failNext("/api/me/preferences", 503, "busy", "PATCH");
+    await user.click(within(tip).getByRole("button", { name: "Turn off tips" }));
+    expect(await screen.findByText(/server is busy/)).toBeTruthy();
+    expect(server.state.preferences.showTips).not.toBe(false);
+  });
+
   it("stay away while tips are off", async () => {
     const { user } = await openPg();
     const start = await startPanel();

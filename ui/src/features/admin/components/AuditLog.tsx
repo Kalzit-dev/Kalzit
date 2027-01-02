@@ -307,7 +307,8 @@ export function AuditLog({
           <Button
             disabled={backwards || page.data?.nextCursor === null || page.data === undefined}
             onClick={() => {
-              const next = page.data?.nextCursor;
+              // The page before stays while the next one loads; its cursor is not the next again.
+              const next = page.isPlaceholderData ? undefined : page.data?.nextCursor;
               if (next !== null && next !== undefined) {
                 setCursors([...cursors, next]);
               }

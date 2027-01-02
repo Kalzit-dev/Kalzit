@@ -22,6 +22,7 @@ import { TabPanel, Tabs } from "../../../components/Tabs";
 import { TextField } from "../../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
+import { queued, useWaitingChanges } from "../../../lib/queuedChanges";
 import { useTogether } from "../../../org/useTogether";
 import { PersonAvatar } from "../../../people/PersonAvatar";
 import { RemovePictureDialog } from "../../../people/RemovePictureDialog";
@@ -43,7 +44,7 @@ import {
 } from "../api";
 import { roleLabel } from "../catalog";
 import { formatDateTime } from "../components/format";
-import { JUST_ASKED_MS, usePagedList } from "../components/lists";
+import { JUST_ASKED_MS, storedItem, usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
 import { useRowKeys } from "../components/rows";
 import { LoadState, Section } from "../components/Section";
@@ -247,10 +248,27 @@ export function MembersPage() {
 
   // Members carry no version, so undo restores the previous role as it was when changed here; a
   // change someone else made in between is overwritten. The server still checks the guards.
+  // A role chosen while another is being saved is saved after it, and shows at once.
+  const waitingRoles = useWaitingChanges<{ member: Member; role: string }>(
+    "members",
+    orgId,
+    "roles",
+  );
   const changeRole = useMutation({
-    mutationFn: (input: { member: Member; role: string; undo: boolean }) =>
-      changeMemberRole(orgId, input.member.userId, input.role),
-    onSuccess: async (changed, { member, undo }) => {
+    ...queued("members", orgId, "roles"),
+    mutationFn: async (input: { member: Member; role: string; undo: boolean }) => {
+      const { userId } = input.member;
+      const before = storedItem<Member>(
+        queryClient,
+        adminKeys.members(orgId),
+        (member) => member.userId === userId,
+      );
+      return {
+        changed: await changeMemberRole(orgId, userId, input.role),
+        previous: (before ?? input.member).role,
+      };
+    },
+    onSuccess: async ({ changed, previous }, { member, undo }) => {
       setOwnRole(null);
       await refresh();
       if (member.userId === me.id) {
@@ -262,7 +280,7 @@ export function MembersPage() {
           ? { message: t("admin.members.roleRestored", { name: member.name, role: name }) }
           : {
               message: t("admin.members.roleChanged", { name: member.name, role: name }),
-              undo: () => changeRole.mutate({ member: changed, role: member.role, undo: true }),
+              undo: () => changeRole.mutate({ member: changed, role: previous, undo: true }),
             },
       );
     },
@@ -460,15 +478,21 @@ export function MembersPage() {
                           {canChange ? (
                             <RoleSelect
                               label={t("admin.members.roleOf", { name: member.name })}
-                              value={member.role}
+                              value={
+                                waitingRoles.findLast((c) => c.member.userId === member.userId)
+                                  ?.role ?? member.role
+                              }
                               roles={roles.data}
                               access={access}
-                              pending={changeRole.isPending}
-                              onChange={(role) =>
-                                member.userId === me.id
-                                  ? setOwnRole({ member, role })
-                                  : changeRole.mutate({ member, role, undo: false })
-                              }
+                              onChange={(role) => {
+                                if (member.userId === me.id) {
+                                  // The question opens without the error of an earlier change.
+                                  changeRole.reset();
+                                  setOwnRole({ member, role });
+                                } else {
+                                  changeRole.mutate({ member, role, undo: false });
+                                }
+                              }}
                             />
                           ) : (
                             <span

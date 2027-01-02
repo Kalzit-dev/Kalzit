@@ -398,6 +398,7 @@
   "admin.settings.graph.hold_idle_minutes.label": "Freigabe nach Minuten ohne Zugriff",
   "admin.settings.graph.hold_idle_minutes.description": "Ohne Zugriff gibt der Server ein Ergebnis nach dieser Zeit frei. Es liegt nur im Arbeitsspeicher, nie auf der Festplatte.",
   "admin.settings.saved": "„{name}“ wurde gespeichert.",
+  "admin.settings.notSaved": "„{name}“ wurde nicht gespeichert. {reason}",
   "admin.settings.empty": "Hier gibt es noch keine Einstellungen.",
   "admin.settings.notEditable": "Diese Einstellung lässt sich hier nicht ändern.",
   "admin.settings.noWritePermission": "Du siehst diese Einstellung, kannst sie aber nicht ändern.",

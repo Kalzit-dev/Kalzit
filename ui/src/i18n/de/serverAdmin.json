@@ -83,6 +83,8 @@
   "serverAdmin.backup.secretStored": "Gespeichert. Lass das Feld leer, um ihn zu behalten.",
   "serverAdmin.backup.pathStyle": "Pfad-Stil (MinIO und andere)",
   "serverAdmin.backup.testFailed": "Test fehlgeschlagen, nichts gespeichert.",
+  "serverAdmin.backup.conflict": "Jemand anderes hat das Sicherungsziel inzwischen gespeichert. Deine Änderungen stehen noch hier, der Rest zeigt die neuen Werte. Teste noch einmal und speichere dann.",
+  "serverAdmin.backup.removeConflict": "Jemand anderes hat das Sicherungsziel inzwischen gespeichert, deshalb wurde es nicht entfernt. Das Formular zeigt jetzt den aktuellen Stand.",
   "serverAdmin.backup.testPassed": "Test bestanden.",
   "serverAdmin.backup.testFirst": "Speichern geht erst nach einem bestandenen Test.",
   "serverAdmin.backup.saved": "Ziel der Sicherungen gespeichert.",

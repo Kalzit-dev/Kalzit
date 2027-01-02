@@ -30,8 +30,7 @@ export function holdsRole(
 
 /**
  * A role picker. With the role list it offers custom roles too; without it (no `roles:read`) only
- * the built-in roles. Roles the user does not hold are disabled. `pending` keeps the control
- * focusable while a change is on its way, but ignores further changes.
+ * the built-in roles. Roles the user does not hold are disabled.
  */
 export function RoleSelect({
   label,
@@ -39,7 +38,6 @@ export function RoleSelect({
   onChange,
   roles,
   access,
-  pending = false,
   id,
   exclude = [],
 }: {
@@ -48,7 +46,6 @@ export function RoleSelect({
   onChange: (role: string) => void;
   roles: readonly Role[] | undefined;
   access: AdminAccess;
-  pending?: boolean;
   id?: string;
   /** Role keys not offered, such as owner for a service account. */
   exclude?: readonly string[];
@@ -62,17 +59,7 @@ export function RoleSelect({
     keys.unshift(value);
   }
   return (
-    <Select
-      id={id}
-      aria-label={label}
-      aria-disabled={pending}
-      value={value}
-      onChange={(next) => {
-        if (!pending) {
-          onChange(next);
-        }
-      }}
-    >
+    <Select id={id} aria-label={label} value={value} onChange={onChange}>
       {keys.map((key) => (
         <option key={key} value={key} disabled={key !== value && !holdsRole(access, key, roles)}>
           {roleLabel(t, key, roles)}

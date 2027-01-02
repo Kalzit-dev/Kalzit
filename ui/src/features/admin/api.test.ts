@@ -76,9 +76,9 @@ describe("admin API shapes (docs/api/access.md, docs/api/settings-dashboards.md)
       items: [{ userId: "u", email: "e@x.io", name: "N", teamRole: "member" }],
       nextCursor: null,
     });
-    expect(isApiError(await rejection(() => listTeamMembers("o1", "t1")), "invalid_response")).toBe(
-      true,
-    );
+    expect(
+      isApiError(await rejection(() => listTeamMembers("o1", "t1", {})), "invalid_response"),
+    ).toBe(true);
   });
 
   it("reads sessions with expiresAt", async () => {

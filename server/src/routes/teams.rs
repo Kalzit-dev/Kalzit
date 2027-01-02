@@ -777,11 +777,40 @@ const TEAM_MEMBER_COLUMNS: &str = "SELECT u.id AS user_id, u.email, u.name, m.ro
      a.name AS added_by_name, CAST(CASE WHEN m.added_via = 'group' THEN 1 ELSE 0 END AS BIGINT) AS managed \
      FROM team_members m JOIN users u ON u.id = m.user_id LEFT JOIN users a ON a.id = m.added_by";
 
+/// Paging, and `?q=`: a part of the name, or of the address for those who read addresses.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MembersQuery {
+    limit: Option<u32>,
+    cursor: Option<String>,
+    q: Option<String>,
+}
+
+/// A search for people by a part of their name, or of their address. Lower case by Unicode rules
+/// on both sides, so it is compared here: SQLite's `LOWER` leaves "Özlem" as it is, and so does
+/// PostgreSQL with the C locale.
+struct PeopleSearch {
+    needle: String,
+    /// Only for those who see addresses, or a search would tell one.
+    emails: bool,
+}
+
+impl PeopleSearch {
+    /// None when nothing was typed.
+    fn new(q: Option<&str>, emails: bool) -> Option<Self> {
+        q.map(str::trim).filter(|s| !s.is_empty()).map(|s| Self { needle: s.to_lowercase(), emails })
+    }
+
+    fn finds(&self, name: &str, email: &str) -> bool {
+        name.to_lowercase().contains(&self.needle) || (self.emails && email.to_lowercase().contains(&self.needle))
+    }
+}
+
 async fn list_members(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Path((_, team_id)): Path<(String, String)>,
-    QueryParams(q): QueryParams<PageQuery>,
+    QueryParams(q): QueryParams<MembersQuery>,
 ) -> ApiResult<Json<Page<TeamMember>>> {
     let paging = Paging::new(q.limit, q.cursor.as_deref())?;
     let team = load(&mut *state.db.acquire().await?, &ctx, &team_id, false).await?;
@@ -792,18 +821,26 @@ async fn list_members(
     }
     // Technical accounts only for those who manage members, as in the organization's list (RG-41).
     let shows_technical = ctx.permissions.contains(&Permission::UsersWrite);
+    let search = PeopleSearch::new(q.q.as_deref(), ctx.permissions.contains(&Permission::UsersRead));
+    // A search reads the rest of the team and keeps who fits; the page is cut below.
+    let limit = if search.is_some() { i64::MAX } else { paging.fetch_limit() };
     let rows: Vec<TeamMember> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{TEAM_MEMBER_COLUMNS} WHERE m.team_id = $1 AND (m.created_at < $2 OR (m.created_at = $2 AND u.id < $3)) \
-         AND (u.technical = 0 OR $5 = 1) ORDER BY m.created_at DESC, u.id DESC LIMIT $4"
+         AND (u.technical = 0 OR $5 = 1) \
+         ORDER BY m.created_at DESC, u.id DESC LIMIT $4"
     )))
     .bind(&team_id)
     .bind(paging.before_time())
     .bind(paging.before_id())
-    .bind(paging.fetch_limit())
+    .bind(limit)
     .bind(i64::from(shows_technical))
     .fetch_all(&state.db)
     .await?;
-    let mut rows: Vec<TeamMember> = rows.into_iter().map(|m| m.for_caller(&ctx)).collect();
+    let mut rows: Vec<TeamMember> = rows
+        .into_iter()
+        .filter(|m| search.as_ref().is_none_or(|s| s.finds(&m.name, &m.email)))
+        .map(|m| m.for_caller(&ctx))
+        .collect();
     if reads_origins(&ctx) {
         let mut origins = super::members::group_origins(&state, &ctx.org_id, Some(&team_id)).await?;
         for m in &mut rows {
@@ -813,15 +850,19 @@ async fn list_members(
     Ok(Json(paging.page(rows, |m| (m.added_at, m.user_id.as_str()))))
 }
 
-/// Someone a Team-Admin may add to their team: a name, no address (docs/api/access.md, "Teams").
+/// Someone who may be added to a team: a name, and the address only for those who read the
+/// members (docs/api/access.md, "Teams").
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct Candidate {
     user_id: String,
     name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    email: Option<String>,
 }
 
-/// `?q=`: a part of the name; at most `CANDIDATES` answers.
+/// `?q=`: a part of the name, or of the address for those who read addresses; at most
+/// `CANDIDATES` answers.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CandidatesQuery {
@@ -829,10 +870,11 @@ struct CandidatesQuery {
 }
 
 /// How many people one search for team candidates answers.
-const CANDIDATES: i64 = 20;
+const CANDIDATES: usize = 20;
 
-/// Members of the organization who are not in the team yet, by name only: for Team-Admins without
-/// `users:read`, who may add members to their own team but not read the member list (RG-24).
+/// Members of the organization who are not in the team yet, for whoever may add them. By name only
+/// without `users:read`: Team-Admins add members to their own team but do not read the member list
+/// (RG-24).
 async fn candidates(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
@@ -841,24 +883,27 @@ async fn candidates(
 ) -> ApiResult<Json<Vec<Candidate>>> {
     let mut conn = state.db.acquire().await?;
     ensure_may_manage_members(&mut conn, &ctx, &team_id).await?;
-    let pattern =
-        q.q.as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(|s| super::dashboards::like_contains(&s.to_lowercase()));
+    let shows_email = ctx.permissions.contains(&Permission::UsersRead);
+    let search = PeopleSearch::new(q.q.as_deref(), shows_email);
     let mut rows: Vec<Candidate> = sqlx::query_as(
-        "SELECT u.id AS user_id, u.name FROM org_members m JOIN users u ON u.id = m.user_id \
+        "SELECT u.id AS user_id, u.name, u.email FROM org_members m JOIN users u ON u.id = m.user_id \
          WHERE m.org_id = $1 AND u.service_account = 0 AND u.disabled = 0 AND u.technical = 0 \
-         AND NOT EXISTS (SELECT 1 FROM team_members t WHERE t.team_id = $2 AND t.user_id = u.id) \
-         AND (CAST($3 AS TEXT) IS NULL OR LOWER(u.name) LIKE $3 ESCAPE '\\') ORDER BY u.name, u.id LIMIT $4",
+         AND NOT EXISTS (SELECT 1 FROM team_members t WHERE t.team_id = $2 AND t.user_id = u.id)",
     )
     .bind(&ctx.org_id)
     .bind(&team_id)
-    .bind(pattern)
-    .bind(CANDIDATES)
     .fetch_all(&mut *conn)
     .await?;
+    if let Some(search) = &search {
+        rows.retain(|c| search.finds(&c.name, c.email.as_deref().unwrap_or_default()));
+    }
+    if !shows_email {
+        for row in &mut rows {
+            row.email = None;
+        }
+    }
     rows.sort_by(|a, b| crate::collation::compare(&a.name, &b.name).then_with(|| a.user_id.cmp(&b.user_id)));
+    rows.truncate(CANDIDATES);
     Ok(Json(rows))
 }
 

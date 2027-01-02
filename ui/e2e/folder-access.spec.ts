@@ -219,13 +219,13 @@ test("the folder access dialog opens after the invitation, team and member picke
   await expect(invite.getByLabel(t("admin.invitations.team"), { exact: true })).toBeVisible();
   await closeDialog(page, invite);
 
-  // A team's "Add member" loads the pickable members, as the dialog's user picker does.
+  // A team's "Add member" asks for those who may join, next to the dialog's own user picker.
   await page.goto("/admin/org/teams");
   // The list shows the newest team first.
   await page.getByRole("link", { name: teamName(TEAMS - 1), exact: true }).click();
   await page.getByRole("button", { name: t("admin.teams.addMember") }).click();
   const add = page.getByRole("dialog", { name: t("admin.teams.addMemberTitle") });
-  await expect(add.getByLabel(t("admin.teams.member"))).toBeVisible();
+  await expect(add.getByLabel(t("admin.teams.member"), { exact: true })).toBeVisible();
   await closeDialog(page, add);
 
   // Into the dashboards without a reload, so the cache stays as the pickers left it.

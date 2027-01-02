@@ -1,4 +1,9 @@
-import { type InfiniteData, type QueryKey, useInfiniteQuery } from "@tanstack/react-query";
+import {
+  type InfiniteData,
+  type QueryClient,
+  type QueryKey,
+  useInfiniteQuery,
+} from "@tanstack/react-query";
 import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import type { ListPage } from "../api";
 
@@ -56,4 +61,24 @@ export function usePagedList<P extends ListPage<unknown>>(
     loadMore: () => void query.fetchNextPage(),
     loadingMore: query.isFetchingNextPage,
   };
+}
+
+/**
+ * An item of the lists under `queryKey` as it is stored now: what a change replaces is read when
+ * it is sent, for the row it was made on may be older than the change before it. Only lists on
+ * screen count, a page of them or a search; the others are not read again after a change.
+ */
+export function storedItem<T>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  match: (item: T) => boolean,
+): T | undefined {
+  for (const query of queryClient.getQueryCache().findAll({ queryKey, type: "active" })) {
+    const data = query.state.data as
+      | { pages?: readonly ListPage<T>[]; items?: readonly T[] }
+      | undefined;
+    const found = (data?.pages?.flatMap((page) => page.items) ?? data?.items)?.find(match);
+    if (found !== undefined) return found;
+  }
+  return undefined;
 }

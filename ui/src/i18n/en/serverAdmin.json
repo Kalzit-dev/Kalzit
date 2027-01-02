@@ -83,6 +83,8 @@
   "serverAdmin.backup.secretStored": "Stored. Empty keeps it.",
   "serverAdmin.backup.pathStyle": "Path style (MinIO and others)",
   "serverAdmin.backup.testFailed": "Test failed, nothing saved.",
+  "serverAdmin.backup.conflict": "Someone else saved the backup target in the meantime. What you changed is still here, the rest shows their values. Test it again, then save.",
+  "serverAdmin.backup.removeConflict": "Someone else saved the backup target in the meantime, so it was not removed. The form shows what is set now.",
   "serverAdmin.backup.testPassed": "Test passed.",
   "serverAdmin.backup.testFirst": "Save follows a passed test.",
   "serverAdmin.backup.saved": "Backup target saved.",

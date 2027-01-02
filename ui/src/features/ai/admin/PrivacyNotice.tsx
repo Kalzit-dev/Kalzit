@@ -143,7 +143,7 @@ function NoticeTextRow({
                 if (tooLong) return;
                 setOpen(false);
                 if (draft.trim() !== current) {
-                  changes.apply(setting, draft.trim());
+                  void changes.apply(setting, draft.trim());
                 }
               }}
             >

@@ -19,13 +19,13 @@
   "features/admin/org/MembersPage.tsx": ["admin", "core", "people", "security"],
   "features/admin/org/ReadPages.tsx": ["admin", "core"],
   "features/admin/org/Registrations.tsx": ["admin", "core", "serverAdmin"],
-  "features/admin/org/RoleEditorPage.tsx": ["admin", "core"],
+  "features/admin/org/RoleEditorPage.tsx": ["admin", "core", "dashboards"],
   "features/admin/org/RolesPage.tsx": ["admin", "core"],
   "features/admin/org/ServiceAccountsPage.tsx": ["admin", "core", "serverAdmin"],
   "features/admin/org/TeamPage.tsx": ["admin", "core"],
   "features/admin/org/TeamsPage.tsx": ["admin", "core"],
   "features/admin/server/InstancesPage.tsx": ["admin", "core"],
-  "features/admin/server/OrgPage.tsx": ["admin", "core", "people", "security"],
+  "features/admin/server/OrgPage.tsx": ["admin", "core", "dashboards", "people", "security"],
   "features/admin/server/OrgsPage.tsx": ["admin", "core"],
   "features/admin/server/ServerAuditPage.tsx": [
     "admin",
@@ -388,7 +388,7 @@
     "toolbar"
   ],
   "features/settings/MapSection.tsx": ["admin", "core", "dashboards", "map"],
-  "features/settings/OutboundSection.tsx": ["admin", "core", "serverAdmin"],
+  "features/settings/OutboundSection.tsx": ["admin", "core", "dashboards", "serverAdmin"],
   "features/settings/RegistrationSection.tsx": [
     "access",
     "admin",

@@ -161,7 +161,7 @@
   "map.admin.saved": "Kartenbilder sind an.",
   "map.admin.switchedOn": "Kartenbilder sind wieder an.",
   "map.admin.switchedOff": "Kartenbilder sind aus. Karten zeigen Umrisse.",
-  "map.admin.conflict": "Jemand anderes hat diese Einstellung geändert. Die Seite zeigt jetzt den aktuellen Stand.",
+  "map.admin.conflict": "Jemand anderes hat diese Einstellung inzwischen geändert. Was du eingegeben hast, steht noch hier, der Rest zeigt den aktuellen Stand. Prüfe ihn und speichere erneut.",
   "map.admin.stateTitle": "Cache",
   "map.admin.cacheUsage": "{count} Kartenbilder im Cache, {size}.",
   "map.admin.lastError": "Letzter fehlgeschlagener Abruf, {time}:",

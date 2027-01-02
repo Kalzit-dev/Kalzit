@@ -20,7 +20,9 @@ import { TextField } from "../../../components/TextField";
 import { ValueButton } from "../../../components/ValueButton";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { basePath } from "../../../lib/basePath";
+import { writeClipboard } from "../../../lib/clipboard";
 import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
+import { queued, useWaitingChanges } from "../../../lib/queuedChanges";
 import { zoneOption } from "../../../lib/timeSettings";
 import { Held } from "../../../shell/Held";
 import { relativeTime } from "../../../shell/startData";
@@ -268,14 +270,26 @@ function AccountDetail({
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: adminKeys.serviceAccounts(orgId) });
 
+  const waitingRole = useWaitingChanges<{ role?: string }>(
+    "serviceAccount",
+    orgId,
+    accountId,
+  ).findLast((change) => change.role !== undefined)?.role;
   const update = useMutation({
-    mutationFn: (input: { role?: string; disabled?: boolean; undo?: () => void }) =>
-      updateServiceAccount(
+    ...queued("serviceAccount", orgId, accountId),
+    mutationFn: async (input: { role?: string; disabled?: boolean; isUndo?: boolean }) => {
+      // Read when it is sent: a change made before this one is stored by then.
+      const before = queryClient.getQueryData<ServiceAccount>(
+        adminKeys.serviceAccount(orgId, accountId),
+      );
+      const changed = await updateServiceAccount(
         orgId,
         accountId,
         input.role === undefined ? { disabled: input.disabled ?? false } : { role: input.role },
-      ),
-    onSuccess: async (changed, input) => {
+      );
+      return { changed, before };
+    },
+    onSuccess: async ({ changed, before }, input) => {
       await refresh();
       const message =
         input.role !== undefined
@@ -291,7 +305,19 @@ function AccountDetail({
                 name: changed.name,
               },
             );
-      notice.show({ message, undo: input.undo });
+      notice.show({
+        message,
+        undo:
+          input.isUndo === true || before === undefined
+            ? undefined
+            : () =>
+                update.mutate({
+                  ...(input.role === undefined
+                    ? { disabled: before.disabled }
+                    : { role: before.role }),
+                  isUndo: true,
+                }),
+      });
     },
     onError: (error) => notice.showError(errorMessage(t, error)),
   });
@@ -353,17 +379,11 @@ function AccountDetail({
         {canAct ? (
           <RoleSelect
             label={t("admin.serviceAccounts.roleOf", { name: account.name })}
-            value={account.role}
+            value={waitingRole ?? account.role}
             roles={roles.data}
             access={access}
             exclude={["owner"]}
-            pending={update.isPending}
-            onChange={(role) =>
-              update.mutate({
-                role,
-                undo: () => update.mutate({ role: account.role }),
-              })
-            }
+            onChange={(role) => update.mutate({ role })}
           />
         ) : (
           <Badge title={t("admin.members.aboveYou")}>
@@ -529,8 +549,7 @@ function AccountDetail({
               aria-disabled={update.isPending}
               onClick={() => {
                 if (!update.isPending) {
-                  const disabled = !account.disabled;
-                  update.mutate({ disabled, undo: () => update.mutate({ disabled: !disabled }) });
+                  update.mutate({ disabled: !account.disabled });
                 }
               }}
             >
@@ -880,25 +899,52 @@ function CreateTokenDialog({
   );
 }
 
+/**
+ * A value to copy. Under it stands whether that worked: without clipboard access (an address
+ * without TLS) the value has to be selected by hand.
+ */
+function CopyValue({ value, label }: { value: string; label?: string }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState<boolean | null>(null);
+  return (
+    <>
+      <div className="admin-sa-secret">
+        <span className="admin-sa-secret__text" translate="no">
+          {value}
+        </span>
+        <Button
+          variant="ghost"
+          size="small"
+          aria-label={label}
+          onClick={() => {
+            // Emptied first, so a second copy is read out again.
+            setCopied(null);
+            void writeClipboard(value).then(setCopied);
+          }}
+        >
+          <Icon name="copy" />
+          {t("admin.serviceAccounts.copy")}
+        </Button>
+      </div>
+      <div role="status">
+        {copied === null ? null : (
+          <FieldHint>
+            {t(copied ? "admin.serviceAccounts.copied" : "common.code.copyFailed")}
+          </FieldHint>
+        )}
+      </div>
+    </>
+  );
+}
+
 /** The new token, shown this once; "Done" waits until the person says they saved it. */
 function TokenShownDialog({ created, onClose }: { created: CreatedToken; onClose: () => void }) {
   const { t } = useI18n();
   const [saved, setSaved] = useState(false);
-  const [copied, setCopied] = useState(false);
   const origin = `${window.location.origin}${basePath()}`;
   const example = created.token.startsWith("kz_scim_")
     ? null
     : `curl -H "Authorization: Bearer ${created.prefix}…" \\\n  ${origin}/api/orgs/…/dashboards`;
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(created.token);
-      setCopied(true);
-    } catch {
-      // Without clipboard access (an insecure origin) the token can still be selected by hand.
-      setCopied(false);
-    }
-  }
 
   return (
     <Dialog
@@ -924,17 +970,7 @@ function TokenShownDialog({ created, onClose }: { created: CreatedToken; onClose
         {t("admin.serviceAccounts.onlyNowText")}
       </Notice>
       <Field readOnlyValue label={t("admin.serviceAccounts.token")}>
-        <div className="admin-sa-secret">
-          <span className="admin-sa-secret__text" translate="no">
-            {created.token}
-          </span>
-          <Button variant="ghost" size="small" onClick={() => void copy()}>
-            {t("admin.serviceAccounts.copy")}
-          </Button>
-        </div>
-        <p className="visually-hidden" role="status">
-          {copied ? t("admin.serviceAccounts.copied") : ""}
-        </p>
+        <CopyValue value={created.token} />
       </Field>
       {example === null ? null : (
         <pre className="admin-sa-example" translate="no">
@@ -980,7 +1016,6 @@ function ScimCard({ orgId }: { orgId: string }) {
   });
   const [shown, setShown] = useState<CreatedToken | null>(null);
   const [asking, setAsking] = useState<"replace" | "revoke" | null>(null);
-  const [copied, setCopied] = useState(false);
   const notice = useNotice();
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeys.scim(orgId) });
 
@@ -1017,16 +1052,6 @@ function ScimCard({ orgId }: { orgId: string }) {
     },
     onError: (error) => notice.show({ message: errorMessage(t, error), error: true }),
   });
-
-  async function copyEndpoint(endpoint: string) {
-    try {
-      await navigator.clipboard.writeText(endpoint);
-      setCopied(true);
-    } catch {
-      // Without clipboard access (an insecure origin) the address can still be selected by hand.
-      setCopied(false);
-    }
-  }
 
   // Whole, once its state is known: its switch and its rows change the height of every part.
   if (awaitsFirstAnswer(current)) {
@@ -1067,23 +1092,10 @@ function ScimCard({ orgId }: { orgId: string }) {
         ) : (
           <>
             <Field readOnlyValue label={t("admin.serviceAccounts.scimEndpoint")}>
-              <div className="admin-sa-secret">
-                <span className="admin-sa-secret__text" translate="no">
-                  {status.endpoint}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="small"
-                  aria-label={t("admin.serviceAccounts.scimCopyEndpoint")}
-                  onClick={() => void copyEndpoint(status.endpoint)}
-                >
-                  <Icon name="copy" />
-                  {t("admin.serviceAccounts.copy")}
-                </Button>
-              </div>
-              <p className="visually-hidden" role="status">
-                {copied ? t("admin.serviceAccounts.copied") : ""}
-              </p>
+              <CopyValue
+                value={status.endpoint}
+                label={t("admin.serviceAccounts.scimCopyEndpoint")}
+              />
             </Field>
             {token === null ? (
               <div className="admin-sa-card__row admin-sa-card__row--plain admin-sa-card__row--flush">

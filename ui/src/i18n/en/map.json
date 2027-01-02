@@ -161,7 +161,7 @@
   "map.admin.saved": "Map images are on.",
   "map.admin.switchedOn": "Map images are on again.",
   "map.admin.switchedOff": "Map images are off. Maps show outlines.",
-  "map.admin.conflict": "Someone else changed this setting. The page shows the current state now.",
+  "map.admin.conflict": "Someone else changed this setting in the meantime. What you typed is still here, the rest shows the current state. Check it and save again.",
   "map.admin.stateTitle": "Cache",
   "map.admin.cacheUsage": "{count} map images in the cache, {size}.",
   "map.admin.lastError": "Last failed fetch, {time}:",
