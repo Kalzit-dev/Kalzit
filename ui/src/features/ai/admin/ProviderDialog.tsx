@@ -150,9 +150,7 @@ export function ProviderDialog({
   const [saveFailed, setSaveFailed] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | undefined>(undefined);
-  const [tested, setTested] = useState<{ connection: string; result: AiProviderTest } | null>(
-    null,
-  );
+  const [tested, setTested] = useState<{ connection: string; result: AiProviderTest } | null>(null);
   const [busy, setBusy] = useState<"test" | "save" | "delete" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const refs: Record<

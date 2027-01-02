@@ -71,7 +71,7 @@ describe("the source of a result", () => {
 
   it("names the panel made from it, whatever source was chosen since", async () => {
     const { server, user, location } = await ranThenSwitched();
-    addDashboard(server.areas.dashboards, "d-ops", emptyModel("Operations"));
+    const ops = addDashboard(server.areas.dashboards, "d-ops", emptyModel("Operations"));
     await user.click(screen.getByRole("button", { name: "Add to dashboard…" }));
     const dialog = screen.getByRole("dialog", { name: "Add to dashboard" });
     await pickOption(
@@ -81,7 +81,7 @@ describe("the source of a result", () => {
     );
     await user.click(within(dialog).getByRole("button", { name: "Add panel" }));
     await waitFor(() => expect(location().pathname).toBe("/dashboards/d-ops"));
-    const panel = latest(server.areas.dashboards, "d-ops").model.panels[0];
+    const panel = latest(ops).model.panels[0];
     expect(panel?.targets[0]?.datasourceId).toBe(PG_ID);
     expect(panel?.title).toBe("Sales DB");
   });
@@ -224,7 +224,7 @@ describe("a query from the history", () => {
 describe("a dashboard to add to", () => {
   it("is asked for again once a search left the chosen one out", async () => {
     const server = setup();
-    addDashboard(server.areas.dashboards, "d-ops", emptyModel("Operations"));
+    const ops = addDashboard(server.areas.dashboards, "d-ops", emptyModel("Operations"));
     addDashboard(server.areas.dashboards, "d-sales", emptyModel("Sales"));
     const { user } = renderApp(`/explore?source=${PG_ID}`);
     await write("SELECT * FROM customers");
@@ -238,7 +238,7 @@ describe("a dashboard to add to", () => {
     await waitFor(() => expect(choice.textContent).not.toContain("Operations"));
     await user.click(within(dialog).getByRole("button", { name: "Add panel" }));
     expect(await within(dialog).findByText("Choose a dashboard.")).toBeTruthy();
-    expect(latest(server.areas.dashboards, "d-ops").model.panels).toEqual([]);
+    expect(latest(ops).model.panels).toEqual([]);
   });
 });
 
