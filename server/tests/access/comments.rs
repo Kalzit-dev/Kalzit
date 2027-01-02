@@ -448,6 +448,36 @@ async fn a_new_organization_starts_with_the_servers_default() {
 }
 
 #[tokio::test]
+async fn resetting_who_may_comment_leads_back_to_the_servers_default() {
+    let w = World::new(None).await;
+    let key = "collaboration.comments_from";
+    let path = format!("/api/orgs/{}/settings", w.org);
+    let read = async || {
+        let all = w.t.get(&path, &w.owner).await;
+        let items = all.body["items"].as_array().unwrap_or_else(|| panic!("{}", all.body)).clone();
+        items.into_iter().find(|s| s["key"] == key).unwrap()
+    };
+    let reset = async || {
+        let version = read().await["version"].clone();
+        let body = json!({ "changes": [{ "key": key, "version": version, "reset": true }] });
+        let r = w.t.post(&format!("{path}/batch"), body, &w.owner).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        r.body["items"][0].clone()
+    };
+    w.t.set("/api/admin/settings", "collaboration.comments_from_default", json!("edit"), &w.owner).await;
+    // The organization was there before: it keeps its own, and sees where a reset leads.
+    let before = read().await;
+    assert_eq!((&before["value"], &before["default"]), (&json!("view"), &json!("edit")));
+    assert_eq!(reset().await["value"], "edit");
+    assert_eq!(read().await["value"], "edit");
+    w.t.set("/api/admin/settings", "collaboration.comments_from_default", json!("view"), &w.owner).await;
+    assert_eq!(read().await["value"], "edit", "a later default changes no organization");
+    assert_eq!(reset().await["value"], "view");
+    assert_eq!(read().await["value"], "view");
+    w.t.finish().await;
+}
+
+#[tokio::test]
 async fn a_person_searches_for_people_one_at_a_time() {
     let w = World::new(None).await;
     let ada = w.member("Ada", "viewer").await;

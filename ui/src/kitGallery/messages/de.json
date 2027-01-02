@@ -310,6 +310,7 @@
   "kitGallery.textToRead": "Text zum Lesen",
   "kitGallery.answerInWords": "**Halle B.** Dort stehen die vier wärmsten Racks der letzten 24 Stunden; der höchste Wert war 29,0 °C an `B2-06`.\n\n- Halle B: 29,0 °C\n- Halle A: 26,5 °C\n\nSieh dir die [Dashboards](/dashboards) an.",
   "kitGallery.unsafeAnswer": "<img src=\"x\" onerror=\"alert(1)\"> und ein [Bericht](https://elsewhere.example/r?d=1).",
+  "kitGallery.comment": "@[user:0b7c1f3e-5a77-4a53-9d0e-1f2a3b4c5d6e] der Lüfter ist **getauscht**.\nSiehe [Runbook](https://wiki.example/fan).",
   "kitGallery.halfAnswer": "**Halle B.** Dort stehen die vier wärmsten Racks der letzten",
   "kitGallery.quietWords": "Gelesen wurde nur die Quelle Standortmetriken.",
   "kitGallery.queryOfTheAnswer": "Abfrage der Antwort",
@@ -509,5 +510,14 @@
   "kitGallery.stepSources": "Verbinde zuerst, woher die Daten kommen.",
   "kitGallery.stepPanels": "Zeige die Daten als Diagramm, Tabelle oder Graph.",
   "kitGallery.stepMembers": "Teile das Dashboard mit deinem Team.",
-  "kitGallery.firstDashboard": "Lege dein erstes Dashboard an"
+  "kitGallery.firstDashboard": "Lege dein erstes Dashboard an",
+  "kitGallery.peopleHere": "8 Personen sind hier",
+  "kitGallery.edits": "bearbeitet",
+  "kitGallery.watches": "sieht zu",
+  "kitGallery.pictures": "Bilder",
+  "kitGallery.visiblePart": "Ausschnitt",
+  "kitGallery.cropKeys": "Zieh das Bild oder nimm die Pfeiltasten.",
+  "kitGallery.composerCompact": "Antwort, eine Zeile",
+  "kitGallery.composerCompletes": "Kommentar, ein Name wird ergänzt",
+  "kitGallery.peopleToMention": "Personen zum Erwähnen"
 }

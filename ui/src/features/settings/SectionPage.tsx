@@ -2,9 +2,11 @@ import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-quer
 import { getRouteApi, Link, useLocation, useParams } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { ApiError } from "../../api/client";
+import { ORG_QUERY_KEY } from "../../api/orgs";
 import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
 import { type FileValue, FileValuesCard } from "../../components/FileValuesCard";
+import { Hint } from "../../components/Hint";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
 import { PageHeader } from "../../components/PageHeader";
@@ -13,6 +15,8 @@ import { HandbookLink } from "../../help/handbook";
 import { useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { OwnPictureCard } from "../../people/OwnPictureCard";
+import { PEOPLE_KEY } from "../../people/people";
 import { LanguageRegionCard } from "../../preferences/PreferencesSection";
 import { PREFERENCES_KEY } from "../../preferences/preferences";
 import { ShortcutsList } from "../../shell/ShortcutsHelp";
@@ -32,6 +36,7 @@ import { settingText } from "../admin/settingTexts";
 import { SignInSection } from "../admin/sso/SignInSection";
 import { AiOrgSection } from "../ai/admin/AiOrgSection";
 import { AiServerSection } from "../ai/admin/AiServerSection";
+import { PresenceCard } from "../dashboards/presence/PresenceCard";
 import { errorReason } from "../datasources/reasons";
 import { OrgPluginsSection } from "../plugins/OrgPluginsSection";
 import { PluginsSection } from "../plugins/PluginsSection";
@@ -327,7 +332,9 @@ function SectionBody({ section }: { section: SectionDef }) {
     case "profile":
       return (
         <div className="settings-profile">
+          <OwnPictureCard me={me} />
           <ProfileCard />
+          <PresenceCard />
           <LanguageRegionCard />
           <AccountSections />
         </div>
@@ -397,21 +404,11 @@ function SettingsCard({
   const found = useFoundRow();
   const byKey = new Map(settings.map((setting) => [setting.key, setting]));
   const hint = section.hint === undefined ? undefined : t(section.hint);
-  return (
-    <SettingCard
-      lead={
-        canWrite ? (
-          hint
-        ) : (
-          <>
-            {t("settings.readOnly")}
-            {hint === undefined ? null : ` ${hint}`}
-          </>
-        )
-      }
-    >
-      {before}
-      {(section.keys ?? []).map((key) => {
+  const readOnly = canWrite ? null : t("settings.readOnly");
+  const rows = (keys: readonly string[]) =>
+    (section.keys ?? [])
+      .filter((key) => keys.includes(key))
+      .map((key) => {
         const setting = byKey.get(key);
         if (setting === undefined) {
           return null;
@@ -431,23 +428,63 @@ function SettingsCard({
             found={found === id}
           />
         );
-      })}
+      });
+  const dialogs = (
+    <ConflictDialog
+      conflict={changes.conflict}
+      onKeepStored={changes.keepStored}
+      onOverwrite={changes.overwrite}
+    />
+  );
+  if (section.cards !== undefined) {
+    return (
+      <>
+        {before}
+        {readOnly === null ? null : <Hint>{readOnly}</Hint>}
+        {section.cards.map((card) => (
+          <SettingCard
+            key={card.title}
+            title={t(card.title)}
+            lead={card.lead === undefined ? undefined : t(card.lead)}
+          >
+            {rows(card.keys)}
+          </SettingCard>
+        ))}
+        {after}
+        {dialogs}
+      </>
+    );
+  }
+  return (
+    <SettingCard
+      lead={
+        readOnly === null ? (
+          hint
+        ) : (
+          <>
+            {readOnly}
+            {hint === undefined ? null : ` ${hint}`}
+          </>
+        )
+      }
+    >
+      {before}
+      {rows(section.keys ?? [])}
       {after}
-      <ConflictDialog
-        conflict={changes.conflict}
-        onKeepStored={changes.keepStored}
-        onOverwrite={changes.overwrite}
-      />
+      {dialogs}
     </SettingCard>
   );
 }
 
-/** After a change, the brand and look the app applies are read again, so the change shows at once. */
+/** After a change, the brand, the look and the switches the app applies are read again, so the change shows at once. */
 export function refreshLook<T>(queryClient: QueryClient, saved: T): T {
   void queryClient.invalidateQueries({ queryKey: ["branding"] });
   void queryClient.invalidateQueries({ queryKey: ["appearance"] });
   // Users without a theme of their own get the default through their preferences.
   void queryClient.invalidateQueries({ queryKey: [PREFERENCES_KEY] });
+  // What of working together is on comes with the organization (`useTogether`).
+  void queryClient.invalidateQueries({ queryKey: [ORG_QUERY_KEY] });
+  void queryClient.invalidateQueries({ queryKey: [PEOPLE_KEY] });
   return saved;
 }
 

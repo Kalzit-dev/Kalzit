@@ -5,9 +5,9 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
 
 | Id | Severity | Status |
 |---|---|---|
-| RO-1 | major | partly fixed in 0.9.0 (#918) and 0.9.2, the rest stays open |
+| RO-1 | major | partly fixed in 0.9.0 (#918) and 0.9.2, the rest moves to 0.9.3 |
 | RO-2 | minor | fixed in 0.9.0 (#918) |
-| RO-3 | minor | not fixed, moves to 0.9.2 (0.9.1 is a patch) |
+| RO-3 | minor | partly fixed in 0.9.2, the rest moves to 0.9.3 with RO-1 |
 
 ## RO-1 useElementSize still commits inside the observer callback
 
@@ -34,14 +34,19 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   tooltip (`useEllipsisTitle`, in every select) observed its element anew with each new text; it
   now keeps observing it.
   `ui/e2e/size-reports.spec.ts` covers it. The commit inside the callback, the two workarounds and
-  a control that really changes its size in that commit stay for 0.9.2: sizes rendered in the next
+  a control that really changes its size in that commit stayed after 0.9.0: sizes rendered in the next
   frame draw a chart one frame after its panel, which has to be weighed first.
   In 0.9.2 two more parts are fixed. The panel editor's column, as high as its content on a phone,
   rendered inside the report of its own height; that render put the query editor in place of its
   stand-in (825 to 847 px) when a variable's values arrived with it. The column and the cut texts
   are now watched by `quietResizeObserver` (`ui/src/lib/`), which rests during such a render and
-  reports in the next frame. And the e2e guard names the boxes that could not be reported. Still
-  open: charts that change each other's size in one commit, and the two workarounds.
+  reports in the next frame. And the e2e guard names the boxes that could not be reported. What
+  arrives on the page with such a render is observed from the next frame on (`sizeObserver`, same
+  file, used by all observers but the tooltip, which has its own answer, and those on pages without
+  charts; a unit test holds the list): a table's first size had graphs rendered with it,
+  whose parts were then observed too late for that frame (`graph-style.spec.ts`, run 53287258471).
+  Still open: charts that change each other's size in one commit, and the two workarounds. They
+  move to 0.9.3, because sizes rendered in the next frame draw a chart one frame after its panel.
 
 ## RO-2 Missing unit tests for useElementSize
 
@@ -61,4 +66,6 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   whose height changes with it. A resize that crosses that width can report the loop error. Found
   by reading the code; no test has failed on it.
 - **Proposed fix:** run the check in the next frame.
-- **Status:** not fixed, moves to 0.9.2 (0.9.1 is a patch).
+- **Status:** partly fixed in 0.9.2: a group that arrives while sizes are being delivered is observed
+  from the next frame on (`sizeObserver`, see RO-1) and is no loop. The change inside the callback stays; it
+  moves to 0.9.3 together with the rest of RO-1, because both need the same way of measuring.

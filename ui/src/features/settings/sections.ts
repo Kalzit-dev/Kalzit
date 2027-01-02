@@ -75,6 +75,13 @@ export interface SectionDef {
    * card at the end of the section (board SettingsRedesign2, D5).
    */
   fileKeys?: readonly SettingKey[];
+  /** Several cards in place of one, each with some of `keys`; they apply as one list of rows. */
+  cards?: readonly SettingsCardDef[];
+  /**
+   * Rows that belong here once the pages they are for are there: placed, but neither shown nor
+   * found by the search. They move to `keys` with those pages.
+   */
+  laterKeys?: readonly SettingKey[];
   visible: (access: SettingsAccess) => boolean;
   /**
    * Not in the product yet: no list, address or search knows it, like a section that does not
@@ -82,6 +89,60 @@ export interface SectionDef {
    */
   hidden?: true;
 }
+
+export interface SettingsCardDef {
+  title: MessageKey;
+  lead?: MessageKey;
+  keys: readonly SettingKey[];
+}
+
+/** The rows of a section's cards, in their order: its `keys`. */
+const keysOf = (cards: readonly SettingsCardDef[]) => cards.flatMap((card) => card.keys);
+
+/** "Zusammenarbeit" (board Together092, frame 4), on the server and in an organization. */
+const COLLABORATION_CARDS: readonly SettingsCardDef[] = [
+  {
+    title: "settings.collaboration.pictures",
+    lead: "settings.collaboration.picturesLead",
+    keys: [
+      "collaboration.pictures_enabled",
+      "collaboration.pictures_from_sign_in",
+      "collaboration.picture_max_bytes",
+    ],
+  },
+  {
+    title: "settings.collaboration.presence",
+    lead: "settings.collaboration.presenceLead",
+    keys: [
+      "collaboration.presence_enabled",
+      "collaboration.presence_idle_minutes",
+      "collaboration.live_connections",
+    ],
+  },
+  {
+    title: "settings.collaboration.comments",
+    lead: "settings.collaboration.commentsLead",
+    keys: [
+      "collaboration.comments_enabled",
+      "collaboration.comments_from_default",
+      "collaboration.comments_keep_resolved_days",
+    ],
+  },
+];
+const ORG_COLLABORATION_CARDS: readonly SettingsCardDef[] = [
+  {
+    title: "settings.collaboration.pictures",
+    keys: ["collaboration.org_pictures_enabled"],
+  },
+  {
+    title: "settings.collaboration.presence",
+    keys: ["collaboration.org_presence_enabled"],
+  },
+  {
+    title: "settings.collaboration.comments",
+    keys: ["collaboration.org_comments_enabled", "collaboration.comments_from"],
+  },
+];
 
 const serverAdmin = (access: SettingsAccess) => access.permissions.isServerAdmin;
 
@@ -302,26 +363,14 @@ export const ALL_SECTIONS: readonly SectionDef[] = [
     visible: serverAdmin,
   },
   {
-    // The board docs/design/blueprint/Together092.dc.html, frame 4. Hidden until the
-    // pages these switches are for are there.
     id: "collaboration",
     group: "server",
     kind: "settings",
     label: "settings.section.collaboration.label",
     lead: "settings.section.collaboration.lead",
     keywords: "settings.section.collaboration.keywords",
-    keys: [
-      "collaboration.pictures_enabled",
-      "collaboration.pictures_from_sign_in",
-      "collaboration.picture_max_bytes",
-      "collaboration.presence_enabled",
-      "collaboration.presence_idle_minutes",
-      "collaboration.live_connections",
-      "collaboration.comments_enabled",
-      "collaboration.comments_keep_resolved_days",
-      "collaboration.comments_from_default",
-    ],
-    hidden: true,
+    cards: COLLABORATION_CARDS,
+    keys: keysOf(COLLABORATION_CARDS),
     visible: serverAdmin,
   },
   {
@@ -649,21 +698,14 @@ export const ALL_SECTIONS: readonly SectionDef[] = [
     visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
   },
   {
-    // The board docs/design/blueprint/Together092.dc.html, frame 4. Hidden until the
-    // pages these switches are for are there.
     id: "org-collaboration",
     group: "org",
     kind: "settings",
     label: "settings.section.orgCollaboration.label",
     lead: "settings.section.orgCollaboration.lead",
     keywords: "settings.section.orgCollaboration.keywords",
-    keys: [
-      "collaboration.org_pictures_enabled",
-      "collaboration.org_presence_enabled",
-      "collaboration.org_comments_enabled",
-      "collaboration.comments_from",
-    ],
-    hidden: true,
+    cards: ORG_COLLABORATION_CARDS,
+    keys: keysOf(ORG_COLLABORATION_CARDS),
     visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
   },
   {

@@ -11,7 +11,7 @@ accessibility:
   - term: "On a phone"
     text: "`edge=\"bottom\"` brings it in from below, as a sheet across the width: for a result that belongs under the form it came from."
   - term: "Scrolling"
-    text: "The body scrolls on its own; the title line stays."
+    text: "The body scrolls on its own; the title line stays, and with it what is in `headerBelow` (tabs)."
 rules:
   - do:
       code: '<Drawer title="Request 7f3a" …><dl>…</dl></Drawer>'

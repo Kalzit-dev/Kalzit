@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ActionTile } from "../components/ActionTile";
+import { Avatar } from "../components/Avatar";
 import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { ChoiceCard, PictureTile } from "../components/ChoiceCard";
@@ -123,6 +124,24 @@ export function ChoiceCards() {
               hint={g("kitGallery.typesHint")}
               picture={<span className="kit-gallery__picture" />}
               unavailable
+            />
+          </RadioGroup>
+        </div>
+      </Case>
+      <Case name="PictureTile: many small ones without a frame">
+        <div className="kit-gallery__fill">
+          <RadioGroup columns={8} label={g("kitGallery.name")} value={row} onChange={setRow}>
+            <PictureTile
+              layout="small"
+              value="north"
+              label={g("kitGallery.north")}
+              picture={<Avatar name={g("kitGallery.north")} size="choice" />}
+            />
+            <PictureTile
+              layout="small"
+              value="checkout"
+              label={g("kitGallery.checkout")}
+              picture={<Avatar name={g("kitGallery.checkout")} size="choice" />}
             />
           </RadioGroup>
         </div>

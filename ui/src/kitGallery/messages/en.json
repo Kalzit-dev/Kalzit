@@ -310,6 +310,7 @@
   "kitGallery.textToRead": "Text to read",
   "kitGallery.answerInWords": "**Hall B.** The four warmest racks of the last 24 hours stand there; the highest value was 29.0 °C at `B2-06`.\n\n- Hall B: 29.0 °C\n- Hall A: 26.5 °C\n\nSee the [dashboards](/dashboards).",
   "kitGallery.unsafeAnswer": "<img src=\"x\" onerror=\"alert(1)\"> and a [report](https://elsewhere.example/r?d=1).",
+  "kitGallery.comment": "@[user:0b7c1f3e-5a77-4a53-9d0e-1f2a3b4c5d6e] the fan is **replaced**.\nSee the [runbook](https://wiki.example/fan).",
   "kitGallery.halfAnswer": "**Hall B.** The four warmest racks of the last",
   "kitGallery.quietWords": "Only the source Site metrics was read.",
   "kitGallery.queryOfTheAnswer": "Query of the answer",
@@ -509,5 +510,14 @@
   "kitGallery.stepSources": "Connect first where the data comes from.",
   "kitGallery.stepPanels": "Show the data as a chart, a table or a graph.",
   "kitGallery.stepMembers": "Share the dashboard with your team.",
-  "kitGallery.firstDashboard": "Create your first dashboard"
+  "kitGallery.firstDashboard": "Create your first dashboard",
+  "kitGallery.peopleHere": "8 people are here",
+  "kitGallery.edits": "editing",
+  "kitGallery.watches": "watching",
+  "kitGallery.pictures": "Pictures",
+  "kitGallery.visiblePart": "Visible part",
+  "kitGallery.cropKeys": "Drag the picture, or use the arrow keys.",
+  "kitGallery.composerCompact": "Answer, one line",
+  "kitGallery.composerCompletes": "Comment, completing a name",
+  "kitGallery.peopleToMention": "People to mention"
 }

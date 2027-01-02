@@ -1,0 +1,23 @@
+{
+  "presence.here": "{count} andere haben dieses Dashboard offen",
+  "presence.oneHere": "1 andere Person hat dieses Dashboard offen",
+  "presence.more": "Und {count} weitere",
+  "presence.editingSince": "bearbeitet seit {time}",
+  "presence.watchingSince": "sieht zu seit {time}",
+  "presence.idleMinutes": "untätig seit {count} Min.",
+  "presence.idleSince": "untätig seit {time}",
+  "presence.onPhone": "am Telefon",
+  "presence.panel": "Panel „{title}“",
+  "presence.tooMany": "Zu viele Fenster offen: hier ohne Anwesenheit",
+  "presence.busy": "Der Server hält keine weiteren Live-Verbindungen: hier ohne Anwesenheit",
+  "presence.alsoEdits": "{name} bearbeitet dieses Dashboard",
+  "presence.alsoEditMany": "{name} und {count} weitere bearbeiten dieses Dashboard",
+  "presence.showMe": "Mich hier zeigen",
+  "presence.showMeHint": "Gilt für alle Dashboards. Aus: Du siehst die anderen auch nicht.",
+  "presence.shown": "Andere sehen, wenn du ein Dashboard offen hast",
+  "presence.notShown": "Andere sehen nicht mehr, wenn du ein Dashboard offen hast",
+  "presence.account.title": "Anwesenheit",
+  "presence.account.lead": "Wer ein Dashboard offen hat, sehen die anderen dort im Kopf.",
+  "presence.account.show": "Anderen zeigen, dass ich ein Dashboard offen habe",
+  "presence.account.showHint": "Aus: Du siehst die anderen auch nicht. Beim Bearbeiten sehen dich andere, die dasselbe Dashboard bearbeiten, trotzdem."
+}

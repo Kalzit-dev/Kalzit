@@ -1,4 +1,4 @@
-<!-- source: sha256:54a6842b48a6ff69c2790fdbcd4a9a6d9232aa44075e94002eae3a9e157dc0e3 -->
+<!-- source: sha256:e5d156c028930eba160f6a9b6b118c53a9ba791107eeb2f30e642f0fbe88e7ee -->
 # Das Kit von Kalzit
 
 Jeder Bildschirm von Kalzit ist aus den Komponenten in diesem Ordner gebaut. In M9 wird daraus das
@@ -104,6 +104,7 @@ Klick nimmt.
 | Ein Tag, aus einem Monat gewählt                                                              | `Calendar` (`min`, `max`; ein Tag oder ein Zeitraum) in einem `Popover` oder im Fluss eines Dialogs                                                 | `<input type="date">`, das in jedem Browser anders aussieht                    |
 | Eine Datei, über einen Button in einer Zeile oder einem Formular                              | `FileButton`                                                                                                                                        | eine versteckte Dateieingabe und ein Button                                    |
 | Eine Datei, abgelegt oder gewählt                                                             | `FileDrop` (`size="large"`, `tile`)                                                                                                                 | eine eigene Fläche zum Ablegen                                                 |
+| Der runde Ausschnitt eines Bildes, der bleibt                                                 | `PictureCrop`, `CropPreview` (der Ausschnitt, wie ein Avatar ihn zeigt)                                                                             | ein Bild unter einer eigenen Maske                                             |
 | Eine Suche mit ihrer Trefferliste (ein Schritt, eine Analyse, eine Einstellung)               | `useCombobox` mit `ComboboxField`, `ComboboxList` (`ComboboxPopup` für eine über der Seite)                                                         | eine Eingabe mit eigenem `role="listbox"`                                      |
 | Mehrere aus einer durchsuchten Liste, jeder mit einer Zeile dazu                              | dasselbe mit `multiple` an der `ComboboxList` und `chosen` an den Einträgen                                                                         | eine Liste aus Checkboxen unter einer Suche                                    |
 | Ein Wert, der unter mehreren gewählt werden kann (ein Filter, ein Vorschlag)                  | `Tag` mit `selected` und `onToggle`                                                                                                                 | eine eigene Chip-Klasse                                                        |
@@ -131,7 +132,8 @@ Klick nimmt.
 | Tasten                                                 | `Kbd`                                                                                                                                                                                 | `<kbd>` mit einer eigenen Klasse        |
 | Fließtext, vor allem von einem Modell                  | `Prose` (`text` als Markdown, nie HTML; `streaming`, `muted`, `announce="sentences"`)                                                                                                 | eine eigene Darstellung                 |
 | Code oder eine Abfrage zum Lesen                       | `CodeBlock` (`caption`, `copyLabel`, `maxLines`, `wrap`); `QueryPreview` in einem Dialog, der sie speichert                                                                           | ein eigenes `<pre>`                     |
-| Eine Person                                            | `Avatar`                                                                                                                                                                              | Initialen in einem eigenen Kreis        |
+| Eine Person                                            | `Avatar`                                                                                                                                                                              | Initialen oder ein Bild in einem eigenen Kreis |
+| Wer gerade da ist, nebeneinander | `AvatarRow` (`people`, `shown`, `onOpen` öffnet die Liste aller) | überlappende Avatare von Hand |
 
 ### Aufbau
 
@@ -194,7 +196,8 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **Composer**: Eingabe sendet, Umschalt+Eingabe beginnt eine neue Zeile, ein Wort, das eine
   Eingabemethode gerade zusammensetzt, bekommt beide Tasten; Esc im Feld stoppt eine laufende
   Antwort (eine offene Ebene nimmt Esc zuerst). Senden und Stopp sind ein Button, so bleibt der
-  Fokus darauf; gesperrt sagt er, warum.
+  Fokus darauf; gesperrt sagt er, warum. `compact` ist eine Zeile, bis das Feld den Fokus oder einen
+  Text hat; dann sind seine Buttons da und bleiben.
 - **IconButton** mit `disabledReason`: bleibt in der Tab-Reihenfolge, liest den Grund vor, tut
   nichts.
 - **Disclosure**, `variant="line"`: ein Button mit `aria-expanded`, benannt durch den ganzen Satz
@@ -215,7 +218,8 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **Drawer** mit `docked`: nicht modal, Tab geht also hindurch und Esc lässt ihn offen; seine Nadel
   behält den Fokus, wenn der Drawer den Platz wechselt. Auf dem Telefon ist er geschlossen, bis ihn
   jemand öffnet (`open`), und dann modal. `onClose` sagt, welcher geschlossen wurde: `column` löst
-  `docked`, `modal` nur `open`. Ihn auf dem Telefon zu schließen löst ihn also nicht.
+  `docked`, `modal` nur `open`. Ihn auf dem Telefon zu schließen löst ihn also nicht. `headerBelow`
+  bleibt stehen, während der Inhalt scrollt.
 - **FloatingAction**: Verschwindet sie, während der Fokus der Tastatur auf ihr liegt, geht er zu
   `focusAfter`.
 - **Menüs** (`ToolbarMenu`, `ContextMenu`): Pfeiltasten, Pos1 und Ende bewegen, Tippen springt, Esc
@@ -266,6 +270,11 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
   sein `target`.
 - **Slider**: der des Systems: Die Pfeiltasten bewegen um einen Schritt, Bild auf und Bild ab
   weiter, Pos1 und Ende an die Grenzen; `valueText` wird statt der Zahl vorgelesen.
+- **PictureCrop**: ein Tab-Halt; die Pfeiltasten verschieben den Ausschnitt, mit Umschalt weiter,
+  Bild auf und Bild ab machen das Bild größer und kleiner. `describedBy` nennt den Text, der das sagt.
+- **AvatarRow**: eine benannte Gruppe; jeder Avatar und „+n“ ist ein Tab-Halt, der dieselbe Liste
+  öffnet, und sein Name sagt, wer es ist und was die Person tut. Kommt oder geht jemand, wird nichts
+  vorgelesen.
 - **FocusPointField**: Die Pfeiltasten bewegen den Punkt um 5 Prozent; die Zahlenfelder nehmen jeden
   ganzen Wert.
 - **RangeSlider**: zwei Tab-Halte, jeder mit den Tasten eines `Slider`; jeder Griff hält am anderen
@@ -305,8 +314,8 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **Prose**: Code und Tabellen in einer Antwort sind benannte Tab-Halte, solange sie breiter als der
   Text sind.
 - **CodeBlock**: ein Tab-Halt nur, solange er scrollt; der Button für den Rest sagt, ob er offen ist.
-- **Tag**: Ein wählbares Tag ist ein Umschalt-Button (`aria-pressed`); ein entfernbares Tag hat
-  einen benannten Button zum Entfernen.
+- **Tag**: Ein wählbares Tag ist ein Umschalt-Button (`aria-pressed`), eines mit `onPress` ein
+  einfacher Button; ein entfernbares Tag hat einen benannten Button zum Entfernen.
 - **TagInput**: Eingabe fügt hinzu, auch jede Zeile einer eingefügten Liste und mit `separators`
   jeden Teil dazwischen; die Rücktaste in der leeren Eingabe nimmt das letzte Tag weg; der Button zum
   Entfernen jedes Tags ist ein Tab-Halt. Mit `busy` wartet es auf das laufende Speichern; eine

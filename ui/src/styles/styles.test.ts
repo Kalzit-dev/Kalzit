@@ -1866,6 +1866,8 @@ describe("contrast in every theme", () => {
           TEXT,
         ] as [string, string[], number],
     ),
+    // A person's initials on their own tint.
+    ["--text", [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--person-${n}`), TEXT],
     // Chart series are meaningful marks on the panel surfaces, the monochrome ones too.
     ...[1, 2, 3, 4, 5, 6, 7, 8].map(
       (n) =>

@@ -6,7 +6,6 @@ import { isApiError } from "../../../api/client";
 import { orgQuery } from "../../../api/orgs";
 import { listPendingRegistrations, registrationsKey } from "../../../auth/registrationApi";
 import { trimWhitespace } from "../../../auth/validation";
-import { Avatar } from "../../../components/Avatar";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../../components/ContextMenu";
@@ -23,6 +22,10 @@ import { TabPanel, Tabs } from "../../../components/Tabs";
 import { TextField } from "../../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
+import { useTogether } from "../../../org/useTogether";
+import { PersonAvatar } from "../../../people/PersonAvatar";
+import { RemovePictureDialog } from "../../../people/RemovePictureDialog";
+import { useWithPicture } from "../../../people/withPicture";
 import { relativeTime } from "../../../shell/startData";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import { resetMemberSecondFactor } from "../../security/api";
@@ -306,6 +309,13 @@ export function MembersPage() {
     },
   });
 
+  // Who shows a picture, and whose is about to be taken away.
+  const pictured = useWithPicture(
+    members.map((member) => member.userId),
+    useTogether().pictures && canWrite,
+  );
+  const [pictureOf, setPictureOf] = useState<{ id: string; name: string } | null>(null);
+
   // Nobody changes or removes someone whose role holds more than they do, nor a role an "IdP
   // decides" group mapping sets. The server says per row what its guards allow (RG-18); an older
   // answer without it falls back to the role alone.
@@ -342,6 +352,15 @@ export function MembersPage() {
               label: t("security.admin.reset"),
               icon: "shieldCheck" as const,
               onSelect: () => setResetting(member),
+            },
+          ]
+        : []),
+      ...(canWrite && member.userId !== me.id && pictured.has(member.userId)
+        ? [
+            {
+              key: "picture",
+              label: t("people.picture.removeOfAsk"),
+              onSelect: () => setPictureOf({ id: member.userId, name: member.name }),
             },
           ]
         : []),
@@ -414,7 +433,7 @@ export function MembersPage() {
               <tbody {...STACK_ROLES.rowgroup} {...keys.listProps}>
                 {members.map((member, index) => {
                   const managed = member.idpManaged === true;
-                  const { canChange, canRemove } = rightsOf(member);
+                  const { canChange } = rightsOf(member);
                   return (
                     <tr
                       key={member.userId}
@@ -425,7 +444,7 @@ export function MembersPage() {
                     >
                       <td {...STACK_ROLES.cell}>
                         <div className="admin-person">
-                          <Avatar name={member.name} />
+                          <PersonAvatar id={member.userId} name={member.name} />
                           <div className="admin-person__text">
                             <span className="admin-person__name">
                               {member.name}
@@ -512,7 +531,7 @@ export function MembersPage() {
                             )}
                       </td>
                       <td {...STACK_ROLES.cell} className="admin-table__actions">
-                        {canChange || canRemove ? (
+                        {memberEntries(member).length > 0 ? (
                           <ToolbarMenu
                             label={t("admin.members.moreFor", { name: member.name })}
                             icon="more"
@@ -531,7 +550,7 @@ export function MembersPage() {
                   >
                     <td {...STACK_ROLES.cell}>
                       <div className="admin-person">
-                        <Avatar name={person.name} />
+                        <PersonAvatar id={person.userId} name={person.name} />
                         <div className="admin-person__text">
                           <span className="admin-person__name">{person.name}</span>
                           <CutText className="admin-table__mono truncate" text={person.email} />
@@ -745,6 +764,7 @@ export function MembersPage() {
           }}
         />
       )}
+      <RemovePictureDialog person={pictureOf} orgId={orgId} onClose={() => setPictureOf(null)} />
       <ConfirmDialog
         open={removing !== null}
         title={t("admin.members.removeTitle")}

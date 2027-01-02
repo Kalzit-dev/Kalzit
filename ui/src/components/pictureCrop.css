@@ -1,0 +1,56 @@
+/*
+ * Choosing the round part of a picture (PictureCrop.tsx; board Together092, frame 2): the picture
+ * lies under a fixed circle, what is outside it is dimmed. CropPreview shows the part in the
+ * sizes of an avatar.
+ */
+@layer kit.parts {
+  .picture-crop {
+    position: relative;
+    width: min(100%, var(--size-column));
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--bg-active);
+    cursor: move;
+    touch-action: none;
+    user-select: none;
+  }
+
+  /* Its sides and place come from the chosen part (`laidOut`). */
+  .picture-crop__picture {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+  }
+
+  .picture-crop__outside {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(closest-side, transparent 99%, var(--picture-veil));
+    pointer-events: none;
+  }
+
+  .crop-preview {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--bg-active);
+  }
+
+  .crop-preview--small {
+    width: var(--size-avatar-small);
+    height: var(--size-avatar-small);
+  }
+
+  .crop-preview--large {
+    width: var(--size-avatar);
+    height: var(--size-avatar);
+  }
+
+  .crop-preview--xlarge {
+    width: var(--size-avatar-xlarge);
+    height: var(--size-avatar-xlarge);
+  }
+}

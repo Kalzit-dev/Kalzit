@@ -28,7 +28,7 @@ const EXCEPTIONS: readonly Exception[] = [
   // Settings: sections in columns and the save bar.
   { path: /^\/account(\/|$)/, part: 2, what: "the account's sections" },
   {
-    path: /^\/admin\/org\/(general|sharing|alerting|reports|ai|graph|plugins|apps|usage|transfer)$/,
+    path: /^\/admin\/org\/(general|sharing|alerting|reports|collaboration|ai|graph|plugins|apps|usage|transfer)$/,
     part: 2,
     what: "an organization's settings",
   },

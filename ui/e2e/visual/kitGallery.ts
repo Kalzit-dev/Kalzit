@@ -62,6 +62,7 @@ export const GROUPS = [
   "focus-point",
   "notice-strip",
   "popovers",
+  "pictures",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -213,7 +214,7 @@ export const STEPS: readonly Step[] = [
     name: "toolbar menu open",
     run: async (page) => {
       await toTop(page, "menus");
-      await inGroup(page, "menus").getByRole("button", { name: "Actions" }).click();
+      await inGroup(page, "menus").getByRole("button", { name: "Actions", exact: true }).click();
       await page.getByRole("menu").first().waitFor();
     },
   },

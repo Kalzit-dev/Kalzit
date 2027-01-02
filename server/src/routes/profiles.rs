@@ -295,6 +295,8 @@ struct OwnPicture {
     removed_at: Option<i64>,
     max_bytes: usize,
     max_uploads_per_hour: u32,
+    /// How many of them are left now. Bringing a picture back takes one too.
+    uploads_left: u32,
 }
 
 /// The server's settings of pictures, read before a transaction so that nothing inside it asks for a
@@ -315,7 +317,7 @@ impl Rules {
     }
 }
 
-async fn own(rules: &Rules, conn: &mut sqlx::AnyConnection, user_id: &str) -> ApiResult<OwnPicture> {
+async fn own(state: &AppState, rules: &Rules, conn: &mut sqlx::AnyConnection, user_id: &str) -> ApiResult<OwnPicture> {
     let rows: Vec<(String, String)> = sqlx::query_as("SELECT origin, sha256 FROM profile_pictures WHERE user_id = $1")
         .bind(user_id)
         .fetch_all(&mut *conn)
@@ -333,6 +335,7 @@ async fn own(rules: &Rules, conn: &mut sqlx::AnyConnection, user_id: &str) -> Ap
         removed_at: removed.and_then(|(at,)| at),
         max_bytes: rules.max_bytes,
         max_uploads_per_hour: pictures::UPLOADS,
+        uploads_left: state.pictures.uploads.left(user_id, state.clock.monotonic_ms()),
     })
 }
 
@@ -342,7 +345,7 @@ async fn own_picture(
 ) -> ApiResult<Json<OwnPicture>> {
     let rules = Rules::load(&state).await?;
     let mut conn = state.read_db.acquire().await?;
-    Ok(Json(own(&rules, &mut conn, &user.id).await?))
+    Ok(Json(own(&state, &rules, &mut conn, &user.id).await?))
 }
 
 #[derive(Deserialize)]
@@ -417,7 +420,7 @@ async fn put_picture(
         .await?;
     let actor = Actor { user_id: &user.id, info: &info, at_ms: now };
     audit(&mut tx, &actor, None, "user.picture_uploaded", ("user", &user.id), json!({ "userId": user.id })).await?;
-    let answer = own(&rules, &mut tx, &user.id).await?;
+    let answer = own(&state, &rules, &mut tx, &user.id).await?;
     crate::db::commit(tx).await?;
     Ok(Json(answer))
 }
@@ -446,7 +449,7 @@ async fn delete_own_picture(
         let actor = Actor { user_id: &user.id, info: &info, at_ms: now };
         audit(&mut tx, &actor, None, "user.picture_removed", ("user", &user.id), json!({ "userId": user.id })).await?;
     }
-    let answer = own(&rules, &mut tx, &user.id).await?;
+    let answer = own(&state, &rules, &mut tx, &user.id).await?;
     crate::db::commit(tx).await?;
     Ok(Json(answer))
 }

@@ -1,10 +1,12 @@
 import type { HTMLAttributes, ReactNode } from "react";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import "./tag.css";
 
 interface TagBase extends Omit<HTMLAttributes<HTMLSpanElement>, "className" | "onToggle"> {
   /** Code, labels and keys (`severity = critical`): the monospaced font, without ligatures. */
   mono?: boolean;
+  /** An icon before the text: what kind of value it is (a clock for a time). */
+  icon?: IconName | undefined;
   /** Further classes for the place the tag sits in (layout only). */
   className?: string | undefined;
   children: ReactNode;
@@ -49,17 +51,33 @@ type Selectable =
       removeDisabled?: undefined;
     };
 
-export type TagProps = TagBase & Removable & Selectable;
+/** A tag that does something with its value (shows that time on the page) is a button. */
+type Pressable =
+  | { onPress?: undefined }
+  | {
+      /** What a press does with the value. */
+      onPress: () => void;
+      selected?: undefined;
+      onToggle?: undefined;
+      onRemove?: undefined;
+      removeLabel?: undefined;
+      removeTitle?: undefined;
+      removeDisabled?: undefined;
+    };
+
+export type TagProps = TagBase & Removable & Selectable & Pressable;
 
 /**
  * A small chip for a value that belongs to something (a label, a filter, a step), optionally
  * with a button that removes it (board KitCss087, frame 8: `region = eu` and its close button),
- * or as a whole a toggle that can be chosen. A neutral pill in a hairline, never a colored frame.
+ * or as a whole a toggle that can be chosen or a button. A neutral pill in a hairline, never a colored frame.
  * Its text is read where it stands.
  */
 export function Tag(props: TagProps) {
   const {
     mono = false,
+    icon,
+    onPress,
     onRemove,
     removeLabel,
     removeTitle,
@@ -74,13 +92,14 @@ export function Tag(props: TagProps) {
   const classes = [
     "tag",
     mono ? "tag--mono" : null,
-    onToggle === undefined ? null : "tag--selectable",
+    onToggle === undefined && onPress === undefined ? null : "tag--selectable",
     className ?? null,
   ]
     .filter((part) => part !== null)
     .join(" ");
-  if (onToggle !== undefined) {
-    // The span's own handlers do not fit a button; a selectable tag takes its title, id, data-*
+  const sign = icon === undefined ? null : <Icon name={icon} />;
+  if (onToggle !== undefined || onPress !== undefined) {
+    // The span's own handlers do not fit a button; such a tag takes its title, id, data-*
     // and aria-* attributes (aria-pressed stays its own).
     const passed = Object.fromEntries(
       Object.entries(rest).filter(
@@ -93,16 +112,18 @@ export function Tag(props: TagProps) {
         {...passed}
         type="button"
         className={classes}
-        aria-pressed={selected === true}
+        aria-pressed={onToggle === undefined ? undefined : selected === true}
         disabled={disabled === true}
-        onClick={() => onToggle(selected !== true)}
+        onClick={onPress ?? (() => onToggle?.(selected !== true))}
       >
+        {sign}
         {children}
       </button>
     );
   }
   return (
     <span className={classes} {...rest}>
+      {sign}
       {children}
       {onRemove === undefined ? null : (
         <button

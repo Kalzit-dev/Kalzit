@@ -17,6 +17,7 @@ import {
   type ImportItem,
   previewImport,
   type SettingsScope,
+  sourceToUndo,
   undoChange,
 } from "./api";
 import { shownValue } from "./rows";
@@ -114,7 +115,10 @@ export function TransferSection() {
               const item = changes.find((change) => change.key === setting.key);
               return undoChange(
                 setting.key,
-                { value: item?.current, source: item?.source },
+                {
+                  value: item?.current,
+                  source: sourceToUndo(item?.source, item?.current, setting.default),
+                },
                 setting.version,
               );
             }),

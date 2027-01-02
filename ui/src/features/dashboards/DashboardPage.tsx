@@ -12,6 +12,7 @@ import {
 import {
   type ComponentProps,
   type ReactNode,
+  use,
   useEffect,
   useEffectEvent,
   useId,
@@ -52,6 +53,7 @@ import { hasBackGuard } from "../../lib/useBackGuard";
 import { useLate } from "../../lib/useLate";
 import { liveClient } from "../../live/client";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { useTogether } from "../../org/useTogether";
 import { CrosshairContext, createCrosshair } from "../../panels/crosshair";
 import { addHeldParams } from "../../panels/graph/held/linkState";
 import { PanelHostContext } from "../../panels/host";
@@ -63,6 +65,10 @@ import { useWideLayout } from "../../shell/sidebarState";
 import { useDashboardPin } from "../../shell/useDashboardPin";
 import { shortcutText } from "../../shortcuts/registry";
 import { AccessDialog } from "../admin/access";
+import type { CommentsDrawerProps } from "../comments/CommentsDrawer";
+import type { CommentsSyncProps } from "../comments/CommentsSync";
+import { keptDrafts } from "../comments/drafts";
+import { CommentsContext, CommentsHub, useCommentsButton } from "../comments/hub";
 import { datasourcesQuery } from "../datasources/api";
 import { errorReason } from "../datasources/reasons";
 import { handOffToExplore } from "../explore/handoff";
@@ -151,6 +157,9 @@ import {
   usePanelViewKeys,
 } from "./panelShortcuts";
 import { panelRange } from "./panelTime";
+import type { PresenceBarProps } from "./presence/PresenceBar";
+import type { PresenceSession } from "./presence/session";
+import { useDoing, usePresence } from "./presence/usePresence";
 import { type LiveChoice, RefreshControl } from "./RefreshControl";
 import { MIN_REFRESH_SECONDS } from "./refresh";
 import type { DashboardSearch } from "./routes";
@@ -216,6 +225,11 @@ function storedOf(error: unknown): Dashboard | null {
 // The line after a Grafana import loads with its texts when it is shown, as the Share dialog does
 // (shareDialogPiece.ts): most views of a dashboard need neither, and a chunk that fails to load
 // never takes the dashboard with it.
+// The comments load only where they are on, the drawer when it is opened.
+const COMMENTS_SYNC = pieceSource<CommentsSyncProps>(() => import("../comments/CommentsSync"));
+const COMMENTS_DRAWER = pieceSource<CommentsDrawerProps>(
+  () => import("../comments/CommentsDrawer"),
+);
 const IMPORT_NOTICE = pieceSource<{ dashboardId: string }>(() =>
   import("../provisioning/ImportReport").then((module) => ({ default: module.ImportNoticeBar })),
 );
@@ -234,6 +248,9 @@ const LEAVE_PANEL_DIALOG = pieceSource<ComponentProps<typeof LeavePanelDialog>>(
 const PANEL_CONFLICT_DIALOG = pieceSource<ComponentProps<typeof PanelConflictDialog>>(() =>
   saveDialogs().then((module) => ({ default: module.PanelConflictDialog })),
 );
+
+// Who else has the dashboard open: only where presence is on, and once it has joined.
+const PRESENCE = pieceSource<PresenceBarProps>(() => import("./presence/PresenceBar"));
 
 const dashboardRoute = getRouteApi("/_app/dashboards/$dashboardId");
 const appRoute = getRouteApi("/_app");
@@ -387,6 +404,10 @@ export function DashboardPage() {
         fromView: search.origin === "view",
         pickerOpen: search.viz === "open",
       }}
+      thread={search.comment}
+      onThreadTaken={() =>
+        void navigate({ search: (prev) => ({ ...prev, comment: undefined }), replace: true })
+      }
       onDisplay={(patch) => {
         if ("editPanel" in patch) {
           // The view's entry is no longer the one before the current: leaving the view after the
@@ -465,6 +486,9 @@ interface ScreenProps {
   controls?: ReactNode;
   /** Variable values from the address (`var-name`), taken when the dashboard opens. */
   linked?: VariableValues | undefined;
+  /** A thread of comments the address names: shown once, then `onThreadTaken` clears it. */
+  thread?: string | undefined;
+  onThreadTaken?: (() => void) | undefined;
 }
 
 /** Loads one dashboard and shows it; also used by the playlist player. */
@@ -475,16 +499,45 @@ export function DashboardScreen({
   onDisplay,
   controls,
   linked,
+  thread,
+  onThreadTaken,
 }: ScreenProps) {
   const { t } = useI18n();
-  const dashboard = useQuery(dashboardQuery(orgId, dashboardId));
+  // What the dashboard's parts share about its comments; it outlives a saved version, so the
+  // drawer and what was typed in it stay. Kiosk and TV show none.
   const userId = appRoute.useRouteContext().me.id;
+  const newComments = () => ({
+    dashboardId,
+    hub: new CommentsHub(keptDrafts(userId, orgId, dashboardId)),
+  });
+  const [comments, setComments] = useState(newComments);
+  if (comments.dashboardId !== dashboardId) {
+    setComments(newComments());
+  }
+  const { hub } = comments;
+  const commentsOn = useTogether().comments && display.mode === "normal";
+  const threadTaken = useEffectEvent(() => onThreadTaken?.());
+  useEffect(() => {
+    if (commentsOn && thread !== undefined) {
+      hub.showThread(thread);
+      threadTaken();
+    }
+  }, [commentsOn, thread, hub]);
+  const dashboard = useQuery(dashboardQuery(orgId, dashboardId));
   // What is being changed stays on the page although a newer version was read.
   const { shown, hold, viewKey, goOnWith } = useHeldDashboard(dashboard.data, { userId, orgId });
   const [draftUndo] = useState(createDraftUndo);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another dashboard in the same place is left as well
   useEffect(() => () => draftUndo.withdraw(), [draftUndo, dashboardId]);
   useRecordView(orgId, dashboardId);
+  // Here, not in the view: a save starts a new view, and nobody leaves by saving.
+  const presence = usePresence(
+    orgId,
+    dashboardId,
+    appRoute.useRouteContext().me.id,
+    display.mode !== "normal",
+    dashboard.dataUpdatedAt,
+  );
   // The panel types of the organization's panel plugins, for the grid and the panel editor.
   usePanelPluginTypes(orgId);
   // Variable values the viewer picked, per dashboard: a save starts a new version (and a fresh
@@ -548,23 +601,33 @@ export function DashboardScreen({
   // Keyed by version: a newly saved or restored version starts from a clean state (but for a late
   // save's, which the view goes on with).
   return (
-    <DashboardView
-      key={viewKey}
-      goOnWith={(saved) => goOnWith(saved, viewKey)}
-      orgId={orgId}
-      dashboard={shown}
-      newest={dashboard.data}
-      hold={hold}
-      draftUndo={draftUndo}
-      picked={picked.current}
-      editAfterSave={editAfterSave.current}
-      focusAfterSave={focusAfterSave.current}
-      addressValues={pending}
-      onAddressValuesTaken={setApplied}
-      display={display}
-      onDisplay={onDisplay}
-      controls={controls}
-    />
+    <CommentsContext value={commentsOn ? hub : null}>
+      {commentsOn ? (
+        <LazyPiece
+          key={dashboardId}
+          source={COMMENTS_SYNC}
+          props={{ orgId, dashboardId, trashed: dashboard.data.deletedAt !== null, hub }}
+        />
+      ) : null}
+      <DashboardView
+        key={viewKey}
+        goOnWith={(saved) => goOnWith(saved, viewKey)}
+        orgId={orgId}
+        dashboard={shown}
+        newest={dashboard.data}
+        hold={hold}
+        draftUndo={draftUndo}
+        picked={picked.current}
+        editAfterSave={editAfterSave.current}
+        focusAfterSave={focusAfterSave.current}
+        addressValues={pending}
+        onAddressValuesTaken={setApplied}
+        display={display}
+        onDisplay={onDisplay}
+        controls={controls}
+        presence={presence}
+      />
+    </CommentsContext>
   );
 }
 
@@ -599,7 +662,7 @@ type DialogState =
   | { kind: "libraryPick" }
   | { kind: "makeLibrary"; panel: PanelModel }
   | { kind: "librarySave"; panel: PanelModel; isNew: boolean }
-  | { kind: "annotate"; time: number; panelId: string | null }
+  | { kind: "annotate"; time: number; panelId: string | null; end?: number; text?: string }
   | { kind: "mark"; mark: DashboardMark }
   | { kind: "discardPanel"; fresh: boolean }
   | { kind: "access" }
@@ -703,6 +766,7 @@ function DashboardView({
   display,
   onDisplay,
   controls,
+  presence,
 }: {
   orgId: string;
   /** The version shown: the newest, or the one an unsaved change was made on. */
@@ -725,6 +789,8 @@ function DashboardView({
   display: DisplayState;
   onDisplay: (patch: Partial<DisplayState>) => void;
   controls?: ReactNode;
+  /** This window's presence on the dashboard; `null` where presence is off. */
+  presence: PresenceSession | null;
 }) {
   const { t, language } = useI18n();
   const permissions = useOrgPermissions();
@@ -901,6 +967,11 @@ function DashboardView({
     focusAfterSave.delete(dashboard.id);
   }, [focusAfterSave, dashboard.id]);
   const editing = display.editPanel;
+  useDoing(presence, {
+    state: draft === null ? "watching" : "editing",
+    // A panel being added has no id of its own yet.
+    panelId: draft === null || editing === NEW_PANEL ? undefined : editing,
+  });
   const isNewPanel = editing === NEW_PANEL;
   // The panel editor opened from the normal view: no draft, Save stores the panel at once
   // (board ContextMenus086, D11). With a draft of this tab, the editor is edit mode's as today.
@@ -2186,6 +2257,14 @@ function DashboardView({
       );
     }
   }
+  // One sheet beside the panels: selecting a panel while editing takes the comments' place.
+  const comments = use(CommentsContext);
+  const commentsOpen = useCommentsButton()?.open === true;
+  useEffect(() => {
+    if (selectedId !== null) {
+      comments?.close();
+    }
+  }, [selectedId, comments]);
   const inspector =
     editActions === undefined || selectedPanel === undefined ? null : (
       <PanelInspector
@@ -2664,6 +2743,20 @@ function DashboardView({
     info: () => setDialog({ kind: "info" }),
   };
 
+  // Beside the title on a phone, at the start of the tools on a wide screen; a wall display
+  // (kiosk, TV mode) shows the dashboard alone.
+  const presenceBar =
+    presence === null || mode !== "normal" ? null : (
+      <LazyPiece
+        source={PRESENCE}
+        props={{
+          session: presence,
+          editing: draft !== null,
+          panels: model.panels,
+          phone: !wideLayout,
+        }}
+      />
+    );
   // The filter bar at the start of the toolbar: the variables and links. Ad hoc filters (P2-6)
   // join it there.
   const filters =
@@ -2898,6 +2991,7 @@ function DashboardView({
                       </span>
                     )}
                   </span>
+                  {wideLayout ? null : presenceBar}
                 </>
               }
             />
@@ -2918,6 +3012,7 @@ function DashboardView({
                 owner: canAccess && canEdit,
                 saveAs: canSaveAs,
               }}
+              presence={wideLayout ? presenceBar : undefined}
               lockedReason={locked && mayEdit ? t("dashboards.managedLocked") : undefined}
               controls={controls}
               filters={
@@ -3176,7 +3271,39 @@ function DashboardView({
                     )}
                   </div>
                 )}
-                {wideCanvas && inspector !== null ? (
+                {commentsOpen && comments !== null ? (
+                  <div className={wideCanvas ? "dash-sheet dash-sheet--comments" : undefined}>
+                    <LazyPiece
+                      source={COMMENTS_DRAWER}
+                      onLoadError={() => {
+                        comments.close();
+                        showErrorToast(t("comments.loadFailed"));
+                      }}
+                      props={{
+                        scope: { orgId, dashboardId: dashboard.id },
+                        hub: comments,
+                        panels: model.panels,
+                        range: resolved.range,
+                        managed: managed !== undefined,
+                        onRange: ({ from, to }) =>
+                          onRangeChange({ from: toStoredAbsolute(from), to: toStoredAbsolute(to) }),
+                        onAnnotate: canAnnotate
+                          ? (thread, text) => {
+                              if (thread.timeRange === null) return;
+                              const { from, to } = thread.timeRange;
+                              setDialog({
+                                kind: "annotate",
+                                time: from,
+                                end: to,
+                                text,
+                                panelId: thread.panelId,
+                              });
+                            }
+                          : undefined,
+                      }}
+                    />
+                  </div>
+                ) : wideCanvas && inspector !== null ? (
                   <InspectorSheet userId={userId}>{inspector}</InspectorSheet>
                 ) : null}
               </div>
@@ -3481,6 +3608,8 @@ function DashboardView({
             dashboardId: dashboard.id,
             time: dialog.time,
             panelId: dialog.panelId,
+            end: dialog.end,
+            text: dialog.text,
             canWrite: canAnnotate,
             onClose: () => setDialog(null),
           }}

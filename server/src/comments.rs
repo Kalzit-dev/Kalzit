@@ -89,11 +89,15 @@ pub async fn changed(state: &AppState, dashboard_id: &str, thread_id: &str) {
     }
 }
 
+/// Whether comments are on for the organization: the server's switch decides first.
+pub async fn enabled(state: &AppState, org_id: &str) -> ApiResult<bool> {
+    let server = crate::settings::get(state, ENABLED).await?.as_bool().unwrap_or(false);
+    Ok(server && crate::settings::get_org(state, org_id, ORG_ENABLED).await?.as_bool().unwrap_or(false))
+}
+
 /// Refuses while comments are off on the server or in the organization.
 pub async fn check_enabled(state: &AppState, org_id: &str) -> ApiResult<()> {
-    let on = crate::settings::get(state, ENABLED).await?.as_bool().unwrap_or(false)
-        && crate::settings::get_org(state, org_id, ORG_ENABLED).await?.as_bool().unwrap_or(false);
-    if on {
+    if enabled(state, org_id).await? {
         return Ok(());
     }
     Err(ApiError::new(axum::http::StatusCode::CONFLICT, "conflict", "comments are off").because("comments.off"))

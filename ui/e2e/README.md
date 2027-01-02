@@ -289,6 +289,13 @@ main of 2026-12-15 with #691).
 When a list changes because the seed changed, reseed it from a run of the guard specs as below;
 a run of the guard specs alone and the full suite give the same list.
 
+## Specs that change a server-wide setting
+
+A switch of the whole server reaches every page open on it: a spec that turns one off while
+another spec has a dashboard open makes that page ask for what is gone. Such a spec runs on a
+server of its own: `onOwnServer(name)` (`support/ownServer.ts`) before its `beforeAll`, with the
+file's tests in one worker.
+
 ## Stale chunks
 
 `stale-chunk.spec.ts` (`@smoke`) opens a page, then answers 404 for every file under `/assets/`

@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect } from "react";
+import { sizeObserver } from "../../lib/quietResizeObserver";
 
 /**
  * What the dashboard's toolbar row drops, in order, when its filters and tools do not fit in one
@@ -149,7 +150,7 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: 
         layOut();
       });
     };
-    const sizes = new ResizeObserver(later);
+    const sizes = sizeObserver(later);
     const controls = observedControls(sizes, () => [
       toolbar,
       ...(start === null ? [] : [start]),
@@ -215,7 +216,7 @@ export function usePhoneFold(toolbarRef: RefObject<HTMLElement | null>, phone: b
       });
     };
     // The row's width, and its buttons' (a font that arrives late changes theirs).
-    const sizes = new ResizeObserver(later);
+    const sizes = sizeObserver(later);
     const controls = observedControls(sizes, () => [
       toolbar,
       ...toolbar.querySelectorAll("button"),

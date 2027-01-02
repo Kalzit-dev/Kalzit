@@ -13,6 +13,7 @@ import "./trace.css";
 import { Button } from "../../components/Button";
 import { Disclosure } from "../../components/Disclosure";
 import { Notice } from "../../components/Notice";
+import { sizeObserver } from "../../lib/quietResizeObserver";
 
 const TABS = ["attributes", "events", "links", "resource"] as const;
 type DetailTab = (typeof TABS)[number];
@@ -79,7 +80,7 @@ export function SpanDetail({
     };
     check();
     // The window or the panel may change its width while the detail is open.
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(check);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : sizeObserver(check);
     observer?.observe(element);
     observer?.observe(behind);
     return () => {

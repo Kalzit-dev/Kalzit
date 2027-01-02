@@ -8,6 +8,8 @@ accessibility:
     text: "Enter and Space open it at the first entry, Arrow Down and Arrow Up at the first or the last. Arrow keys, Home, End and first letters move. Escape and Tab close it."
   - term: "Focus"
     text: "Goes to the first entry on open; unavailable entries keep their place in the order. Back to the button after a choice or on Escape."
+  - term: "Something is set"
+    text: "`active` gives the button a quiet fill while something in its menu is set; the label says what (`Panel: Revenue`)."
   - term: "Unavailable entries"
     text: "An entry with `reason` stays in the menu, says why it is not available, and does nothing."
 rules:

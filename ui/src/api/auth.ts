@@ -1,8 +1,9 @@
 import { type QueryClient, type QueryKey, queryOptions } from "@tanstack/react-query";
+import { forgetKeptDrafts } from "../features/comments/keptDrafts";
 import { forgetDrafts } from "../features/dashboards/draftStore";
 import type { Language } from "../i18n/i18n";
 import { withBase } from "../lib/basePath";
-import { resetLiveClients } from "../live/client";
+import { resetLiveClients } from "../live/registry";
 import { forgetPrimed } from "../shell/primedOrgs";
 import { endSession, expectShape, isApiError, isRecord, request } from "./client";
 
@@ -40,6 +41,10 @@ export interface Me {
    * confirms the address by mail (docs/api/mail.md, "Email confirmation").
    */
   emailConfirmed?: boolean;
+  /** What they do, one line others see at their picture; "" for nothing. */
+  job?: string | undefined;
+  /** Whether others see that the person has a dashboard open. */
+  showPresence?: boolean | undefined;
   orgs: OrgMembership[];
   /** For server admins: the organizations opened lately without a membership, newest first. */
   serverAdminOrgs?: RecentServerAdminOrg[] | undefined;
@@ -337,8 +342,9 @@ export function forgetAccountData(
     [meQuery.queryKey, setupStatusQuery.queryKey, ...alsoKeep].map((key) => key[0]),
   );
   queryClient.removeQueries({ predicate: (query) => !keep.has(query.queryKey[0]) });
-  // Unsaved dashboard drafts kept in this tab belong to the account that made them.
+  // Unsaved dashboard and comment drafts kept in this tab belong to the account that made them.
   forgetDrafts();
+  forgetKeptDrafts();
   // The next sign-in loads the sidebar's data before its first frame again.
   forgetPrimed();
   // Live connections ran with the session that ended.

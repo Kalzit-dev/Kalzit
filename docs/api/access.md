@@ -1084,6 +1084,9 @@ it away, and it shows in no member list.
   not suffice); everyone else gets `via: "member"`. `GET /me` lists up to three organizations the
   server admin opened this way and is no member of (`serverAdminOrgs: [{ id, name, openedAt }]`,
   newest first; empty for everyone else).
+- **Working together.** `GET /orgs/{orgId}` carries `together: { pictures, presence, comments }`:
+  whether profile pictures, presence and comments are on here, the server's switch and the
+  organization's own taken together. The UI asks for nothing that is off.
 - **Second factor.** The reach needs a second factor proved in the session: at the sign-in, or
   confirmed since (`POST /me/security/confirm`). Without one: `403
   server_admin_second_factor_required` (reason `server_admin.set_up_second_factor`, params
