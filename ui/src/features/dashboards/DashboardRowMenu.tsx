@@ -113,11 +113,7 @@ export function useDashboardRowMenu({
         icon: "link",
         onSelect: () => {
           const url = new URL(path, window.location.origin);
-          void copyText(
-            url.toString(),
-            t("analyses.row.linkCopied"),
-            t("analyses.row.linkFailed"),
-          );
+          void copyText(url.toString(), t("analyses.row.linkCopied"), t("analyses.row.linkFailed"));
         },
       },
       { kind: "separator", key: "personal-sep" },

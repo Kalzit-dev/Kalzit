@@ -511,10 +511,7 @@ export function LinksDialog({
         {items.map(({ invitation, link }) =>
           link === null ? null : (
             <li key={invitation.id}>
-              <LinkRow
-                email={invitation.email}
-                link={link}
-              />
+              <LinkRow email={invitation.email} link={link} />
             </li>
           ),
         )}

@@ -804,15 +804,9 @@ describe("text panel", () => {
     expect(spaced.querySelectorAll("li")).toHaveLength(3);
     // Another kind of list, a text or a second blank line ends it; a line across is no point.
     const ended = show("4. four\n\n- a\n\n- b\n\n* * *\n\n* c\n\ntext\n\n5. five\n\n\n6. six");
-    expect([...(ended.firstElementChild as Element).children].map((child) => child.tagName)).toEqual([
-      "OL",
-      "UL",
-      "HR",
-      "UL",
-      "P",
-      "OL",
-      "OL",
-    ]);
+    expect(
+      [...(ended.firstElementChild as Element).children].map((child) => child.tagName),
+    ).toEqual(["OL", "UL", "HR", "UL", "P", "OL", "OL"]);
     expect([...ended.querySelectorAll("ol")].map((list) => list.start)).toEqual([4, 5, 6]);
   });
 

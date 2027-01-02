@@ -825,11 +825,7 @@ export function AnalysisList({
             withBase(`/explore?analysis=${encodeURIComponent(analysis.id)}`),
             window.location.origin,
           );
-          void copyText(
-            url.toString(),
-            t("analyses.row.linkCopied"),
-            t("analyses.row.linkFailed"),
-          );
+          void copyText(url.toString(), t("analyses.row.linkCopied"), t("analyses.row.linkFailed"));
         },
       },
       {

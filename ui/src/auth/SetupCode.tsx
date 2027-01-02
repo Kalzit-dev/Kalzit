@@ -212,14 +212,9 @@ function CopyWell({ text, os }: { text: string; os?: string }) {
         aria-label={t("access.copyLabel", { text })}
         onClick={() => void copy()}
       >
-        <Icon
-          name={copied === null ? "copy" : copied ? "check" : "alert"}
-          play={copied === true}
-        />
+        <Icon name={copied === null ? "copy" : copied ? "check" : "alert"} play={copied === true} />
         <span className="code-well__copy-text" aria-live="polite">
-          {t(
-            copied === null ? "access.copy" : copied ? "access.copied" : "access.copyRefused",
-          )}
+          {t(copied === null ? "access.copy" : copied ? "access.copied" : "access.copyRefused")}
         </span>
       </Button>
     </div>

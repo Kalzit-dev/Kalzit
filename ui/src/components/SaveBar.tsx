@@ -184,10 +184,7 @@ export function SaveBar({
     );
   }
   return (
-    <EdgeBar
-      className={placement === "form" ? "save-bar save-bar--form" : "save-bar"}
-      label={name}
-    >
+    <EdgeBar className={placement !== "edge" ? "save-bar save-bar--form" : "save-bar"} label={name}>
       {content}
     </EdgeBar>
   );

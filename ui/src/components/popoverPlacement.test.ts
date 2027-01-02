@@ -56,7 +56,7 @@ describe("placePopover", () => {
     vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(800);
     const main = document.createElement("main");
     main.className = "shell__main";
-    main.innerHTML = '<button></button><dialog><button></button></dialog>';
+    main.innerHTML = "<button></button><dialog><button></button></dialog>";
     const [button, inDialog] = main.querySelectorAll("button") as unknown as HTMLElement[];
     vi.spyOn(main, "getBoundingClientRect").mockReturnValue(new DOMRect(240, 0, 760, 800));
     vi.spyOn(main, "clientWidth", "get").mockReturnValue(745);
