@@ -1852,7 +1852,7 @@ fn value_axis(lo: f64, hi: f64) -> (f64, f64, Vec<f64>) {
     let size = lo.abs().max(hi.abs());
     // Values so close together that numbers hold no ticks between them (0.3 and 0.1 + 0.2) are
     // drawn as the one value they are, with room on both sides.
-    let one = nice_step(hi - lo, 4.0) <= size * f64::EPSILON * 8.0;
+    let one = hi <= lo || nice_step(hi - lo, 4.0) <= size * f64::EPSILON * 8.0;
     let room = if !one {
         0.0
     } else if size == 0.0 {
@@ -3201,6 +3201,7 @@ mod tests {
             (0.0, 1.0),
             (1_000_000.0, 1_000_000.5),
             (0.0, 0.0),
+            (5.0, 5.0),
         ] {
             let (start, end, labels) = axis_of(lo, hi);
             assert!(start <= lo && hi <= end && start < end, "{lo} to {hi}: {start} to {end}");
