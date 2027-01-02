@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { FakeServer } from "../../../test/fakeServer";
 import { openAdmin } from "../test/openAdmin";
 import { SAMPLE_CERT, sampleProvider, sampleSamlProvider } from "./test/fakeSso";
@@ -57,6 +57,9 @@ describe("sign-in administration, SAML provider", () => {
       "value",
       "https://kalzit.example/auth/saml/partnerportal/acs",
     );
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("denied"));
+    await user.click(within(dialog).getAllByRole("button", { name: "Copy" })[0] as HTMLElement);
+    expect(await within(dialog).findByText(/^Copying did not work\./)).toBeTruthy();
     // Signed answers are always required.
     const signed = within(dialog).getByRole("switch", { name: "Require signed answers" });
     expect(signed).toHaveProperty("checked", true);

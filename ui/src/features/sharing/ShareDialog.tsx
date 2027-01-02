@@ -27,7 +27,8 @@ import { Switch } from "../../components/Switch";
 import { TabPanel, Tabs } from "../../components/Tabs";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
-import { showErrorToast, showToast } from "../../lib/toasts";
+import { copyText, writeClipboard } from "../../lib/clipboard";
+import { showToast } from "../../lib/toasts";
 import { useOrgPermissions } from "../../org/useOrg";
 import { addHeldParams } from "../../panels/graph/held/linkState";
 import { operatorSign } from "../dashboards/AdhocFilters";
@@ -185,24 +186,6 @@ function usePanelsWithoutResult(
     JSON.stringify(panelsWithoutResult(client, orgId, dashboardId, panels).map((p) => p.id)),
   );
   return new Set(JSON.parse(ids) as string[]);
-}
-
-/** Copies the text; false when the browser does not allow the clipboard. */
-export async function tryCopy(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function copyText(text: string, done: string, failed: string): Promise<void> {
-  if (await tryCopy(text)) {
-    showToast({ message: done });
-  } else {
-    showErrorToast(failed);
-  }
 }
 
 /**
@@ -738,7 +721,7 @@ function PublicLinkTab({
     onSuccess: async ({ link, token }) => {
       const url = publicUrl("link", token);
       // Created either way; whether it is on the clipboard too depends on the browser.
-      const copied = await tryCopy(url);
+      const copied = await writeClipboard(url);
       setCreated({ share: { kind: "link", orgId, link }, url, copied });
       showToast({
         message: t(copied ? "sharing.public.createdCopied" : "sharing.public.created"),

@@ -11,6 +11,7 @@ import { SegmentedControl } from "../../components/SegmentedControl";
 import { TabPanel, Tabs } from "../../components/Tabs";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
+import { copyText, writeClipboard } from "../../lib/clipboard";
 import { showToast } from "../../lib/toasts";
 import { createSnapshot, snapshotsKey } from "../../panels/graph/exploration/api";
 import { explorationError } from "../../panels/graph/exploration/errors";
@@ -34,12 +35,10 @@ import {
   Address,
   BLOCK_TEXT,
   BlockNotice,
-  copyText,
   ExistingList,
   ExpiryRow,
   Footer,
   Row,
-  tryCopy,
   useFocusAfterRevoke,
 } from "./ShareDialog";
 import { ExpiryDialog, RevokeDialog } from "./ShareDialogs";
@@ -217,7 +216,7 @@ function PublicTab({
       }),
     onSuccess: async ({ link, token }) => {
       const url = publicUrl("explorationLink", token);
-      const copied = await tryCopy(url);
+      const copied = await writeClipboard(url);
       setMade({ share: { kind: "explorationLink", orgId, link }, url, copied });
       showToast({
         message: t(copied ? "sharing.public.createdCopied" : "sharing.public.created"),

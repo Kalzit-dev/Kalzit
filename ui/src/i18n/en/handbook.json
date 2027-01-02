@@ -34,6 +34,7 @@
   "handbook.language.de": "German",
   "handbook.anchor": "Link to this section",
   "handbook.anchorCopied": "Link to the section copied",
+  "handbook.anchorFailed": "The link could not be copied. It is in the address bar.",
   "handbook.copy": "Copy",
   "handbook.copied": "Copied",
   "handbook.code": "Code: {language}",

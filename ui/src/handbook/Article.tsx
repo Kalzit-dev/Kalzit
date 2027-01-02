@@ -4,9 +4,8 @@ import { Button, LinkButton } from "../components/Button";
 import { Icon, type IconName } from "../components/Icon";
 import { useI18n } from "../i18n/i18n";
 import { withBase } from "../lib/basePath";
-import { writeClipboard } from "../lib/clipboard";
+import { copyText } from "../lib/clipboard";
 import { codeParts } from "../lib/codeBreaks";
-import { showToast } from "../lib/toasts";
 import { useCurrentOrg, useOrgPermissions } from "../org/useOrg";
 import { appLinkAccess } from "./appLinks";
 import { pictureOf, resolveLink } from "./content";
@@ -231,9 +230,7 @@ function Heading({
   const HeadingTag = level === 2 ? "h2" : level === 3 ? "h3" : "h4";
   const copy = async (event: React.MouseEvent<HTMLAnchorElement>) => {
     const url = new URL(event.currentTarget.href, window.location.href).href;
-    if (await writeClipboard(url)) {
-      showToast({ message: t("handbook.anchorCopied") });
-    }
+    await copyText(url, t("handbook.anchorCopied"), t("handbook.anchorFailed"));
   };
   return (
     <HeadingTag id={id} className="hb-heading" data-section="">
@@ -266,7 +263,9 @@ function CodeBlock({ language, text }: { language: string; text: string }) {
           variant="ghost"
           size="small"
           icon={copied ? "check" : "copy"}
-          onClick={async () => setCopied(await writeClipboard(text))}
+          onClick={async () =>
+            setCopied(await copyText(text, undefined, t("common.code.copyFailed")))
+          }
         >
           {copied ? t("handbook.copied") : t("handbook.copy")}
         </Button>

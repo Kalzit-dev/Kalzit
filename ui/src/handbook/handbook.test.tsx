@@ -73,6 +73,18 @@ describe("the handbook page", () => {
     expect(screen.getAllByRole("region", { name: /^Table: / }).length).toBeGreaterThan(0);
   });
 
+  it("says when a section's link or a code could not be copied", async () => {
+    const { user } = await openHandbook("/handbook/backup");
+    await screen.findByRole("heading", { level: 1, name: "Backup and restore" });
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    await user.click(screen.getAllByRole("link", { name: "Link to this section" })[0] as Element);
+    expect(
+      await screen.findByText("The link could not be copied. It is in the address bar."),
+    ).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "Copy" })[0] as Element);
+    expect(await screen.findByText("Copying did not work. Select the text instead.")).toBeTruthy();
+  });
+
   it("draws callouts as notes within the text, not as landmarks of the page", async () => {
     await openHandbook("/handbook/alerting");
     await screen.findByRole("heading", { level: 1, name: "Alerting" });

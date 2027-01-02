@@ -3,6 +3,7 @@
   "access.ownPage.back": "Zurück zu {product}",
   "access.top.setupContext": "Einrichtung",
   "access.copy": "Kopieren",
+  "access.copyRefused": "Nicht kopiert",
   "access.copied": "Kopiert",
   "access.copyLabel": "{text} kopieren",
   "access.next": "Weiter",

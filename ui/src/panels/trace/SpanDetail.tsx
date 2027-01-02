@@ -4,9 +4,8 @@ import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { TabPanel, Tabs } from "../../components/Tabs";
 import { useI18n } from "../../i18n/i18n";
-import { writeClipboard } from "../../lib/clipboard";
+import { copyText } from "../../lib/clipboard";
 import { isComposingKey } from "../../lib/ime";
-import { showToast } from "../../lib/toasts";
 import { formatDuration, type TraceView, valueText } from "./model";
 import { coversWaterfall } from "./sheet";
 import "./trace.css";
@@ -291,9 +290,7 @@ function KeyValues({
                   icon="copy"
                   label={t("traces.copy", { key })}
                   onClick={() =>
-                    void writeClipboard(text).then((done) => {
-                      if (done) showToast({ message: t("access.copied") });
-                    })
+                    void copyText(text, t("access.copied"), t("common.code.copyFailed"))
                   }
                 />
               </span>

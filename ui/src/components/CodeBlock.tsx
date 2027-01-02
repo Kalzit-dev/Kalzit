@@ -1,7 +1,6 @@
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n/i18n";
-import { writeClipboard } from "../lib/clipboard";
-import { showErrorToast, showToast } from "../lib/toasts";
+import { copyText } from "../lib/clipboard";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 import { useScrollStop } from "./useScrollStop";
@@ -79,11 +78,7 @@ export function CodeBlock({
     .join(" ");
 
   async function copy() {
-    if (await writeClipboard(code)) {
-      showToast({ message: t("common.code.copied") });
-    } else {
-      showErrorToast(t("common.code.copyFailed"));
-    }
+    await copyText(code, t("common.code.copied"), t("common.code.copyFailed"));
   }
 
   return (

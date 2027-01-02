@@ -31,7 +31,7 @@ import { Page, PageActions } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
-import { writeClipboard } from "../../lib/clipboard";
+import { copyText } from "../../lib/clipboard";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { openLayerCount } from "../../lib/layers";
 import { SEARCH_DELAY_MS } from "../../lib/searchDelay";
@@ -825,10 +825,10 @@ export function AnalysisList({
             withBase(`/explore?analysis=${encodeURIComponent(analysis.id)}`),
             window.location.origin,
           );
-          void writeClipboard(url.toString()).then((done) =>
-            showToast({
-              message: done ? t("analyses.row.linkCopied") : t("analyses.row.linkFailed"),
-            }),
+          void copyText(
+            url.toString(),
+            t("analyses.row.linkCopied"),
+            t("analyses.row.linkFailed"),
           );
         },
       },

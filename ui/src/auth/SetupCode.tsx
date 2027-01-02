@@ -1,10 +1,11 @@
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import type { ServerOs, SetupCodeHint } from "../api/auth";
 import { Button } from "../components/Button";
 import { FieldHint } from "../components/Field";
 import { Icon, type IconName } from "../components/Icon";
 import { TabPanel, Tabs } from "../components/Tabs";
 import { type MessageKey, useI18n } from "../i18n/i18n";
+import { writeClipboard } from "../lib/clipboard";
 import "./auth.css";
 
 /**
@@ -186,21 +187,22 @@ function fill(text: string, code: string): ReactNode {
 /** A path or command in a well, cut with an ellipsis when narrow, copied whole. */
 function CopyWell({ text, os }: { text: string; os?: string }) {
   const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Without clipboard access (an insecure origin) the text can still be selected by hand.
-      setCopied(false);
+    const worked = await writeClipboard(text);
+    setCopied(worked);
+    if (worked) {
+      window.setTimeout(() => setCopied(null), 2000);
+    } else if (textRef.current !== null) {
+      // Without clipboard access (an insecure origin) the text is selected, for the keyboard.
+      window.getSelection()?.selectAllChildren(textRef.current);
     }
   }
   return (
     <div className="code-well">
       {os === undefined ? null : <span className="code-well__os">{os}</span>}
-      <span className="code-well__text" title={text}>
+      <span ref={textRef} className="code-well__text" title={text}>
         {text}
       </span>
       <Button
@@ -210,9 +212,14 @@ function CopyWell({ text, os }: { text: string; os?: string }) {
         aria-label={t("access.copyLabel", { text })}
         onClick={() => void copy()}
       >
-        <Icon name={copied ? "check" : "copy"} play={copied} />
+        <Icon
+          name={copied === null ? "copy" : copied ? "check" : "alert"}
+          play={copied === true}
+        />
         <span className="code-well__copy-text" aria-live="polite">
-          {copied ? t("access.copied") : t("access.copy")}
+          {t(
+            copied === null ? "access.copy" : copied ? "access.copied" : "access.copyRefused",
+          )}
         </span>
       </Button>
     </div>

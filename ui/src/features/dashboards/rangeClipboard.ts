@@ -1,6 +1,6 @@
 import { useI18n } from "../../i18n/i18n";
-import { readClipboard, writeClipboard } from "../../lib/clipboard";
-import { showErrorToast, showToast } from "../../lib/toasts";
+import { copyText, readClipboard } from "../../lib/clipboard";
+import { showErrorToast } from "../../lib/toasts";
 import { rangeFromClipboard, rangeToClipboard, type TextRange } from "./timeRange";
 
 /**
@@ -11,11 +11,11 @@ export function useRangeClipboard() {
   const { t } = useI18n();
   return {
     async copy(range: TextRange): Promise<void> {
-      if (await writeClipboard(rangeToClipboard(range))) {
-        showToast({ message: t("toolbar.time.copied") });
-      } else {
-        showErrorToast(t("toolbar.time.copyFailed"));
-      }
+      await copyText(
+        rangeToClipboard(range),
+        t("toolbar.time.copied"),
+        t("toolbar.time.copyFailed"),
+      );
     },
     /** The pasted range, or null after saying why there is none. */
     async paste(): Promise<TextRange | null> {

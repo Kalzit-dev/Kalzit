@@ -43,6 +43,7 @@
   "security.codes.lead": "Nur jetzt sichtbar. Kalzit speichert sie nur als Hash.",
   "security.codes.list": "Wiederherstellungscodes",
   "security.codes.download": "Herunterladen (.txt)",
+  "security.copyRefused": "Nicht kopiert",
   "security.codes.copy": "Kopieren",
   "security.codes.copied": "Kopiert",
   "security.codes.print": "Drucken",
