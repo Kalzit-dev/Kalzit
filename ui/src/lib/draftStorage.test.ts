@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   beginDrafts,
   dropEndedDrafts,
@@ -15,6 +15,8 @@ const ben = { userId: "u2", orgId: "o1" };
 
 afterEach(() => {
   vi.restoreAllMocks();
+  // Also what the page's memory holds.
+  signOutDrafts(undefined);
   window.sessionStorage.clear();
 });
 
@@ -132,5 +134,50 @@ it("leaves no earlier state where the latest could not be kept", () => {
     throw new DOMException("full", "QuotaExceededError");
   });
   expect(writeKept(anna, "dashboard", "d1", { text: "latest" })).toBe(false);
-  expect(readKept(anna, "dashboard", "d1")).toBeNull();
+  expect(window.sessionStorage).toHaveLength(0);
+  expect(readKept(anna, "dashboard", "d1")).toMatchObject({ text: "latest" });
+});
+
+describe("a draft the browser has no room for", () => {
+  const full = () =>
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+
+  it("is held by the page, for its owner only", () => {
+    full();
+    expect(writeKept(anna, "explore", "a1", { text: "SELECT 1" })).toBe(false);
+    expect(readKept(anna, "explore", "a1")).toMatchObject({ text: "SELECT 1" });
+    expect(readKept(ben, "explore", "a1")).toBeNull();
+    beginDrafts("u1");
+    expect(readKept(anna, "explore", "a1")).not.toBeNull();
+    writeKept(anna, "explore", "a1", null);
+    expect(readKept(anna, "explore", "a1")).toBeNull();
+  });
+
+  it("goes when someone else signs in, on signing out, and after seven days", () => {
+    full();
+    writeKept(anna, "explore", "a1", { text: "x" });
+    beginDrafts("u2");
+    expect(readKept(anna, "explore", "a1")).toBeNull();
+    writeKept(anna, "explore", "a1", { text: "x" });
+    signOutDrafts("u1");
+    expect(readKept(anna, "explore", "a1")).toBeNull();
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    writeKept(anna, "explore", "a1", { text: "x" });
+    expect(readKept(anna, "explore", "a1")).not.toBeNull();
+    now.mockReturnValue(1_001 + KEPT_FOR_MS);
+    expect(readKept(anna, "explore", "a1")).toBeNull();
+  });
+
+  it("is in the browser again with the next change there is room for", () => {
+    const none = full();
+    writeKept(anna, "explore", "a1", { text: "x" });
+    none.mockRestore();
+    expect(writeKept(anna, "explore", "a1", { text: "y" })).toBe(true);
+    signOutDrafts(undefined);
+    expect(readKept(anna, "explore", "a1")).toBeNull();
+    writeKept(anna, "explore", "a1", { text: "z" });
+    expect(readKept(anna, "explore", "a1")).toMatchObject({ text: "z" });
+  });
 });

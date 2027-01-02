@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { QueryRequest } from "../../api/generated/shapes";
 import { resetActiveTip } from "../../help/tips";
+import { signOutDrafts } from "../../lib/draftStorage";
 import { dismissToast } from "../../lib/toasts";
 import { installFakeServer, TEST_PASSWORD, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
@@ -414,7 +415,14 @@ describe("a session that ends while a query is written", () => {
     await user.click(within(question).getByRole("button", { name: "Stay" }));
     expect(location().pathname).toBe("/explore");
     await expectQuery(DRAFT);
+    // Gone to sign in after all: the page's memory held it.
+    await user.click(screen.getByRole("button", { name: "Run query" }));
+    const again = await screen.findByRole("dialog", { name: "Discard the changes?" });
+    await user.click(within(again).getByRole("button", { name: "Discard" }));
+    await signIn(user);
+    await expectQuery(DRAFT);
     full.mockRestore();
+    signOutDrafts(undefined);
   });
 
   it("keeps a stage that is only half written, as it is", async () => {

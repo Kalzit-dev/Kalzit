@@ -34,15 +34,22 @@ export interface KalzitApp {
   router: AppRouter;
 }
 
+/** How long a page that a question keeps open may still show data of the session that ended. */
+export const DATA_AFTER_SESSION_MS = 5 * 60_000;
+
 /**
  * Builds the query client and router and wires them together: any request that comes back
  * `unauthenticated` (an expired session) drops the cached user and sends the user to sign in,
- * returning to the current page afterwards; the session's data goes once the page has left.
+ * returning to the current page afterwards; the session's data goes once the page has left, or
+ * soon after when a question about unsaved work keeps the page open.
  */
 export function createApp(options: AppOptions = {}): KalzitApp {
   let router: AppRouter | undefined;
+  /** On the way to sign in, or held by a question about unsaved work. */
+  let leaving = false;
+  let limit = 0;
 
-  function onError(error: unknown) {
+  function onError(error: unknown, background = false) {
     if (!isApiError(error, "unauthenticated") || router === undefined) {
       return;
     }
@@ -53,10 +60,11 @@ export function createApp(options: AppOptions = {}): KalzitApp {
     queryClient.setQueryData(meQuery.queryKey, null);
     const app = router;
     const forget = () => {
-      // What the sign-in page shows of the server stays, as it does when someone signs in there.
-      const shown = [["signInProviders"], ["branding"], registrationKey];
+      leaving = false;
       if (app.state.location.pathname === "/login") {
-        forgetSessionData(queryClient, shown);
+        window.clearTimeout(limit);
+        // What the sign-in page shows of the server stays, as it does when someone signs in there.
+        forgetSessionData(queryClient, [["signInProviders"], ["branding"], registrationKey]);
       }
     };
     // A request that was on its way when the guard already sent the user to sign in must not
@@ -65,6 +73,17 @@ export function createApp(options: AppOptions = {}): KalzitApp {
       forget();
       return;
     }
+    // The question was asked; what the page reads again by itself does not ask it once more.
+    if (leaving && background) {
+      return;
+    }
+    leaving = true;
+    window.clearTimeout(limit);
+    limit = window.setTimeout(() => {
+      if (queryClient.getQueryData(meQuery.queryKey) === null) {
+        forgetSessionData(queryClient);
+      }
+    }, DATA_AFTER_SESSION_MS);
     const back = safeRedirect(router.state.location.href);
     // The page leaves before the cache is emptied: without its data it would go blank, and the
     // question about work that could not be kept with it. Kept by that question, it keeps both.
@@ -86,7 +105,7 @@ export function createApp(options: AppOptions = {}): KalzitApp {
    */
   function onQueryError(error: unknown, query: Query<unknown, unknown, unknown, QueryKey>) {
     if (!isSessionEnded(error)) {
-      onError(error);
+      onError(error, query.state.data !== undefined);
       return;
     }
     const hasData = query.state.data !== undefined;
@@ -101,7 +120,7 @@ export function createApp(options: AppOptions = {}): KalzitApp {
 
   const queryClient = new QueryClient({
     queryCache: new QueryCache({ onError: onQueryError }),
-    mutationCache: new MutationCache({ onError }),
+    mutationCache: new MutationCache({ onError: (error) => onError(error) }),
     defaultOptions: {
       // `networkMode`: a request is sent whatever the browser believes about the connection. Left
       // at its default, one made "offline" waits without a word and is sent once the connection is

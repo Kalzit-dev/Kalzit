@@ -11,7 +11,8 @@ import { readPreference, writePreference } from "./storage";
  *   in one that hears of it later (`signOutDrafts`).
  * - After seven days a draft is gone.
  *
- * Storage can be missing or full; then nothing is kept, and `writeKept` says so.
+ * Storage can be missing or full; then the page's memory holds the draft under the same rules,
+ * which is enough to sign in again with a password. A reload loses it, so `writeKept` says so.
  */
 export type DraftArea = "dashboard" | "comments" | "explore";
 
@@ -48,7 +49,9 @@ function areaOf(key: string): DraftArea {
       : "dashboard";
 }
 
-function storage(): Storage | null {
+type Store = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
+
+function storage(): Store | null {
   try {
     return window.sessionStorage;
   } catch {
@@ -56,7 +59,19 @@ function storage(): Storage | null {
   }
 }
 
-function keys(store: Storage): string[] {
+/** What the browser had no room for; gone with the page. */
+const held = new Map<string, string>();
+const memory: Store = {
+  get length() {
+    return held.size;
+  },
+  key: (index) => [...held.keys()][index] ?? null,
+  getItem: (key) => held.get(key) ?? null,
+  setItem: (key, text) => void held.set(key, text),
+  removeItem: (key) => void held.delete(key),
+};
+
+function keys(store: Store): string[] {
   const found: string[] = [];
   for (let i = 0; i < store.length; i++) {
     const name = store.key(i);
@@ -73,7 +88,7 @@ function parsed(raw: string | null): Record<string, unknown> | null {
 }
 
 /** When an entry was written, for keeping only the latest. */
-function ageOf(store: Storage, key: string): number {
+function ageOf(store: Store, key: string): number {
   try {
     const at = parsed(store.getItem(key))?.at;
     return typeof at === "number" ? at : 0;
@@ -102,7 +117,8 @@ export function readKept(
   id: string,
 ): Record<string, unknown> | null {
   try {
-    const kept = parsed(storage()?.getItem(keyOf(owner, area, id)) ?? null);
+    const key = keyOf(owner, area, id);
+    const kept = parsed(memory.getItem(key) ?? storage()?.getItem(key) ?? null);
     return kept?.userId === owner.userId &&
       kept.orgId === owner.orgId &&
       !isOver(owner.userId, kept)
@@ -117,7 +133,7 @@ export function readKept(
  * Stores the first of `texts` there is room for at `key`; when there is none, the oldest drafts of every
  * area make way.
  */
-function makeRoomFor(store: Storage, key: string, texts: readonly string[]): boolean {
+function makeRoomFor(store: Store, key: string, texts: readonly string[]): boolean {
   const others = keys(store)
     .filter((other) => other !== key)
     .sort((a, b) => ageOf(store, b) - ageOf(store, a));
@@ -138,10 +154,22 @@ function makeRoomFor(store: Storage, key: string, texts: readonly string[]): boo
   }
 }
 
+/** Only the latest few of an area stay; `mine` is the one just written. */
+function dropOldest(store: Store, area: DraftArea, mine: string): void {
+  const others = keys(store)
+    .filter((key) => key !== mine && areaOf(key) === area)
+    .map((key) => ({ key, at: ageOf(store, key) }))
+    .sort((a, b) => b.at - a.at);
+  for (const old of others.slice(MAX_KEPT_DRAFTS - 1)) {
+    store.removeItem(old.key);
+  }
+}
+
 /**
  * Keeps `draft` at a place, or forgets it with `null`. `leaner` is kept instead where there is no
- * room for `draft`. False when neither could be kept, or its person signed out in another tab;
- * then nothing is left at the place: an earlier state must not come back as the latest.
+ * room for `draft`. False when the browser keeps neither: a reload would lose the draft, which
+ * only the page's memory holds then. Also false, with nothing held, when its person signed out in
+ * another tab. No earlier state stays at the place, or it would come back as the latest.
  */
 export function writeKept(
   owner: DraftOwner,
@@ -151,13 +179,11 @@ export function writeKept(
   leaner?: object,
 ): boolean {
   const store = storage();
-  if (store === null) {
-    return false;
-  }
   const mine = keyOf(owner, area, id);
+  memory.removeItem(mine);
   try {
     if (draft === null || signedOutElsewhere(owner.userId)) {
-      store.removeItem(mine);
+      store?.removeItem(mine);
       return draft === null;
     }
     const mark = markOf(owner.userId);
@@ -170,33 +196,30 @@ export function writeKept(
     const texts = [draft, ...(leaner === undefined ? [] : [leaner])].map((one) =>
       JSON.stringify({ ...one, ...made }),
     );
-    if (!makeRoomFor(store, mine, texts)) {
-      store.removeItem(mine);
-      return false;
+    if (store !== null && makeRoomFor(store, mine, texts)) {
+      dropOldest(store, area, mine);
+      return true;
     }
+    store?.removeItem(mine);
+    memory.setItem(mine, texts[0] ?? "");
+    dropOldest(memory, area, mine);
   } catch {
-    return false;
+    // A draft that cannot be written as text, or a storage that refuses everything.
   }
-  const others = keys(store)
-    .filter((key) => key !== mine && areaOf(key) === area)
-    .map((key) => ({ key, at: ageOf(store, key) }))
-    .sort((a, b) => b.at - a.at);
-  for (const old of others.slice(MAX_KEPT_DRAFTS - 1)) {
-    store.removeItem(old.key);
-  }
-  return true;
+  return false;
 }
 
-function forget(which: (key: string, store: Storage) => boolean): void {
-  try {
-    const store = storage();
-    if (store !== null) {
-      for (const key of keys(store).filter((name) => which(name, store))) {
-        store.removeItem(key);
+function forget(which: (key: string, store: Store) => boolean): void {
+  for (const store of [memory, storage()]) {
+    try {
+      if (store !== null) {
+        for (const key of keys(store).filter((name) => which(name, store))) {
+          store.removeItem(key);
+        }
       }
+    } catch {
+      // Nothing more to do.
     }
-  } catch {
-    // Nothing more to do.
   }
 }
 

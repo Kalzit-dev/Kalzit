@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { signOutDrafts } from "../../lib/draftStorage";
 import { dismissToast } from "../../lib/toasts";
 import { installFakeServer, TEST_PASSWORD, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
@@ -145,7 +146,7 @@ describe("a session that ends while editing (DASH-14, SHELL-6)", () => {
 
   it("asks when the browser cannot keep the latest change", async () => {
     const { server } = setup();
-    const { user, location } = await openEditing();
+    const { app, user, location } = await openEditing();
     await deleteStock(user);
     // An earlier state of the work is kept; the latest finds no room.
     expect(readDraft(OWNER, "d-main")).not.toBeNull();
@@ -154,9 +155,15 @@ describe("a session that ends while editing (DASH-14, SHELL-6)", () => {
     });
     server.state.signedIn = false;
     await submitSave(user);
-    expect(await screen.findByRole("dialog", { name: "Leave without saving?" })).toBeTruthy();
+    await screen.findByRole("dialog", { name: "Leave without saving?" });
+    // It stays, and the work behind it.
+    await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
+    expect(screen.getByRole("dialog", { name: "Leave without saving?" })).toBeTruthy();
     expect(location().pathname).toBe("/dashboards/d-main");
+    expect(screen.getByText("Orders")).toBeTruthy();
+    expect(screen.queryByText("Stock")).toBeNull();
     full.mockRestore();
+    signOutDrafts(undefined);
   });
 });
 

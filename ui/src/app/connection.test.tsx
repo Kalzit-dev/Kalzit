@@ -10,7 +10,7 @@ import { failWhile } from "../test/failWhile";
 import { installFakeServer, TEST_USER } from "../test/fakeServer";
 import { renderApp } from "../test/renderApp";
 import { getTheme } from "../theme/theme";
-import { createApp } from "./app";
+import { createApp, DATA_AFTER_SESSION_MS } from "./app";
 
 /**
  * The app while the connection, the server or another tab gets in the way (bug hunt 0.9.2, the
@@ -135,6 +135,36 @@ it("lets go of the session's data once it ended and the page has left", async ()
   await act(() => app.queryClient.invalidateQueries());
   await screen.findByText("Your session has expired.");
   await waitFor(() => expect(areas()).not.toContain("dashboards"));
+});
+
+it("lets go of it after a while too when a question keeps the page open", async () => {
+  const server = installFakeServer({ signedIn: true });
+  const { app } = renderApp("/dashboards");
+  await screen.findByRole("heading", { level: 1, name: "Dashboards" });
+  await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
+  const asked = vi.fn(() => Promise.resolve(true));
+  const release = app.router.history.block({ blockerFn: asked, enableBeforeUnload: false });
+  const held = () => app.queryClient.getQueryCache().findAll({ queryKey: ["dashboards"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    server.state.signedIn = false;
+    const readAgain = () =>
+      act(async () => {
+        void app.queryClient.invalidateQueries({ queryKey: ["dashboards"] });
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+    await readAgain();
+    await readAgain();
+    // Once, not with every read the page repeats by itself.
+    expect(asked).toHaveBeenCalledTimes(1);
+    const shown = held().filter((query) => query.state.data !== undefined);
+    expect(shown.length).toBeGreaterThan(0);
+    await act(() => vi.advanceTimersByTimeAsync(DATA_AFTER_SESSION_MS));
+    expect(held().filter((query) => query.state.data !== undefined)).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+    release();
+  }
 });
 
 describe("the organization of a tab (SHELL-24, SHELL-10)", () => {
