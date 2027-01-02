@@ -28,7 +28,7 @@ export default function summary(): void {
     .filter((page) => typeof page.broke === "string");
   const broke = pages.filter((page) => page.broke !== "").length;
   const notReady = pages.filter((page) => page.stats.notReady !== "").length;
-  console.log(`hunt: ${pages.length} pages, ${broke} broke, ${notReady} not ready`);
+  process.stdout.write(`hunt: ${pages.length} pages, ${broke} broke, ${notReady} not ready\n`);
 }
 
 export function writeFound(name: string, content: unknown): void {
