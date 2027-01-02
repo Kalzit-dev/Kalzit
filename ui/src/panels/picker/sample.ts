@@ -10,7 +10,15 @@ import type {
 } from "../../api/generated/shapes";
 import type { DateLocale } from "../../lib/regionalFormat";
 import type { FieldConfig } from "../fieldConfig/fieldConfig";
-import { frameName, isNumeric, isTimeType, nameFrame, rowCount, toNumber } from "../frame";
+import {
+  frameName,
+  isNumeric,
+  isTimeType,
+  nameFrame,
+  rowCount,
+  timeColumn,
+  toNumber,
+} from "../frame";
 import { type ReducedItem, reduceFrames } from "../reduce";
 import type { Reducer } from "../stat/reduce";
 import type { PickerResult } from "./facts";
@@ -151,13 +159,10 @@ function take(frame: Frame, fields: readonly Field[], rows: readonly number[]): 
 /** The fields a picture reads: the time, the drawn numbers, and the first others in their place. */
 function keptFields(frame: Frame, numbers: ReadonlySet<Field>): Field[] {
   let others = 0;
-  let time = false;
+  const time = timeColumn(frame);
   return frame.fields.filter((field) => {
     if (isNumeric(field.type)) return numbers.has(field);
-    if (isTimeType(field.type) && !time) {
-      time = true;
-      return true;
-    }
+    if (field === time) return true;
     others += 1;
     return others <= MAX_OTHER_FIELDS;
   });
@@ -211,7 +216,7 @@ export function sampleOf(result: PickerResult, context: SampleContext): Sample {
   const points: Frame[] = [];
   const even: Frame[] = [];
   const bars: Frame[] = [];
-  /** The drawn value fields with all their rows, for the numbers. */
+  /** The drawn value fields and the time with all their rows, for the numbers. */
   const whole: Frame[] = [];
   for (const { frame } of result.frames) {
     const numbers = frame.fields.filter((field) => isNumeric(field.type)).slice(0, left);
@@ -222,7 +227,8 @@ export function sampleOf(result: PickerResult, context: SampleContext): Sample {
     points.push(take(frame, fields, extremeRows(rows, numbers)));
     even.push(take(frame, fields, spread(rows, MAX_SAMPLE_EVEN)));
     bars.push(take(frame, fields, barRows(frame, rows, numbers[0])));
-    const all: Frame = { fields: numbers };
+    const time = timeColumn(frame);
+    const all: Frame = { fields: fields.filter((f) => isNumeric(f.type) || f === time) };
     const name = frameName(frame);
     if (name !== undefined) nameFrame(all, name);
     whole.push(all);

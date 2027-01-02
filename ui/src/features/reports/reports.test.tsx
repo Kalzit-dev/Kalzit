@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
@@ -273,6 +275,32 @@ describe("report editor logic", () => {
     expect(codeText(t, { code: "reports.something_new", message: "" })).toBe(
       t("reports.reason.internal"),
     );
+  });
+
+  it("has a text in both languages for every reason a panel or a run may carry", () => {
+    const doc = readFileSync(
+      resolve(import.meta.dirname, "../../../../docs/api/reports.md"),
+      "utf8",
+    );
+    // The reasons a person sees with a report: why it waits, a run failed or a panel is missing.
+    const shown =
+      /^(suspended|run failed|skipped|a partial run|a panel|a PDF placeholder|outcome of)\b/;
+    const codes = doc.split("\n").flatMap((line) => {
+      const [, code, , meaning] = line.split("|").map((cell) => cell.trim());
+      const [, name] = /^`((?:reports|variables)\.\w+)`$/.exec(code ?? "") ?? [];
+      return name !== undefined && shown.test(meaning ?? "") ? [name] : [];
+    });
+    expect(codes).toEqual(expect.arrayContaining(["reports.no_slice", "reports.csv_no_table"]));
+    for (const code of codes) {
+      for (const language of ["de", "en"] as const) {
+        const text = codeText((key, params) => translate(language, key, params ?? {}), {
+          code,
+          message: "the server's own words",
+          params: { name: "region", id: "e1" },
+        });
+        expect(text, `${code} (${language})`).not.toBe("the server's own words");
+      }
+    }
   });
 
   it("names the variable that has no value, in the reader's language", () => {

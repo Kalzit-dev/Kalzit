@@ -80,13 +80,14 @@ export function shortenText(text: string, maxWidth: number, font: string | null)
  */
 export function useProbeFont(probe: RefObject<HTMLElement | null>): string | null {
   const [font, setFont] = useState<string | null>(null);
+  // After every commit until it is read: a chart that starts without data has no probe yet.
   useLayoutEffect(() => {
     const element = probe.current;
-    if (element === null) {
+    if (font !== null || element === null) {
       return;
     }
     const style = getComputedStyle(element);
     setFont(`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`);
-  }, [probe]);
+  });
   return font;
 }

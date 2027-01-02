@@ -172,12 +172,15 @@ interface Keys {
   key?: string | undefined;
 }
 
-/** The keys of `keys` a layer uses, by its options or else by their usual names. */
-export function resolveKeys(
+/**
+ * The ways a layer places the rows that have `keys`, by its options or else by their usual names,
+ * the best one first. Documents differ, so each row takes the first way it has the fields of.
+ */
+function resolveKeys(
   layer: MapLayer,
   keys: readonly string[],
   sample: (key: string) => unknown,
-): Keys {
+): [Keys, ...Keys[]] {
   const given = (name: string) => (name === "" ? undefined : name);
   const coordsKeys = (): Keys | null => {
     // A field named like a place ("ort", "location") counts only when its value reads as a point:
@@ -214,20 +217,32 @@ export function resolveKeys(
   const none: Keys = { mode: "none" };
   switch (layer.kind === "areas" ? "lookup" : layer.place) {
     case "coords":
-      return coordsKeys() ?? none;
+      return [coordsKeys() ?? none];
     case "geohash":
-      return geohashKeys() ?? none;
+      return [geohashKeys() ?? none];
     case "lookup":
-      return lookupKeys() ?? none;
-    default:
+      return [lookupKeys() ?? none];
+    default: {
       // Auto: coordinates first, then a geohash, then a code, each found by name.
-      return (
-        coordsKeys() ??
-        geohashKeys() ??
-        (named(keys, CODE_NAMES) === undefined ? null : lookupKeys()) ??
-        none
-      );
+      const [first, ...others] = [
+        coordsKeys(),
+        geohashKeys(),
+        named(keys, CODE_NAMES) === undefined ? null : lookupKeys(),
+      ].filter((way) => way !== null);
+      return [first ?? none, ...others];
+    }
   }
+}
+
+/** The first way whose fields the row has, an empty one included; the first one when it has none. */
+function wayOf(record: Record_, ways: readonly [Keys, ...Keys[]]): Keys {
+  if (ways.length === 1) return ways[0];
+  const has = (key: string | undefined) => key !== undefined && record.get(key) !== undefined;
+  return (
+    ways.find(
+      (way) => has(way.point) || (has(way.lat) && has(way.lon)) || has(way.geohash) || has(way.key),
+    ) ?? ways[0]
+  );
 }
 
 type Located =
@@ -325,6 +340,19 @@ function toneOf(
   return range === null ? { heat: HEAT_STEPS } : { heat: scaleStep(value, range) };
 }
 
+/** Every key of the rows once, in the order they first appear. */
+function keysOf(rows: readonly (readonly string[])[]): string[] {
+  const all = new Set<string>();
+  let before: readonly string[] | undefined;
+  for (const keys of rows) {
+    // The rows of a frame share one list.
+    if (keys === before) continue;
+    before = keys;
+    for (const key of keys) all.add(key);
+  }
+  return [...all];
+}
+
 /** The rows a layer reads, from the frames and document sets it is set to. */
 function rowSources(
   frames: readonly Frame[],
@@ -391,29 +419,36 @@ function rowLayer(
   const unknown = new Map<string, number>();
   const areas = new Map<string, MapArea>();
   for (const { records, field } of sources) {
-    const first = records[0];
-    if (first === undefined) continue;
-    const sample = (key: string) =>
-      records
-        .slice(0, 20)
-        .map((r) => r.get(key))
-        .find((v) => v !== null && v !== undefined);
-    const keys = resolveKeys(layer, first.keys, sample);
-    if (keys.mode === "lookup" && countries === null) {
-      out.waiting = true;
-    }
+    if (records.length === 0) continue;
+    // The keys of every row: documents differ, and the first one may lack its coordinates.
+    const allKeys = keysOf(records.map((r) => r.keys));
+    const samples = new Map<string, unknown>();
+    const sample = (key: string) => {
+      if (!samples.has(key)) {
+        const row = records.find((r) => (r.get(key) ?? null) !== null);
+        samples.set(key, row?.get(key));
+      }
+      return samples.get(key);
+    };
+    const ways = resolveKeys(layer, allKeys, sample);
     // The name of a place: the layer's caption, a usual name field, the code it was looked up
     // by, else the first text field ("region"); the row number only when there is none.
-    const captionKey =
+    const captionOf = (keys: Keys) =>
       layer.caption !== ""
         ? layer.caption
-        : (named(first.keys, ROW_NAME_KEYS) ??
+        : (named(allKeys, ROW_NAME_KEYS) ??
           keys.key ??
-          first.keys.find((k) => k !== keys.geohash && typeof sample(k) === "string") ??
+          allKeys.find((k) => k !== keys.geohash && typeof sample(k) === "string") ??
           "");
+    const captions = new Map(ways.map((way) => [way, captionOf(way)]));
     const valueField = valueKey === "" ? undefined : field(valueKey);
     for (const record of records) {
       out.total++;
+      const keys = wayOf(record, ways);
+      if (keys.mode === "lookup" && countries === null) {
+        out.waiting = true;
+      }
+      const captionKey = captions.get(keys) ?? "";
       const name = (captionKey === "" ? "" : propertyText(record.get(captionKey))) || "";
       const value = valueKey === "" ? null : toNumber(record.get(valueKey));
       const found = locate(record, keys, layer, countries);
@@ -509,7 +544,7 @@ function graphLayer(
       keys: Object.keys(node.properties),
       get: (key) => node.properties[key],
     };
-    const keys = resolveKeys(
+    const [keys] = resolveKeys(
       { ...layer, place: layer.place === "lookup" ? "auto" : layer.place },
       record.keys,
       record.get,
@@ -598,19 +633,34 @@ export function needsCountries(
   return layers.some((layer) => {
     if (layer.kind === "areas" || layer.place === "lookup") return true;
     if (layer.place !== "auto") return false;
-    // Auto finds a code field by name; only then are the areas needed.
-    const names = [
-      ...input.frames.flatMap((f) => f.fields.map((field) => field.name)),
-      ...(input.documents ?? []).flatMap((set) => {
-        const first = set.documents[0];
-        return isRecord(first) ? Object.keys(first) : [];
-      }),
-    ];
+    // Auto finds a code field by name; only then are the areas needed, and only for rows that have
+    // nothing better.
+    const byCode = (names: readonly string[], sample: (key: string) => unknown) => {
+      // A field named like a place often holds a city's name (`resolveKeys`).
+      const point = named(names, POINT_NAMES);
+      return (
+        named(names, CODE_NAMES) !== undefined &&
+        findLatLonKeys(names) === null &&
+        (point === undefined || readPoint(sample(point)) === null) &&
+        named(names, GEOHASH_NAMES) === undefined
+      );
+    };
     return (
-      named(names, CODE_NAMES) !== undefined &&
-      findLatLonKeys(names) === null &&
-      named(names, POINT_NAMES) === undefined &&
-      named(names, GEOHASH_NAMES) === undefined
+      input.frames.some((frame) =>
+        byCode(
+          frame.fields.map((field) => field.name),
+          (key) =>
+            frame.fields
+              .find((field) => field.name === key)
+              ?.values.find((value) => (value ?? null) !== null),
+        ),
+      ) ||
+      (input.documents ?? []).some((set) =>
+        set.documents.some(
+          (document) =>
+            isRecord(document) && byCode(Object.keys(document), (key) => valueAt(document, key)),
+        ),
+      )
     );
   });
 }

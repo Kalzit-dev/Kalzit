@@ -15,6 +15,7 @@ import {
 import { StateTimelinePreview, StatusHistoryPreview } from "../picker/previews";
 import { Readout, type ReadoutItem } from "../readout";
 import { CheckboxField, EmptyPanel, emptyReason } from "../shared";
+import { TIME_LABEL_OVERHANG } from "../timeseries/layout";
 import { timeTicks } from "../timeseries/series";
 import { TimeTickText } from "../timeseries/TimeTickText";
 import { hasDates, timeLabeler } from "../timeseries/timeLabels";
@@ -50,20 +51,30 @@ function TimeAxis({ from, to }: { from: number; to: number }) {
   const { ticks, step } = timeTicks(from, to, 5, timeZone);
   const labels = timeLabeler(dateLocale, timeZone)(ticks, step, from, to);
   const dated = hasDates(labels);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const { width } = useElementSize(svgRef);
+  // A label centred this close to the right side would be cut ("2:00 P"): it is left out, or stands
+  // at the side when it names a day, as in the heatmap.
+  const edge = 1 - TIME_LABEL_OVERHANG / Math.max(width, TIME_LABEL_OVERHANG);
   return (
     <div className={dated ? "state__axis state__axis--dated" : "state__axis"}>
       <span />
-      <svg className="state__axis-svg" aria-hidden="true">
-        {ticks.map((tick, i) => (
-          <TimeTickText
-            key={tick}
-            x={percent((tick - from) / (to - from || 1))}
-            y="50%"
-            // The two lines stand around the middle.
-            shift={dated ? -0.75 : 0}
-            label={labels[i] ?? { text: "" }}
-          />
-        ))}
+      <svg className="state__axis-svg" ref={svgRef} aria-hidden="true">
+        {ticks.map((tick, i) => {
+          const label = labels[i] ?? { text: "" };
+          const at = (tick - from) / (to - from || 1);
+          if (at > edge && label.date === undefined) return null;
+          return (
+            <TimeTickText
+              key={tick}
+              x={percent(Math.min(at, edge))}
+              y="50%"
+              // The two lines stand around the middle.
+              shift={dated ? -0.75 : 0}
+              label={label}
+            />
+          );
+        })}
       </svg>
     </div>
   );

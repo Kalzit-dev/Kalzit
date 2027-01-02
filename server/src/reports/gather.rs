@@ -579,11 +579,11 @@ pub fn trim(out: &mut PanelOut) {
                 .iter()
                 .filter(|x| matches!(x.field_type, FieldType::Number | FieldType::Int64 | FieldType::Decimal))
                 .map(|x| {
-                    let values: Vec<f64> = x.values.iter().filter_map(crate::analysis::steps::number_at).collect();
-                    let v = super::pdf::reduce(&values, &reducer);
+                    let (value, field_type) =
+                        super::pdf::reduce_field(&f.frame, x, &reducer).unwrap_or((Value::Null, x.field_type));
                     crate::shapes::Field {
-                        field_type: FieldType::Number,
-                        values: vec![v.map_or(Value::Null, Value::from)],
+                        field_type,
+                        values: vec![value],
                         ..x.clone()
                     }
                 })

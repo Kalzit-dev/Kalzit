@@ -146,7 +146,9 @@ Reihe. Die Pfeiltasten links und rechts lesen die Werte zu einem Zeitpunkt vor.
 
 Eine große Zahl je Feld mit optionaler Trendlinie. Optionen: **Wert** (Letzter, Mittelwert,
 Minimum, Maximum, Summe), **Farbe** (Keine, Wert, Hintergrund), **Trend** (Keiner, Linie mit
-Fläche), **Text** (Automatisch, Wert, Name und Wert, Name).
+Fläche), **Text** (Automatisch, Wert, Name und Wert, Name). Hier und bei Messuhr, Balkenanzeige und
+Kreisdiagramm ist **Letzter** der Wert mit der spätesten Zeit, oder der aus der letzten Zeile, wenn
+das Ergebnis kein Zeitfeld hat.
 
 ## Messuhr
 
@@ -186,16 +188,17 @@ Name, den die Kopfzeile zeigt, oder der Feldname; leer nimmt die erste Spalte); 
 zu einer Schaltfläche, sodass auch die Tastatur sie erreicht.
 
 **Fußzeile** fügt unten eine Zeile an, die beim Scrollen stehen bleibt: eine Berechnung je Spalte,
-etwa **Summe**, **Mittelwert**, **Anzahl** (als „4 von 2.000 Zeilen“), **Min**, **Max**, **Median**,
-**p95** oder **Erster** und **Letzter** (die leere Zellen überspringen; **Erste Zeile** und
-**Letzte Zeile** nicht). **Alle Zahlenspalten** setzt eine Berechnung für jede Zahlenspalte, **Je
-Spalte** setzt oder ändert sie für eine Spalte. **Rechnet über** alle Zeilen der Abfrage oder nur
-die Zeilen, die die Spaltenfilter behalten; eine Zeile unter der Tabelle sagt immer, worüber,
-und „über die geladenen N Zeilen“, wenn das Zeilenlimit der Abfrage die Antwort gekürzt hat.
-Summe, Mittelwert und Perzentile tragen die Einheit der Spalte; Anzahlen und die Varianz sind reine
-Zahlen. Importierte Grafana-Tabellen behalten die erste Berechnung ihrer Fußzeile; wo Grafana anders
-rechnet (seine Differenz für Zähler, die Streuung der Grundgesamtheit, eine Zeilenzahl), sagt es
-der Import-Bericht.
+etwa **Summe**, **Mittelwert**, **Anzahl** (als „4 von 2.000 Zeilen“), **Min**, **Max**,
+**Median**, **p95** oder **Erster** und **Letzter** (die leere Zellen überspringen; **Erste
+Zeile** und **Letzte Zeile** nicht). **Alle Zahlenspalten** setzt eine Berechnung für jede
+Zahlenspalte, **Je Spalte** setzt oder ändert sie für eine Spalte. **Rechnet über** alle Zeilen
+der Abfrage oder nur die Zeilen, die die Spaltenfilter behalten, in der Reihenfolge der Abfrage,
+**Letzter** ist also der Wert der letzten Zeile und nicht der mit der spätesten Zeit; eine Zeile
+unter der Tabelle sagt immer, worüber, und „über die geladenen N Zeilen“, wenn das Zeilenlimit der
+Abfrage die Antwort gekürzt hat. Summe, Mittelwert und Perzentile tragen die Einheit der Spalte;
+Anzahlen und die Varianz sind reine Zahlen. Importierte Grafana-Tabellen behalten die erste
+Berechnung ihrer Fußzeile; wo Grafana anders rechnet (seine Differenz für Zähler, die Streuung der
+Grundgesamtheit, eine Zeilenzahl), sagt es der Import-Bericht.
 
 ## Kreisdiagramm
 

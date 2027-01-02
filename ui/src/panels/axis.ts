@@ -1,7 +1,7 @@
 import type { DateLocale } from "../lib/regionalFormat";
 import { axisTickFormat, unitDef } from "./fieldConfig/units";
 import { shortenText } from "./measure";
-import { niceTicks } from "./timeseries/series";
+import { roundTick, stepTicks, tickStep } from "./timeseries/series";
 
 /** A value axis takes at most this share of the chart's width; the plot keeps the rest. */
 export const MAX_AXIS_SHARE = 0.3;
@@ -48,32 +48,29 @@ export interface ValueAxis {
  * A value axis for bars: round ticks about `count` apart, with open ends rounded outward to the
  * next tick so no value is cut off (a bar of 120 on ticks of 50 gets an axis to 150, a bar of
  * -37 one from -50). Ends fixed in the field options are kept exactly, and only the ticks
- * between them are drawn.
+ * between them are drawn. `whole` keeps the ticks of a count on whole numbers.
  */
 export function valueAxis(
   low: number,
   high: number,
   count: number,
   fixed: { min?: number | undefined; max?: number | undefined } = {},
+  whole = false,
 ): ValueAxis {
   const from = fixed.min ?? low;
   const to = fixed.max ?? high;
-  const rough = niceTicks(from, to, count);
-  const step = rough.length > 1 ? (rough[1] as number) - (rough[0] as number) : 0;
-  if (!(step > 0)) {
-    const only = rough[0] ?? from;
-    // One value (or none): the axis runs from zero to it, or to one when it is zero.
+  const step = tickStep(from, to, count, whole);
+  if (step === 0) {
+    // One value (or none), or values too close for a tick between them: the axis runs from zero to
+    // the last of them, or to one when that is zero.
     return {
-      ticks: [only],
-      min: fixed.min ?? Math.min(only, 0),
-      max: fixed.max ?? (Math.max(only, 0) || 1),
+      ticks: [from],
+      min: fixed.min ?? Math.min(from, 0),
+      max: fixed.max ?? (Math.max(to, 0) || 1),
     };
   }
   const min = fixed.min ?? Math.floor(from / step + 1e-9) * step;
   const max = fixed.max ?? Math.ceil(to / step - 1e-9) * step;
-  const ticks: number[] = [];
-  for (let tick = Math.ceil(min / step - 1e-9) * step; tick <= max + step * 1e-9; tick += step) {
-    ticks.push(Number(tick.toPrecision(12)));
-  }
-  return { ticks, min: Number(min.toPrecision(12)), max: Number(max.toPrecision(12)) };
+  const ticks = stepTicks(Math.ceil(min / step - 1e-9), max, step);
+  return { ticks, min: roundTick(min), max: roundTick(max) };
 }

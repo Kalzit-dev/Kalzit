@@ -15,7 +15,7 @@ import {
 } from "../fieldConfig/legendOptions";
 import { axisTickFormat, formatUnit, joinFormatted } from "../fieldConfig/units";
 import { type FitAction, FitHint } from "../fitHint";
-import { isNumeric } from "../frame";
+import { formatPlainNumber, isNumeric } from "../frame";
 import { TrendPreview } from "../picker/previews";
 import { EmptyPanel, emptyReason, SelectField, TextField } from "../shared";
 import { SvgTimeSeriesChart } from "../timeseries/SvgTimeSeriesChart";
@@ -127,11 +127,12 @@ function TrendPanel({
     return <EmptyPanel reason={reason} />;
   }
   const { data, issue } = buildTrend(frames, options.xField, fieldConfig);
-  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 6 });
   const hint =
     issue === null
       ? null
-      : trendHint(t, issue.issue, fixStep(issue.frame, issue.issue), (n) => number.format(n));
+      : trendHint(t, issue.issue, fixStep(issue.frame, issue.issue), (n) =>
+          formatPlainNumber(n, language),
+        );
   if (data === null && hint !== null) {
     return <FitHint title={hint.title} text={hint.text} actions={hint.actions} />;
   }

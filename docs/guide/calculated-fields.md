@@ -109,7 +109,8 @@ A join makes at most 500,000 rows.
 
 **Statistics** answers one row per chosen field with the **Measures** you tick: Count, Sum, Mean,
 Median, Minimum, Maximum, Standard deviation, **Percentiles** (such as `90, 99`; columns `p90`,
-`p99`), First value, Last value. Empty values are left out. The standard deviation is the sample
+`p99`), First value, Last value (first and last in the order of the rows, not by time).
+Empty values are left out. The standard deviation is the sample
 standard deviation; percentiles interpolate between the closest ranks, as Excel's PERCENTILE.INC
 does.
 

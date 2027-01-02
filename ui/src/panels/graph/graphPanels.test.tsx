@@ -53,6 +53,12 @@ describe("network panel", () => {
     expect(screen.getByText(/4 nodes, 3 edges, 1 component\./)).toBeTruthy();
   });
 
+  it("says that its nodes are grouped because that was chosen, not that there are too many", async () => {
+    await renderGraph("network", FAKE_GRAPH, { cluster: "label" });
+    expect(screen.getByText(/^Nodes are grouped by label\./)).toBeTruthy();
+    expect(screen.queryByText(/More than/)).toBeNull();
+  });
+
   it("selects a node, shows its metrics and properties, and Escape clears it", async () => {
     const user = userEvent.setup();
     await renderGraph("network", FAKE_GRAPH);

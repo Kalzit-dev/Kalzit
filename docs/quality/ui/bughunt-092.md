@@ -82,24 +82,24 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | PANELS-2 | medium | fixed, #1074 (491386c7b) | |
 | PANELS-3 | medium | fixed, #1074 (491386c7b) | |
 | PANELS-4 | medium | fixed, #1074 (491386c7b) | |
-| PANELS-5 | high | open, 0.9.2, G11 | |
-| PANELS-6 | medium | open, 0.9.2, G11 | |
-| PANELS-7 | high | open, 0.9.2, G11 | |
-| PANELS-8 | high | open, 0.9.2, G11 | |
-| PANELS-9 | medium | open, 0.9.2, G11 | |
+| PANELS-5 | high | fixed, #1087 (9a032e535) | |
+| PANELS-6 | medium | fixed, #1087 (9a032e535) | |
+| PANELS-7 | high | fixed, #1087 (9a032e535) | |
+| PANELS-8 | high | fixed, #1087 (9a032e535) | |
+| PANELS-9 | medium | fixed, #1087 (9a032e535) | |
 | PANELS-10 | medium | fixed, #1074 (491386c7b) | |
 | PANELS-11 | low | fixed, #1074 (491386c7b) | |
 | PANELS-12 | medium | fixed, #1074 (491386c7b) | the field follows the value; the layers are still keyed by position |
 | PANELS-17 | low | fixed, #1074 (491386c7b) | |
-| PANELS-18 | high | open, 0.9.2, G11 | |
+| PANELS-18 | high | fixed, #1087 (9a032e535) | |
 | PANELS-19 | medium | open, 0.9.2, G2 | |
-| PANELS-20 | medium | open, 0.9.2, G11 | |
-| PANELS-21 | medium | open, 0.9.2, G11 | |
-| PANELS-22 | high | open, 0.9.2, G11 | |
-| PANELS-24 | low | open, 0.9.2, G11 | |
-| PANELS-25 | medium | open, 0.9.2, G11 | |
-| PANELS-26 | low | open, 0.9.2, G11 | |
-| PANELS-27 | low | open, 0.9.2, G11 | |
+| PANELS-20 | medium | fixed, #1087 (9a032e535) | |
+| PANELS-21 | medium | fixed, #1087 (9a032e535) | |
+| PANELS-22 | high | fixed, #1087 (9a032e535) | |
+| PANELS-24 | low | fixed, #1087 (9a032e535) | |
+| PANELS-25 | medium | fixed, #1087 (9a032e535) | |
+| PANELS-26 | low | fixed, #1087 (9a032e535) | |
+| PANELS-27 | low | fixed, #1087 (9a032e535) | |
 | DATA-10 | high | fixed, #1076 (f8ffdadfd) | |
 | DATA-1 | high | open, 0.9.2, G8 | |
 | DATA-22 | high | open, 0.9.2, G8 | |
@@ -210,7 +210,7 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | CRAWL-6 | low | open, 0.9.2, G5 | |
 | CRAWL-7 | low | open, 0.9.2, G7 | |
 | CRAWL-8 | low | open, 0.9.2, G7 | |
-| CRAWL-9 | low | open, 0.9.2, G11 | |
+| CRAWL-9 | low | fixed, #1087 (9a032e535) | |
 | CRAWL-10 | low | open, 0.9.2, G2 | |
 | CRAWL-11 | low | fixed, #1075 (0960088c2) | |
 
@@ -689,7 +689,7 @@ C = 52987084124 (pictures, freeze, random steps), D = 52989362153, E = 529905314
 - Steps with an error in the middle: later ones wait, removing it runs them. CSV after sort and limit equals the table. Ticks on both clock changes (Europe/Berlin) stand right. The table footer's date follows the regional format.
 
 ### Not proven
-- PANELS-23: a trend over one row draws nothing: grid and legend, no point (a time series shows a dot). It is plain in the pictures of runs C and D, and the code draws a path with a single "move to" (`ui/src/panels/timeseries/SvgTimeSeriesChart.tsx`, `linePath`), but the test is green in runs D and E because it counts the invisible area under the point. Medium if confirmed.
+- PANELS-23: a trend over one row draws nothing: grid and legend, no point (a time series shows a dot). It is plain in the pictures of runs C and D, and the code draws a path with a single "move to" (`ui/src/panels/timeseries/SvgTimeSeriesChart.tsx`, `linePath`), but the test is green in runs D and E because it counts the invisible area under the point. Medium if confirmed. Proven by a unit test that counts points, and fixed in #1087 (9a032e535).
 
 ### Not covered
 - Undo and redo (the panel editor has none for options; the dashboard's undo belongs to DASH), links, repeat and own time of a panel, colour pickers.

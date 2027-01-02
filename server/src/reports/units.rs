@@ -172,6 +172,37 @@ fn number(v: f64, decimals: Option<usize>, lang: ReportLanguage) -> String {
     written(v, digits(v, decimals), lang)
 }
 
+/// Below this, six decimals leave fewer than three digits of a number.
+const SMALL_NUMBER: f64 = 1e-4;
+/// Below this, the zeros after the decimal sign are too many to count: a power of ten says it.
+pub const TINY_NUMBER: f64 = 1e-9;
+
+/// A number without a unit or decimals set, as the UI writes it (`formatPlainNumber`): at most six
+/// decimals; one too small for them keeps its first six digits. Both pass `numbers.json`.
+pub fn plain(v: f64, lang: ReportLanguage) -> String {
+    let size = v.abs();
+    if !v.is_finite() {
+        "–".into()
+    } else if size == 0.0 || size >= SMALL_NUMBER {
+        written(v, Digits::Fraction(0, 6), lang)
+    } else if size >= TINY_NUMBER {
+        written(v, Digits::Significant(6), lang)
+    } else {
+        power(v, 6, lang)
+    }
+}
+
+/// A number as at most `n` digits and a power of ten ("1.5E-12").
+pub fn power(v: f64, n: usize, lang: ReportLanguage) -> String {
+    let text = format!("{v:e}");
+    let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
+    let (mut mantissa, mut exponent) = (mantissa.parse().unwrap_or(v), exponent.parse::<i32>().unwrap_or(0));
+    if rounded_value(mantissa, Digits::Significant(n)) >= 10.0 {
+        (mantissa, exponent) = (mantissa.signum(), exponent + 1);
+    }
+    format!("{}E{exponent}", written(mantissa, Digits::Significant(n), lang))
+}
+
 /// The largest step not above the value, picked after rounding; zero takes the step of factor
 /// `home`, the unit itself (`scaled`).
 fn scaled(v: f64, steps: &[(f64, String)], home: f64, decimals: Option<usize>, lang: ReportLanguage) -> Formatted {

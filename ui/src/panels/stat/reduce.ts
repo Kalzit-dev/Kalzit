@@ -9,19 +9,40 @@ export function parseReducer(value: unknown): Reducer {
 }
 
 /**
- * Reduces a field to one value. int64 stays exact through BigInt for every reducer but the mean,
+ * The value with the latest time (of two at one time the later row), as the time series and the
+ * alert rules take it: a query may answer with its newest row first. Rows without a time count only
+ * when no row with a value has one, and without a time field the last row is the last value.
+ */
+function lastValue(field: Field, time: Field | undefined): unknown {
+  let last: unknown = null;
+  let latest = Number.NEGATIVE_INFINITY;
+  field.values.forEach((value, row) => {
+    if (value === null || value === undefined) return;
+    const at = toNumber(time?.values[row]) ?? Number.NEGATIVE_INFINITY;
+    if (at >= latest) {
+      last = value;
+      latest = at;
+    }
+  });
+  return last;
+}
+
+/**
+ * Reduces a field to one value; `time` is the time field of its frame, which the last value goes
+ * by. int64 stays exact through BigInt for every reducer but the mean,
  * so a counter like 9007199254740993 is not shown rounded.
  */
 export function reduceField(
   field: Field,
   reducer: Reducer,
+  time?: Field,
 ): { value: unknown; type: Field["type"] } {
   const present = field.values.filter((v) => v !== null && v !== undefined);
   if (present.length === 0) {
     return { value: null, type: field.type };
   }
   if (reducer === "last") {
-    return { value: present.at(-1), type: field.type };
+    return { value: lastValue(field, time), type: field.type };
   }
   if (field.type === "int64" && reducer !== "mean") {
     try {
