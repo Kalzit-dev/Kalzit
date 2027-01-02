@@ -55,7 +55,7 @@ describe("AvatarRow", () => {
     const first = screen.getByRole("button", { name: "Name a, watching" });
     expect(first.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("button", { name: /Name d/ })).toBeNull();
-    const more = screen.getByRole("button", { name: "6 people" });
+    const more = screen.getByRole("button", { name: "+3, 6 people" });
     expect(more.textContent).toBe("+3");
     fireEvent.click(first);
     fireEvent.click(more);
