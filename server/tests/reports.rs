@@ -2512,7 +2512,7 @@ async fn typed_addresses_of_accounts_are_checked_by_the_run() {
     let writes = role(&mut t, "Berichte", json!(["dashboards:read", "reports:read", "reports:write"])).await;
     let blind = role(&mut t, "Ohne Dashboards", json!(["reports:read"])).await;
     let (_, rita) = t.person("Rita Bericht", "rita@example.de", &writes).await;
-    t.person("Ole Viewer", "ole@example.de", "viewer").await;
+    let (ole, _) = t.person("Ole Viewer", "ole@example.de", "viewer").await;
     t.person("Nils Ohne", "nils@example.de", &blind).await;
     let elsewhere = json!({ "name": "Eva Extern", "email": "eva@example.de", "password": PASSWORD });
     let r = t.raw(Method::POST, "/api/admin/users", Some(elsewhere), Some(&Who::Owner)).await;
@@ -2543,8 +2543,10 @@ async fn typed_addresses_of_accounts_are_checked_by_the_run() {
             assert_eq!(t.call(&Who::Owner, Method::DELETE, &path, None).await.status, StatusCode::NO_CONTENT);
         }
     }
-    // The member is on the report by account too: one mail.
-    all["recipients"].as_array_mut().unwrap().push(json!({ "userId": owner_id }));
+    // Ole is on the report by address and by account: one mail.
+    for user_id in [&owner_id, &ole] {
+        all["recipients"].as_array_mut().unwrap().push(json!({ "userId": user_id }));
+    }
     let r = t.create(&rita, all).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let id = r.body["id"].as_str().unwrap().to_string();

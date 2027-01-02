@@ -10,3 +10,4 @@
 - Policies: Backspace removes a comma in "Group by".
 - Reports: changes kept while you look at the preview or the runs no longer overwrite what a colleague saved meanwhile.
 - Reports: fixed values of a variable stay as they are when you save another change, also when the dashboard could not be loaded or a value contains a comma.
+- Reports: a person who is on the list of recipients already is recognised by name and by address, and no longer enters a second time as an outside address.
