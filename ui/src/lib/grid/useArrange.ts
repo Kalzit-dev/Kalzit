@@ -60,7 +60,7 @@ export function useArrange(
       width: grid.clientWidth > 0 ? (grid.clientWidth + gap) / GRID_COLUMNS : 40,
       height: rowHeight + (Number.parseFloat(style.rowGap) || 0),
     };
-  }, []);
+  }, [ref]);
   // The items as stored, for the handlers below (they run after this render; only while editing).
   const storedRef = useRef(stored);
   useLayoutEffect(() => {
@@ -112,7 +112,8 @@ export function useArrange(
       landing: (id, target) => landing(storedRef.current, id, target),
     };
   }, []);
-  const shown = places === null ? stored : stored.map((p) => ({ ...p, grid: places.get(p.id) ?? p.grid }));
+  const shown =
+    places === null ? stored : stored.map((p) => ({ ...p, grid: places.get(p.id) ?? p.grid }));
   useReflowMotion(ref, shown, editing, preview?.id ?? null, startClass);
   return { places, actions, cellSize };
 }
@@ -162,8 +163,7 @@ function useReflowMotion(
       shown.map((p) => [p.id, `${p.grid.x},${p.grid.y},${p.grid.w},${p.grid.h}`]),
     );
     const cards = Array.from(grid.children).filter(
-      (child): child is HTMLElement =>
-        child instanceof HTMLElement && idOf(child) !== undefined,
+      (child): child is HTMLElement => child instanceof HTMLElement && idOf(child) !== undefined,
     );
     const next = new Map<string, { cell: string; left: number; top: number }>();
     const moves: { card: HTMLElement; dx: number; dy: number }[] = [];

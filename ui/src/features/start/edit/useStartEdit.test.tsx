@@ -31,7 +31,11 @@ async function customising(server: FakeServer) {
 function signedIn(): FakeServer {
   return installFakeServer({
     signedIn: true,
-    user: { ...TEST_USER, isServerAdmin: false, orgs: [{ id: "o1", name: "Shop", role: "editor" }] },
+    user: {
+      ...TEST_USER,
+      isServerAdmin: false,
+      orgs: [{ id: "o1", name: "Shop", role: "editor" }],
+    },
   });
 }
 
@@ -49,7 +53,11 @@ describe("saving a customised Start page", () => {
     expect([edit().dirty, edit().canUndo]).toEqual([true, true]);
     await act(async () => expect(await edit().save()).toBe("saved"));
     expect(sent()).toMatchObject([
-      { method: "POST", path: "/api/orgs/o1/start/views", body: { name: "My start", from: "default" } },
+      {
+        method: "POST",
+        path: "/api/orgs/o1/start/views",
+        body: { name: "My start", from: "default" },
+      },
     ]);
     expect(page().origin).toBe("own");
     expect(page().views[0]?.doc.blocks.map((block) => block.id)).toEqual(["favorites"]);

@@ -260,10 +260,7 @@ async fn default_in_effect(
 }
 
 /// The default in effect, already without the blocks the person may not use.
-async fn default_view(
-    conn: &mut sqlx::AnyConnection,
-    person: &Person<'_>,
-) -> ApiResult<(StartDefault, StoredView)> {
+async fn default_view(conn: &mut sqlx::AnyConnection, person: &Person<'_>) -> ApiResult<(StartDefault, StoredView)> {
     let (default, stored) = default_in_effect(conn, person.ctx).await?;
     let view = match stored {
         Some(view) => view,
