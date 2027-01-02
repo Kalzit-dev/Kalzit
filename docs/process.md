@@ -171,6 +171,18 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
   with fmt and clippy, and the integration tests. `.github/scripts/server-tests.sh` holds which
   test belongs to the gate and which only to the full suite; a new file under `server/tests/`
   needs a line there, and the job `changes` fails without it.
+- **Browser tests in parts** (`ci.yml`, runs on GitHub). The jobs `e2e build (<os>)` build the
+  server once per system, and the others take that binary. In the full suite `e2e tests (<os>, <n>)`
+  runs the browser tests in three parts per system at the same time: the spec files in
+  their order, cut by the time they take (`ui/e2e/support/e2e-parts.ts`; a new spec file gets a
+  part by itself), so each spec keeps the neighbours it has in a whole run; the
+  performance budgets follow the first part, alone. The fast gate's smoke set stays one job per
+  system. `node e2e/tools/parts-check.ts` in `ui/`, a step of `ui checks`, compares the tests
+  Playwright lists for the parts with those of one whole run, per project, for the browser tests and
+  the visual comparison: a test in no part or in two fails it. `e2e (<os>)` passes only when both
+  builds, every part and the visual comparison passed. Each part keeps its glitch report as the
+  artifact `glitches-<os>-<n>` (`glitches-<os>` in the gate). The number of parts follows GitHub's
+  limit of 20 jobs at once for the organization, which runs beside each other share.
 - **Areas.** Docs and boards run only the change detection test (and `roadmap` for the
   README's progress bars). A change under `.github/` or `tools/local-ci/`, or a path no area
   knows, runs everything of the stage.
@@ -239,7 +251,7 @@ four setup steps and Explore with each result shape.
   its cache folder, GitHub in the Actions cache keyed by the SHA) and compares against it. A
   download that stalls or takes longer than 3 minutes is stopped and starts again, at most twice.
 - **Where it runs.** Linux with Chromium only, in the Linux leg of the local CI (job `visual`)
-  and in the jobs `visual comparison (1)` and `(2)` of `ci.yml`, each with some of the widths
+  and in the jobs `visual comparison (1)` to `(3)` of `ci.yml`, each with some of the widths
   (`ui/e2e/visual/parts.ts`; a new width needs a place there, a unit test fails without it).
   On Windows and macOS the run skips every test (fonts are drawn differently there); `KALZIT_VISUAL_ANY_SYSTEM=1` runs it anyway, to look at pictures.
 - **Same pictures every run and machine.** Its own server with a fresh data folder, seeded once
@@ -263,15 +275,16 @@ four setup steps and Explore with each result shape.
 - **When it fails.** The run lists the screens that differ (console, `summary.md`, the job
   summary on GitHub) and keeps expected, actual and diff pictures per screen: locally in
   `ui/e2e/.output/visual-diffs/`, in the local CI in the run's log folder
-  (`linux-visual-diffs/`), on GitHub as the artifacts `visual-diffs-1` and `-2`
-  (`visual-diffs` of a run of `visual.yml`). Look at the diff: an
+  (`linux-visual-diffs/`), on GitHub as the artifacts `visual-diffs-1` to `-3`.
+  Look at the diff: an
   unintended change is a bug to fix. A flaky picture from text that differs by run: run with
   `KALZIT_VISUAL_DISCOVER=1`, which lists every such text outside the known places in
   `ui/e2e/.output/visual-discover.jsonl`, and add the place to `ui/e2e/visual/stage.ts`.
 - **Updating baselines.** Only on purpose, as a pair of pull requests:
   1. Clone `Kalzit-dev/kalzit-visual` beside the Kalzit checkout and run, on Linux (WSL works),
      `KALZIT_VISUAL_BASELINES=../../kalzit-visual npm run visual:update` in `ui/`; or on
-     GitHub: `gh workflow run visual.yml --ref <branch> -f update=true` and copy the artifact
+     GitHub: `gh workflow run visual.yml --ref <branch> -f update=true` (three parts at the same
+     time, put together by its last job) and copy the artifact
      `visual-baselines` into `baselines/` of the clone. Only the screens that changed are
      written; a removed screen's pictures are deleted by hand (a test fails on pictures without
      a screen).

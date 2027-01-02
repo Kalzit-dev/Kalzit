@@ -24,6 +24,7 @@ export function HelpPanel<V>({
   onInsert,
   onClose,
   shortcut,
+  id,
 }: {
   title: string;
   lead?: string;
@@ -36,6 +37,8 @@ export function HelpPanel<V>({
   onClose: () => void;
   /** The keys that open and close the panel, as shown to the reader. */
   shortcut?: string | undefined;
+  /** For the button that opens it (`aria-controls`). */
+  id?: string | undefined;
 }) {
   const { t } = useI18n();
   const headingId = useId();
@@ -57,7 +60,7 @@ export function HelpPanel<V>({
   const loose = shown.filter((snippet) => !topics.some((topic) => topic.id === snippet.topic));
 
   return (
-    <section className="help-panel" aria-labelledby={headingId}>
+    <section id={id} className="help-panel" aria-labelledby={headingId}>
       <div className="help-panel__head">
         <h2 className="help-panel__title" id={headingId}>
           {title}

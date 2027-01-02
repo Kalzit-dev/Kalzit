@@ -2,6 +2,7 @@ import { useBlocker } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
 import { ConfirmDialog } from "../components/Dialog";
 import { type Translate, useI18n } from "../i18n/i18n";
+import { hasBackGuard } from "../lib/useBackGuard";
 
 /**
  * Asks before leaving a page with unsaved changes: a dialog for a move inside the app, the
@@ -11,13 +12,15 @@ import { type Translate, useI18n } from "../i18n/i18n";
  * of the router yet (signing out) asks the same guard through `mayLeave` (shell/mayLeave.ts).
  * The editors with a `SaveBar` (components/SaveBar.tsx) pass their changed fields' count as
  * `dirty` and `unsavedText` as `text`. `stays` widens what counts as staying: the tabs of one
- * report share its unsaved changes, so moving between them asks nothing.
+ * report share its unsaved changes, so moving between them asks nothing. `leaves` is the other
+ * way round: a move within the page that drops what was typed (another kind of data source).
  */
 export function useLeaveGuard(
   dirty: boolean,
   text: string,
   labels?: { title: string; confirm: string; cancel: string },
   stays?: (current: string, next: string) => boolean,
+  leaves?: (current: { search: object }, next: { search: object }) => boolean,
 ) {
   const { t } = useI18n();
   // Read when a navigation starts, so a save that just cleared it lets the move through.
@@ -27,10 +30,13 @@ export function useLeaveGuard(
   }, [dirty]);
   const blocker = useBlocker({
     // Moving within the page (another section of it) keeps what was typed.
-    shouldBlockFn: ({ current, next }) =>
+    shouldBlockFn: ({ current, next, action }) =>
       dirtyRef.current &&
-      current.pathname !== next.pathname &&
-      stays?.(current.pathname, next.pathname) !== true,
+      // Back closes what lies on the page first (useBackGuard); a link still asks.
+      (action === "PUSH" || action === "REPLACE" || !hasBackGuard()) &&
+      (current.pathname === next.pathname
+        ? leaves?.(current, next) === true
+        : stays?.(current.pathname, next.pathname) !== true),
     enableBeforeUnload: () => dirtyRef.current,
     withResolver: true,
   });
@@ -47,6 +53,8 @@ export function useLeaveGuard(
       cancelLabel={labels?.cancel}
       onCancel={() => blocker.reset()}
       onConfirm={() => blocker.proceed()}
+      // A second Back must reach the blocker: answered by the dialog, it would go forward twice.
+      backGuard={false}
     >
       {text}
     </ConfirmDialog>

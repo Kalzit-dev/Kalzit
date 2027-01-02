@@ -1,0 +1,28 @@
+@layer features {
+  .other-queries,
+  .other-queries__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    min-width: 0;
+  }
+
+  .other-queries__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .other-queries__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .other-queries__source {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

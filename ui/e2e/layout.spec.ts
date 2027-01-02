@@ -305,7 +305,10 @@ for (const variant of [
     test("Explore: the data source and the tools share one row", async ({ page, world }) => {
       await signInOwner(page, variant.language);
       await openMainPage(page, mainPage("explore"), world, variant.language);
-      const toolbar = page.locator(".explore__toolbar");
+      const toolbar = page.getByRole("group", {
+        name: t("explore.bar.label", {}, variant.language),
+        exact: true,
+      });
       await expect(
         toolbar.getByRole("button", { name: t("explore.run", {}, variant.language) }),
       ).toBeVisible();

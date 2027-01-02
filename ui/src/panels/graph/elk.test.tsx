@@ -283,11 +283,11 @@ describe("hierarchy editor", () => {
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ elkEdgeRouting: "polyline" }),
     );
-    const spacing = screen.getByRole("textbox", { name: "Node spacing (px)" });
+    const spacing = screen.getByRole("spinbutton", { name: "Node spacing (px)" });
     await user.clear(spacing);
     await user.type(spacing, "45");
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ elkNodeSpacing: 45 }));
-    const layers = screen.getByRole("textbox", { name: "Layer spacing (px)" });
+    const layers = screen.getByRole("spinbutton", { name: "Layer spacing (px)" });
     await user.clear(layers);
     await user.type(layers, "5");
     expect(layers.getAttribute("aria-invalid")).toBe("true");

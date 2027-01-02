@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { FullResult, Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 
 /**
- * The reporter of the visual run: which screens differ from their baselines, as a short list on
+ * The reporter of the visual run: which pictures differ from their baselines, as a short list on
  * the console, in e2e/.output/visual-diffs/summary.md (and the job summary on GitHub), with the
  * expected, actual and diff pictures of each next to it, named by width, screen and theme.
  */
@@ -24,6 +24,19 @@ interface Difference {
 }
 
 const PICTURE = /-(expected|actual|diff)\.png$/;
+
+/** The same with the number Playwright gives a picture taken again (reversed style sheets). */
+const ENDING = /(?:-\d+)?-(?:expected|actual|diff)\.png$/;
+
+/**
+ * The pictures behind the files of one test, each once: a test takes several, each in both orders
+ * of the style sheets, and one that differs has up to three files.
+ */
+export function picturesOf(files: readonly string[]): string[] {
+  return [
+    ...new Set(files.map((file) => file.slice(file.lastIndexOf("/") + 1).replace(ENDING, ""))),
+  ];
+}
 
 export default class VisualSummary implements Reporter {
   private readonly differences: Difference[] = [];
@@ -60,17 +73,17 @@ export default class VisualSummary implements Reporter {
   }
 
   onEnd(result: FullResult): void {
+    const pictures = this.differences.flatMap((entry) => picturesOf(entry.files));
     const lines = [
       "# Visual comparison",
       "",
-      `Result: ${result.status}. Tests passed: ${this.screens}. Screens that differ: ${this.differences.length}. Other failures: ${this.failures.length}.`,
+      `Result: ${result.status}. Tests passed: ${this.screens}. Tests with pictures that differ: ${this.differences.length} (${pictures.length} pictures). Other failures: ${this.failures.length}.`,
       "",
     ];
     if (this.differences.length > 0) {
-      lines.push("## Screens that differ from their baselines", "");
+      lines.push("## Pictures that differ from their baselines", "");
       for (const entry of this.differences) {
-        const kinds = new Set(entry.files.map((file) => PICTURE.exec(file)?.[1]));
-        lines.push(`- ${entry.project}: ${entry.screen} (${[...kinds].join(", ")})`);
+        lines.push(`- ${entry.project}: ${entry.screen}: ${picturesOf(entry.files).join(", ")}`);
       }
       lines.push(
         "",

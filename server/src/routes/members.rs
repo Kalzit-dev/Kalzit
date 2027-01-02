@@ -12,7 +12,7 @@ use super::support::{Actor, Paging, QueryParams, audit, conflict};
 use super::table::{RouteDef, route};
 use crate::app::AppState;
 use crate::authz::{
-    Access, BuiltinRole, OrgCtx, Permission, ResourceType, RoleInfo, ensure_holds, ensure_owner_remains,
+    Access, BuiltinRole, OrgCtx, Permission, ResourceType, RoleInfo, covers, ensure_holds, ensure_owner_remains,
     level_permissions, lock_org, lock_owners, lock_role, resolve_role,
 };
 use crate::error::{ApiError, ApiResult};
@@ -288,13 +288,13 @@ async fn with_actions(state: &AppState, ctx: &OrgCtx, members: &mut [Member]) ->
     for m in members.iter_mut() {
         let role = roles.get(&m.role).cloned().unwrap_or_default();
         let managed = m.idp_managed.0.unwrap_or(false);
-        let holds_role = role.is_subset(&ctx.permissions);
+        let holds_role = covers(&ctx.permissions, &role);
         let mut taken = role;
         taken.extend(through.get(m.user_id.as_str()).cloned().unwrap_or_default());
         // As `authz::ensure_owner_remains` counts: an enabled owner other than this one.
         let last_owner = m.role == BuiltinRole::Owner.as_str() && owners.iter().all(|(id,)| *id == m.user_id);
         m.can_change = Some(holds_role && !managed);
-        m.can_remove = Some(taken.is_subset(&ctx.permissions) && !managed && !last_owner);
+        m.can_remove = Some(covers(&ctx.permissions, &taken) && !managed && !last_owner);
     }
     Ok(())
 }

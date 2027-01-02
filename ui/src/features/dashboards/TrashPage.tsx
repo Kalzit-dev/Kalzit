@@ -14,8 +14,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableScroll,
 } from "../../components/Table";
 import { useI18n } from "../../i18n/i18n";
+import { usePageFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
@@ -58,6 +60,7 @@ export function TrashPage() {
     <Page
       title={t("dashboards.trash.title")}
       lead={t("dashboards.trash.lead")}
+      width="full"
       back={
         <BackLink link={{ to: "/dashboards", search: {} }}>{t("dashboards.backToList")}</BackLink>
       }
@@ -85,18 +88,22 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
   const { t, dateLocale, timeZone } = useI18n();
   const queryClient = useQueryClient();
   const [purging, setPurging] = useState<TrashItem | null>(null);
+  const dashboardsKey = [DASHBOARDS_KEY, orgId, "trash"];
   const dashboards = useInfiniteQuery({
-    queryKey: [DASHBOARDS_KEY, orgId, "trash"],
+    queryKey: dashboardsKey,
     queryFn: ({ pageParam, signal }) =>
       fetchDashboards(orgId, { trashed: true, cursor: pageParam }, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
+  const foldersKey = [FOLDERS_KEY, orgId, "trash"];
   const folders = useQuery({
-    queryKey: [FOLDERS_KEY, orgId, "trash"],
+    queryKey: foldersKey,
     queryFn: ({ signal }) => fetchTrashedFolders(orgId, signal),
     enabled: canFolders,
   });
+  const dashboardsFailure = usePageFailure(dashboards, dashboardsKey);
+  const foldersFailure = usePageFailure(folders, foldersKey);
   // Folders not in the trash: a dashboard whose folder is among them was not trashed with a
   // folder, whatever the time.
   const liveFolders = useQuery({ ...foldersQuery(orgId), enabled: canFolders });
@@ -126,8 +133,12 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
   if (dashboards.isPending || (canFolders && (folders.isPending || liveFolders.isPending))) {
     return <p className="loading">{t("common.loading")}</p>;
   }
-  if (dashboards.isError || folders.isError) {
-    return <FormAlert>{errorMessage(t, dashboards.error ?? folders.error)}</FormAlert>;
+  const failure = dashboardsFailure ?? (canFolders ? foldersFailure : null);
+  if (failure !== null) {
+    return <FormAlert>{errorMessage(t, failure.error)}</FormAlert>;
+  }
+  if (dashboards.data === undefined) {
+    return <p className="loading">{t("common.loading")}</p>;
   }
   // A folder is trashed with everything below it at one moment and restored the same way. A
   // dashboard goes with a listed folder when both were trashed at that moment and its folder is
@@ -171,51 +182,56 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
   return (
     <div className="versions">
       <FormAlert>{failed === null ? null : errorMessage(t, failed)}</FormAlert>
-      <Table stack>
-        <TableHead>
-          <TableRow>
-            <TableHeader>{t("dashboards.trash.name")}</TableHeader>
-            <TableHeader>{t("dashboards.trash.kind")}</TableHeader>
-            <TableHeader>{t("dashboards.trash.deletedAt")}</TableHeader>
-            <TableHeader>
-              <span className="visually-hidden">{t("dashboards.history.actions")}</span>
-            </TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {items.map((item) => (
-            <TableRow key={`${item.kind}:${item.id}`}>
-              <TableCell>{item.name}</TableCell>
-              <TableCell label={t("dashboards.trash.kind")}>
-                {item.kind === "folder"
-                  ? t("dashboards.trash.kindFolder")
-                  : t("dashboards.trash.kindDashboard")}
-              </TableCell>
-              <TableCell label={t("dashboards.trash.deletedAt")}>
-                {item.deletedAt === null ? "" : format.format(item.deletedAt)}
-              </TableCell>
-              <TableCell actions>
-                <Button
-                  size="small"
-                  onClick={() => restore.mutate(item)}
-                  disabled={restore.isPending}
-                  aria-label={t("dashboards.trash.restoreNamed", { title: item.name })}
-                >
-                  {t("dashboards.trash.restore")}
-                </Button>{" "}
-                <Button
-                  variant="ghost"
-                  size="small"
-                  onClick={() => setPurging(item)}
-                  aria-label={t("dashboards.trash.purgeNamed", { title: item.name })}
-                >
-                  {t("dashboards.trash.purge")}
-                </Button>
-              </TableCell>
+      <TableScroll title={t("dashboards.trash.title")}>
+        <Table stack shared>
+          <TableHead>
+            <TableRow>
+              <TableHeader share="name">{t("dashboards.trash.name")}</TableHeader>
+              <TableHeader>{t("dashboards.trash.kind")}</TableHeader>
+              <TableHeader>{t("dashboards.trash.deletedAt")}</TableHeader>
+              <TableHeader actions>
+                <span className="visually-hidden">{t("dashboards.history.actions")}</span>
+              </TableHeader>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHead>
+          <TableBody>
+            {items.map((item) => (
+              <TableRow key={`${item.kind}:${item.id}`}>
+                <TableCell>{item.name}</TableCell>
+                <TableCell label={t("dashboards.trash.kind")}>
+                  {item.kind === "folder"
+                    ? t("dashboards.trash.kindFolder")
+                    : t("dashboards.trash.kindDashboard")}
+                </TableCell>
+                <TableCell label={t("dashboards.trash.deletedAt")}>
+                  {item.deletedAt === null ? "" : format.format(item.deletedAt)}
+                </TableCell>
+                <TableCell actions>
+                  <Button
+                    size="small"
+                    onClick={() => restore.mutate(item)}
+                    disabled={restore.isPending}
+                    aria-label={t("dashboards.trash.restoreNamed", { title: item.name })}
+                  >
+                    {t("dashboards.trash.restore")}
+                  </Button>{" "}
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    onClick={() => setPurging(item)}
+                    aria-label={t("dashboards.trash.purgeNamed", { title: item.name })}
+                  >
+                    {t("dashboards.trash.purge")}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableScroll>
+      {dashboards.isFetchNextPageError ? (
+        <FormAlert>{errorMessage(t, dashboards.error)}</FormAlert>
+      ) : null}
       {dashboards.hasNextPage ? (
         <Button
           onClick={() => void dashboards.fetchNextPage()}

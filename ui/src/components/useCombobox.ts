@@ -85,7 +85,7 @@ export interface ComboboxState<T extends ComboboxOption> {
   /** The mark goes back to where it starts: for a place whose every keystroke begins anew. */
   rest: () => void;
   /** The keys of the list, for the field. */
-  onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
 /**
@@ -146,7 +146,7 @@ export function useCombobox<T extends ComboboxOption>({
     document.getElementById(optionId(next))?.scrollIntoView?.({ block: "nearest" });
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     // Enter and Escape confirm or cancel an input method's candidate first.
     if (event.defaultPrevented || isComposingKey(event)) {
       return;

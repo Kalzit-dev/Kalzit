@@ -13,6 +13,7 @@ import { FormAlert } from "../../components/FormAlert";
 import { Page, PageActions } from "../../components/Page";
 import { useI18n } from "../../i18n/i18n";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
+import { SEARCH_DELAY_MS } from "../../lib/searchDelay";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg } from "../../org/useOrg";
 import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
@@ -29,9 +30,6 @@ import { errorMessage } from "./ui/errors";
 import "./dashboards.css";
 import "./dashboardTools.css";
 
-/** Pause in typing after which the library panel search runs. */
-export const LIBRARY_SEARCH_DELAY_MS = 250;
-
 /**
  * Library panels of the organization that the viewer may see. They are added to dashboards and
  * changed from a dashboard's edit mode; here they are found, their uses listed and unused ones
@@ -45,6 +43,7 @@ export function LibraryPanelsPage() {
     <Page
       title={t("libraryPanels.title")}
       lead={t("libraryPanels.lead")}
+      width="full"
       back={
         <BackLink link={{ to: "/dashboards", search: {} }}>{t("dashboards.backToList")}</BackLink>
       }
@@ -68,7 +67,7 @@ function LibraryList({ orgId }: { orgId: string }) {
   // The search asks the server once typing pauses, not for every letter.
   const [searched, setSearched] = useState("");
   useEffect(() => {
-    const timer = window.setTimeout(() => setSearched(q), LIBRARY_SEARCH_DELAY_MS);
+    const timer = window.setTimeout(() => setSearched(q), SEARCH_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [q]);
   const [deleting, setDeleting] = useState<LibraryPanel | null>(null);
@@ -119,7 +118,7 @@ function LibraryList({ orgId }: { orgId: string }) {
           title={t("libraryPanels.empty")}
           actions={
             searched === "" ? (
-              <Link to="/dashboards" className={buttonClass()}>
+              <Link to="/dashboards" activeOptions={{ exact: true }} className={buttonClass()}>
                 {t("libraryPanels.openDashboards")}
               </Link>
             ) : undefined
@@ -128,7 +127,7 @@ function LibraryList({ orgId }: { orgId: string }) {
           {t("libraryPanels.emptyText")}
         </EmptyState>
       ) : null}
-      <ul className="tool-cards">
+      <ul className="tool-cards tool-cards--tiles">
         {items.map((panel) => (
           <li key={panel.id} className="tool-card">
             <div className="tool-card__main">

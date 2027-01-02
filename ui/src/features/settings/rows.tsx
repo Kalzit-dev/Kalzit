@@ -26,9 +26,9 @@ import { WEEK_STARTS } from "../../lib/timeSettings";
 import { regionalLabel } from "../../preferences/regionalLabel";
 import { DARK_VARIANTS, LIGHT_VARIANTS, THEMES } from "../../theme/theme";
 import type { Setting } from "../admin/api";
-import { settingText } from "../admin/catalog";
 import { formatValue } from "../admin/components/format";
 import type { useSettingChanges } from "../admin/components/Settings";
+import { settingText } from "../admin/settingTexts";
 import { rangeLabel } from "../dashboards/rangeLabel";
 import { TimeRangePicker } from "../dashboards/TimeRangePicker";
 import type { TextRange } from "../dashboards/timeRange";
@@ -49,7 +49,7 @@ export interface Choice {
   label: string;
 }
 
-const INHERIT = "inherit";
+export const INHERIT = "inherit";
 
 /** Settings whose choices stand side by side: a segmented control, swatches or check boxes. */
 const SIDE_BY_SIDE: ReadonlySet<string> = new Set([
@@ -57,6 +57,8 @@ const SIDE_BY_SIDE: ReadonlySet<string> = new Set([
   "appearance.default_theme_light",
   "appearance.default_theme_dark",
   "appearance.accent",
+  "collaboration.comments_from",
+  "collaboration.comments_from_default",
   "security.two_factor_required",
   "security.two_factor_methods",
 ]);
@@ -76,6 +78,7 @@ const UNITS: Readonly<Record<string, { scale: number; unit: string }>> = {
   "sharing.snapshot_max_bytes": MIB,
   "sharing.snapshot_bytes_per_org": MIB,
   "reports.max_attachment_bytes": MIB,
+  "collaboration.picture_max_bytes": MIB,
   "datasources.max_response_bytes": MIB,
   "datasources.max_inflight_bytes": MIB,
   "datasources.cache_max_bytes": MIB,
@@ -200,6 +203,12 @@ function choicesOf(t: Translate, key: string): Choice[] | undefined {
         { value: "errors", label: t("settings.eventLog.errors") },
         { value: "warnings", label: t("settings.eventLog.warnings") },
         { value: "off", label: t("settings.off") },
+      ];
+    case "collaboration.comments_from":
+    case "collaboration.comments_from_default":
+      return [
+        { value: "view", label: t("settings.commentsFrom.view") },
+        { value: "edit", label: t("settings.commentsFrom.edit") },
       ];
     // Header names, the same in every language.
     case "security.forwarded_headers":
@@ -356,7 +365,9 @@ export function settingState(
     };
   }
   if (
-    setting.source !== "database" ||
+    // Also without a value of its own one can differ: who may comment in an organization from
+    // before the server had another default.
+    (setting.source !== "database" && setting.source !== "default") ||
     JSON.stringify(setting.value) === JSON.stringify(setting.default)
   ) {
     return undefined;
@@ -867,15 +878,20 @@ export function contrastText(t: Translate, language: string, hex: string, key: M
 }
 
 /** Swatches of the vetted accents, "Like the server" for organizations, and a custom color. */
-function AccentPicker({
+export function AccentPicker({
   value,
   inheritable,
   labelled,
+  accepts,
+  disabled = false,
   onChange,
 }: {
   value: string;
   inheritable: boolean;
   labelled: SettingControlProps;
+  /** Whether an own color reads well enough where it is shown; on light and dark if left out. */
+  accepts?: ((hex: string) => boolean) | undefined;
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   const { t } = useI18n();
@@ -897,6 +913,7 @@ function AccentPicker({
         label={t("settings.accent.label")}
         hideLabel
         {...labelled}
+        disabled={disabled}
         value={custom ? null : value}
         onChange={onChange}
         options={[
@@ -916,7 +933,12 @@ function AccentPicker({
           })),
         ]}
         action={
-          <Button size="small" aria-pressed={custom} onClick={() => setCustomOpen(true)}>
+          <Button
+            size="small"
+            aria-pressed={custom}
+            disabled={disabled}
+            onClick={() => setCustomOpen(true)}
+          >
             {custom ? (
               <span
                 className="settings-accent-chip settings-accent-chip--small"
@@ -931,6 +953,7 @@ function AccentPicker({
       {customOpen ? (
         <CustomAccentDialog
           initial={custom ? value : "#2563eb"}
+          accepts={accepts}
           onClose={() => setCustomOpen(false)}
           onApply={(hex) => {
             setCustomOpen(false);
@@ -944,10 +967,12 @@ function AccentPicker({
 
 function CustomAccentDialog({
   initial,
+  accepts = (hex) => checkAccent(hex)?.passes !== false,
   onClose,
   onApply,
 }: {
   initial: string;
+  accepts?: ((hex: string) => boolean) | undefined;
   onClose: () => void;
   onApply: (hex: string) => void;
 }) {
@@ -956,9 +981,9 @@ function CustomAccentDialog({
   const problem =
     hex === null
       ? t("settings.accent.invalidHex")
-      : checkAccent(hex)?.passes === false
-        ? t("settings.accent.tooLow")
-        : undefined;
+      : accepts(hex)
+        ? undefined
+        : t("settings.accent.tooLow");
   return (
     <Dialog
       open

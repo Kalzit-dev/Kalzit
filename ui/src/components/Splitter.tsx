@@ -22,6 +22,8 @@ interface SplitterProps {
    * start for `-1` (a pane on the right grows when the separator moves left).
    */
   direction?: 1 | -1;
+  /** A hairline along its whole length, where nothing else parts the two panes. */
+  line?: boolean;
   /** A size while the pointer drags, applied without a render; `onChange` follows on release. */
   onPreview: (value: number) => void;
   /** The size to keep, from the keyboard or at the end of a drag. */
@@ -44,6 +46,7 @@ export function Splitter({
   min,
   max,
   direction = 1,
+  line = false,
   onPreview,
   onChange,
 }: SplitterProps) {
@@ -102,7 +105,7 @@ export function Splitter({
   return (
     // biome-ignore lint/a11y/useSemanticElements: a focusable, movable separator has no element of its own
     <div
-      className={`splitter splitter--${orientation}`}
+      className={`splitter splitter--${orientation}${line ? " splitter--line" : ""}`}
       role="separator"
       aria-orientation={orientation}
       aria-label={label}

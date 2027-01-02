@@ -169,7 +169,13 @@ pub(super) async fn public_parts(
     let mut results = BTreeMap::new();
     results.insert(
         ref_id,
-        QueryOutcome::Ok { result: QueryResult::Graph { graph }, steps: None, cache: None, elapsed_ms: None },
+        QueryOutcome::Ok {
+            result: QueryResult::Graph { graph },
+            steps: None,
+            cache: None,
+            elapsed_ms: None,
+            selection: None,
+        },
     );
     let (shown, _) = sharing::shown_response(state, &panel, QueryResponse { results, panel_options: None }).await?;
     let response = sharing::public_response(shown);
@@ -1001,7 +1007,13 @@ async fn snapshot_page(state: &AppState, info: &RequestInfo, token: &str) -> Api
     let mut results = BTreeMap::new();
     results.insert(
         panel.ref_id,
-        QueryOutcome::Ok { result: QueryResult::Graph { graph }, steps: None, cache: None, elapsed_ms: None },
+        QueryOutcome::Ok {
+            result: QueryResult::Graph { graph },
+            steps: None,
+            cache: None,
+            elapsed_ms: None,
+            selection: None,
+        },
     );
     let answer = PublicExploration {
         title: row.title.clone(),

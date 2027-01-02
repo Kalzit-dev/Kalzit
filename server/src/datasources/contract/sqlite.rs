@@ -3,7 +3,7 @@
 use reqwest::Url;
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T};
+use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Selected, Source, T, sql_selections};
 use crate::shapes::Shape;
 
 pub(super) struct Sqlite;
@@ -61,6 +61,10 @@ impl Endpoint for Database {
             { "name": "hoehe", "type": "number", "values": [7.25, 12.5] }
         ]);
         vec![(self.asked("SELECT id, name, hoehe FROM orte ORDER BY id"), fields)]
+    }
+
+    fn selections(&self) -> Vec<Selected> {
+        sql_selections("orte", ["name", "hoehe"], |sql| self.asked(&sql))
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {

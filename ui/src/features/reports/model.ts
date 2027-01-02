@@ -52,6 +52,8 @@ export interface ReportDraft {
   cron: string;
   timeZone: string;
   format: FormatChoice;
+  /** Every query in one CSV file; counts only while the format has CSV files. */
+  csvOneFile: boolean;
   language: ReportLanguage;
   recipients: DraftRecipient[];
   paused: boolean;
@@ -73,6 +75,7 @@ export function emptyDraft(timeZone: string, language: ReportLanguage): ReportDr
     cron: "0 7 * * 1-5",
     timeZone,
     format: "pdf",
+    csvOneFile: false,
     language,
     recipients: [],
     paused: false,
@@ -108,6 +111,7 @@ export function draftFromReport(report: Report): ReportDraft {
       report.formats.length > 1
         ? "both"
         : ((report.formats[0] as ReportFormat | undefined) ?? "pdf"),
+    csvOneFile: report.csvOneFile,
     recipients: report.recipients.flatMap((recipient) => draftRecipient(recipient)),
     paused: report.paused,
   };
@@ -181,6 +185,7 @@ export function inputOf(
     schedule: scheduleOf(draft),
     timeZone: draft.timeZone,
     formats: draft.format === "both" ? ["pdf", "csv"] : [draft.format],
+    ...(draft.csvOneFile && draft.format !== "pdf" ? { csvOneFile: true } : {}),
     language: draft.language,
     recipients,
     paused: draft.paused,
@@ -362,13 +367,6 @@ export function looksLikeEmail(text: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
 }
 
-export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  return (
-    (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")
-  ).toUpperCase();
-}
-
 /** The parts of the editor a change is counted in, from the top of the form down. */
 export const DRAFT_PARTS = [
   "name",
@@ -391,7 +389,7 @@ const PART_FIELDS: Readonly<Record<DraftPart, readonly (keyof ReportDraft)[]>> =
   variables: ["variables"],
   schedule: ["kind", "time", "weekdays", "day", "cron", "timeZone"],
   recipients: ["recipients"],
-  format: ["format"],
+  format: ["format", "csvOneFile"],
   language: ["language"],
 };
 
@@ -427,6 +425,7 @@ export function storedInput(report: Report): ReportInput {
     schedule: report.schedule,
     timeZone: report.timeZone,
     formats: report.formats,
+    ...(report.csvOneFile ? { csvOneFile: true } : {}),
     language: report.language,
     recipients: report.recipients.flatMap(({ userId, email, key }): Recipient[] =>
       userId === undefined && email === null

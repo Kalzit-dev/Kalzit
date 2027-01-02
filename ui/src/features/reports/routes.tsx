@@ -1,5 +1,6 @@
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { appRoute } from "../../app/baseRoutes";
+import { reportsQuery } from "./api";
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
 
@@ -46,6 +47,11 @@ const reportsRoute = createRoute({
     filter: REPORT_FILTERS.find((filter) => filter === search.filter),
     dashboard: text(search.dashboard),
   }),
+  staticData: {
+    prime: (ask, { orgId, permissions }) => {
+      if (permissions.has("reports:read")) ask(reportsQuery(orgId));
+    },
+  },
   component: lazyRouteComponent(() => import("./ReportsPage"), "ReportsPage"),
 });
 

@@ -18,7 +18,8 @@ Dashboards, die ihre gespeicherten Abfragen ausführen, und öffnen Auswertungen
 
 Neu in der Abfragesprache einer Quelle? **Hier anfangen** erscheint, solange der Editor leer ist:
 Seine Einstiegsaktionen setzen eine sichere, lesende Abfrage ein, und **Abfrage zeigen** zeigt, wie
-ein Einstieg oder Schritt geschrieben wird. In der Schemaliste tun **Zeilen zeigen**, **Zählen**
+ein Einstieg oder Schritt geschrieben wird. **Schema** in der Werkzeugleiste
+blendet die Karte mit dem Inhalt der Quelle ein und aus; dort tun **Zeilen zeigen**, **Zählen**
 und **Aufbau zeigen** neben einer Tabelle, Collection oder einem Label dasselbe für diesen
 Eintrag. **Spickzettel** (Umschalt+F1, oder Strg+/ bzw. Cmd+/ außerhalb des Editors) listet die
 gängigen Klauseln, Makros und Variablen der aktuellen Sprache, und zu einer fehlgeschlagenen Abfrage zeigt Kalzit einen Hinweis, was zu ändern ist. Kleine Tipps erscheinen einmal und lassen sich
@@ -26,7 +27,7 @@ wegklicken; schalte sie unter **Konto** > **Profil und Sprache** > **Einstellung
 Tipps anzeigen** aus.
 Beispiele je Art der Quelle: [Abfragesprachen für Einsteiger](query-languages.md).
 
-![Explore mit leerem Editor: Hier anfangen mit dem Inhalt der Quelle, die Tabelle sales ausgewählt, die Einstiege mit einer gezeigten Abfrage und rechts die Schemaliste](../../screenshots/explore-start-dark.png)
+![Explore mit leerem Editor: Hier anfangen mit dem Inhalt der Quelle, die Tabelle sales ausgewählt, die Einstiege mit einer gezeigten Abfrage und rechts die Schemakarte](../../screenshots/explore-start-dark.png)
 
 ## Eine Abfrage ausführen
 
@@ -34,8 +35,9 @@ Beispiele je Art der Quelle: [Abfragesprachen für Einsteiger](query-languages.m
 2. Schreibe die Abfrage in den Editor (CodeMirror). Strg+Eingabe führt sie aus, Strg+Leertaste
    zeigt Vorschläge aus dem Schema der Quelle (Tabellen, Spalten, Metriken, Labels, Felder).
 3. Drücke **Abfrage ausführen**. Der Reiter **Ergebnis** zeigt die Visualisierung; **Untersuchen**
-   zeigt die Größe des Ergebnisses, die ausgeführte Abfrage und Hinweise des Servers. Neben den
-   Reitern steht, wie viel zurückkam und wie lange es gedauert hat („312 Dokumente · 18 ms“).
+   zeigt die Größe des Ergebnisses, die ausgeführte Abfrage und Hinweise des Servers. Die Zeile
+   über dem Ergebnis sagt auch, wie viel zurückkam und wie lange es gedauert hat („312 Dokumente ·
+   18 ms“); in einem schmalen Fenster steht das unter dem Ergebnis.
    Bei einer Graph-Quelle (Neo4j, Memgraph, TigerGraph) zeigt **Schema** das Schema als Graphen
    und **Plan** den Abfrageplan, und statt Abfragetext kann ein gezeichnetes Muster stehen
    ([Graph-Muster](graph-patterns.md)). Ist KI
@@ -48,11 +50,15 @@ Typen) und **Tabelle (Projektion)**. Die Tabelle braucht eine Projektion: „In 
 projizieren“ fügt sie als sichtbaren ersten Schritt mit den Feldern der obersten Ebene hinzu, und
 ihre Spalten änderst du unter der Abfrage.
 
-**Teilen** kopiert einen Link zu dem, was auf dem Bildschirm ist: Datenquelle, Abfrage, Zeitraum,
+**Link kopieren** in der Werkzeugleiste kopiert einen Link zu dem, was auf dem Bildschirm ist: Datenquelle, Abfrage, Zeitraum,
 Schritte und Visualisierung (eine Auswertung ohne Änderungen wird stattdessen über ihren Namen
 verlinkt). Der Link funktioniert für Personen in deiner Organisation; ihn zu öffnen führt die
 Abfrage aus, sie brauchen also das Recht, diese Datenquelle abzufragen, wie bei jeder Abfrage in
 Explore.
+
+Ist das Fenster schmal, wandern Schaltflächen der Werkzeugleiste in **Mehr**. Auf dem Telefon
+stehen dort alle außer **Abfrage ausführen**; der Zeitraum steht unter dem Editor, und eine Auswahl über dem Ergebnis wechselt zwischen den Ansichten des
+Ergebnisses, dem Schema und den Schritten.
 
 Eine Abfrage, die der Server ablehnen würde, sagt schon vor dem Ausführen, warum. Der Zeitraum ist
 der, den du für Explore eingestellt hast; die Makros unten übernehmen ihn. Variablen und Makros
@@ -61,10 +67,10 @@ LogQL, InfluxQL und Lucene als maskierten Text. Schreibende Abfragen werden imme
 
 ## Live
 
-**Live** neben **Abfrage ausführen** hält die ausgeführte Abfrage aktuell: Der Server führt sie
+**Live** in der Werkzeugleiste hält die ausgeführte Abfrage aktuell: Der Server führt sie
 erneut aus, sobald sich ihre Daten ändern (MongoDB mit Change Streams) oder in einem Intervall
 (jede andere Quelle und jeder Zeitraum, der jetzt endet), und das Ergebnis aktualisiert sich von
-selbst. Eine Zeile über dem Ergebnis sagt, wie es aktuell bleibt, und, falls der Server es
+selbst. Die Zeile über dem Ergebnis sagt, wie es aktuell bleibt, und, falls der Server es
 abgelehnt oder beendet hat, warum. Drücke noch einmal **Live**, um aufzuhören. Live in Explore
 braucht das Recht, die Datenquelle abzufragen, wie das Ausführen der Abfrage; der Server prüft es.
 Mit **Weitere Dokumente laden** geladene Seiten fallen weg, wenn ein neues Ergebnis kommt. API:
@@ -219,13 +225,14 @@ Siehe [Graph-Erkundungen](graph-explorations.md).
 
 ## Schritte
 
-Die Seitenleiste **Schritte und Aktionen** enthält Rechenschritte, die nacheinander auf die
+**Schritt hinzufügen** über dem Ergebnis fügt Rechenschritte hinzu, die nacheinander auf die
 Ergebnisse wirken: berechnete Felder, Verknüpfungen, Statistik, Trendlinie, gleitender Durchschnitt,
 Korrelation, Vergleich mit dem vorigen Zeitraum, Gruppieren, Pivot, Sortieren und die Projektion von
 Dokumenten. Die Abfragen bleiben, wie sie sind. Siehe
 [Berechnete Felder und Statistik](calculated-fields.md).
 
-In Explore ist jeder Schritt eine kompakte Karte: seine Nummer und sein Name und darunter, was er
+Mit dem ersten Schritt steht an der Stelle von **Schritt hinzufügen** **Schritte** mit ihrer
+Anzahl; das öffnet und schließt die Karte, in der sie stehen. In Explore ist jeder Schritt eine kompakte Karte: seine Nummer und sein Name und darunter, was er
 tut (die Felder, die er nutzt). Ein Klick öffnet ihn zum Bearbeiten. **Schritt hinzufügen** öffnet
 den Schritt-Katalog mit Suche und Vorschau; ein hinzugefügter Schritt öffnet sich sofort.
 
@@ -261,7 +268,7 @@ neues Dashboard**, dann **Panel hinzufügen**. Der Verlauf des Dashboards hält 
 **Speichern** (Strg+S) behält die Abfrage mit ihren Schritten und ihrer Visualisierung als
 Auswertung, **Öffnen** (Strg+O) holt eine zurück. Siehe [Auswertungen](saved-analyses.md).
 
-![Explore mit einer geöffneten Auswertung: ihr Name über der Werkzeugleiste, Speichern und Öffnen und das Ergebnis](../../screenshots/explore-saved.png)
+![Explore mit einer geöffneten Auswertung: ihr Name in der Kopfleiste, Speichern und Öffnen und das Ergebnis](../../screenshots/explore-saved.png)
 
 ## Exportieren
 

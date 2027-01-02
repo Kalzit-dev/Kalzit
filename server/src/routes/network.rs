@@ -865,8 +865,8 @@ async fn update(
         (None, true) => outbound::store_password(&mut tx, &state.secrets, &id, None).await?,
         (None, false) => {}
     }
-    let extra = json!({ "passwordChanged": c.password.is_some() || c.clear_password });
-    audit(&mut tx, &user, &info, "network.profile.updated", &id, summary(&id, &c, extra), now).await?;
+    let summary = summary(&id, &c, json!({ "passwordChanged": c.password.is_some() || c.clear_password }));
+    audit(&mut tx, &user, &info, "network.profile.updated", &id, summary, now).await?;
     if c.resolve_by_proxy != before.resolve_by_proxy {
         let s = json!({ "profileId": id, "resolveByProxy": c.resolve_by_proxy });
         audit(&mut tx, &user, &info, "network.profile.resolve_by_proxy", &id, s, now).await?;
@@ -970,8 +970,8 @@ async fn release(
             .execute(&mut *tx)
             .await?;
     }
-    let s = json!({ "profileId": id, "shared": body.shared, "orgs": orgs, "before": { "shared": p.shared, "orgs": p.orgs } });
-    audit(&mut tx, &user, &info, "network.profile.released", &id, s, now).await?;
+    let summary = json!({ "profileId": id, "shared": body.shared, "orgs": orgs, "before": { "shared": p.shared, "orgs": p.orgs } });
+    audit(&mut tx, &user, &info, "network.profile.released", &id, summary, now).await?;
     crate::db::commit(tx).await?;
     Ok(Json(view_of(&state, &id).await?))
 }

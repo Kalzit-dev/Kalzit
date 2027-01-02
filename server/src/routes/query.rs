@@ -25,6 +25,7 @@ use crate::datasources::distribution::DistributionSpec;
 use crate::datasources::{check_interval, check_items, check_range, run_queries_cached, sql};
 use crate::error::{ApiError, ApiResult};
 use crate::extract::JsonBody;
+use crate::selection::{self, Asked, settings::Following};
 use crate::shapes::{
     AdhocFilter, CacheStatus, DistributionRequest, ErrorBody, FieldDistribution, FieldType, PanelDistributionRequest,
     PanelQueryRequest, QueryItem, QueryOutcome, QueryRequest, QueryResponse, QueryResult, TimeRange, VariableOption,
@@ -148,8 +149,10 @@ async fn panel_distribution(
     check_range(req.time_range)?;
     check_interval(req.interval_ms)?;
     let spec = DistributionSpec::new(&req.path, req.top, req.bins)?;
-    // The queries the panel route runs, resolved and authorized the same way (`panel_run`).
-    let run = panel_run(&state, &ctx, &dashboard_id, &panel_id, &req.variables, None).await?;
+    // The queries the panel route runs, resolved and authorized the same way (`panel_run`). A
+    // distribution takes no selection: it counts the query's whole result.
+    let asked = Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters: Vec::new(), counted: false };
+    let (run, _) = panel_run(&state, &ctx, &asked, &req.variables, None, req.time_range).await?;
     Ok(Json(stored_distribution(&state, &ctx, run, &req.ref_id, req.time_range, req.interval_ms, &spec).await?))
 }
 
@@ -564,8 +567,26 @@ pub(crate) fn resolve_variables(
 /// The ad hoc filters of a request, per data source: each ad hoc variable's filters as sent, or
 /// as saved when none were sent. Each is a list of `{key, operator, value}`, all of them
 /// together at most `MAX_ADHOC_FILTERS`; viewers may set them, since they only narrow the stored
-/// queries.
+/// queries. The comparisons with a list are not offered there.
 pub(crate) fn adhoc_filters(
+    model: &DashboardModel,
+    requested: &BTreeMap<String, Value>,
+) -> ApiResult<BTreeMap<String, Vec<AdhocFilter>>> {
+    let filters = sent_filters(model, requested)?;
+    match filters.values().flatten().find(|f| f.operator.takes_a_list()) {
+        Some(f) => {
+            let operator = f.operator.as_str();
+            Err(ApiError::validation(format!("a filter variable does not offer the operator {operator}"))
+                .with_field("variables")
+                .because("variables.filter_operator")
+                .param("operator", operator))
+        }
+        None => Ok(filters),
+    }
+}
+
+/// The filters of `adhoc_filters`, whichever their operators.
+fn sent_filters(
     model: &DashboardModel,
     requested: &BTreeMap<String, Value>,
 ) -> ApiResult<BTreeMap<String, Vec<AdhocFilter>>> {
@@ -597,6 +618,19 @@ pub(crate) fn adhoc_filters(
     }
     out.retain(|_, f| !f.is_empty());
     Ok(out)
+}
+
+/// Refuses values to be kept (a public link's, a snapshot's, a report's) whose ad hoc filters
+/// compare with a list, which a filter variable does not offer.
+pub(crate) fn no_lists_kept(model: &DashboardModel, values: &BTreeMap<String, Value>) -> ApiResult<()> {
+    let filters = sent_filters(model, values)?;
+    match filters.values().flatten().find(|f| f.operator.takes_a_list()) {
+        Some(f) => Err(ApiError::validation(format!("a filter with {} cannot be saved", f.operator.as_str()))
+            .with_field("variables")
+            .because("variables.filter_list_kept")
+            .param("operator", f.operator.as_str())),
+        None => Ok(()),
+    }
 }
 
 /// The data source each data source variable stands for with `requested`, unchecked: the value
@@ -970,7 +1004,7 @@ pub(crate) fn needed_variables(model: &DashboardModel, uses: &Value) -> BTreeSet
 }
 
 /// Every `$name` or `${name` in the JSON text of `value`.
-fn mentioned_names(value: &Value) -> BTreeSet<String> {
+pub(crate) fn mentioned_names(value: &Value) -> BTreeSet<String> {
     let text = value.to_string();
     let mut names = BTreeSet::new();
     let mut rest = text.as_str();
@@ -1150,7 +1184,10 @@ async fn panel_query(
     let panel = linked.as_ref().unwrap_or(panel);
     req.refresh = Some(wants_refresh(&headers, req.refresh));
     let started = std::time::Instant::now();
-    let ran = run_stored_panel_sourced(&state, &ctx, &model, panel, req, AllRights::Reader).await;
+    let filters = std::mem::take(&mut req.filters);
+    let asked = Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters, counted: false };
+    asked.check()?;
+    let ran = run_asked_panel(&state, &ctx, &model, panel, req, &asked).await;
     // Usage insights count the run per dashboard and panel, never per person. A request refused
     // before its queries ran (a wrong range or variable) is no run.
     if let Ok((response, _)) = &ran {
@@ -1590,19 +1627,49 @@ pub(crate) fn graph_steps_of(transformations: &[Value], ref_id: &str) -> Vec<Val
 /// dashboard must be readable (`readable_model`; unknown panels are `not_found`), and a linked
 /// library panel or saved analysis brings its own queries (`dashboards::linked_content`), which
 /// the dashboard authorizes like its own. For live updates.
+///
+/// With what a selection's `asked` filters do to them, worked out at the time `range`.
 pub(crate) async fn panel_run(
     state: &AppState,
     ctx: &OrgCtx,
-    dashboard_id: &str,
-    panel_id: &str,
+    asked: &Asked<'_>,
     variables: &BTreeMap<String, Value>,
     limit: Option<u32>,
-) -> ApiResult<PanelRun> {
-    let model = readable_model(state, ctx, dashboard_id).await?;
-    let panel = model.panels.iter().find(|p| p.id == panel_id).ok_or_else(ApiError::not_found)?;
+    range: TimeRange,
+) -> ApiResult<(PanelRun, Option<selection::Plan>)> {
+    let model = readable_model(state, ctx, asked.dashboard_id).await?;
+    let panel = model.panels.iter().find(|p| p.id == asked.panel_id).ok_or_else(ApiError::not_found)?;
     let linked = crate::dashboards::linked_content(&state.db, &ctx.org_id, panel).await?;
     let panel = linked.as_ref().unwrap_or(panel);
-    stored_items(state, ctx, &model, panel, variables, limit, &BTreeMap::new()).await
+    let mut run = stored_items(state, ctx, &model, panel, variables, limit, &BTreeMap::new()).await?;
+    let plan = selected(state, ctx, &model, asked, panel, variables, &mut run, range).await?;
+    Ok((run, plan))
+}
+
+/// Puts what a selection's `asked` filters do into the queries of `run`, those of `panel` of
+/// `model` with the values `given` for the variables: for the routes that run a panel's queries
+/// themselves. `None` while there is nothing to note on the answers.
+#[expect(clippy::too_many_arguments, reason = "what a panel's run was made of, and the selection")]
+pub(crate) async fn selected(
+    state: &AppState,
+    ctx: &OrgCtx,
+    model: &DashboardModel,
+    asked: &Asked<'_>,
+    panel: &model::Panel,
+    given: &BTreeMap<String, Value>,
+    run: &mut PanelRun,
+    range: TimeRange,
+) -> ApiResult<Option<selection::Plan>> {
+    if !run.items.is_empty() {
+        check_items(&run.items)?;
+    }
+    asked.check()?;
+    let Some(following) = selection::settings::following(state, &ctx.org_id, asked, model, panel, given).await? else {
+        return Ok(None);
+    };
+    let lists = selection::settings::parameters(model);
+    let plan = selection::plan(state, ctx, asked, &following, &mut run.items, &run.variables, &lists, range).await?;
+    Ok(Some(plan))
 }
 
 /// Runs the stored queries of `panel` in `model` (a dashboard's, or a saved analysis as a
@@ -1629,12 +1696,47 @@ pub(crate) async fn run_stored_panel_sourced(
     req: PanelQueryRequest,
     rights: AllRights,
 ) -> ApiResult<(QueryResponse, BTreeMap<String, String>)> {
+    if !req.filters.is_empty() {
+        return Err(ApiError::validation("only the panels of a dashboard take the filters of a selection")
+            .with_field("filters")
+            .because("selection.not_here"));
+    }
+    run_panel(state, ctx, model, panel, req, rights, None).await
+}
+
+/// `run_stored_panel_sourced` for a reader of the dashboard `model`, with the selection `asked`
+/// there (checked; the filters of `req` are not read). For every route that answers a panel.
+pub(crate) async fn run_asked_panel(
+    state: &AppState,
+    ctx: &OrgCtx,
+    model: &DashboardModel,
+    panel: &model::Panel,
+    req: PanelQueryRequest,
+    asked: &Asked<'_>,
+) -> ApiResult<(QueryResponse, BTreeMap<String, String>)> {
+    let following = selection::settings::following(state, &ctx.org_id, asked, model, panel, &req.variables).await?;
+    // Switched off and not asked for, it costs a run nothing.
+    let used = following.as_ref().map(|f| (asked, f));
+    run_panel(state, ctx, model, panel, req, AllRights::Reader, used).await
+}
+
+/// `run_stored_panel_sourced` for a panel in its dashboard, with the selection made there
+/// (`selection`; the filters of `req` are not read).
+async fn run_panel(
+    state: &AppState,
+    ctx: &OrgCtx,
+    model: &DashboardModel,
+    panel: &model::Panel,
+    req: PanelQueryRequest,
+    rights: AllRights,
+    selection: Option<(&Asked<'_>, &Following)>,
+) -> ApiResult<(QueryResponse, BTreeMap<String, String>)> {
     check_range(req.time_range)?;
     check_interval(req.interval_ms)?;
     // A shared or saved "All" (a public link, a snapshot) is filled in with `ctx`'s rights, and
     // a data source picked or a filter set is checked and applied with the same rights.
     let values = expand_all(state, ctx, model, &req.variables, req.time_range, &panel_uses(panel), rights).await?;
-    let PanelRun { items, variables, identifiers, unfiltered, limits } =
+    let PanelRun { mut items, variables, identifiers, unfiltered, limits } =
         stored_items(state, ctx, model, panel, &values, req.limit, &req.cursors).await?;
     if items.is_empty() {
         return Ok((QueryResponse { panel_options: None, results: BTreeMap::new() }, BTreeMap::new()));
@@ -1642,18 +1744,27 @@ pub(crate) async fn run_stored_panel_sourced(
     check_items(&items)?;
     let sources: BTreeMap<String, String> = items.iter().map(|i| (i.ref_id.clone(), i.datasource_id.clone())).collect();
     let (interval_ms, max_data_points) = limits.apply(req.time_range, req.interval_ms, req.max_data_points);
-    let mut response = run_queries_cached(
-        state,
-        ctx,
-        items,
-        req.time_range,
-        interval_ms,
-        max_data_points,
-        &variables,
-        Some(&identifiers),
-        &limits.cache(req.refresh == Some(true)),
-    )
-    .await;
+    let cache = limits.cache(req.refresh == Some(true));
+    let run = |items: Vec<QueryItem>, variables: BTreeMap<String, Value>, identifiers: BTreeSet<String>| {
+        let (range, cache) = (req.time_range, &cache);
+        async move {
+            let ids = Some(&identifiers);
+            run_queries_cached(state, ctx, items, range, interval_ms, max_data_points, &variables, ids, cache).await
+        }
+    };
+    let mut response = match selection {
+        Some((asked, following)) => {
+            let lists = selection::settings::parameters(model);
+            let plan =
+                selection::plan(state, ctx, asked, following, &mut items, &variables, &lists, req.time_range).await?;
+            let withheld = match asked.filters.is_empty() {
+                true => BTreeSet::new(),
+                false => unreadable_refs(state, ctx, &items).await?,
+            };
+            plan.run(state, items, &variables, &identifiers, &withheld, run).await
+        }
+        None => run(items, variables, identifiers).await,
+    };
     for ref_id in &unfiltered {
         if let Some(QueryOutcome::Ok { result, .. }) = response.results.get_mut(ref_id) {
             result.add_notice(unfiltered_notice());

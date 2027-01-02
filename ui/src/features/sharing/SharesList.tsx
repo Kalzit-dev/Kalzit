@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
+import { shareColumns } from "../../components/ListArea";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
@@ -177,10 +178,12 @@ export function SharesList({
       <div className="admin-table-card share-table-card">
         <TableScroll title={t("admin.shares.title")}>
           <ContextMenu {...rowMenu.props} />
-          <table className="admin-table share-table" {...rowMenu.trigger}>
+          <table ref={shareColumns} className="admin-table share-table" {...rowMenu.trigger}>
             <thead>
               <tr>
-                <th scope="col">{t("sharing.list.name")}</th>
+                <th data-share="name" scope="col">
+                  {t("sharing.list.name")}
+                </th>
                 <th scope="col" className="share-table__wide">
                   {t("sharing.list.kindColumn")}
                 </th>
@@ -199,7 +202,7 @@ export function SharesList({
                   {t("sharing.list.views")}
                 </th>
                 <th scope="col">{t("sharing.list.statusColumn")}</th>
-                <th scope="col">
+                <th data-share="fit" scope="col">
                   <span className="visually-hidden">{t("sharing.list.actions")}</span>
                 </th>
               </tr>

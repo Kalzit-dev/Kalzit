@@ -10,6 +10,7 @@ import { Field, FieldError, FieldHint, FieldLabel, Textarea } from "../../../com
 import { FigureTile, FigureTiles } from "../../../components/FigureTile";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
+import { shareColumns } from "../../../components/ListArea";
 import { Notice } from "../../../components/Notice";
 import { SegmentedControl } from "../../../components/SegmentedControl";
 import { Switch } from "../../../components/Switch";
@@ -116,10 +117,14 @@ export function ServiceAccountsPage() {
       ) : (
         <div className="admin-table-card">
           <TableScroll title={t("admin.serviceAccounts.title")}>
-            <table className="admin-table admin-table--stack" {...STACK_ROLES.table}>
+            <table
+              ref={shareColumns}
+              className="admin-table admin-table--stack"
+              {...STACK_ROLES.table}
+            >
               <thead {...STACK_ROLES.rowgroup}>
                 <tr {...STACK_ROLES.row}>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
+                  <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>
                     {t("admin.serviceAccounts.account")}
                   </th>
                   <th scope="col" {...STACK_ROLES.columnheader}>
@@ -385,13 +390,14 @@ function AccountDetail({
           <div className="admin-table-card">
             <TableScroll title={t("admin.serviceAccounts.tokens")}>
               <table
+                ref={shareColumns}
                 className="admin-table admin-table--stack"
                 {...STACK_ROLES.table}
                 aria-label={t("admin.serviceAccounts.tokens")}
               >
                 <thead {...STACK_ROLES.rowgroup}>
                   <tr {...STACK_ROLES.row}>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
+                    <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>
                       {t("admin.serviceAccounts.token")}
                     </th>
                     <th scope="col" {...STACK_ROLES.columnheader}>
@@ -403,7 +409,7 @@ function AccountDetail({
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("admin.serviceAccounts.allowedIps")}
                     </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
+                    <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
                       <span className="visually-hidden">{t("admin.serviceAccounts.actions")}</span>
                     </th>
                   </tr>

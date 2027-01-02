@@ -129,6 +129,40 @@ test("the editor: one form, the report as a sentence, the save bar and the quest
   await expect(page).toHaveURL(/\/runs$/);
 });
 
+test("all queries in one CSV file: chosen in the form, kept with the report and named by its preview", async ({
+  page,
+}) => {
+  const dashboardId = await salesDashboard(unique("Umsatz eine Datei"));
+  const recipient = await owner.createMember(unique("Rita Datei"), "viewer");
+  const reportId = await createReport(unique("Eine Datei"), dashboardId, recipient.id);
+  await signInOwner(page);
+  await page.goto(`/reports/${reportId}`);
+
+  const oneFile = page.getByRole("checkbox", { name: t("reports.format.csvOneFile") });
+  await expect(page.getByRole("radio", { name: "PDF", exact: true })).toBeVisible();
+  await expect(oneFile).toHaveCount(0);
+  await page.getByRole("radio", { name: t("reports.format.both") }).click();
+  await expect(oneFile).not.toBeChecked();
+  await oneFile.check();
+  const bar = page.getByRole("region", { name: t("common.saveBar.label"), exact: true });
+  await bar.getByRole("button", { name: t("common.saveBar.save") }).click();
+  await expect(bar).toHaveCount(0);
+  await page.reload();
+  await expect(oneFile).toBeChecked();
+
+  // The preview plans the file a run would make: one, not a zip of several.
+  const drawn = page.waitForResponse(
+    (answer) => answer.url().includes("/reports/preview?") && answer.request().method() === "POST",
+  );
+  await page.getByRole("link", { name: t("reports.preview"), exact: true }).click();
+  const { outcome } = (await (await drawn).json()) as {
+    outcome: { csvFile: string; panels: { csv: string[] }[] };
+  };
+  expect(outcome.csvFile).toMatch(/^Eine-Datei.*\.csv$/);
+  expect(new Set(outcome.panels.flatMap((panel) => panel.csv))).toEqual(new Set([outcome.csvFile]));
+  await expect(page.getByText(t("reports.previewPage.csvOneAtRun"))).toBeVisible();
+});
+
 test("the preview is a tab with the PDF on the page, and the runs keep the form's changes", async ({
   page,
 }) => {

@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { sizeObserver } from "../lib/quietResizeObserver";
 import { focusables } from "./focus";
 import type { MenuEntry } from "./Menu";
 import { ToolbarMenu } from "./ToolbarMenu";
@@ -223,7 +224,7 @@ export function Toolbar({
       return;
     }
     let frame = 0;
-    const observer = new ResizeObserver(() => {
+    const observer = sizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => fitRow());
     });

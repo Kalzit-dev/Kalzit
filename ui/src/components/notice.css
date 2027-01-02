@@ -14,6 +14,13 @@
     font-size: var(--font-size-sm);
   }
 
+  /* One strip from edge to edge; the area around it says where the page's text begins. */
+  .notice--strip {
+    padding-block: var(--space-3);
+    padding-inline: var(--space-notice-start) var(--space-notice-end);
+    border-radius: 0;
+  }
+
   .notice--success {
     background: var(--success-bg);
   }
@@ -42,6 +49,11 @@
   .notice__body {
     flex: 1 1 var(--size-notice-text-min);
     min-width: 0;
+  }
+
+  /* Its lines stay readable where the notice is as wide as the page; the tint goes all the way. */
+  .notice__text {
+    max-width: var(--size-prose);
   }
 
   /* An action under a notice's text, such as Retry after a failed load. */

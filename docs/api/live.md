@@ -38,6 +38,10 @@ Server side: `server/src/routes/live.rs` (connection, authorization, protocol) a
   `POST /query`, without `cursor`).
 - Exactly one of `timeRange` (fixed) and `lastMs` (the last `lastMs` milliseconds before each
   run, at most 100 years).
+- `filters` are those of a selection, only for a panel (docs/api/datasources.md, "Selection").
+  Another selection is another feed, within the same limits; one the limits refuse leaves the
+  subscription before it as it is. Filters the panel's queries cannot take are worked out when
+  subscribing, and each outcome says so in `selection`.
 - `intervalMs`, `maxDataPoints` and `variables` as in `POST /query`; `limit` is the panel's row
   limit (free queries carry their own).
 - `refreshMs`: how often the queries run when they are polled; default 30 s, at least the
@@ -68,6 +72,71 @@ Every 30 seconds the session, the membership and each subscription are checked a
 - A panel whose stored queries changed (the dashboard was saved) moves to the new queries.
 - A check that cannot be done (the database is busy) twice in a row ends what it guards:
   the subscription, or for the session the connection (`live.check_failed`, close code 1011).
+
+A check runs at once, not only every 30 seconds, when rights change in the organization (roles,
+grants, teams, members), when a session of the person ends (signing out, "sign out everywhere", a
+new password, a disabled account), and when they change whether they are shown; other servers on the
+same database hear of it too. The 30 seconds are what remains when such a message is lost.
+
+A `comments` subscription, which announces changed comment threads, is described in
+docs/api/comments.md, "Live".
+
+## Presence
+
+Who has a dashboard open right now (`server/src/presence.rs`). Off until the server setting
+`collaboration.presence_enabled` is on; an organization may turn it off for itself
+(`collaboration.org_presence_enabled`).
+
+```json
+{ "type": "join", "id": "d1", "dashboardId": "…", "state": "watching", "phone": false }
+{ "type": "doing", "id": "d1", "state": "editing", "panelId": "p3", "idle": false }
+{ "type": "unsubscribe", "id": "d1" }
+```
+
+- `join` needs read access to the dashboard (`dashboards:read`, by role or grant), which is not in
+  the trash; it is checked again like a subscription. It takes the same optional `panelId` and
+  `idle` as `doing`. `id` shares its names, and the limit per connection, with subscriptions, and a
+  joined dashboard keeps the connection open as a subscription does.
+- A connection joins a dashboard once and is present on at most 4 at a time. It may join 5 in a row,
+  then one a second (`live.joins_too_fast` names the wait); one page needs one.
+- `doing` replaces what was said before: `state` is `watching` or `editing`, `panelId` the panel
+  worked on, `idle` that nothing was done in the window for `idleAfterMs` or that it is in the
+  background. At most one change a second per connection reaches the others, joining included; of several, the
+  last. An unknown `id`
+  is ignored.
+- `editing` counts only for who may change the dashboard (`dashboards:write` on it); anyone else is
+  shown as watching.
+- Switching presence off ends every `join` at once with `live.presence_off`; on the other servers of a
+  database as soon as they hear of it.
+- Leaving is `unsubscribe`, or the end of the connection. There is no heartbeat to send: the
+  WebSocket's own ping does that.
+
+```json
+{ "type": "joined", "id": "d1", "idleAfterMs": 300000 }
+{ "type": "presence", "id": "d1", "total": 2, "hidden": false, "people": [
+  { "id": "…", "name": "Maria Keller", "state": "watching", "since": 1767312000000, "phone": false },
+  { "id": "…", "name": "Jonas Brandt", "state": "editing", "since": 1767311000000, "panelId": "p3", "phone": false } ] }
+```
+
+`presence` comes after `joined` and whenever something in it changed (changes within 200 ms
+together), always whole: the caller first, then who edits, then the latest arrivals. It names at
+most 50 people; `total` counts all of them. Several windows of a person are one person, who edits if
+one window does and is idle (`idleSince`) only if all are. Pictures and tasks come from
+`GET /people?ids=` (docs/api/profiles.md).
+
+What each connection is told is worked out on the server:
+
+- A person who does not want to be shown (`PATCH /me` `{ "showPresence": false }`) is not in anyone's
+  `presence`, not even in `total`, and sees nobody; their own message says `hidden`. The one exception
+  are people who edit the same dashboard at the same time: they see each other, or they would
+  overwrite each other's work without knowing.
+- `panelId` names a panel that is not in the saved version only to people who edit the dashboard;
+  others get no `panelId` then. Titles are never sent.
+- Public links, snapshots, reports and API tokens open no live connection: they are not counted.
+
+Nothing of this is kept or audited. One server holds it in memory. Several servers on one PostgreSQL
+database share it in the table `presence`, written only while more than one runs: a row per
+connection, renewed every 20 seconds, ignored after 45 and deleted with the connection.
 
 ## Messages from the server
 
@@ -160,8 +229,10 @@ All reasons and their texts are listed in docs/api/datasources.md, "Reasons".
 | Limit | Default |
 |---|---|
 | Live connections per user | 8 (`live.too_many`) |
-| Live connections on the server | 1000 (`live.server_busy`) |
-| Subscriptions per connection | 50 (`live.too_many_subscriptions`) |
+| Live connections on the server | 1,000, the server setting `collaboration.live_connections`, 10 to 3,072 (`live.server_busy`) |
+| Subscriptions of every kind per connection | 50 (`live.too_many_subscriptions`) |
+| Joined dashboards per connection, and dashboards whose comments it follows | 4 of each (`live.too_many_joined`), each once (`live.already_joined`) |
+| Joins per connection, and `comments` subscriptions | 5 of each at once, then one a second (`live.joins_too_fast`) |
 | Different feeds one user follows | 100 (`live.too_many_feeds`) |
 | Feeds on the server | 500 (`live.feeds_busy`) |
 | Latest results kept | 8 MiB per result, 32 MiB per user, 128 MiB per organization, 256 MiB in all (`live.memory_limit`) |
@@ -169,8 +240,17 @@ All reasons and their texts are listed in docs/api/datasources.md, "Reasons".
 | Change streams per MongoDB source | 8 (`live.streams_limit`) |
 | Shortest `refreshMs`, and shortest time between runs after changes | 5 s |
 | Messages waiting for a slow client | 32; one more closes it (`live.slow_client`), as does a message that takes over 10 s to send |
-| Without subscriptions | closed after 5 minutes (`live.idle_timeout`) |
+| Without any subscription | closed after 5 minutes (`live.idle_timeout`) |
 | Silent client | the server pings every 30 s; a client that sends nothing (no pong) for 90 s is closed (`live.idle_timeout`) |
+
+A window beyond the limit per user is refused with `live.too_many` before it can subscribe or join:
+it shows no live updates and nobody present, and loads its data as without a live connection. The
+person is still shown, through their other windows.
+
+A live connection is one of the 4,096 HTTP connections a server takes, hence the largest value. Measured
+with presence on a machine with 4 cores: 1,000 connections of 125 people on 20 dashboards take about
+75 MB of memory and 4 % of one core while nothing happens, 2,000 about 130 MB and 8 %; 95 % of
+those on a dashboard hear of a change within 0.35 s.
 
 When the server stops (or updates itself), every live connection gets `closing` with
 `live.shutting_down` before the listeners stop; clients reconnect once it is back.

@@ -8,6 +8,7 @@ import { setLanguage } from "../../i18n/i18n";
 import { type PanelHost, PanelHostContext } from "../host";
 import { getPanel, isTraceList, suggestPanel } from "../registry";
 import type { AnyPanelPlugin } from "../types";
+import { detailBounds, detailPlace } from "./detailPlace";
 import {
   axisTicks,
   criticalPath,
@@ -707,6 +708,175 @@ describe("trace panel: options", () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ events: false }));
     fireEvent.change(screen.getByLabelText("Closed from depth"), { target: { value: "4" } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ collapseDepth: 4 }));
+  });
+});
+
+describe("trace panel: the detail as a part of the trace", () => {
+  const FAILED = "00f067aa0ba902b7";
+  const host: PanelHost = { userId: "me", traces: { splitDetail: true } };
+  const rowOf = (container: HTMLElement) =>
+    container.querySelector(`[data-span="${FAILED}"]`) as HTMLElement;
+
+  it("stands beside from 44rem, else below, and is a sheet on a phone", () => {
+    expect(detailPlace(704, 16, false)).toBe("beside");
+    expect(detailPlace(703, 16, false)).toBe("below");
+    expect(detailPlace(1200, 16, true)).toBe("sheet");
+    // The line takes 12 px; the two parts share the rest.
+    expect(detailBounds("beside", 40, 1012, 16)).toMatchObject({ min: 352, max: 600, value: 400 });
+    // Below, the waterfall keeps its 9rem; too low for both, the detail keeps its 10rem.
+    expect(detailBounds("below", 60, 352, 16)).toMatchObject({ min: 160, max: 196, value: 196 });
+    expect(detailBounds("below", 40, 200, 16)).toMatchObject({ min: 160, max: 160, value: 160 });
+  });
+
+  it("is moved with the keyboard, and remembers its size", async () => {
+    const user = userEvent.setup();
+    // Without layout the trace counts as 640 px wide and 220 px high: the detail is below it.
+    const first = await renderTrace({ trace: checkoutTrace() }, {}, host);
+    await user.click(rowOf(first.container));
+    const detail = screen.getByRole("complementary", { name: "Span" });
+    expect(first.container.querySelector(".trace-body--below")).not.toBeNull();
+    expect(first.container.querySelector(".trace-main")?.hasAttribute("inert")).toBe(false);
+    const line = screen.getByRole("separator", { name: "Height of the span" });
+    expect(line.getAttribute("aria-controls")).toBe(detail.id);
+    // What is drawn is what the line says, not the 40 % that the least height forbids.
+    const body = first.container.querySelector(".trace-body--below") as HTMLElement;
+    const drawn = () => Number.parseFloat(body.style.getPropertyValue("--detail"));
+    expect(line.getAttribute("aria-valuenow")).toBe("160");
+    expect(drawn()).toBeCloseTo((160 / 208) * 100);
+    line.focus();
+    await user.keyboard("{End}");
+    expect(line.getAttribute("aria-valuenow")).toBe(line.getAttribute("aria-valuemax"));
+    expect(window.localStorage.getItem("kalzit.traces.detail.below.me")).not.toBeNull();
+    // Escape on the line closes the detail too.
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("complementary", { name: "Span" })).toBeNull();
+    window.localStorage.clear();
+  });
+
+  it("takes the focus to its heading when opened with the keyboard, not with a click", async () => {
+    const user = userEvent.setup();
+    const { container } = await renderTrace({ trace: checkoutTrace() }, {}, host);
+    await user.click(rowOf(container));
+    const heading = () => screen.getByRole("heading", { name: "payment: psp.authorize" });
+    expect(document.activeElement).not.toBe(heading());
+    // Enter on the row whose detail a click opened goes there as well, each time.
+    for (let times = 0; times < 2; times += 1) {
+      rowOf(container).focus();
+      await user.keyboard("{Enter}");
+      expect(document.activeElement).toBe(heading());
+    }
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement).toBe(rowOf(container)));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(heading());
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement).toBe(rowOf(container)));
+  });
+
+  it("gives the focus back to the row as it closes", async () => {
+    const user = userEvent.setup();
+    const { container } = await renderTrace({ trace: checkoutTrace() }, {}, host);
+    await user.click(rowOf(container));
+    const detail = screen.getByRole("complementary", { name: "Span" });
+    await user.click(within(detail).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("separator")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(rowOf(container)));
+  });
+
+  it("is a sheet from the bottom on a phone", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 48rem)",
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    try {
+      const { container } = await renderTrace({ trace: checkoutTrace() }, {}, host);
+      await user.click(rowOf(container));
+      const sheet = screen.getByRole("dialog", { name: /^payment/ });
+      expect(within(sheet).getByText("upstream timeout after 3 retries")).toBeTruthy();
+      expect(within(sheet).getByText("Error")).toBeTruthy();
+      // Its tabs are one select, and the panel has the chosen one's name.
+      expect(within(sheet).getByRole("combobox", { name: "Span" })).toBeTruthy();
+      expect(within(sheet).getByRole("tabpanel", { name: "Attributes" })).toBeTruthy();
+      expect(screen.queryByRole("separator")).toBeNull();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(rowOf(container)));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("scrolls the row above the sheet and keeps it in the waterfall, in a long trace", async () => {
+    const user = userEvent.setup();
+    const ROW = 28;
+    const SHEET = 325;
+    const HEIGHT = 600;
+    // The waterfall is 600 px high and starts 100 px down the page; the sheet begins at 325.
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 48rem)",
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const page = document.createElement("div");
+    page.style.overflowY = "auto";
+    document.body.append(page);
+    const grid = () => page.querySelector('[role="treegrid"]') as HTMLElement;
+    const rects = vi.spyOn(Element.prototype, "getBoundingClientRect");
+    rects.mockImplementation(function (this: Element) {
+      const top = 100 - page.scrollTop;
+      if (this.matches('[role="dialog"]')) return new DOMRect(0, SHEET, 375, 487);
+      if (this.matches('[role="treegrid"]')) return new DOMRect(0, top, 375, HEIGHT);
+      if (this.matches("[data-span]")) {
+        // Below the header row, which takes one row's height.
+        const index = Number(this.getAttribute("aria-rowindex")) - 1;
+        return new DOMRect(0, top + index * ROW - grid().scrollTop, 375, ROW);
+      }
+      return new DOMRect(0, 0, 375, 0);
+    });
+    const clientHeight = vi.spyOn(Element.prototype, "clientHeight", "get");
+    clientHeight.mockReturnValue(HEIGHT);
+    try {
+      const base = checkoutTrace();
+      const first = base.spans[0] as Span;
+      const spans = Array.from({ length: 300 }, (_, index) => ({
+        ...first,
+        spanId: `s${index}`,
+        ...(index === 0 ? {} : { parentSpanId: "s0" }),
+      }));
+      const { container } = await renderTrace({ trace: { ...base, spans } }, {}, host);
+      page.append(container);
+      // The first row, one low in the first part, and two further down, ten rows into the view.
+      for (const at of [0, 12, 150, 299]) {
+        const id = `s${at}`;
+        page.scrollTop = 0;
+        grid().scrollTop = at < 20 ? 0 : (at - 10) * ROW;
+        fireEvent.scroll(grid());
+        const row = () => container.querySelector(`[data-span="${id}"]`) as HTMLElement;
+        await user.click(row());
+        const box = row().getBoundingClientRect();
+        const frame = grid().getBoundingClientRect();
+        expect(box.bottom, id).toBeLessThanOrEqual(SHEET);
+        expect(box.top, id).toBeGreaterThanOrEqual(frame.top + ROW);
+        expect(box.bottom, id).toBeLessThanOrEqual(frame.bottom);
+        await user.keyboard("{Escape}");
+      }
+    } finally {
+      page.remove();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("stays an overlay on a dashboard", async () => {
+    const user = userEvent.setup();
+    const { container } = await renderTrace({ trace: checkoutTrace() });
+    await user.click(rowOf(container));
+    expect(container.querySelector(".span-detail--split")).toBeNull();
+    expect(screen.queryByRole("separator")).toBeNull();
   });
 });
 

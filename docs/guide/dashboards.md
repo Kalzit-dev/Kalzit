@@ -55,6 +55,8 @@ Press **Edit** (needs write access). An **Editing** tag follows the dashboard's 
 toolbar shows **Settings**, **Finish editing** (it asks first when something changed) and
 **Save dashboard**. On a phone **Save** and **Discard** stand in a bar at the lower edge instead,
 and More holds the rest.
+While you edit, the steps of the time range and **Share** are in More. In a narrow window more goes
+there, but a running automatic refresh and Live stay in sight.
 
 - Drag a panel by its title to move it, or use the arrange button and the arrow keys (Shift and
   arrows resize). Rows move by drag or with the up and down arrows.
@@ -200,6 +202,14 @@ variable** in the dashboard settings or the Add menu. Kinds:
   here”. Public pages show only how many filters are set.
 - **Switch**: on or off in the filter bar, sending its **Value when on** or **Value when off**.
 
+An administrator can also allow a selection to reach the data sources (**Administration**,
+**Selection at the data source**; off by default). A panel's query then narrows to what someone
+marked in another panel, without a filter variable. SQL queries need `$__filter` in their `WHERE`
+clause for it, and the field must be a plain column of the result. Whoever may query the panel's
+source can release further fields. MongoDB queries narrow without any change where the field is handed on
+unchanged; Cypher and GSQL queries need a released field with a parameter that takes a list. A result that could not be narrowed at its source is always
+marked as such.
+
 The **Dependencies** tab next to the list of variables shows which variable needs which (the
 load order from left to right), where each is used (panels, rows, links, annotations, other
 variables), and what is unused, in a cycle, or used but not defined. An unused variable can be
@@ -311,6 +321,26 @@ Live is a choice of this view of the dashboard and is not saved with it.
 
 ![A dashboard with live on: the refresh button reads Live and each panel says how it stays current](../screenshots/dashboard-live-dark.png)
 
+## Who is here
+
+When a server admin has turned presence on, the header of a dashboard shows who else has it open:
+their pictures or initials, those who edit first (with a small pen), then the latest arrivals.
+
+- Point at a picture, or move to it with Tab, to read the name, the task and what the person does,
+  for example **editing since 14:02**. A faded picture means idle.
+- A click on a picture or on **+3** opens the list of everyone. On a phone the pictures stand beside
+  the title, and the list opens from the bottom edge.
+- When you start to edit and someone else edits too, a short message says so. Saving still works as
+  described under [Versions and history](#versions-and-history).
+- **Show me here** in that list, or **Presence** under **Account** > **Profile and language**,
+  decides whether others see you, on all dashboards. Off, you do not see them either. The one
+  exception: people who edit the same dashboard at the same time always see each other.
+- You are shown once, also with several windows open. With more than 8 windows, the further ones
+  show the dashboard without presence and say so.
+
+Nobody sees your time range or variables, and there is no history of who was here. Public links
+show nobody and are not counted.
+
 ## Annotations
 
 Annotations mark points or spans in time on every time chart.
@@ -324,6 +354,29 @@ Annotations mark points or spans in time on every time chart.
   a name, a colour and can be turned off. Annotations from queries are changed in their data
   source, not in Kalzit.
 - The **Annotations** tool in the column shows or hides them.
+
+## Comments
+
+With comments you talk about a dashboard or a panel right where the data is. They are off until a
+server admin turns them on; an organization can turn them off for itself.
+
+- **Comments** in the toolbar shows all threads of the dashboard, ordered by panel. The speech bubble
+  in a panel's header counts its open threads and opens only those.
+- **Comment** in a panel's menu starts a thread about that panel. Enter sends, Shift+Enter starts a
+  new line. Markdown works; pictures and HTML are not shown.
+- Type `@` and the start of a name to mention a person or a team. The list shows only those who may
+  read this dashboard; choose with the arrow keys and Enter, or keep writing.
+- **Time range** adds the time range on screen. A click on a thread's time range sets the dashboard
+  to it; while the thread is selected, time charts mark it.
+- Once something is settled, mark the thread as resolved. You find it again under **Resolved** and
+  can reopen it there.
+- A thread's menu copies a link to it and turns a thread with a time range into an annotation.
+- You can change and delete your own comments.
+- Whoever may read the dashboard may read them. Writing needs `comments:write`; an organization can
+  limit it to those who may edit the dashboard. If you may not write, the reason is at the bottom.
+
+What others write appears without a reload. Comments change no version of the dashboard, and on
+dashboards from files they stay when the files are applied.
 
 ## Links
 

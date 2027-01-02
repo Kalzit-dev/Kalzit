@@ -40,7 +40,8 @@
      * The plate behind an uploaded logo that would vanish on its tile (appearance.css): the
      * raised surface of the other scheme, so a near-black mark stays visible in dark and a
      * near-white one in light.
-     * They resolve on <html>, so they follow its data-light / data-dark theme variant.
+     * They resolve where they stand: on <html> with its data-light / data-dark theme variant, and
+     * again in a preview with its own (below).
      */
     --logo-plate-light: var(--light-bg-raised);
     --logo-plate-dark: var(--dark-bg-raised);
@@ -80,6 +81,17 @@
     --chart-7: light-dark(oklch(49.9% 0.095 88), oklch(77.3% 0.133 105));
     --chart-8: light-dark(oklch(28% 0.006 286), oklch(58% 0.006 286));
 
+    /* The fill behind a person's initials (Avatar.tsx; board Together092, frame 3): eight quiet
+       tints, one per person. Only ever a fill, never a frame and never a state. */
+    --person-1: light-dark(oklch(91% 0.03 261), oklch(40.3% 0.062 259));
+    --person-2: light-dark(oklch(91.4% 0.033 67), oklch(41.4% 0.046 62));
+    --person-3: light-dark(oklch(92% 0.031 156), oklch(43.2% 0.056 159));
+    --person-4: light-dark(oklch(91.1% 0.034 349), oklch(41.2% 0.061 346));
+    --person-5: light-dark(oklch(90.4% 0.037 296), oklch(40.8% 0.076 291));
+    --person-6: light-dark(oklch(92% 0.048 99), oklch(43.8% 0.052 97));
+    --person-7: light-dark(oklch(92.3% 0.029 197), oklch(43.6% 0.051 201));
+    --person-8: light-dark(oklch(90.4% 0.032 27), oklch(41.4% 0.057 24));
+
     /* Shadows only for what floats (menus, popovers); cards stand on hairline borders. */
     --shadow-color: light-dark(oklch(21% 0.006 286 / 0.14), oklch(0% 0 0 / 0.55));
     --shadow-menu: 0 0.5rem 1.5rem -0.5rem var(--shadow-color), 0 1px 2px var(--shadow-color);
@@ -105,6 +117,10 @@
      * them, so points, nodes and edges stay in front in every theme and scheme.
      */
     --map-tile-veil: color-mix(in oklch, var(--bg-surface) 45%, transparent);
+
+    /* Over the picture of someone idle, and over what a picture loses outside its round part. */
+    --person-veil: color-mix(in oklch, var(--bg) 50%, transparent);
+    --picture-veil: color-mix(in oklch, var(--bg-raised) 70%, transparent);
 
     /*
      * Typography: the website's faces, bundled with the app (see the @font-face rules at the end of
@@ -175,6 +191,8 @@
     /* Layers, lowest first. Below: under the content of its own element (a key cap's surface). */
     --z-below: -1;
     --z-base: 0;
+    /* One of a row that overlaps, over the one beside it (AvatarRow). */
+    --z-over-neighbor: 1;
     /* The first column of a wide table, which stays put while the others scroll under it. */
     --z-sticky-column: 5;
     --z-sticky: 10;
@@ -332,6 +350,8 @@
     --duration-sidebar: 220ms;
     /* The boot state's mark waits this long, so a fast load shows only the canvas. */
     --duration-boot-delay: 150ms;
+    /* A placeholder or busy mark waits this long, so a quick answer shows none (lib/useLasting.ts). */
+    --duration-busy-delay: 200ms;
     --easing: cubic-bezier(0.2, 0, 0, 1);
     /*
      * Icons in motion (board Icons.dc.html): a press, a quarter turn, the check drawing itself,
@@ -551,6 +571,8 @@
       var(--dark-chart-mono-compare)
     );
     --tone-warn: light-dark(var(--light-tone-warn), var(--dark-tone-warn));
+    --logo-plate-light: var(--light-bg-raised);
+    --logo-plate-dark: var(--dark-bg-raised);
   }
 
   :root [data-light] {
@@ -620,8 +642,8 @@
     --size-textarea-min: 7rem;
     --size-legend-max: 4.5rem;
     --size-preview: 18rem;
-    /* A dashboard card's least width on a wide monitor. */
-    --size-preview-wide: 22rem;
+    /* The least width of a tile in a page of tiles: as many of one width as fit (280 px). */
+    --size-tile-min: 17.5rem;
     --size-result: 24rem;
     /* A chart and a graph's canvas in running text (ResultFrame); the canvas on a phone. */
     --size-result-chart: 13.75rem;
@@ -699,6 +721,13 @@
   }
 }
 
+/* The dashboard's tools while editing, at their shortest with German words (EditTools.tsx). */
+@layer tokens {
+  :root {
+    --size-edit-tools: 30rem;
+  }
+}
+
 /* The pattern builder (Graph083 board, frame 1): the fields of the chosen element beside the
    drawing, the drawing's highest, and the short number fields (path length, limit). */
 @layer tokens {
@@ -715,6 +744,15 @@
   :root {
     --size-plugin-column: 22rem;
     --size-plugin-log: 24rem;
+  }
+}
+
+/* The veil over an admin's own sign-in picture: the page's surface, as dense as the admin set it
+   (AccessLayout.tsx), so it is worked out on the picture and not at the root. */
+@layer tokens {
+  .access-photo {
+    --access-veil: color-mix(in srgb, var(--bg) var(--access-photo-veil), transparent);
+    --access-veil-small: color-mix(in srgb, var(--bg) var(--access-photo-veil-small), transparent);
   }
 }
 
@@ -1024,8 +1062,17 @@
     --size-handbook-toc: 13rem;
     --size-handbook-search: 28rem;
     --size-avatar: 1.75rem;
-    /* A person's initials inside a list row (the owner of a saved analysis). */
-    --size-avatar-small: 1.375rem;
+    /* A person inside a line of a list (the owner of a saved analysis), beside two lines of text,
+       a picture to choose, on their own profile, and the pen of someone who edits. */
+    --size-avatar-small: 1.25rem;
+    --size-avatar-xlarge: 2rem;
+    --size-avatar-choice: 3.5rem;
+    --size-avatar-profile: 6rem;
+    --size-avatar-pen: 0.875rem;
+    --size-avatar-pen-icon: 0.625rem;
+    /* People side by side (AvatarRow.tsx): how far one covers the next, and the ground between. */
+    --space-avatar-overlap: -0.125rem;
+    --size-avatar-gap: 0.125rem;
     /* The data source list: team initials in a row, and the latency line of the last day. */
     --size-avatar-tiny: 1.125rem;
     --size-sparkline-width: 3.25rem;
@@ -1044,9 +1091,17 @@
     --size-access-column-wide: 35rem;
     --size-access-column-done: 47.5rem;
     --size-access-top: 3.75rem;
+    /* The larger sizes of the mark an admin may choose, and the widest a logo gets. */
+    --size-access-logo-medium: 2.5rem;
+    --size-access-logo-large: 4rem;
+    --size-access-logo-widest: 15rem;
     /* The split layout: the widest the sheet of form and panel gets, and the left edge the mark,
        the form and the fine print share, which grows with the window. */
     --size-access-split: 96rem;
+    /* Where the text of a notice across the whole page begins and ends (notice.css); an area whose
+       page has other margins sets them on itself. */
+    --space-notice-start: var(--space-6);
+    --space-notice-end: var(--space-6);
     --space-access-edge: clamp(
       var(--space-6),
       calc((100vw - 64rem) / 4 + var(--space-6)),
@@ -1082,6 +1137,38 @@
     --size-access-art-light-run: 16;
     --size-access-meter: 1.375rem;
     --size-access-os: 3.25rem;
+    /* The small pictures of the four themes in the setup's theme choice. */
+    --preview-light-bg: oklch(95.8% 0.002 286);
+    --preview-light-raised: oklch(100% 0 0);
+    --preview-light-line: oklch(83% 0.006 286);
+    --preview-dark-bg: oklch(16.9% 0.003 286);
+    --preview-dark-raised: oklch(22.8% 0.006 286);
+    --preview-dark-line: oklch(40% 0.008 286);
+    --preview-contrast-bg: oklch(0% 0 0);
+    --preview-contrast-line: oklch(100% 0 0);
+    --duration-spin: 0.8s;
+  }
+}
+
+@layer tokens {
+  /* The status colors of a preview's own side, as on the page itself (styles.test.ts compares). */
+  :root :is([data-light], [data-dark]) {
+    --danger-text: light-dark(oklch(48% 0.16 27), oklch(77% 0.12 25));
+    --danger-bg: light-dark(oklch(95.4% 0.022 27), oklch(26% 0.04 25));
+    --success-text: light-dark(oklch(46% 0.1 150), oklch(78% 0.12 150));
+    --success-bg: light-dark(oklch(95.4% 0.025 150), oklch(26% 0.035 150));
+    --warning-text: light-dark(oklch(48% 0.1 70), oklch(82% 0.11 80));
+    --warning-bg: light-dark(oklch(95% 0.035 82), oklch(27% 0.04 75));
+    --info-text: light-dark(oklch(47% 0.09 245), oklch(79% 0.08 245));
+    --info-bg: light-dark(oklch(95.4% 0.018 245), oklch(26% 0.035 245));
+  }
+}
+
+/* Mixed from the text's color where the picture stands, so a preview draws them from its own side. */
+@layer tokens {
+  :root,
+  :root [data-light],
+  :root [data-dark] {
     /* The strengths of the picture's lines (board frame 13): behind the crystal in three steps
        of distance, inside it the second image and the clear one, the crystal's edges and the
        tint of its top and right face. The quiet set is for a server with its own name or logo. */
@@ -1104,16 +1191,6 @@
     --access-art-face-quiet: color-mix(in oklch, var(--text) 3.5%, transparent);
     --access-art-face-side-quiet: color-mix(in oklch, var(--text) 1.75%, transparent);
     --access-art-light: var(--text);
-    /* The small pictures of the four themes in the setup's theme choice. */
-    --preview-light-bg: oklch(95.8% 0.002 286);
-    --preview-light-raised: oklch(100% 0 0);
-    --preview-light-line: oklch(83% 0.006 286);
-    --preview-dark-bg: oklch(16.9% 0.003 286);
-    --preview-dark-raised: oklch(22.8% 0.006 286);
-    --preview-dark-line: oklch(40% 0.008 286);
-    --preview-contrast-bg: oklch(0% 0 0);
-    --preview-contrast-line: oklch(100% 0 0);
-    --duration-spin: 0.8s;
   }
 }
 
@@ -1204,6 +1281,8 @@
 
     --font-size-display: 2rem;
     --size-picker-card: 7rem;
+    /* A tile of the chart picker: two beside each other in the options at their first width. */
+    --size-picker-tile: 8.75rem;
     --size-bar-gauge: 1.5rem;
   }
 }
@@ -1444,6 +1523,8 @@
     /* About: the small crystal beside the name and version (board About088, D2: 56 px). */
     --size-about-art: 3.5rem;
     --size-logo-tile: 2.5rem;
+    /* The picture in which the point that stays visible is chosen: its largest height. */
+    --size-focus-point: 14rem;
     --size-preview-height: 11.25rem;
     --size-preview-rail: 4.375rem;
   }

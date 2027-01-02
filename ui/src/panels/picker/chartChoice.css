@@ -1,0 +1,44 @@
+/* The panel's visualization, closed: its drawing, its name and "Change" (ChartChoice.tsx). */
+@layer features {
+  .chart-choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block-end: var(--space-4);
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .chart-choice__title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+  }
+
+  .chart-choice__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .chart-choice__picture {
+    flex: none;
+    width: var(--size-touch-target);
+  }
+
+  .chart-choice__name {
+    flex: 1;
+    min-width: 0;
+    font-weight: var(--font-weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  /* The start of the sheet, focused only when it opens. */
+  .chart-choice__sheet:focus-visible {
+    --focus-outline: none;
+  }
+
+  .chart-choice__failed {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+  }
+}

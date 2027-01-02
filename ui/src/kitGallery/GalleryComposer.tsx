@@ -1,8 +1,11 @@
 import { type ReactNode, useState } from "react";
+import { Avatar } from "../components/Avatar";
 import { Button } from "../components/Button";
+import { ComboboxList } from "../components/Combobox";
 import { Composer } from "../components/Composer";
 import { Field, Textarea } from "../components/Field";
 import { MultiSelect } from "../components/MultiSelect";
+import { useCombobox } from "../components/useCombobox";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -23,6 +26,7 @@ function Writing({
   busy = false,
   reason,
   footer = false,
+  compact = false,
 }: {
   label: string;
   start: string;
@@ -31,6 +35,7 @@ function Writing({
   busy?: boolean;
   reason?: string;
   footer?: boolean;
+  compact?: boolean;
 }) {
   const g = useGalleryText();
   const [value, setValue] = useState(start);
@@ -42,6 +47,8 @@ function Writing({
         value={value}
         onChange={setValue}
         onSubmit={none}
+        lead={compact ? <Avatar name="Maren Holt" person="maren" size="large" /> : undefined}
+        compact={compact}
         controls={controls}
         note={note}
         busy={busy}
@@ -54,6 +61,44 @@ function Writing({
         disabledReason={reason}
         footerStart={footer ? g("kitGallery.readsOnly") : undefined}
         footerEnd={footer ? g("kitGallery.localModel") : undefined}
+      />
+    </div>
+  );
+}
+
+/** A list that completes what is typed, open as after "@". */
+function Completing() {
+  const g = useGalleryText();
+  const [value, setValue] = useState("@m");
+  const people = ["Maren Holt", "Milan Novak"].map((name) => ({ key: name, name }));
+  const combobox = useCombobox({
+    groups: [{ key: "people", options: people }],
+    search: value,
+    start: "Maren Holt",
+    onChoose: ({ name }) => setValue(`@${name} `),
+  });
+  return (
+    <div className="kit-gallery__fill">
+      <Composer
+        label={g("kitGallery.composerCompletes")}
+        value={value}
+        onChange={setValue}
+        onSubmit={none}
+        submitLabel={g("kitGallery.sendQuestion")}
+        stopLabel={g("kitGallery.stopAnswer")}
+        suggestions={{
+          combobox,
+          activeId: combobox.active === undefined ? undefined : combobox.optionId(combobox.active),
+          title: g("kitGallery.peopleToMention"),
+          status: undefined,
+          children: (
+            <ComboboxList
+              combobox={combobox}
+              label={g("kitGallery.peopleToMention")}
+              renderOption={({ name }) => name}
+            />
+          ),
+        }}
       />
     </div>
   );
@@ -122,6 +167,12 @@ export function Writings() {
           controls={controls}
           note={g("kitGallery.requestsLeft")}
         />
+      </Case>
+      <Case name="Composer: completing a name">
+        <Completing />
+      </Case>
+      <Case name="Composer: one line until it is used, with who writes">
+        <Writing label={g("kitGallery.composerCompact")} start="" controls={controls} compact />
       </Case>
       <Case name="Composer: blocked with a reason">
         <Writing

@@ -5,7 +5,7 @@ import { appRoute } from "../../app/baseRoutes";
 import { Button, buttonClass } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
 import { Notice } from "../../components/Notice";
-import { PageActions } from "../../components/Page";
+import { PageActions, type PageWidth } from "../../components/Page";
 import { TabLinks } from "../../components/Tabs";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
@@ -315,6 +315,7 @@ export function ReportPageFrame({
   onLeave,
   onOnlyPdf,
   draftDashboardId,
+  width,
   children,
 }: {
   stored: Report;
@@ -327,6 +328,7 @@ export function ReportPageFrame({
   onOnlyPdf?: (() => void) | undefined;
   /** The dashboard the form has chosen, for "Dashboard öffnen". */
   draftDashboardId?: string | undefined;
+  width?: PageWidth | undefined;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -434,6 +436,7 @@ export function ReportPageFrame({
   return (
     <ReportsFrame
       title={stored.name}
+      {...(width === undefined ? {} : { width })}
       {...(lead === undefined ? {} : { lead })}
       crumbs={[{ label: t("reports.title"), link: { to: "/reports" } }, { label: stored.name }]}
       actions={

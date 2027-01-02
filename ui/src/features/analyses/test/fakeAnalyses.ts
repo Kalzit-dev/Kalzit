@@ -55,6 +55,8 @@ export interface FakeAnalysesState {
    * can answer when it stops reading; the cursor then gives the list.
    */
   emptyFirstPage?: boolean;
+  /** A new analysis is refused, as with a query from a source the caller may not query. */
+  refuseCreate?: boolean;
 }
 
 let next = 1;
@@ -271,6 +273,7 @@ export function analysesFake(areas: FakeAreaStates): FakeArea<FakeAnalysesState>
       const problem = modelProblem(body.model);
       if (problem !== null) return error(422, "validation", problem);
       state.saves.push({ id: null, body });
+      if (state.refuseCreate === true) return error(403, "forbidden");
       const model = body.model as Record<string, unknown>;
       const created = addAnalysis(state, {
         title: String(model.title),

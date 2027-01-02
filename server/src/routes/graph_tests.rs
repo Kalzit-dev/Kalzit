@@ -93,6 +93,20 @@ impl crate::datasources::DataSourcePlugin for BigGraph {
     ) -> Result<crate::datasources::SourceSchema, crate::datasources::SourceError> {
         Ok(crate::datasources::SourceSchema::Metrics { metrics: vec![], labels: vec![] })
     }
+    /// `{ "laender": "$p" }` and `{ "plaetze": "$p" }` read the list `p`, unless `"fest": true`.
+    async fn filter_parameter(
+        &self,
+        _: &crate::datasources::Connection,
+        query: &Value,
+        name: &str,
+        _: &Value,
+    ) -> Result<(), crate::datasources::SourceError> {
+        let reads = [&query["laender"], &query["plaetze"]].iter().any(|p| **p == format!("${name}"));
+        if reads && query["fest"] != true {
+            return Ok(());
+        }
+        Err(crate::datasources::SourceError::rejected("cypher.filter_parameter", "the query reads no such list"))
+    }
     async fn query(
         &self,
         _: &crate::datasources::Connection,
@@ -129,6 +143,22 @@ impl crate::datasources::DataSourcePlugin for BigGraph {
         let edge_props = req.query["edgeProps"].as_bool() == Some(true);
         // Node and edge ids start with `prefix`, so two queries of a panel can read other nodes.
         let prefix = req.query["prefix"].as_str().unwrap_or_default().to_string();
+        // `"laender": "$p"`, `"plaetze": "$p"`: only the nodes whose `land` or number is in the
+        // list `p`, all while it is empty. A value `kaputt` fails in the source.
+        let list = |key: &str| {
+            let name = req.query[key].as_str().and_then(|p| p.strip_prefix('$'));
+            name.and_then(|p| req.variables.get(p)).and_then(Value::as_array).cloned().unwrap_or_default()
+        };
+        let (lands, places) = (list("laender"), list("plaetze"));
+        if lands.iter().any(|v| v == "kaputt") {
+            let message = "geheim: shard s7 is offline";
+            return Err(crate::datasources::SourceError::failed("tigergraph.error", message));
+        }
+        let leaves_out = |list: &[Value], value: Value| !list.is_empty() && !list.contains(&value);
+        let as_name = req.query["laender"].is_string().then(|| {
+            let names = req.identifier_variables.as_ref();
+            names.is_none_or(|n| n.contains("laender"))
+        });
         let mut g =
             GraphBuilder::new(GraphLimits::from_settings(&json!({}), req.limits.max_rows, req.limits.budget.clone()));
         let mut rows = 0;
@@ -139,15 +169,20 @@ impl crate::datasources::DataSourcePlugin for BigGraph {
             }
         };
         for i in 0..n {
+            if leaves_out(&lands, json!(["DE", "AT", "CH"][i % 3])) || leaves_out(&places, json!(i)) {
+                continue;
+            }
             let label = match req.query["label"].as_str() {
                 Some(label) => label,
                 None if i % 2 == 0 => "Kunde",
                 None => "Produkt",
             };
-            let properties = BTreeMap::from([
+            let mut properties = BTreeMap::from([
                 ("name".to_string(), json!(format!("{label} {i}"))),
                 ("land".to_string(), json!(["DE", "AT", "CH"][i % 3])),
             ]);
+            // Whether the variable may be used as a name of the source.
+            properties.extend(as_name.map(|b| ("bezeichner".to_string(), json!(b))));
             if !g.add_node(Node { id: format!("{prefix}n{i}"), labels: vec![label.into()], properties }) {
                 break;
             }
@@ -1197,3 +1232,7 @@ async fn held_results_group_by_communities_filter_and_export_on_the_server() {
 #[cfg(test)]
 #[path = "graph_share_tests.rs"]
 mod share;
+
+#[cfg(test)]
+#[path = "graph_selection_tests.rs"]
+mod selection;

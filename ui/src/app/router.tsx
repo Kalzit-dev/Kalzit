@@ -4,6 +4,7 @@ import { adminRoutes } from "../features/admin/routes";
 import { askRoutes } from "../features/ai/chat/routes";
 import { alertingRoutes } from "../features/alerting/routes";
 import { dashboardsRoutes } from "../features/dashboards/routes";
+import { sourceStatusQuery } from "../features/datasources/api";
 import { datasourcesRoutes } from "../features/datasources/routes";
 import { exploreRoutes } from "../features/explore/routes";
 import { appsRoutes } from "../features/plugins/apps/routes";
@@ -16,6 +17,13 @@ import { HomePage } from "../pages/HomePage";
 import { PendingPage } from "../pages/StatusPages";
 import { redirectToStartDashboard } from "../preferences/startDashboard";
 import {
+  activityQuery,
+  dashboardCountQuery,
+  datasourceCountQuery,
+  memberCountQuery,
+  recentChangesQuery,
+} from "../shell/startData";
+import {
   anmeldenRoute,
   appRoute,
   confirmEmailRoute,
@@ -23,6 +31,8 @@ import {
   inviteRoute,
   localLoginRoute,
   loginRoute,
+  ownPageRoute,
+  ownPagesRoute,
   publicDashboardRoute,
   publicExplorationRoute,
   publicExplorationSnapshotRoute,
@@ -35,6 +45,7 @@ import {
   ssoTestRoute,
 } from "./baseRoutes";
 import { grafanaAddressRoutes } from "./grafanaAddresses";
+import { primeOnNavigation } from "./primePage";
 
 export { type LoginSearch, parseLoginSearch, type RouterContext } from "./baseRoutes";
 
@@ -43,6 +54,18 @@ const homeRoute = createRoute({
   path: "/",
   beforeLoad: ({ context, preload }) =>
     redirectToStartDashboard(context.queryClient, context.me, preload),
+  staticData: {
+    prime: (ask, { orgId, permissions }) => {
+      ask(dashboardCountQuery(orgId));
+      ask(datasourceCountQuery(orgId));
+      ask(sourceStatusQuery(orgId));
+      if (permissions.has("users:read")) ask(memberCountQuery(orgId));
+      if (permissions.has("audit:read")) {
+        ask(activityQuery(orgId));
+        ask(recentChangesQuery(orgId));
+      }
+    },
+  },
   component: HomePage,
 });
 
@@ -57,6 +80,8 @@ const routeTree = rootRoute.addChildren([
   resetPasswordRoute,
   confirmEmailRoute,
   registerRoute,
+  ownPageRoute,
+  ownPagesRoute,
   publicDashboardRoute,
   publicSnapshotRoute,
   publicExplorationRoute,
@@ -96,6 +121,7 @@ export function createAppRouter(queryClient: QueryClient, history?: RouterHistor
   // Another page may put the same charts into other scroll boxes: tooltips look up again what
   // clips them (lib/tooltipPlace.ts caches it between pointer moves).
   router.subscribe("onResolved", forgetClippingAncestors);
+  primeOnNavigation(router, queryClient);
   return router;
 }
 

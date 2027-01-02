@@ -105,6 +105,9 @@ class FakeObserver {
   disconnect() {}
 }
 
+/** Until it, a box that arrives after a size was rendered is not observed (`sizeObserver`). */
+const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
+
 describe("useElementSize", () => {
   const scope = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean | undefined };
   const actEnvironment = scope.IS_REACT_ACT_ENVIRONMENT;
@@ -117,8 +120,9 @@ describe("useElementSize", () => {
     vi.stubGlobal("ResizeObserver", FakeObserver);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     scope.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
+    await nextFrame();
   });
 
   it("renders new sizes before the browser paints, all charts from one observer", () => {
@@ -182,13 +186,16 @@ describe("useElementSize", () => {
     expect(text()).toBe("420x180");
   });
 
-  it("renders nothing for a new element's report of the size the old one had", () => {
+  it("renders nothing for a new element's report of the size the old one had", async () => {
     const { container, rerender } = render(<Swapped at="first" />);
     const box = (at: string) => container.querySelector(`[data-probe="${at}"]`) as HTMLElement;
     act(() => deliver([{ target: box("first"), contentRect: { width: 300, height: 150 } }]));
     const old = box("first");
     rerender(<Swapped at="second" />);
     expect(seen.unobserved).toContain(old);
+    // It came in the frame whose report was just rendered, so it is observed from the next one on.
+    expect(seen.observed).not.toContain(box("second"));
+    await nextFrame();
     expect(seen.observed).toContain(box("second"));
     scope.IS_REACT_ACT_ENVIRONMENT = false;
     const before = flushes.count;

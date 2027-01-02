@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { FieldError } from "./Field";
 import { Hint } from "./Hint";
+import { Icon, type IconName } from "./Icon";
 import { Toggletip } from "./Toggletip";
 import "./editorFrame.css";
 
@@ -19,10 +20,14 @@ export interface EditorFrameProps {
   error?: ReactNode;
   /** The id of the error line, for the editor's `aria-describedby`. */
   errorId?: string | undefined;
+  /** What stands first in the foot and gets shorter where a phone's one row is full. */
+  lead?: ReactNode;
   /** Quiet actions at the start of the foot (macros, open as a pattern). */
   foot?: ReactNode;
   /** A word or two at the foot's end ("Read-only"). */
   status?: ReactNode;
+  /** Draws the status as this icon alone, with the status as its name: where the foot is narrow. */
+  statusIcon?: IconName | undefined;
   /** The lasting explanation of the editor, behind an info button after the status. */
   help?: ReactNode;
   /** The name of that button ("Editor help"). */
@@ -45,8 +50,10 @@ export function EditorFrame({
   fields,
   error,
   errorId,
+  lead,
   foot,
   status,
+  statusIcon,
   help,
   helpLabel = "",
   helpId,
@@ -70,10 +77,24 @@ export function EditorFrame({
           </FieldError>
         </div>
       ) : null}
-      {has(foot) || has(status) || has(help) ? (
+      {has(lead) || has(foot) || has(status) || has(help) ? (
         <div className="editor-frame__foot">
-          <div className="editor-frame__offers">{foot}</div>
-          {has(status) ? <Hint className="editor-frame__status">{status}</Hint> : null}
+          <div className="editor-frame__offers">
+            {has(lead) ? <span className="editor-frame__lead">{lead}</span> : null}
+            {foot}
+          </div>
+          {has(status) ? (
+            <Hint className="editor-frame__status">
+              {statusIcon === undefined ? (
+                status
+              ) : (
+                <span title={typeof status === "string" ? status : undefined}>
+                  <Icon name={statusIcon} />
+                  <span className="visually-hidden">{status}</span>
+                </span>
+              )}
+            </Hint>
+          ) : null}
           {has(help) ? (
             <Toggletip label={helpLabel} align="end" id={helpId}>
               {help}

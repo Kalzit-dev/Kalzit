@@ -1721,6 +1721,73 @@ impl DataSourcePlugin for TigerGraph {
         Ok(super::graph_schema::from_tigergraph(body.get("results").unwrap_or(&body), now))
     }
 
+    /// A declared parameter takes the variable of its name, without `$` (`query_pairs`); what the
+    /// query does with it is not known here. An installed one does not show which it has
+    /// (`only_values`).
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        let Ok(q) = TgQuery::deserialize(query) else { return false };
+        // A value the query gives itself wins over the variable.
+        if q.params.contains_key(variable) {
+            return true;
+        }
+        let (Some(text), None, None, None) = (&q.gsql, &q.installed, &q.explore, &q.pattern) else { return false };
+        gsql::check_with(text, Form::Interpret, None).is_ok_and(|c| !c.params.iter().any(|p| p.name == variable))
+    }
+
+    fn only_values_asks(&self, query: &Value) -> bool {
+        TgQuery::deserialize(query).is_ok_and(|q| {
+            q.installed.is_some_and(|name| is_name(&name))
+                && (q.gsql.is_none() && q.explore.is_none() && q.pattern.is_none())
+        })
+    }
+
+    /// An installed query gets only the variables it declares, and none when its parameters are
+    /// unknown (`query_pairs`).
+    async fn only_values(&self, conn: &Connection, query: &Value, variables: &[String]) -> Result<bool, SourceError> {
+        let q = TgQuery::deserialize(query)
+            .map_err(|e| SourceError::rejected("query.invalid_form", format!("the query is not valid: {e}")))?;
+        let Some(installed) = q.installed else { return Ok(false) };
+        let declared = client(conn).await?.installed_params(&installed).await?.unwrap_or_default();
+        Ok(!declared.iter().any(|p| variables.contains(&p.name) && !q.params.contains_key(&p.name)))
+    }
+
+    async fn filter_parameter(
+        &self,
+        conn: &Connection,
+        query: &Value,
+        name: &str,
+        values: &Value,
+    ) -> Result<(), SourceError> {
+        let missing = || {
+            let message = format!("the query declares no parameter {name} with a list of such values");
+            SourceError::rejected("tigergraph.filter_parameter", message).with("name", name)
+        };
+        let q = TgQuery::deserialize(query).map_err(|_| missing())?;
+        // A value the query gives itself wins over the variable.
+        if q.params.contains_key(name) {
+            return Err(missing());
+        }
+        let c = client(conn).await?;
+        let declared = match (&q.gsql, &q.installed) {
+            (Some(text), None) => {
+                let names = c.query_names().await;
+                gsql::check_with(text, Form::Interpret, names.as_deref()).map_err(SourceError::Rejected)?.params
+            }
+            (None, Some(installed)) if is_name(installed) => {
+                c.installed_params(installed).await?.ok_or_else(missing)?
+            }
+            _ => return Err(missing()),
+        };
+        let ty = declared.iter().find(|p| p.name == name).map(|p| &p.ty);
+        match ty {
+            // A vertex without its type would let the value choose it.
+            Some(ty @ ParamType::Many(inner)) if **inner != ParamType::Vertex(None) => {
+                typed_pairs(name, name, ty, values, &mut Vec::new()).map_err(|_| missing())
+            }
+            _ => Err(missing()),
+        }
+    }
+
     async fn query(&self, conn: &Connection, req: SourceQuery) -> Result<QueryResult, SourceError> {
         let mut q: TgQuery = req.parse()?;
         let c = client(conn).await?;

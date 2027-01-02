@@ -11,7 +11,7 @@ accessibility:
   - term: "Auf dem Telefon"
     text: "`edge=\"bottom\"` lässt ihn von unten kommen, als Blatt über die ganze Breite: für ein Ergebnis, das unter das Formular gehört, aus dem es kommt."
   - term: "Scrollen"
-    text: "Der Inhalt scrollt für sich; die Titelzeile bleibt."
+    text: "Der Inhalt scrollt für sich; die Titelzeile bleibt, und mit ihr, was in `headerBelow` steht (Tabs)."
 rules:
   - do:
       code: '<Drawer title="Anfrage 7f3a" …><dl>…</dl></Drawer>'

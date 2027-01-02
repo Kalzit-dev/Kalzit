@@ -30,6 +30,7 @@ import { AiGate } from "../ai/AiGate";
 import { datasourceQuery, schemaQuery } from "../datasources/api";
 import { templateGraph } from "../datasources/editors/GsqlQueryEditor";
 import { familyOf, queryText } from "../datasources/queryKinds";
+import { SideCard } from "./ResultBar";
 import "../../help/help.css";
 import "./explore.css";
 import { Button, buttonClass } from "../../components/Button";
@@ -228,38 +229,40 @@ export function ExploreStart({
 /** How many objects the schema list shows before asking for a search. */
 const SHOWN_OBJECTS = 60;
 
+/** Whether the source lists what it holds; also while that is on its way. */
+export function listsSchema(state: ExploreGuideState): boolean {
+  const { guide, objects, schemaWaiting } = state;
+  return guide !== undefined && (objects.length > 0 || (schemaWaiting && guide.pick != null));
+}
+
 /** The source's tables (collections, labels...) with their fields and the actions on each. */
 export function SchemaList({
   state,
   onUse,
   searchRef,
+  id,
+  onClose,
 }: {
   state: ExploreGuideState;
   onUse: (value: unknown) => void;
   searchRef?: Ref<HTMLInputElement>;
+  id: string;
+  onClose: () => void;
 }) {
   const { t } = useI18n();
-  const headingId = useId();
   const searchId = useId();
   const [search, setSearch] = useState("");
   const { guide, objects, context } = state;
   // The list holds its place while the names are on their way, so the steps below it can be used.
   const waiting = objects.length === 0 && state.schemaWaiting && guide?.pick != null;
-  if (guide === undefined || (objects.length === 0 && !waiting)) {
+  if (guide === undefined || !listsSchema(state)) {
     return null;
   }
   const words = search.trim().toLowerCase();
   const found = objects.filter((o) => objectLabel(o).toLowerCase().includes(words));
   const shown = found.slice(0, SHOWN_OBJECTS);
-  return (
-    <section
-      className="explore-schema"
-      aria-labelledby={headingId}
-      aria-busy={waiting || undefined}
-    >
-      <h2 className="explore-schema__title" id={headingId}>
-        {t("explore.schema.title")}
-      </h2>
+  const list = (
+    <>
       <Field label={t("explore.schema.search")} id={searchId}>
         <Input
           ref={searchRef}
@@ -340,7 +343,19 @@ export function SchemaList({
       {found.length === 0 && !waiting ? (
         <p className="explore-schema__more">{t("explore.schema.none")}</p>
       ) : null}
-    </section>
+    </>
+  );
+  return (
+    <SideCard
+      id={id}
+      title={t("explore.schema.title")}
+      closeLabel={t("explore.schema.close")}
+      onClose={onClose}
+    >
+      <div className="explore-schema__body" aria-busy={waiting || undefined}>
+        {list}
+      </div>
+    </SideCard>
   );
 }
 
@@ -350,11 +365,13 @@ export function ExploreCheatSheet({
   focus,
   onInsert,
   onClose,
+  id,
 }: {
   state: ExploreGuideState;
   focus: string | undefined;
   onInsert: (value: unknown, snippet: Snippet) => void;
   onClose: () => void;
+  id?: string | undefined;
 }) {
   const { t } = useI18n();
   const { guide, context } = state;
@@ -363,6 +380,7 @@ export function ExploreCheatSheet({
   }
   return (
     <HelpPanel
+      id={id}
       title={t("explore.guide.cheatTitle", { language: guide.language })}
       lead={t("explore.guide.cheatLead")}
       topics={CHEAT_TOPICS}

@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { OptionField, OptionFilterContext, useOptionScope } from "../optionFilter";
 import { NumberField, SelectField, TextField } from "../shared";
@@ -171,6 +171,24 @@ export function UnitPicker({
   );
 }
 
+type Steps = Thresholds["steps"];
+
+/** The steps by value, the base step (no value) first. */
+function sortSteps(steps: Steps): Steps {
+  const at = (step: Steps[number]) => step.value ?? Number.NEGATIVE_INFINITY;
+  return [...steps].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)));
+}
+
+function sameSteps(a: Steps, b: Steps): boolean {
+  return (
+    a.length === b.length &&
+    a.every((step, i) => {
+      const other = b[i];
+      return step.value === other?.value && step.tone === other.tone && step.color === other.color;
+    })
+  );
+}
+
 function ThresholdsEditor({
   value,
   onChange,
@@ -182,6 +200,9 @@ function ThresholdsEditor({
   display?: { value: ThresholdDisplay; onChange: (display: ThresholdDisplay) => void } | undefined;
 }) {
   const { t } = useI18n();
+  // The steps in the order of their rows. A value typed past another step's keeps its row, so the
+  // next digit goes into the same step; the steps sent on are sorted, as the panels need them.
+  const [rows, setRows] = useState<Steps>([]);
   if (value === undefined) {
     return (
       <Button size="small" onClick={() => onChange(DEFAULT_THRESHOLDS)}>
@@ -189,14 +210,13 @@ function ThresholdsEditor({
       </Button>
     );
   }
-  const steps = value.steps;
-  // Steps keep their place while edited, so a row does not jump under the cursor; reading the
-  // options sorts them by value.
-  const update = (index: number, patch: Partial<Thresholds["steps"][number]>) =>
-    onChange({
-      ...value,
-      steps: steps.map((step, i) => (i === index ? { ...step, ...patch } : step)),
-    });
+  const steps = sameSteps(sortSteps(rows), value.steps) ? rows : value.steps;
+  const change = (next: Steps) => {
+    setRows(next);
+    onChange({ ...value, steps: sortSteps(next) });
+  };
+  const update = (index: number, patch: Partial<Steps[number]>) =>
+    change(steps.map((step, i) => (i === index ? { ...step, ...patch } : step)));
   return (
     <>
       <SelectField
@@ -218,6 +238,7 @@ function ThresholdsEditor({
               <NumberField
                 label={t("panels.thresholds.from")}
                 value={step.value ?? undefined}
+                required
                 onChange={(v) => (v === undefined ? undefined : update(index, { value: v }))}
               />
             )}
@@ -231,10 +252,7 @@ function ThresholdsEditor({
                   update(index, { color });
                 } else {
                   const { color: _free, ...rest } = step;
-                  onChange({
-                    ...value,
-                    steps: steps.map((s, i) => (i === index ? { ...rest, tone: color } : s)),
-                  });
+                  change(steps.map((s, i) => (i === index ? { ...rest, tone: color } : s)));
                 }
               }}
             />
@@ -242,7 +260,7 @@ function ThresholdsEditor({
               <Button
                 variant="ghost"
                 size="small"
-                onClick={() => onChange({ ...value, steps: steps.filter((_, i) => i !== index) })}
+                onClick={() => change(steps.filter((_, i) => i !== index))}
               >
                 {t("panels.remove")}
               </Button>
@@ -255,8 +273,8 @@ function ThresholdsEditor({
           size="small"
           disabled={steps.length >= LIMITS.thresholdSteps}
           onClick={() => {
-            const last = steps.at(-1)?.value ?? 0;
-            onChange({ ...value, steps: [...steps, newStep(last)] });
+            const sorted = sortSteps(steps);
+            change([...sorted, newStep(sorted.at(-1)?.value ?? 0)]);
           }}
         >
           {t("panels.thresholds.addStep")}

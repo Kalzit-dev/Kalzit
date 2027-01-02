@@ -1782,7 +1782,8 @@ for (const scheme of SCHEMES) {
     await shoot(page, `explore-steps-${scheme}`, [
       {
         id: "result-steps",
-        target: page.getByRole("region", { name: t("analysis.steps.title"), exact: true }),
+        // The title of the card holds how many steps there are.
+        target: page.getByRole("region", { name: new RegExp(`^${t("analysis.steps.title")}`) }),
         alt: alt(
           "Steps on a result: a moving average and a trend, each one can be turned off",
           "Schritte auf einem Ergebnis: ein gleitender Mittelwert und ein Trend, jeder abschaltbar",

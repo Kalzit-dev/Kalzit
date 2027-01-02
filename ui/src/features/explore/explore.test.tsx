@@ -28,25 +28,23 @@ describe("Explore", () => {
   it("says where it is in the top bar, as every other page does", async () => {
     open();
     const trail = await screen.findByRole("navigation", { name: "Breadcrumbs" });
-    expect(within(trail).getByText("Explore").getAttribute("aria-current")).toBe("page");
+    expect(within(trail).getByText("Explore")).toBeTruthy();
+    const current = await within(trail).findByText("Untitled query");
+    expect(current.getAttribute("aria-current")).toBe("page");
   });
 
   it("hints how to run a typed query: with its keys on a keyboard, without them on touch", async () => {
     open();
     const editor = await screen.findByRole("textbox", { name: "Query" });
     fireEvent.change(editor, { target: { value: "SELECT 1" } });
-    const hint = await waitFor(() => {
-      const found = document.querySelector(".explore__hint");
-      expect(found).not.toBeNull();
-      return found as HTMLElement;
-    });
+    const hint = await screen.findByRole("region", { name: "No result yet" });
     // The sentence with the keys, shown only with a keyboard (utilities.css, D10).
     const keyboard = hint.querySelector(".keyboard-only");
-    expect(keyboard?.textContent).toMatch(/^Write a query and run it with .+\. The result appears/);
+    expect(keyboard?.textContent).toMatch(/^Run the query with .+\. The result appears/);
     expect(keyboard?.querySelector("kbd")).not.toBeNull();
     // The same sentence without keys for touch screens, and nothing said twice.
     expect(hint.querySelector(".touch-only")?.textContent).toBe(
-      "Write a query and run it. The result appears here in a matching visualization.",
+      "Run the query. The result appears here in a matching visualization.",
     );
     expect(hint.textContent?.match(/The result appears here/g)).toHaveLength(2);
     expect(hint.textContent).not.toContain("runs the query straight from the editor");
@@ -84,6 +82,36 @@ describe("Explore", () => {
     ]);
     expect(sent.timeRange.to).toBeGreaterThanOrEqual(before);
     expect(sent.timeRange.to - sent.timeRange.from).toBe(3_600_000);
+  });
+
+  it("keeps the last result until the new one is there, says so, and puts an error in its place", async () => {
+    const { server, user } = open();
+    await screen.findByRole("combobox", { name: "Data source" });
+    await runSql(user, "SELECT * FROM customers");
+    expect(await screen.findByText("Grace")).toBeTruthy();
+    const status = () =>
+      screen.getAllByRole("status").some((one) => one.textContent === "Refreshing the result…");
+    expect(status()).toBe(false);
+
+    let release = server.holdNext("/api/orgs/o1/query");
+    await runSql(user, "SELECT name FROM customers");
+    const region = screen
+      .getAllByRole("region", { name: "Result" })
+      .find((one) => one.hasAttribute("aria-busy")) as HTMLElement;
+    expect(region.getAttribute("aria-busy")).toBe("true");
+    expect(within(region).getByText("Grace")).toBeTruthy();
+    // Said only once it lasts.
+    await waitFor(() => expect(status()).toBe(true));
+    release();
+    await waitFor(() => expect(status()).toBe(false));
+    expect(region.getAttribute("aria-busy")).toBe("false");
+
+    release = server.holdNext("/api/orgs/o1/query");
+    await runSql(user, "DELETE FROM t -- fail:query_rejected");
+    expect(within(region).getByText("Grace")).toBeTruthy();
+    release();
+    expect(await screen.findByText(/rejected because it could change data/)).toBeTruthy();
+    expect(within(region).queryByText("Grace")).toBeNull();
   });
 
   it("keeps only the latest run's result in the cache", async () => {
@@ -193,7 +221,7 @@ describe("Explore", () => {
     await runSql(user, "SELECT * FROM customers");
     await screen.findByText("Grace");
     expect(screen.getByText(/^\d+ rows? · \d+ ms$/)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Share" }));
+    await user.click(screen.getByRole("button", { name: "Copy link" }));
     expect(await screen.findByText(/^Link copied\./)).toBeTruthy();
     const link = new URL(await navigator.clipboard.readText());
     expect(link.pathname).toBe("/explore");

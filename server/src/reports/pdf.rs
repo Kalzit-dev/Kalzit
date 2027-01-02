@@ -39,6 +39,7 @@ use super::look::{self, PALETTE, Rgb};
 use super::markdown::Fill as TextFill;
 use super::model::ReportLanguage;
 use super::range::local;
+use super::units::{self, At, Style};
 use crate::analysis::steps::{NamedFrame, number_at};
 use crate::shapes::{DocumentSet, FieldType, Frame, GraphSet, Unread, json_cell_text};
 
@@ -292,7 +293,7 @@ impl Fonts {
 
     fn width(&self, text: &str, size: f32, weight: Weight) -> f32 {
         let pair = self.pair(weight);
-        self.runs(text, weight).into_iter().map(|(i, run)| advance(&pair[i].shaper, run, size)).sum()
+        self.runs(&drawable(text), weight).into_iter().map(|(i, run)| advance(&pair[i].shaper, run, size)).sum()
     }
 
     /// `text` cut to fit `max` with an ellipsis: at most `MAX_TEXT_CHARS` characters are looked at,
@@ -354,9 +355,16 @@ fn advance(face: &rustybuzz::Face<'_>, text: &str, size: f32) -> f32 {
     units as f32 * size / f32::from(face.units_per_em() as u16)
 }
 
+/// Text with the characters the fonts have: they hold no micro sign, and "us" and "uW" are its
+/// plain spelling where a missing glyph would be drawn as an empty box.
+fn drawable(text: &str) -> std::borrow::Cow<'_, str> {
+    if text.contains(['\u{b5}', '\u{3bc}']) { text.replace(['\u{b5}', '\u{3bc}'], "u").into() } else { text.into() }
+}
+
 /// Text as one line: no control characters, tabs as spaces.
 fn clean(text: &str) -> String {
-    text.chars()
+    drawable(text)
+        .chars()
         .filter_map(|c| {
             if c == '\t' || c == '\n' || c == '\r' {
                 Some(' ')
@@ -530,24 +538,43 @@ fn number(v: f64, lang: ReportLanguage) -> String {
     number_with(v, decimals, lang)
 }
 
-fn with_unit(text: String, unit: Option<&str>) -> String {
-    match unit {
-        Some("percent") | Some("%") => format!("{text} %"),
-        Some(u) if !u.is_empty() && u.chars().count() <= 8 && u != "none" && u != "short" => format!("{text} {u}"),
-        _ => text,
+/// The labels of a value axis: under a catalog unit as the unit writes them, else plain numbers
+/// with the digits the axis' step needs and a custom suffix.
+fn axis_labels(ticks: &[f64], unit: Option<&str>, at: At) -> Vec<String> {
+    units::ticks(ticks, unit, at).unwrap_or_else(|| {
+        let decimals = decimals_for(ticks.get(1).map_or(1.0, |t| t - ticks[0]));
+        let suffix = units::tick_suffix(unit);
+        ticks.iter().map(|t| number_with(*t, decimals, at.lang) + &suffix).collect()
+    })
+}
+
+/// A value without a field type of its own (a reduced one, a bar's) in its field's style.
+fn styled(v: f64, style: &Style, at: At) -> String {
+    style.write(v, at, || number(v, at.lang))
+}
+
+/// A table cell in its field's style (`displayValue`): numbers with unit and decimals, times and
+/// dates under a date unit; a value that was not read, text and everything else as it is.
+fn styled_cell(value: &Value, field_type: FieldType, style: &Style, at: At) -> String {
+    let own = || cell(value, field_type, at.zone, at.lang);
+    if value.is_null() || Unread::of(value).is_some() {
+        return own();
+    }
+    let unit = style.unit.as_deref().unwrap_or_default();
+    match field_type {
+        t if is_numeric(t) => number_at(value).map_or_else(own, |v| style.write(v, at, own)),
+        FieldType::Time => value.as_i64().and_then(|ms| units::time(ms, unit, at)).unwrap_or_else(own),
+        FieldType::Date => value.as_i64().and_then(|ms| units::day(ms, unit, at)).unwrap_or_else(own),
+        _ => own(),
     }
 }
 
 /// A moment for the cover and tables: `14.11.2026 08:00` or `2026-11-14 08:00`.
 fn moment(ms: i64, zone: Tz, lang: ReportLanguage) -> String {
-    let Some(t) = local(ms, zone) else { return ms.to_string() };
-    match lang {
-        ReportLanguage::De => t.format("%d.%m.%Y %H:%M").to_string(),
-        ReportLanguage::En => t.format("%Y-%m-%d %H:%M").to_string(),
-    }
+    units::moment(ms, At { zone, lang, now: 0 })
 }
 
-/// A cell's text.
+/// A cell's text without a unit.
 fn cell(value: &Value, field_type: FieldType, zone: Tz, lang: ReportLanguage) -> String {
     if let Some(unread) = Unread::of(value) {
         return unread.text(lang == ReportLanguage::De);
@@ -593,6 +620,7 @@ struct Series {
     name: String,
     points: Vec<(i64, Option<f64>)>,
     color: Rgb,
+    style: Style,
 }
 
 /// How the bars of one category stand: side by side, on each other, or on each other to 100 %
@@ -609,6 +637,7 @@ struct BarSeries {
     /// One value per category.
     values: Vec<Option<f64>>,
     color: Rgb,
+    style: Style,
 }
 
 struct BarData {
@@ -635,18 +664,22 @@ struct Slice {
     name: String,
     value: f64,
     color: Rgb,
+    style: Style,
 }
 
 /// One result drawn as a table: its reference id, the frame, and its rows before any cut.
 struct TablePart<'g> {
     name: &'g str,
     frame: &'g Frame,
+    /// How each field's values are written.
+    styles: Vec<Style>,
     total: usize,
 }
 
 struct Stat {
     name: String,
     value: Option<f64>,
+    style: Style,
 }
 
 enum Body<'g> {
@@ -757,7 +790,7 @@ fn body<'g>(panel: &'g PanelOut, zone: Tz, w: &Words) -> Body<'g> {
         }
         // The schema and distribution panels read a projection too; a table result is a table.
         if !results.frames.is_empty() {
-            return table(results, None);
+            return table(results, &look::FieldConfig::parse(&panel.field_config), None);
         }
     } else if FRAME_KINDS.contains(&kind) && !results.frames.is_empty() {
         return frame_body(kind, panel, results, zone, w);
@@ -765,7 +798,7 @@ fn body<'g>(panel: &'g PanelOut, zone: Tz, w: &Words) -> Body<'g> {
     if !FRAME_KINDS.contains(&kind) && !DOCUMENT_KINDS.contains(&kind) && !GRAPH_KINDS.contains(&kind) {
         // A plugin's panel or a type the renderer does not know.
         if !results.frames.is_empty() {
-            return table(results, Some(w.not_drawn));
+            return table(results, &look::FieldConfig::parse(&panel.field_config), Some(w.not_drawn));
         }
     }
     Body::Placeholder {
@@ -820,14 +853,14 @@ fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: T
                         let step = points.len().div_ceil(MAX_POINTS);
                         points = points.into_iter().step_by(step).collect();
                     }
-                    let o = config.options_for(&field.name, field.labels.as_ref(), None);
+                    let o = config.for_field(field, None);
                     let name = o.display_name.clone().unwrap_or_else(|| series_name(&f.name, field, frames));
-                    series.push(Series { name, points, color: PALETTE[0] });
+                    series.push(Series { name, points, color: PALETTE[0], style: o.style.clone() });
                     options.push(o);
                 }
             }
             if series.is_empty() {
-                return table(results, None);
+                return table(results, &config, None);
             }
             // A lone series without a colour of its own takes the monochrome look, as in the UI.
             let count = series.len();
@@ -840,7 +873,7 @@ fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: T
         }
         "bar" => match bar_data(panel, results, &config, zone) {
             Some(data) => Body::Bars(data),
-            None => table(results, None),
+            None => table(results, &config, None),
         },
         "piechart" => {
             let slices = pie_slices(panel, results, &config, zone, w);
@@ -861,17 +894,21 @@ fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: T
             for f in &results.frames {
                 for field in f.frame.fields().iter().filter(|x| is_numeric(x.field_type)) {
                     let values: Vec<f64> = field.values.iter().filter_map(number_at).collect();
-                    stats.push(Stat { name: series_name(&f.name, field, frames), value: reduce(&values, reducer) });
+                    stats.push(Stat {
+                        name: series_name(&f.name, field, frames),
+                        value: reduce(&values, reducer),
+                        style: config.for_field(field, None).style,
+                    });
                 }
             }
             if stats.is_empty() {
-                return table(results, None);
+                return table(results, &config, None);
             }
             stats.truncate(12);
             Body::Stats(stats)
         }
-        "table" => table(results, None),
-        _ => table(results, Some(w.not_drawn)),
+        "table" => table(results, &config, None),
+        _ => table(results, &config, Some(w.not_drawn)),
     }
 }
 
@@ -966,7 +1003,7 @@ fn bar_data(panel: &PanelOut, results: &Results, config: &look::FieldConfig, zon
     for (f, slots) in results.frames.iter().zip(&cats.slots) {
         let Some(slots) = slots else { continue };
         for field in f.frame.fields().iter().filter(|x| is_numeric(x.field_type)) {
-            let o = config.options_for(&field.name, field.labels.as_ref(), None);
+            let o = config.for_field(field, None);
             let mut row_values = vec![None; cats.origins.len()];
             for (row, slot) in slots.iter().enumerate() {
                 if let Some(slot) = slot {
@@ -994,7 +1031,12 @@ fn bar_data(panel: &PanelOut, results: &Results, config: &look::FieldConfig, zon
         .zip(values)
         .zip(&options)
         .enumerate()
-        .map(|(i, ((name, values), o))| BarSeries { name, values, color: o.series_color(i, count, count == 1) })
+        .map(|(i, ((name, values), o))| BarSeries {
+            name,
+            values,
+            color: o.series_color(i, count, count == 1),
+            style: o.style.clone(),
+        })
         .collect();
     // Every series counts for the stacks (a share to 100 % is of all of them); the first
     // `MAX_SERIES` are drawn and the rest are named in a note.
@@ -1053,7 +1095,7 @@ fn pie_slices(panel: &PanelOut, results: &Results, config: &look::FieldConfig, z
             let Some(value) = number_at(cell_value).filter(|v| *v > 0.0) else { continue };
             let name = cell(raw, label.field_type, zone, ReportLanguage::En);
             // An override for the field colours all its slices, one for a name that slice.
-            let o = config.options_for(&field.name, field.labels.as_ref(), Some(&name));
+            let o = config.for_field(field, Some(&name));
             let shown = o.value_color(cell_value, (0.0, 100.0));
             slices.push((name, value, o, shown));
             refs.push(f.name.as_str());
@@ -1077,7 +1119,7 @@ fn pie_slices(panel: &PanelOut, results: &Results, config: &look::FieldConfig, z
         for field in f.frame.fields().iter().filter(|x| is_numeric(x.field_type)) {
             let values: Vec<f64> = field.values.iter().filter_map(number_at).collect();
             let Some(value) = reduce(&values, reducer).filter(|v| *v > 0.0) else { continue };
-            let o = config.options_for(&field.name, field.labels.as_ref(), None);
+            let o = config.for_field(field, None);
             let name = o.display_name.clone().unwrap_or_else(|| series_name("", field, 1));
             // The field's range as a reduced value is shown against (`defaultRange`).
             let (lo, hi) = values.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(*v), b.max(*v)));
@@ -1090,8 +1132,9 @@ fn pie_slices(panel: &PanelOut, results: &Results, config: &look::FieldConfig, z
     if slices.len() > MAX_SLICES {
         slices.sort_by(|a, b| b.1.total_cmp(&a.1));
         let rest: f64 = slices[MAX_SLICES - 1..].iter().map(|s| s.1).sum();
+        let style = slices[MAX_SLICES - 1].2.style.clone();
         slices.truncate(MAX_SLICES - 1);
-        other = Some(Slice { name: w.other_slice.to_string(), value: rest, color: look::NEUTRAL });
+        other = Some(Slice { name: w.other_slice.to_string(), value: rest, color: look::NEUTRAL, style });
     }
     let count = slices.len() + usize::from(other.is_some());
     slices
@@ -1101,13 +1144,14 @@ fn pie_slices(panel: &PanelOut, results: &Results, config: &look::FieldConfig, z
             name,
             value,
             color: shown.unwrap_or_else(|| o.series_color(i, count, false)),
+            style: o.style,
         })
         .chain(other)
         .collect()
 }
 
 /// Every table result as a table (at most `MAX_TABLES`), each with its rows before any cut.
-fn table<'g>(results: &'g Results, note: Option<&'static str>) -> Body<'g> {
+fn table<'g>(results: &'g Results, config: &look::FieldConfig, note: Option<&'static str>) -> Body<'g> {
     let tables = results
         .frames
         .iter()
@@ -1115,6 +1159,7 @@ fn table<'g>(results: &'g Results, note: Option<&'static str>) -> Body<'g> {
         .map(|f| TablePart {
             name: &f.name,
             frame: &f.frame,
+            styles: f.frame.fields().iter().map(|field| config.for_field(field, None).style).collect(),
             total: results.totals.get(&f.name).copied().unwrap_or(f.frame.rows()),
         })
         .collect();
@@ -1616,6 +1661,7 @@ pub fn render_until(
         y += h + GAP;
     }
     let total = pages.len();
+    let at = At { zone: g.zone, lang, now: cover.generated_at };
 
     let mut document = Document::new();
     document.set_metadata(
@@ -1645,7 +1691,7 @@ pub fn render_until(
                 }
                 let text = texts[p.card].as_ref();
                 let (panel, body) = (&g.panels[p.card], &bodies[p.card]);
-                draw_card(&mut pen, panel, body, text, p.lines.clone(), MARGIN, p.y, content_w, p.h, g.zone, lang, w);
+                draw_card(&mut pen, panel, body, text, p.lines.clone(), MARGIN, p.y, content_w, p.h, at, w);
             }
             let footer = format!("Kalzit · {} · {} {} {} {}", cover.title, w.page, n + 1, w.of, total);
             let footer = fonts.fit(&footer, content_w, 8.0, Weight::Regular);
@@ -1669,10 +1715,10 @@ fn draw_card(
     y: f32,
     w: f32,
     h: f32,
-    zone: Tz,
-    lang: ReportLanguage,
+    at: At,
     words: &Words,
 ) {
+    let lang = at.lang;
     pen.fill_path(rect_path(x, y, w, h, 6.0), SURFACE);
     pen.stroke_path(rect_path(x, y, w, h, 6.0), BORDER, 0.75, false);
     let title = if panel.title.trim().is_empty() { panel.kind.clone() } else { panel.title.clone() };
@@ -1698,15 +1744,11 @@ fn draw_card(
         pen.text(bx, y + h - 4.0, 7.5, Weight::Regular, MUTED, &fitted);
     }
     match body {
-        Body::Lines { series, more } => {
-            draw_lines(pen, series, *more, bx, by, bw, bh, zone, lang, words, panel.unit.as_deref())
-        }
-        Body::Bars(b) => draw_bars(pen, b, bx, by, bw, bh, lang, words, panel.unit.as_deref()),
-        Body::Pie { slices, donut } => draw_pie(pen, slices, *donut, bx, by, bw, lang, panel.unit.as_deref()),
-        Body::Stats(stats) => draw_stats(pen, stats, bx, by, bw, lang, panel.unit.as_deref()),
-        Body::Table { tables, more, note } => {
-            draw_tables(pen, tables, lines, *more, *note, bx, by, bw, bh, zone, lang, words)
-        }
+        Body::Lines { series, more } => draw_lines(pen, series, *more, bx, by, bw, bh, at, words),
+        Body::Bars(b) => draw_bars(pen, b, bx, by, bw, bh, at, words),
+        Body::Pie { slices, donut } => draw_pie(pen, slices, *donut, bx, by, bw, at),
+        Body::Stats(stats) => draw_stats(pen, stats, bx, by, bw, at),
+        Body::Table { tables, more, note } => draw_tables(pen, tables, lines, *more, *note, bx, by, bw, bh, at, words),
         Body::Documents { lines: all, more } => {
             let more = if lines.end >= all.len() { *more } else { 0 };
             draw_documents(pen, &all[lines], more, bx, by, bw, words)
@@ -1887,10 +1929,8 @@ fn draw_lines(
     y: f32,
     w: f32,
     h: f32,
-    zone: Tz,
-    lang: ReportLanguage,
+    at: At,
     words: &Words,
-    unit: Option<&str>,
 ) {
     let legend_h = legend_height(pen.fonts, series.iter().map(|s| s.name.as_str()), w);
     let chart_h = (h - legend_h - note_h(more)).max(60.0);
@@ -1903,33 +1943,22 @@ fn draw_lines(
         return;
     }
     let (lo, hi, ticks) = value_axis(lo, hi);
-    let decimals = decimals_for(ticks.get(1).map_or(1.0, |t| t - ticks[0]));
-    let label_w = ticks
-        .iter()
-        .map(|t| pen.fonts.width(&with_unit(number_with(*t, decimals, lang), unit), 7.5, Weight::Regular))
-        .fold(0.0f32, f32::max)
-        + 6.0;
+    let labels = axis_labels(&ticks, units::shared_unit(series.iter().map(|s| &s.style)), at);
+    let label_w = labels.iter().map(|t| pen.fonts.width(t, 7.5, Weight::Regular)).fold(0.0f32, f32::max) + 6.0;
     let (px, pw) = (x + label_w, w - label_w);
     let (py, ph) = (y, chart_h - 16.0);
     let sx = |t: i64| px + if t1 == t0 { pw / 2.0 } else { (t - t0) as f32 / (t1 - t0) as f32 * pw };
     let sy = |v: f64| py + ph - ((v - lo) / (hi - lo)) as f32 * ph;
-    for t in &ticks {
+    for (t, label) in ticks.iter().zip(&labels) {
         let ty = sy(*t);
         pen.line(px, ty, px + pw, ty, GRID, 0.5);
-        pen.text_right(
-            px - 4.0,
-            ty + 2.5,
-            7.5,
-            Weight::Regular,
-            MUTED,
-            &with_unit(number_with(*t, decimals, lang), unit),
-        );
+        pen.text_right(px - 4.0, ty + 2.5, 7.5, Weight::Regular, MUTED, label);
     }
-    let (tticks, format) = time_ticks(t0, t1, zone);
+    let (tticks, format) = time_ticks(t0, t1, at.zone);
     for t in tticks {
         let tx = sx(t);
         pen.line(tx, py + ph, tx, py + ph + 3.0, BORDER, 0.5);
-        pen.text_center(tx, py + ph + 12.0, 7.5, Weight::Regular, MUTED, &tick_label(t, format, zone, lang));
+        pen.text_center(tx, py + ph + 12.0, 7.5, Weight::Regular, MUTED, &tick_label(t, format, at.zone, at.lang));
     }
     pen.line(px, py + ph, px + pw, py + ph, BORDER, 0.75);
     for s in series {
@@ -2011,17 +2040,7 @@ const BAR_VALUE_SIZE: f32 = 7.0;
 const BAR_VALUE_ROOM: f32 = 11.0;
 
 #[expect(clippy::too_many_arguments, reason = "a chart's place and what it needs to draw")]
-fn draw_bars(
-    pen: &mut Pen<'_, '_>,
-    b: &BarData,
-    x: f32,
-    y: f32,
-    w: f32,
-    h: f32,
-    lang: ReportLanguage,
-    words: &Words,
-    unit: Option<&str>,
-) {
+fn draw_bars(pen: &mut Pen<'_, '_>, b: &BarData, x: f32, y: f32, w: f32, h: f32, at: At, words: &Words) {
     let legend_h = legend_height(pen.fonts, b.drawn().iter().map(|s| s.name.as_str()), w);
     let chart_h = (h - legend_h - bar_notes_h(b)).max(60.0);
     let n = b.categories.len();
@@ -2035,16 +2054,12 @@ fn draw_bars(
     } else {
         value_axis(lo, hi)
     };
-    let decimals = decimals_for(ticks.get(1).map_or(1.0, |t| t - ticks[0]));
-    let tick_text = |t: f64| {
-        if b.stacking == Stacking::Percent {
-            format!("{} %", number_with(t, decimals, lang))
-        } else {
-            with_unit(number_with(t, decimals, lang), unit)
-        }
+    let labels = if b.stacking == Stacking::Percent {
+        ticks.iter().map(|t| format!("{} %", number_with(*t, 0, at.lang))).collect()
+    } else {
+        axis_labels(&ticks, units::shared_unit(drawn.iter().map(|s| &s.style)), at)
     };
-    let label_w =
-        ticks.iter().map(|t| pen.fonts.width(&tick_text(*t), 7.5, Weight::Regular)).fold(0.0f32, f32::max) + 6.0;
+    let label_w = labels.iter().map(|t| pen.fonts.width(t, 7.5, Weight::Regular)).fold(0.0f32, f32::max) + 6.0;
     let (px, pw) = (x + label_w, w - label_w);
     // Values at the bars' ends keep room above the highest bar and below the lowest.
     let at_ends = b.show_values && b.stacking == Stacking::None;
@@ -2052,9 +2067,9 @@ fn draw_bars(
     let bottom_room = if at_ends && lo < 0.0 { BAR_VALUE_ROOM } else { 0.0 };
     let (py, ph) = (y + top_room, chart_h - 18.0 - top_room - bottom_room);
     let sy = |v: f64| py + ph - ((v - lo) / (hi - lo)) as f32 * ph;
-    for t in &ticks {
+    for (t, label) in ticks.iter().zip(&labels) {
         pen.line(px, sy(*t), px + pw, sy(*t), GRID, 0.5);
-        pen.text_right(px - 4.0, sy(*t) + 2.5, 7.5, Weight::Regular, MUTED, &tick_text(*t));
+        pen.text_right(px - 4.0, sy(*t) + 2.5, 7.5, Weight::Regular, MUTED, label);
     }
     let slot = pw / n.max(1) as f32;
     let groups = if b.stacking == Stacking::None { drawn.len().max(1) } else { 1 };
@@ -2076,7 +2091,7 @@ fn draw_bars(
             let Some(v) = s.values.get(ci).copied().flatten() else { continue };
             if b.stacking == Stacking::None {
                 // Straight above the bar (below a negative one) while it fits the bar's slot.
-                let text = with_unit(number(v, lang), unit);
+                let text = styled(v, &s.style, at);
                 if pen.fonts.width(&text, BAR_VALUE_SIZE, Weight::Regular) <= step {
                     let ty = if v >= 0.0 { top - 3.0 } else { bottom + 8.0 };
                     pen.text_center(bx + bar_w / 2.0, ty, BAR_VALUE_SIZE, Weight::Regular, TEXT, &text);
@@ -2090,9 +2105,9 @@ fn draw_bars(
                 continue;
             }
             let text = if b.stacking == Stacking::Percent {
-                format!("{} %", number_with((to - from).abs(), 0, lang))
+                format!("{} %", number_with((to - from).abs(), 0, at.lang))
             } else {
-                with_unit(number(v, lang), unit)
+                styled(v, &s.style, at)
             };
             let tw = pen.fonts.width(&text, BAR_VALUE_SIZE, Weight::Regular);
             if tw + 4.0 <= bar_w && bottom - top >= 10.0 {
@@ -2147,17 +2162,7 @@ fn slice_path(cx: f32, cy: f32, r: f32, hole: f32, a0: f32, a1: f32) -> Option<P
 
 /// The pie (or ring) on the left, starting at the top and running clockwise, and beside it a
 /// legend with each slice's value and share.
-#[expect(clippy::too_many_arguments, reason = "a chart's place and what it needs to draw")]
-fn draw_pie(
-    pen: &mut Pen<'_, '_>,
-    slices: &[Slice],
-    donut: bool,
-    x: f32,
-    y: f32,
-    w: f32,
-    lang: ReportLanguage,
-    unit: Option<&str>,
-) {
+fn draw_pie(pen: &mut Pen<'_, '_>, slices: &[Slice], donut: bool, x: f32, y: f32, w: f32, at: At) {
     let total: f64 = slices.iter().map(|s| s.value).sum();
     let r = PIE_SIZE / 2.0 - 6.0;
     let (cx, cy) = (x + r + 4.0, y + r + 4.0);
@@ -2177,7 +2182,7 @@ fn draw_pie(
         let ly = y + 12.0 + 14.0 * i as f32;
         pen.rect(lx, ly - 6.0, 10.0, 7.0, s.color);
         let share = if total > 0.0 { s.value / total * 100.0 } else { 0.0 };
-        let value = format!("{} · {} %", with_unit(number(s.value, lang), unit), number_with(share, 1, lang));
+        let value = format!("{} · {} %", styled(s.value, &s.style, at), number_with(share, 1, at.lang));
         let value = pen.fonts.fit(&value, value_w, 8.0, Weight::Regular);
         let name = pen.fonts.fit(&s.name, lw - value_w - 30.0, 8.0, Weight::Regular);
         pen.text(lx + 15.0, ly, 8.0, Weight::Regular, TEXT, &name);
@@ -2185,12 +2190,12 @@ fn draw_pie(
     }
 }
 
-fn draw_stats(pen: &mut Pen<'_, '_>, stats: &[Stat], x: f32, y: f32, w: f32, lang: ReportLanguage, unit: Option<&str>) {
+fn draw_stats(pen: &mut Pen<'_, '_>, stats: &[Stat], x: f32, y: f32, w: f32, at: At) {
     let cell_w = w / 4.0;
     for (i, s) in stats.iter().enumerate() {
         let cx = x + cell_w * (i % 4) as f32;
         let cy = y + 58.0 * (i / 4) as f32;
-        let value = s.value.map_or_else(|| "–".to_string(), |v| with_unit(number(v, lang), unit));
+        let value = s.value.map_or_else(|| "–".to_string(), |v| styled(v, &s.style, at));
         let value = pen.fonts.fit(&value, cell_w - 10.0, 22.0, Weight::Semibold);
         pen.text(cx, cy + 24.0, 22.0, Weight::Semibold, PALETTE[i % PALETTE.len()], &value);
         let name = pen.fonts.fit(&s.name, cell_w - 10.0, 8.0, Weight::Regular);
@@ -2211,8 +2216,7 @@ fn draw_tables(
     y: f32,
     w: f32,
     h: f32,
-    zone: Tz,
-    lang: ReportLanguage,
+    at: At,
     words: &Words,
 ) {
     let (mut y, bottom) = (y, y + h);
@@ -2247,7 +2251,7 @@ fn draw_tables(
         let limit = part.frame.rows().min(max_rows);
         let rows = if tables.len() == 1 { lines.clone() } else { 0..limit.min(fit) };
         let last = tables.len() > 1 || rows.end >= limit;
-        draw_table(pen, part.frame, part.total, rows, last, x, y, w, zone, lang, words);
+        draw_table(pen, part, rows, last, x, y, w, at, words);
         y += th;
     }
     let more = more + tables.len() - shown;
@@ -2256,21 +2260,20 @@ fn draw_tables(
     }
 }
 
-/// The rows `rows` of `frame` under its header; the `last` part says what is left out.
+/// The rows `rows` of a table under its header; the `last` part says what is left out.
 #[expect(clippy::too_many_arguments, reason = "a table's place and what it needs to draw")]
 fn draw_table(
     pen: &mut Pen<'_, '_>,
-    frame: &Frame,
-    total: usize,
+    part: &TablePart<'_>,
     rows: Range<usize>,
     last: bool,
     x: f32,
     y: f32,
     w: f32,
-    zone: Tz,
-    lang: ReportLanguage,
+    at: At,
     words: &Words,
 ) {
+    let (frame, total, lang) = (part.frame, part.total, at.lang);
     let fields = frame.fields();
     // As many columns as fit at 70 points each.
     let max_cols = ((w / 70.0).floor() as usize).max(1);
@@ -2297,7 +2300,7 @@ fn draw_table(
         }
         for (c, f) in cols.iter().enumerate() {
             let cx = x + col_w * c as f32 + 4.0;
-            let text = cell(&f.values[r], f.field_type, zone, lang);
+            let text = styled_cell(&f.values[r], f.field_type, &part.styles[c], at);
             let text = pen.fonts.fit(&text, col_w - 8.0, 8.0, Weight::Regular);
             if is_numeric(f.field_type) {
                 pen.text_right(cx + col_w - 8.0, ry + 10.5, 8.0, Weight::Regular, TEXT, &text);
@@ -2697,7 +2700,6 @@ mod tests {
             kind: kind.into(),
             options: json!({}),
             field_config: Value::Null,
-            unit: None,
             content,
         }
     }
@@ -2979,7 +2981,100 @@ mod tests {
         assert_eq!(number(12.5, ReportLanguage::De), "12,5");
         assert_eq!(number(-0.01234, ReportLanguage::En), "-0.0123");
         assert_eq!(number(f64::NAN, ReportLanguage::En), "–");
-        assert_eq!(with_unit(number(5.0, ReportLanguage::De), Some("ms")), "5 ms");
+    }
+
+    /// What tables and the other panels write for a field under its options, as the UI does.
+    #[test]
+    fn values_follow_their_fields_unit_and_decimals() {
+        let config = look::FieldConfig::parse(&json!({
+            "defaults": { "unit": "bytes" },
+            "overrides": [
+                { "matcher": { "type": "name", "value": "last" }, "properties": { "unit": "percent", "decimals": 1 } },
+                { "matcher": { "type": "name", "value": "price" }, "properties": { "unit": "currency:EUR" } },
+                { "matcher": { "type": "name", "value": "iso" }, "properties": { "unit": "dateIso" } },
+                { "matcher": { "type": "name", "value": "seen" }, "properties": { "unit": "fromNow" } },
+                { "matcher": { "type": "name", "value": "cores" }, "properties": { "unit": "suffix:Kerne" } },
+                { "matcher": { "type": "name", "value": "bare" }, "properties": { "unit": null } },
+                { "matcher": { "type": "name", "value": "odd" }, "properties": { "unit": "furlongs" } }
+            ]
+        }));
+        let noon = 1_792_670_400_000i64; // 2026-10-22 12:00 UTC
+        let text = |name: &str, t: FieldType, v: Value, lang| {
+            let at = At { zone: chrono_tz::Europe::Berlin, lang, now: noon + 3 * HOUR };
+            let style = config.for_field(&field(name, t, vec![]), None).style;
+            styled_cell(&v, t, &style, at).replace('\u{a0}', " ")
+        };
+        use FieldType::{Date, Int64, Number, String as Text, Time};
+        use ReportLanguage::{De, En};
+        for (name, t, v, lang, expected) in [
+            ("size", Number, json!(1536), De, "1,5 KiB"),
+            ("size", Int64, json!("1536"), En, "1.5 KiB"),
+            ("last", Number, json!(85), De, "85,0 %"),
+            ("price", Number, json!(1234.5), De, "1.234,50 €"),
+            ("iso", Time, json!(noon), De, "2026-10-22T12:00:00.000Z"),
+            ("iso", Date, json!(1_772_323_200_000i64), De, "2026-03-01"),
+            ("seen", Time, json!(noon), De, "vor 3 Stunden"),
+            ("seen", Time, json!(noon), En, "3 hours ago"),
+            // A number unit says nothing about a time: it stays a time in the report's zone.
+            ("any", Time, json!(noon), De, "22.10.2026 14:00"),
+            ("any", Text, json!("1536"), De, "1536"),
+            ("any", Number, Value::Null, De, ""),
+            ("cores", Number, json!(7), De, "7 Kerne"),
+            // A suffix or no unit keeps every digit of a large whole number.
+            ("cores", Int64, json!("9007199254740993"), De, "9007199254740993 Kerne"),
+            ("bare", Int64, json!("9007199254740993"), De, "9007199254740993"),
+            // A unit nobody knows is never written; the default stays.
+            ("odd", Number, json!(1536), De, "1,5 KiB"),
+        ] {
+            assert_eq!(text(name, t, v, lang), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn every_panel_writes_its_units_into_the_file() {
+        let options = json!({
+            "defaults": { "unit": "bytes" },
+            "overrides": [
+                { "matcher": { "type": "name", "value": "Anteil" }, "properties": { "unit": "percent", "decimals": 1 } },
+                { "matcher": { "type": "name", "value": "Stand" }, "properties": { "unit": "fromNow" } }
+            ]
+        });
+        let with = |kind: &str, extra: Value, fields: Vec<Field>| PanelOut {
+            options: extra,
+            field_config: options.clone(),
+            ..panel("p", kind, kind, Content::Results(frame(fields)))
+        };
+        let names = || field("Name", FieldType::String, vec![json!("a"), json!("b")]);
+        let sizes = || field("Belegt", FieldType::Number, vec![json!(1536), json!(3072)]);
+        let share = || field("Anteil", FieldType::Number, vec![json!(85), json!(40)]);
+        let text = |p: PanelOut| render_all(vec![p], ReportLanguage::De).1;
+
+        let stand = field("Stand", FieldType::Time, vec![json!(T0 - 3 * HOUR), json!(T0 - 5 * HOUR)]);
+        let table = text(with("table", json!({}), vec![names(), sizes(), share(), stand]));
+        for expected in ["1,5KiB", "3KiB", "85,0%", "vor3Stunden"] {
+            assert!(table.contains(expected), "{expected}: {table}");
+        }
+        assert!(!table.contains("fromNow") && !table.contains("bytes"));
+        let stat = text(with("stat", json!({ "reducer": "last" }), vec![sizes(), share()]));
+        assert!(stat.contains("3KiB") && stat.contains("40,0%"), "{stat}");
+        let pie = text(with("piechart", json!({}), vec![names(), sizes()]));
+        assert!(pie.contains("1,5KiB·33,3%"), "{pie}");
+        let bar = text(with("bar", json!({ "showValues": true }), vec![names(), sizes()]));
+        assert!(bar.contains("1,5KiB") && bar.contains("3KiB"), "{bar}");
+        let times = field("time", FieldType::Time, vec![json!(T0), json!(T0 + HOUR)]);
+        let line = text(with("timeseries", json!({}), vec![times.clone(), sizes()]));
+        assert!(line.contains("KiB"), "{line}");
+        // The fonts hold no micro sign: it is spelled, not drawn as an empty box.
+        let small = field("Zeit", FieldType::Number, vec![json!(0.000_5)]);
+        let micro = PanelOut {
+            field_config: json!({ "defaults": { "unit": "s" } }),
+            ..panel("m", "table", "Zeiten", Content::Results(frame(vec![small])))
+        };
+        let micro = text(micro);
+        assert!(micro.contains("500us"), "{micro}");
+        // Two units on one axis: the axis states none.
+        let mixed = text(with("timeseries", json!({}), vec![times, sizes(), share()]));
+        assert!(!mixed.contains("KiB") && !mixed.contains('%'), "{mixed}");
     }
 
     #[test]
@@ -3231,7 +3326,12 @@ mod tests {
 
     #[test]
     fn stacked_bars_pile_up_by_sign_and_to_a_hundred() {
-        let series = |values: &[Option<f64>]| BarSeries { name: String::new(), values: values.to_vec(), color: TEXT };
+        let series = |values: &[Option<f64>]| BarSeries {
+            name: String::new(),
+            values: values.to_vec(),
+            color: TEXT,
+            style: Style::default(),
+        };
         let all = [series(&[Some(2.0), Some(1.0)]), series(&[Some(-1.0), None]), series(&[Some(6.0), Some(3.0)])];
         let none = bar_segments(&all, 2, Stacking::None);
         assert_eq!(none[1], [Some((0.0, -1.0)), None]);

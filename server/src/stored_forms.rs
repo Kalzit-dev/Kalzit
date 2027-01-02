@@ -41,6 +41,11 @@ const NEW: &[New] = &[
         since: "0.9.2",
         before: "does not know the table `start_views` (an addition, `migrations/additions`) and leaves it as it is",
     },
+    New {
+        form: "sso/saml.rs Asserted.picture",
+        since: "0.9.2",
+        before: "signs in without the picture: the form is not strict, and a row lives for the minutes of one sign-in",
+    },
     New { form: "shapes.rs Shape", since: "0.9.2", before: "only in the settings of `StoredView`" },
     New { form: "start/document.rs StoredBlock", since: "0.9.2", before: "as `StoredView`" },
     New { form: "start/document.rs StartGrid", since: "0.9.2", before: "as `StoredView`" },
@@ -72,6 +77,39 @@ const NEW: &[New] = &[
     New { form: "start/settings.rs LearnPart", since: "0.9.2", before: "as `StoredView`" },
     New { form: "start/settings.rs LearnSettings", since: "0.9.2", before: "as `StoredView`" },
     New { form: "start/settings.rs FirstStepsSettings", since: "0.9.2", before: "as `StoredView`" },
+    New {
+        form: "selection/settings.rs StoredSelection",
+        since: "0.9.2",
+        before: "does not know the table `dashboard_selection` (an addition) and leaves it as it is",
+    },
+    New { form: "selection/settings.rs StoredPanelSelection", since: "0.9.2", before: "as `StoredSelection`" },
+    New { form: "selection/settings.rs MatchBy", since: "0.9.2", before: "as `StoredSelection`" },
+    New { form: "selection/settings.rs Role", since: "0.9.2", before: "as `StoredSelection`" },
+    New { form: "selection/settings.rs Release", since: "0.9.2", before: "as `StoredSelection`" },
+    New { form: "selection/settings.rs ValueType", since: "0.9.2", before: "as `StoredSelection`" },
+    New { form: "selection/settings.rs Mapping", since: "0.9.2", before: "as `StoredSelection`" },
+    New {
+        form: "sign_in_page/mod.rs Texts",
+        since: "0.9.2",
+        before: "does not know the settings of the sign-in page's design, leaves them as they are and shows the \
+                 standard page",
+    },
+    New { form: "sign_in_page/mod.rs Localized", since: "0.9.2", before: "as `Texts`" },
+    New { form: "sign_in_page/mod.rs Focus", since: "0.9.2", before: "as `Texts`" },
+    New { form: "sign_in_page/mod.rs Link", since: "0.9.2", before: "as `Texts`" },
+    New { form: "sign_in_page/mod.rs OwnLink", since: "0.9.2", before: "as `Texts`" },
+    New { form: "sign_in_page/mod.rs Links", since: "0.9.2", before: "as `Texts`" },
+    New { form: "sign_in_page/mod.rs Banner", since: "0.9.2", before: "as `Texts`" },
+    New {
+        form: "sign_in_page/methods.rs Method",
+        since: "0.9.2",
+        before: "as `Texts`: shows every method that is set up, with its usual label",
+    },
+    New {
+        form: "sign_in_page/pages.rs TextPage",
+        since: "0.9.2",
+        before: "does not know the table `sign_in_pages` (an addition) and leaves it as it is",
+    },
 ];
 
 /// Strict types that are never stored: a file, or one type of it.
@@ -88,6 +126,8 @@ const NOT_STORED: &[&str] = &[
     "graph_hold/groups.rs SummaryRequest",
     "graph_hold/rows.rs",
     "reports/model.rs ReportInput",
+    "selection/settings.rs SentPanel",
+    "selection/settings.rs SentSelection",
     "shapes.rs",
     "start/document.rs SentBlock",
     "start/document.rs SentGrid",
@@ -111,6 +151,8 @@ const ALSO_STORED: &[&str] = &[
     "routes/playlists.rs Item",
     "routes/saml.rs Draft",
     "routes/sso.rs Draft",
+    "selection/settings.rs StoredPanelSelection",
+    "selection/settings.rs StoredSelection",
     // The results in snapshots.
     "shapes.rs QueryResult",
     "start/document.rs StoredView",

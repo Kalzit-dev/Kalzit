@@ -17,6 +17,7 @@ import {
 import { ORG_QUERY_KEY } from "../api/orgs";
 import { retryDelayMs, shouldRetryMutation, shouldRetryQuery } from "../api/retry";
 import { safeRedirect } from "../auth/redirect";
+import { staleTimeOf } from "./primePage";
 import { type AppRouter, createAppRouter } from "./router";
 
 export interface AppOptions {
@@ -85,6 +86,7 @@ export function createApp(options: AppOptions = {}): KalzitApp {
         retry: options.retry === false ? false : shouldRetryQuery,
         retryDelay: retryDelayMs,
         refetchOnWindowFocus: false,
+        staleTime: staleTimeOf,
       },
       mutations: {
         retry: options.retry === false ? false : shouldRetryMutation,

@@ -8,8 +8,8 @@ import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
 import { codeParts } from "../../lib/codeBreaks";
 import type { Setting } from "../admin/api";
-import { settingText } from "../admin/catalog";
 import { LoadState } from "../admin/components/Section";
+import { settingText } from "../admin/settingTexts";
 import {
   CORS_METHODS,
   type CorsAnswer,

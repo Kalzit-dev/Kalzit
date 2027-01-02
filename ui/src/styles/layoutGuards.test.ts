@@ -90,10 +90,10 @@ describe("layout guards", () => {
     }
   });
 
-  it("gives the data source list the whole width while its side panel is open", () => {
-    // Final UI run FR-1: pages are capped, but table and panel side by side need more room.
-    const open = ".page:has(.ds-list .ds-layout--drawer)";
-    expect(value("features/datasources/datasources.css", open, "max-width")).toEqual(["none"]);
+  it("gives a list in the settings all the room beside the section list", () => {
+    // Board FullWidth: settings and forms keep the content width until their parts fill it.
+    const list = '.settings-column[data-width="full"]';
+    expect(value("features/settings/settings.css", list, "max-width")).toEqual(["none"]);
   });
 
   it("fits Ask to the window on desktop, so the composer stays in view", () => {

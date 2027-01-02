@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { pieceSource } from "../../components/LazyPiece";
-import { expectConsoleOutput } from "../../test/console";
 import type { LinkedQueries } from "../analyses/LinkedQueries";
 import { LinkedQueriesPiece } from "./PanelEditor";
 
@@ -46,6 +45,5 @@ describe("the queries tab of a linked panel", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Linked Customers")).toBeTruthy();
     expect(alert.isConnected).toBe(false);
-    expectConsoleOutput(/could not be imported/);
   });
 });

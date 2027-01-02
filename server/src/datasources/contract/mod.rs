@@ -115,6 +115,9 @@ cases! {
     Shapes c16_shapes,
     /// The schema names a known table with its columns, or the known fields.
     Schema c17_schema,
+    /// A selection narrows a panel's stored query to exactly the rows it names, or the answer says
+    /// for each filter why not and holds every row (`selection`).
+    Selection c18_selection,
 }
 
 /// Where a case runs.
@@ -336,6 +339,11 @@ trait Endpoint: Send + Sync {
     /// in the list of nodes, or the spans of a trace.
     fn shaped(&self, shape: Shape) -> Vec<(Asked, Value)>;
 
+    /// Selections on known fields; for every kind that applies filters.
+    fn selections(&self) -> Vec<Selected> {
+        Vec::new()
+    }
+
     /// Sources whose schema is known.
     fn schemas(&self) -> Vec<(Source, Known)>;
 
@@ -355,6 +363,77 @@ struct Asked {
     source: Source,
     query: Value,
     range: (i64, i64),
+}
+
+/// A stored query, a field of its result, and what filters on the field answer: so many rows, or
+/// all of them with this reason why the source did not apply it.
+struct Selected {
+    asked: Asked,
+    key: &'static str,
+    /// The parameter an editor released the field on, for kinds whose queries take no filter.
+    parameter: Option<&'static str>,
+    /// Each filter without its key.
+    checks: Vec<(Value, Result<usize, &'static str>)>,
+}
+
+/// The selections of the SQL kinds, over a table with the columns `id`, `name` ("Österreich" and
+/// none) and `hoehe` (12.5 and 7.25). `keys` are `name` and `hoehe` as the engine spells them.
+fn sql_selections(table: &str, keys: [&'static str; 2], asked: impl Fn(String) -> Asked) -> Vec<Selected> {
+    let [name, hoehe] = keys;
+    let list = |operator: &str, values: Value| json!({ "operator": operator, "value": "", "values": values });
+    let plain = || asked(format!("SELECT id, name, hoehe FROM {table} WHERE $__filter"));
+    vec![
+        Selected {
+            asked: plain(),
+            key: name,
+            parameter: None,
+            checks: vec![
+                (json!({ "operator": "=", "value": "Österreich" }), Ok(1)),
+                (json!({ "operator": "=", "value": "x' OR '1'='1" }), Ok(0)),
+                (list("in", json!(["Österreich", "x' OR '1'='1"])), Ok(1)),
+                (list("in", json!(["\\' OR 1=1 -- ", "') OR 1=1 --", "\" OR \"\"=\""])), Ok(0)),
+                (list("in", json!([null])), Ok(1)),
+                (list("in", json!([null, "Österreich"])), Ok(2)),
+                (list("not_in", json!(["Österreich"])), Ok(1)),
+                (list("not_in", json!([null])), Ok(1)),
+                (list("not_in", json!([null, "Österreich"])), Ok(0)),
+                (json!({ "operator": "=~", "value": ".*" }), Err("sql.filter_operator")),
+            ],
+        },
+        Selected {
+            asked: plain(),
+            key: hoehe,
+            parameter: None,
+            checks: vec![
+                (list("between", json!(["7.25", "12.5"])), Ok(1)),
+                (
+                    json!({ "operator": "between", "value": "", "values": ["7.25", "12.5"], "upperIncluded": true }),
+                    Ok(2),
+                ),
+                (list("in", json!(["7.25", "12.5"])), Ok(2)),
+            ],
+        },
+        // The result's `name` is not the column `name`, which the result does not show.
+        Selected {
+            asked: asked(format!("SELECT id, 'gezeigt' AS name FROM {table} WHERE $__filter")),
+            key: name,
+            parameter: None,
+            checks: vec![(list("in", json!(["Österreich"])), Err("sql.filter_not_plain"))],
+        },
+        // A filter in `WHERE` would choose the rows before they are added up.
+        Selected {
+            asked: asked(format!("SELECT id, SUM(hoehe) AS hoehe FROM {table} WHERE $__filter GROUP BY id")),
+            key: hoehe,
+            parameter: None,
+            checks: vec![(list("between", json!(["7.25", "12.5"])), Err("sql.filter_not_plain"))],
+        },
+        Selected {
+            asked: asked(format!("SELECT id, name FROM {table}")),
+            key: name,
+            parameter: None,
+            checks: vec![(list("in", json!(["Österreich"])), Err("sql.filter_missing"))],
+        },
+    ]
 }
 
 /// An hour, for kinds whose answer does not depend on it.

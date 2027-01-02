@@ -11,7 +11,7 @@ accessibility:
   - term: "On a phone"
     text: "A dialog fills the screen. A short question with `fit`, such as every `ConfirmDialog`, is a sheet at the lower edge, as tall as its content."
   - term: "Typed input"
-    text: "Escape and the Back button keep what was typed, and say so. Cancel and the X discard it."
+    text: "Escape and the Back button keep what was typed, and say so. Cancel and the X discard it. With `locked`, while a change that cannot be taken back is on its way, Escape, the Back button and the X wait for the answer."
 rules:
   - do:
       code: 'footer={<><Button onClick={close}>Cancel</Button><Button variant="primary">Rename</Button></>}'

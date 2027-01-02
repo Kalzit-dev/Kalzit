@@ -1,22 +1,9 @@
 @layer features {
   /*
    * The AI calls after the board docs/design/blueprint/AI.dc.html (frames 7 to 9): the tools in
-   * Explore's query header, the answer card with its states, the first-use notice. Tokens only;
+   * the frame of Explore's editor, the answer card with its states, the first-use notice. Tokens only;
    * the sparkle mark is neutral, and nothing is framed in an accent or status color.
    */
-  .ai-tools {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .ai-tools__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
   .ai-tools__limit {
     color: var(--text-muted);
     font-size: var(--font-size-xs);
@@ -25,11 +12,8 @@
   .ai-tools__ask {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
   }
 
   .ai-tools__request {
@@ -40,7 +24,8 @@
 
   .ai-tools__ask-actions {
     display: flex;
-    gap: var(--space-1);
+    align-items: center;
+    gap: var(--space-2);
   }
 
   .ai-answer {
@@ -176,5 +161,37 @@
   .ai-notice__once {
     color: var(--text-muted);
     font-size: var(--font-size-xs);
+  }
+
+  /*
+   * In the frame of the editor (board Explore091, frame 4b): parts of that frame, no box in the
+   * box. A hairline parts the request from the answer.
+   */
+  .ai-answer--framed {
+    gap: var(--space-2);
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+
+  .ai-tools__ask + .ai-answer--framed {
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  .ai-answer--framed > :is(.ai-answer__head, .ai-answer__body, .ai-answer__actions) {
+    padding: 0;
+    border: 0;
+  }
+
+  /* At most 16 lines; the last ones fade where there is more. */
+  .ai-answer__clamp {
+    max-height: 16lh;
+    overflow: clip;
+  }
+
+  .ai-answer__clamp--cut {
+    mask-image: linear-gradient(var(--text) calc(100% - 2lh), transparent);
   }
 }

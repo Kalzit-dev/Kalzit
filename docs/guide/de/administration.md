@@ -24,8 +24,15 @@ Server-Admins, `/admin/server/<abschnitt>`). Deine eigenen Einstellungen stehen 
 Öffne deinen Namen unten in der Seitenleiste, dann **Dein Konto** (öffnet **Konto** >
 **Profil und Sprache**):
 
-- **Profil**: dein Name (gilt, sobald du das Feld verlässt, mit Rückgängig); die E-Mail-Adresse
-  ändert ein Server-Admin.
+- **Profilbild** (wenn der Server Bilder erlaubt): **Bild hochladen** nimmt eine Datei als PNG, JPEG
+  oder WebP, dann wählst du den runden Ausschnitt: mit Ziehen, mit dem Schieberegler oder mit den
+  Pfeiltasten, **Bild auf** und **Bild ab**. Oder du nimmst unter **Oder wähle eins von unseren** eines
+  der eigenen Bilder von Kalzit, Mineralien und Tiere. Es gilt sofort, mit Rückgängig; **Entfernen** bringt deine
+  Initialen zurück oder das Bild deines Anmeldedienstes. Kalzit behält nur eine kleine Kopie, in
+  der eigenen Datenbank.
+- **Profil**: dein Name und deine **Aufgabe**, ein kurzer Satz, den andere sehen, wenn sie auf dein
+  Bild zeigen (beide gelten, sobald du das Feld verlässt, mit Rückgängig); die E-Mail-Adresse ändert
+  ein Server-Admin.
 - **Sprache und Region**: **Sprache**, **Regionales Format**, **Zeitzone** (für Achsen, Tabellen
   und Zeitpläne) und **Woche beginnt am**. Ein eigenes regionales Format ist als geändert
   markiert, nennt die Vorgabe deiner Organisation und hat **Zurücksetzen**.
@@ -91,6 +98,8 @@ Organisation kann ihre nur senken.
   ein Mitglied nur ändern oder entfernen, wenn du dessen Rechte selbst hast.
 - Das Menü eines Mitglieds (**Mehr zu …**) hat **Passwort-Link senden**: Das Mitglied bekommt
   dieselbe E-Mail wie mit **Passwort vergessen?**. Dafür braucht Kalzit einen Mailserver.
+  **Profilbild entfernen…** nimmt ein Bild weg, das nicht gezeigt werden soll; die Person liest das
+  in ihrem Konto.
 - Die Liste zeigt, woher jede Mitgliedschaft kommt (eine Einladung, von Hand hinzugefügt, SCIM
   oder eine Gruppe eines Anbieters), und markiert Server-Admins und technische Konten
   (**Technisch**). **Mit Entfernten** listet von Hand entfernte Personen, die noch in einer Gruppe
@@ -260,10 +269,10 @@ findet und zu ihr springt; jeder Abschnitt und jede Einstellung hat eine eigene 
   der zweite Faktor), Registrierung, Sitzungen und Sicherheit, Regeln für Konten, Allgemein,
   Darstellung und Marke, Netzwerk und HTTPS, Ausgehende Verbindungen ([HTTPS](https.md),
   [Reverse Proxy](reverse-proxy.md)), CORS, E-Mail, Datenquellen und Ziele, Graph, Karte, Teilen,
-  Alerting, Berichte, KI ([KI](ai.md)), Plugins ([Plugins](plugins.md)), Speicher und
+  Zusammenarbeit, Alerting, Berichte, KI ([KI](ai.md)), Plugins ([Plugins](plugins.md)), Speicher und
   Aufbewahrung, Kontingente, Sicherungen ([Sichern und wiederherstellen](backup.md)), Updates,
   Export und Import und Über Kalzit. **Verwaltung** > **Organisation**: Allgemein, Teilen,
-  Alerting, Berichte, KI, Graph, Plugins und Apps. **Konto**: Profil und Sprache, Anmeldung und
+  Zusammenarbeit, Alerting, Berichte, KI, Graph, Plugins und Apps. **Konto**: Profil und Sprache, Anmeldung und
   Sicherheit ([Anmeldung und Sicherheit](account-security.md)), Tastenkürzel und Meine Freigaben.
 
 ![Verwaltung > Server > Darstellung und Marke](../../screenshots/settings-dark.png)
@@ -316,8 +325,29 @@ Zeitzone, ersten Wochentag und regionales Format setzen oder dem Server folgen (
 das ändern nur Org-Admins, und jede Person kann auf der Kontoseite trotzdem ihr eigenes
 Format wählen.
 
-Die **Anmeldeseite** kann einen eigenen **Begrüßungstext** (bis zu 280 Zeichen) und einen
-**Hinweis** (bis zu 2.000) zeigen, mit Fett, Kursiv und Links.
+### Anmeldeseite
+
+**Verwaltung > Server > Anmeldeseite** gestaltet die Seiten vor der Anmeldung, mit einer Vorschau
+daneben (auf dem Telefon hinter **Vorschau zeigen**). Jede Änderung gilt sofort und lässt sich
+rückgängig machen. Alles hier ist öffentlich sichtbar.
+
+- **Bild und Farben**: ein eigenes Bild (PNG, JPEG oder WebP bis 2 MB und 4.096 Pixel je Kante) mit
+  Schwerpunkt und Abdunkeln, dazu Akzentfarbe und hell oder dunkel nur für diese Seiten. Das Bild
+  liegt in Kalzits Datenbank; Ort, Kamera und andere Angaben in der Datei werden entfernt. Eine
+  Farbe mit zu wenig Kontrast nimmt Kalzit nicht an.
+- **Aufbau**: Formular links, mittig oder rechts; Bild daneben, dahinter oder gar nicht; Größe und
+  Platz des Logos.
+- **Inhalt und Links**: Impressum, Datenschutz, Support und bis zu zwei eigene Links im Fuß, bis zu
+  fünf eigene Textseiten, eine Ankündigung mit Ende (höchstens 90 Tage) und die Texte auf Deutsch
+  und Englisch. Fehlt ein Text in einer Sprache, zeigt die Seite den in der anderen. **Begrüßungstext**
+  (bis zu 280 Zeichen) und **Hinweis** (bis zu 2.000) können fett, kursiv und Links enthalten.
+- **Anmeldewege**: Reihenfolge, Beschriftung und was auf der Seite steht. Einen Weg nicht zu zeigen
+  ist kein Schutz: Wer die Adresse kennt, meldet sich weiter damit an. Abschalten geht unter
+  **Anmeldung**. Der letzte Weg lässt sich nicht entfernen, und `/anmelden/lokal` ist immer
+  erreichbar ([wenn die Anmeldung nicht geht](account-security.md)).
+
+Gehst du auf Version 0.9.1 zurück, zeigt sie wieder ihre eigene Anmeldeseite mit allen Wegen und
+deinem Text in der Standardsprache; deine Gestaltung bleibt gespeichert.
 
 Auf Bildschirmen ab 1024 px Breite steht neben dem Anmeldeformular eine Fläche mit einem Bild: ein
 Kalzit-Kristall mit den Linien einer Tabelle, eines Dokuments und eines Graphen. Hinter dem
@@ -330,6 +360,39 @@ und zeigt nur deinen Hinweis oder die Zeile zum Produkt. Die Änderung gilt sofo
 rückgängig machen. Auf einem Server mit eigenem Produktnamen oder Logo ist das Bild blasser
 gezeichnet. Schmale Bildschirme, die Darstellung „Hoher Kontrast“ und die erzwungenen Farben des
 Betriebssystems zeigen es nie.
+
+### Zusammenarbeit
+
+**Verwaltung** > **Server** > **Zusammenarbeit** legt fest, was Menschen voneinander sehen. Alles
+ist aus, bis ein Server-Admin es einschaltet.
+
+- **Eigene Profilbilder erlauben**: Jede Person kann ein Bild von sich hochladen. Aus heißt: Kalzit
+  zeigt überall die Initialen; gespeicherte Bilder bleiben erhalten.
+- **Bild vom Anmeldedienst übernehmen**: Der Server holt es, wenn sich eine Person über OpenID
+  Connect, SAML oder LDAP anmeldet. Ein selbst hochgeladenes Bild geht vor.
+- **Größte Bilddatei**: 100 kB bis 20 MB.
+- **Anwesenheit zeigen**: Im Kopf eines Dashboards steht, wer es gerade offen hat
+  ([Wer gerade da ist](dashboards.md#wer-gerade-da-ist)). Kalzit speichert davon nichts.
+- **Untätig nach (Minuten)**: So lange nach der letzten Eingabe gilt eine Person als untätig.
+- **Live-Verbindungen**: So viele hält ein Server gleichzeitig, alle Personen zusammen. Jedes Fenster
+  mit einem offenen Dashboard braucht eine, solange Anwesenheit an ist; weitere Fenster arbeiten
+  ohne Anwesenheit und ohne Live-Aktualisierung.
+
+- **Kommentare**: Dashboards und einzelne Panels lassen sich kommentieren
+  ([Kommentare](dashboards.md#kommentare)). Aus heißt: Kommentare bleiben gespeichert und werden nicht
+  gezeigt.
+- **Wer kommentieren darf (neue Organisationen)**: Bei **Ansehen** kommentieren alle, die das
+  Dashboard lesen dürfen, bei **Bearbeiten** nur, wer es ändern darf. Bestehende Organisationen
+  behalten ihre Einstellung.
+- **Erledigte Kommentare löschen nach (Tagen)**: 0 behält sie.
+
+Eine Organisation stellt **Wer kommentieren darf** für sich ein; Zurücksetzen führt zum Wert des
+Servers. Kommentieren braucht außerdem das Recht `comments:write`. Eigene Rollen von vor Version 0.9.2
+haben es nicht: Die Liste der Rollen kennzeichnet sie, und auf der Seite der Rolle gibst du es ihnen.
+
+Eine Organisation kann Bilder, Anwesenheit und Kommentare für ihre Mitglieder abschalten, unter **Verwaltung** >
+**Organisation** > **Zusammenarbeit**. In E-Mails, Berichten und öffentlichen Links erscheint nie
+ein Bild.
 
 ### Ausgehende Verbindungen
 

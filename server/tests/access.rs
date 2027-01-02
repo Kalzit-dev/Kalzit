@@ -260,6 +260,15 @@ impl TestApp {
     }
 
     /// Audit actions in the order they were written.
+    /// Changes a setting of the list at `list` (`/api/admin/settings`, or an organization's).
+    async fn set(&self, list: &str, key: &str, value: Value, who: &Session) {
+        let all = self.get(list, who).await;
+        let version =
+            all.body["items"].as_array().unwrap().iter().find(|s| s["key"] == key).unwrap()["version"].clone();
+        let r = self.patch(&format!("{list}/{key}"), json!({ "value": value, "version": version }), who).await;
+        assert_eq!(r.status, StatusCode::OK, "{key}: {}", r.body);
+    }
+
     async fn audit_actions(&self) -> Vec<String> {
         let rows: Vec<(String,)> = sqlx::query_as("SELECT action FROM audit_events ORDER BY created_at, id")
             .fetch_all(&self.state.db)
@@ -926,8 +935,12 @@ async fn server_admins_read_an_account_filter_the_list_and_end_its_sessions() {
     let r = t.delete(&sessions, &admin).await;
     assert_eq!((r.status, r.code()), (StatusCode::FORBIDDEN, "confirmation_required"), "{}", r.body);
     t.confirm_factor(&admin).await;
-    // One session: the newest (Ada's second browser) ends, the first stays.
+    // One session: the newest (Ada's second browser) ends, the first stays. Her open windows check
+    // at once whether theirs is the one.
+    let window = t.state.live.admit(&ada.user_id, "elsewhere", 10).unwrap();
+    let woken = async || tokio::time::timeout(std::time::Duration::from_secs(5), window.wake.notified()).await.is_ok();
     assert_eq!(t.delete(&one, &admin).await.status, StatusCode::NO_CONTENT);
+    assert!(woken().await);
     assert_eq!(t.get("/api/me", &ada2).await.status, StatusCode::UNAUTHORIZED);
     assert_eq!(t.get("/api/me", &ada).await.status, StatusCode::OK);
     assert_eq!(t.delete(&one, &admin).await.status, StatusCode::NOT_FOUND);
@@ -939,6 +952,7 @@ async fn server_admins_read_an_account_filter_the_list_and_end_its_sessions() {
     t.login("ada@example.de").await;
     let r = t.delete(&sessions, &admin).await;
     assert_eq!((r.status, &r.body), (StatusCode::OK, &json!({ "ended": 2 })), "{}", r.body);
+    assert!(woken().await);
     assert_eq!(t.get("/api/me", &ada).await.status, StatusCode::UNAUTHORIZED);
     assert_eq!(t.get(&sessions, &admin).await.body["items"], json!([]));
     assert_eq!(t.get("/api/me", &admin).await.status, StatusCode::OK);
@@ -2031,3 +2045,9 @@ async fn store_org_setting(state: &kalzit::app::AppState, org: &str, key: &str, 
     .unwrap();
     kalzit::settings::cache(state).invalidate(Some(org));
 }
+
+#[path = "access/profiles.rs"]
+mod profiles;
+
+#[path = "access/comments.rs"]
+mod comments;

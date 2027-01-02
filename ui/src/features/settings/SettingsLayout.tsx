@@ -43,6 +43,7 @@ import { useCrumbTitle } from "../../shell/crumbTitle";
 import { usePhone } from "../../styles/breakpoints";
 import { canOpenAdministration } from "../admin/visibility";
 import {
+  columnWidth,
   FRAME_SECTIONS,
   type FrameSection,
   framePath,
@@ -308,7 +309,7 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
           )}
           {body === null ? null : (
             <div className="settings-main">
-              <div className="settings-column" data-width={current?.width ?? "settings"}>
+              <div className="settings-column" data-width={columnWidth(pathname)}>
                 {body}
               </div>
             </div>

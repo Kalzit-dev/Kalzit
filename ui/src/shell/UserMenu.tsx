@@ -6,7 +6,6 @@ import { forgetAccountData, logout, type Me, meQuery } from "../api/auth";
 import { isApiError } from "../api/client";
 import { FormAlert } from "../components/FormAlert";
 import { Icon } from "../components/Icon";
-import { initialsOf } from "../components/initials";
 import {
   Menu,
   MenuAccount,
@@ -20,11 +19,12 @@ import { MenuAnchor, MenuTrigger } from "../components/MenuAnchor";
 import { LANGUAGES, useI18n } from "../i18n/i18n";
 import { clearChoice } from "../lib/localChoice";
 import { showErrorToast } from "../lib/toasts";
+import { PersonAvatar } from "../people/PersonAvatar";
 import { usePreferenceChange } from "../preferences/preferences";
 import { THEMES, useTheme } from "../theme/theme";
 import { mayLeave } from "./mayLeave";
 import { apiErrorText } from "./shellErrors";
-import { useHelpEntries } from "./TopBar";
+import { useHelpEntries, useLegalEntries } from "./TopBar";
 import { useMenuButton } from "./useMenuButton";
 
 /**
@@ -58,6 +58,8 @@ export function UserMenu({
   const languageLabelId = useId();
   const helpLabelId = useId();
   const help = useHelpEntries();
+  const legal = useLegalEntries();
+  const legalLabelId = useId();
 
   // Theme and language are preferences of the account, so they follow the user to other browsers.
   const change = usePreferenceChange(me.id, {
@@ -119,9 +121,7 @@ export function UserMenu({
           // The rail shows only the avatar; the name is the tooltip there.
           title={rail ? me.name : undefined}
         >
-          <span className="user-button__avatar" aria-hidden="true">
-            {initialsOf(me.name)}
-          </span>
+          <PersonAvatar id={me.id} name={me.name} title={rail ? me.name : undefined} />
           <span className="user-button__text">
             <span className="user-button__name truncate" title={me.name}>
               {me.name}
@@ -183,6 +183,18 @@ export function UserMenu({
                     />
                   ))}
                 </MenuGroup>
+                {legal.length === 0 ? null : (
+                  <MenuGroup labelId={legalLabelId} label={t("access.legal.label")}>
+                    {legal.map((entry) => (
+                      <MenuItem
+                        key={entry.key}
+                        icon={entry.icon}
+                        label={entry.label}
+                        onSelect={() => choose(entry.onSelect)}
+                      />
+                    ))}
+                  </MenuGroup>
+                )}
                 <MenuSeparator />
               </>
             ) : null}

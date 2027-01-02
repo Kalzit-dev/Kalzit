@@ -153,13 +153,13 @@ Guards that keep this airtight:
 
 - **Permission** = action on a resource type: `dashboards:read|write|delete|share|public`,
   `folders:read|write|permissions`, `datasources:query|read|write|permissions`,
-  `analyses:read|write`, `data:export`, `annotations:write`, `teams:read|write|members`,
+  `analyses:read|write`, `data:export`, `annotations:write`, `comments:write` (docs/api/comments.md), `teams:read|write|members`,
   `users:read|invite|write`, `roles:read|write`, `serviceaccounts:write`, `audit:read`,
   `plugins:configure`, `settings:read|write`, `provisioning:read|write`, `org:write|delete`, `alerts:read|write|contacts`
   (docs/api/alerting.md), `reports:read|write` (docs/guide/reports.md). Installing plugins is a server
   action for server admins, not an organization permission.
 - **Built-in roles** (pinned by a test, so a new permission is granted only by an explicit edit):
-  - `viewer`: `dashboards:read`, `folders:read`, `analyses:read`, `teams:read`, `alerts:read`. Viewers do not
+  - `viewer`: `dashboards:read`, `folders:read`, `analyses:read`, `comments:write`, `teams:read`, `alerts:read`. Viewers do not
     run their own queries; the panel query route runs the stored queries of a dashboard they may
     read.
   - `editor`: viewer plus `dashboards:write|delete|share`, `folders:write`,
@@ -1830,6 +1830,9 @@ availability is the operator's. SQLite serves one server (`db::InstanceLock`, "S
   - through a queue from synchronous code (`Cluster::publish`, flushed by `cluster::stop` before
     the lease is handed over): `DataSources::forget`, `RightsBump` when a request was dropped
     mid-change.
+  - without a row, as the text of the notification (`cluster::Signal`): who is present on a dashboard
+    changed, a person's live connections are to be checked, a comment thread changed. Nothing keeps these; a server that
+    misses one finds out at its next heartbeat or check.
   A dedicated `PgListener` connection wakes the reader, which reads the rows newer than the
   newest it saw less 30 s (a transaction that commits late may make its row visible after newer
   ones; ids already applied are skipped) every 5 s anyway, and every second while the listener
@@ -2080,6 +2083,10 @@ Numbered and never edited after release (`engineering/data-and-apis.md`).
 | 0028 | second factor: app keys, passkeys, recovery codes, lockouts, half-signed-in states; sessions' confirmation and ceremonies | m5/two-factor |
 | additions 0001 | stars of saved analyses (docs/api/analyses.md) | feat/analysis-stars |
 | additions 0002 | views of the start page (docs/api/start.md) | feat/start-views |
+| additions 0003 | picture and own text pages of the sign-in page (docs/api/sign-in-page.md) | feat/signin-design-server |
+| additions 0005 | profile pictures and tasks (docs/api/profiles.md) | feat/profile-pictures-server |
+| additions 0006 | who has a dashboard open, between servers (docs/api/live.md) | feat/presence-server |
+| additions 0007 | comments and their mentions (docs/api/comments.md) | feat/comments-server |
 
 ## M1 work streams
 
@@ -2262,17 +2269,17 @@ through `settings::get`; new registry entries are requested from the orchestrato
   `server tests`, `plugins`, `postgres`, `ldap`, `acme`, `datasources`, `datasources-sql-kv` (Graphite, Redis,
   Oracle and ClickHouse's native protocol), `datasources-more` and `update-rights` (the privilege
   switch of the update command line, run with sudo against a `kalzit` account) need `server`,
-  `docker` and `packages` (x64 and arm64) need `docker`, `ui checks` needs `ui`, `e2e tests`
-  and `visual comparison` need `e2e`, `sdk`, `devkit`, `roadmap` and `site-ui` their own flags, `devgen` its flag or `server` or
+  `docker` and `packages` (x64 and arm64) need `docker`, `ui checks` needs `ui`, `e2e build`
+  and with it `e2e tests` and `visual comparison` need `e2e`, `sdk`, `devkit`, `roadmap` and `site-ui` their own flags, `devgen` its flag or `server` or
   `ui`, `audit` needs `audit`, and `msi` (the Windows installer built and installed on the runner,
   `.github/scripts/msi-test.ps1`) needs `installer`. A job whose area did not change is skipped
   through its job-level condition and boots no runner; GitHub counts a skipped job as passed,
   also for a required check (`postgres`, `datasources`, `audit`). A draft pull request also
-  holds back `e2e tests`, `visual comparison`, the three data source jobs, `msi`, `docker` and `packages` until it is
+  holds back `e2e build`, `e2e tests`, `visual comparison`, the three data source jobs, `msi`, `docker` and `packages` until it is
   marked ready for review (`ready_for_review` starts a new run). A matrix job skipped as a whole
   reports one check without the matrix value, so the required `server (<os>)`, `ui (<os>)` and
   `e2e (<os>)` are small jobs at the end of `ci.yml` that follow the matrix jobs (`e2e (<os>)`
-  also the visual comparison): on a pull
+  also the builds and the visual comparison): on a pull
   request they are skipped unless the jobs they follow failed (then they fail), in the queue, on
   `main` and in a manual run they always run and pass only when the jobs they follow passed.
   They print `Required check summary: ...`, which the devkit's CI classifier reads as a check

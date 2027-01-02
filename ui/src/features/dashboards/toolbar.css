@@ -225,8 +225,23 @@
       display: contents;
     }
 
-    .dash-toolbar--panel .dash-toolbar__start:has(> .player) {
+    /* A playlist's buttons take a line of their own below it, as under the dashboard's row. */
+    .dash-toolbar--panel:has(.player) {
       flex-wrap: wrap;
+    }
+
+    .dash-toolbar--panel .dash-toolbar__start:has(> .player) {
+      display: contents;
+    }
+
+    .dash-toolbar--panel .player {
+      flex: 1 1 100%;
+      order: 1;
+    }
+
+    /* From nothing up to the room the others leave, so the range never wraps them away. */
+    .dash-toolbar--panel:has(.player) .tip-anchor:has(.time-picker__button) {
+      flex-basis: 0;
     }
 
     .dash-toolbar__filter {
@@ -238,6 +253,11 @@
       flex: 1 1 100%;
       order: -2;
     }
+  }
+
+  /* Around a control only for the code: no box of its own. */
+  .dash-toolbar__part {
+    display: contents;
   }
 
   /*
@@ -357,6 +377,30 @@
         var(--space-sticky-bottom)
       )
     );
+  }
+
+  /* The comments: the kit's drawer as a column, no wider than it is anywhere else. */
+  .dash-sheet--comments > * {
+    flex: 1;
+    min-width: 0;
+    /* Stretched to the sheet, which ends with the window; 100% of no height would be its own. */
+    height: auto;
+  }
+
+  /*
+   * Where the panels need the width themselves, the comments lie over their end instead of taking
+   * a column from them (board Together092: 1280 px).
+   */
+  @media (width < 100rem) {
+    .dash-canvas:has(> .dash-sheet--comments) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dash-sheet--comments {
+      grid-column: 1;
+      justify-self: end;
+      width: min(var(--size-drawer), 50%);
+    }
   }
 
   .dash-inspector {
@@ -729,8 +773,8 @@
    * With room (not on a phone) the row stays one row, as on the blueprint: the filters at their
    * own width on the left, the tools together at the right. The filters ask for the width they
    * have in one line and no more, so one or two of them never push the tools away; without room
-   * for both, the tools drop to a row of their own, still at the right, and the filters wrap in
-   * theirs.
+   * for both, the filters get a row of their own below the tools, which stay at the top right
+   * (board DashboardTopbar, frame 5).
    */
   @media (width >= 48rem) {
     .dash-toolbar {
@@ -748,6 +792,32 @@
       flex-wrap: wrap;
       min-height: var(--control-height);
       margin-inline-start: auto;
+      /* After the filters in one line, whichever comes first in the document (useSameRows). */
+      order: 1;
+    }
+
+    /* Reversed, a second line is above the first; "end" is then the top of a line. */
+    .dash-toolbar:not(.dash-toolbar--panel) {
+      flex-wrap: wrap-reverse;
+      align-items: flex-end;
+    }
+
+    /*
+     * Editing: the tools take what the filters leave and fold to it (EditTools.tsx). Below the
+     * width of their shortest form the filters go to their own row.
+     */
+    .dash-toolbar:has(> .dash-toolbar__tools--edit) > .dash-toolbar__start {
+      flex: 0 1 auto;
+    }
+
+    .dash-toolbar__tools--edit {
+      flex: 1 1 var(--size-edit-tools);
+      /* As high as the view's split buttons with their frame, also where none is in the row. */
+      min-height: calc(var(--control-height) + 2 * var(--border-width));
+    }
+
+    .dash-toolbar[data-stacked] > .dash-toolbar__tools--edit {
+      flex-basis: 100%;
     }
   }
 

@@ -181,10 +181,13 @@ export function keyMatcher(allKeys) {
   };
 }
 
-/** The area a key belongs to: its first segment, or core for the shared keys. */
+/**
+ * The area a key belongs to: its first two segments where they name one (`admin.settings`), else
+ * its first segment, or core for the shared keys.
+ */
 export function areaOfKey(key, areas) {
-  const prefix = key.split(".")[0] ?? "";
-  return areas.has(prefix) ? prefix : "core";
+  const [first = "", second = ""] = key.split(".");
+  return [`${first}.${second}`, first].find((name) => areas.has(name)) ?? "core";
 }
 
 /**
@@ -229,7 +232,11 @@ export function analyze({ files = readSources(), catalogs = readCatalogs() } = {
   const graph = moduleGraph(files);
   const match = keyMatcher(allKeys);
   const usage = new Map();
-  for (const [name, module] of graph) usage.set(name, match(module.strings, module.templates));
+  for (const [name, module] of graph) {
+    // The name of an area (`admin.settings` in areas.ts) is no use of its keys.
+    const strings = module.strings.filter((text) => !areas.has(text));
+    usage.set(name, match(strings, module.templates));
+  }
   const start = staticClosure(graph, [ENTRY]);
   const startKeys = new Set();
   for (const name of start) {
@@ -448,7 +455,7 @@ export function nestCatalog(texts) {
 }
 
 // A catalog file: src/i18n/<lang>/<area>.json or src/i18n/<lang>/start/<area>.json.
-const CATALOG_FILE = /[\\/]src[\\/]i18n[\\/](de|en)[\\/](start[\\/])?\w+\.json$/;
+const CATALOG_FILE = /[\\/]src[\\/]i18n[\\/](de|en)[\\/](start[\\/])?[\w.]+\.json$/;
 
 /**
  * The Vite plugin that stores every catalog file as a tree (`nestCatalog`); i18n.ts, de.ts and

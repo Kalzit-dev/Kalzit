@@ -1,6 +1,6 @@
 import type { MessageKey } from "../../i18n/i18n";
 import type { OrgPermissions } from "../../org/useOrg";
-import { findSection, type SettingsAccess } from "./sections";
+import { ALL_SECTIONS, findSection, type SettingsAccess } from "./sections";
 
 /**
  * The two places of the settings (board SettingsRedesign2, frames 3 and 16, step 1): Konto for
@@ -12,8 +12,12 @@ import { findSection, type SettingsAccess } from "./sections";
 
 export type Level = "org" | "server" | "account";
 
-/** How wide the content column is: 44rem for settings, 72rem for lists and tables (D10). */
-export type ColumnWidth = "settings" | "list";
+/**
+ * How wide the content column is: the whole room for lists and tables (`full`, board FullWidth);
+ * settings and the pages between the two (`list`: usage, updates, plugins, apps) keep the content
+ * width until their own parts fill it.
+ */
+export type ColumnWidth = "settings" | "list" | "full";
 
 export interface FrameSection {
   level: Level;
@@ -49,7 +53,7 @@ const inOrg =
 
 /** The rule of a settings section, so the list and the section page share it. */
 function settingsVisible(id: string): (access: SettingsAccess) => boolean {
-  const section = findSection(id);
+  const section = ALL_SECTIONS.find((candidate) => candidate.id === id);
   if (section === undefined) {
     throw new Error(`unknown settings section ${id}`);
   }
@@ -84,14 +88,14 @@ const SERVER_BASICS: MessageKey = "settings.frame.group.basics";
 const SERVER_FEATURES: MessageKey = "settings.frame.group.features";
 const SERVER_OPERATIONS: MessageKey = "settings.frame.group.operations";
 
-export const FRAME_SECTIONS: readonly FrameSection[] = [
+const ALL_FRAME_SECTIONS: readonly FrameSection[] = [
   // Verwaltung > Organisation: people and permissions, settings, operations.
   {
     level: "org",
     slug: "members",
     group: ORG_PEOPLE,
     label: "admin.members.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("users:read")),
   },
   {
@@ -99,7 +103,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "teams",
     group: ORG_PEOPLE,
     label: "admin.teams.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("teams:read")),
   },
   {
@@ -107,7 +111,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "roles",
     group: ORG_PEOPLE,
     label: "admin.roles.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("roles:read")),
   },
   {
@@ -115,11 +119,18 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "service-accounts",
     group: ORG_PEOPLE,
     label: "admin.serviceAccounts.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("serviceaccounts:write")),
   },
   settings("org", "general", "organization", "settings.section.general.label", ORG_SETTINGS),
   settings("org", "sharing", "org-sharing", "settings.section.sharing.label", ORG_SETTINGS),
+  settings(
+    "org",
+    "collaboration",
+    "org-collaboration",
+    "settings.section.collaboration.label",
+    ORG_SETTINGS,
+  ),
   settings("org", "alerting", "org-alerting", "settings.section.alerting.label", ORG_SETTINGS),
   settings("org", "reports", "org-reports", "settings.section.reports.label", ORG_SETTINGS),
   settings("org", "ai", "org-ai", "settings.section.ai.label", ORG_SETTINGS),
@@ -131,7 +142,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "shares",
     group: ORG_OPERATIONS,
     label: "admin.shares.title",
-    width: "list",
+    width: "full",
     // The server lists everyone's links and snapshots for organization admins only.
     visible: inOrg((p) => p.has("org:write")),
   },
@@ -140,7 +151,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "provisioning",
     group: ORG_OPERATIONS,
     label: "admin.provisioning.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("provisioning:read")),
   },
   {
@@ -148,7 +159,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "audit",
     group: ORG_OPERATIONS,
     label: "admin.audit.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("audit:read")),
   },
   {
@@ -180,7 +191,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "users",
     group: SERVER_PEOPLE,
     label: "admin.users.title",
-    width: "list",
+    width: "full",
     visible: serverAdmin,
   },
   {
@@ -188,7 +199,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "organizations",
     group: SERVER_PEOPLE,
     label: "admin.orgs.title",
-    width: "list",
+    width: "full",
     visible: serverAdmin,
   },
   settings("server", "signin", "signin", "settings.section.signin.label", SERVER_ACCESS),
@@ -215,6 +226,13 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     "settings.section.appearance.label",
     SERVER_BASICS,
   ),
+  settings(
+    "server",
+    "signin-page",
+    "signin-page",
+    "settings.section.signInPage.label",
+    SERVER_BASICS,
+  ),
   settings("server", "network", "network", "settings.section.network.label", SERVER_BASICS),
   settings("server", "outbound", "outbound", "settings.section.outbound.label", SERVER_BASICS),
   settings("server", "cors", "cors", "settings.section.cors.label", SERVER_BASICS),
@@ -229,6 +247,13 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
   settings("server", "graph", "graph", "settings.section.graph.label", SERVER_FEATURES),
   settings("server", "map", "map", "settings.section.map.label", SERVER_FEATURES),
   settings("server", "sharing", "sharing", "settings.section.sharing.label", SERVER_FEATURES),
+  settings(
+    "server",
+    "collaboration",
+    "collaboration",
+    "settings.section.collaboration.label",
+    SERVER_FEATURES,
+  ),
   settings("server", "alerting", "alerting", "settings.section.alerting.label", SERVER_FEATURES),
   settings("server", "reports", "reports", "settings.section.reports.label", SERVER_FEATURES),
   settings("server", "ai", "ai", "settings.section.ai.label", SERVER_FEATURES),
@@ -258,7 +283,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "instances",
     group: SERVER_OPERATIONS,
     label: "admin.instances.title",
-    width: "list",
+    width: "full",
     visible: serverAdmin,
   },
   {
@@ -266,7 +291,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "audit",
     group: SERVER_OPERATIONS,
     label: "admin.audit.title",
-    width: "list",
+    width: "full",
     visible: serverAdmin,
   },
   {
@@ -313,6 +338,11 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
   settings("account", "shortcuts", "shortcuts", "settings.section.shortcuts.label", undefined),
   settings("account", "shares", "my-shares", "settings.section.myShares.label", undefined, "list"),
 ];
+
+/** The sections of the product: a hidden settings section (sections.ts) has no place here. */
+export const FRAME_SECTIONS: readonly FrameSection[] = ALL_FRAME_SECTIONS.filter(
+  (section) => section.settings === undefined || findSection(section.settings) !== undefined,
+);
 
 /** The address of a section. */
 export function framePath(section: Pick<FrameSection, "level" | "slug">): string {
@@ -372,4 +402,18 @@ export function settingsSectionPath(id: string, access: SettingsAccess): string 
   const places = FRAME_SECTIONS.filter((section) => section.settings === id);
   const place = places.find((section) => section.visible(access)) ?? places[0];
   return place === undefined ? undefined : framePath(place);
+}
+
+/**
+ * The width of the column at an address: a list fills its room, one entry of it (a team, a person)
+ * keeps the content width of a detail page.
+ */
+export function columnWidth(pathname: string): ColumnWidth {
+  const section = frameSectionAt(pathname);
+  if (section === undefined) {
+    return "settings";
+  }
+  return section.width === "full" && pathname.replace(/\/$/, "") !== framePath(section)
+    ? "list"
+    : section.width;
 }

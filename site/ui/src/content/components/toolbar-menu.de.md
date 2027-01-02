@@ -8,6 +8,8 @@ accessibility:
     text: "Eingabe und Leertaste öffnen es beim ersten Eintrag, Pfeil nach unten und nach oben beim ersten oder letzten. Pfeiltasten, Pos1, Ende und Anfangsbuchstaben bewegen. Esc und Tab schließen es."
   - term: "Fokus"
     text: "Geht beim Öffnen auf den ersten Eintrag; nicht verfügbare Einträge behalten ihren Platz in der Reihenfolge. Nach einer Wahl oder mit Esc zurück auf den Button."
+  - term: "Etwas ist gesetzt"
+    text: "`active` gibt dem Button eine leise Füllung, solange in seinem Menü etwas gesetzt ist; das Label sagt, was (`Panel: Umsatz`)."
   - term: "Nicht verfügbare Einträge"
     text: "Ein Eintrag mit `reason` bleibt im Menü, sagt, warum er nicht verfügbar ist, und tut nichts."
 rules:

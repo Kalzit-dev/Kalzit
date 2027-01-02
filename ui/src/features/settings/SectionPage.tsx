@@ -2,9 +2,11 @@ import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-quer
 import { getRouteApi, Link, useLocation, useParams } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { ApiError } from "../../api/client";
+import { ORG_QUERY_KEY } from "../../api/orgs";
 import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
 import { type FileValue, FileValuesCard } from "../../components/FileValuesCard";
+import { Hint } from "../../components/Hint";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
 import { PageHeader } from "../../components/PageHeader";
@@ -13,6 +15,8 @@ import { HandbookLink } from "../../help/handbook";
 import { useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { OwnPictureCard } from "../../people/OwnPictureCard";
+import { PEOPLE_KEY } from "../../people/people";
 import { LanguageRegionCard } from "../../preferences/PreferencesSection";
 import { PREFERENCES_KEY } from "../../preferences/preferences";
 import { ShortcutsList } from "../../shell/ShortcutsHelp";
@@ -25,13 +29,14 @@ import {
   updateOrgSetting,
   updateServerSetting,
 } from "../admin/api";
-import { settingText } from "../admin/catalog";
 import { OrgLimitsCards } from "../admin/components/OrgLimits";
 import { LoadState } from "../admin/components/Section";
 import { ConflictDialog, useSettingChanges } from "../admin/components/Settings";
+import { settingText } from "../admin/settingTexts";
 import { SignInSection } from "../admin/sso/SignInSection";
 import { AiOrgSection } from "../ai/admin/AiOrgSection";
 import { AiServerSection } from "../ai/admin/AiServerSection";
+import { PresenceCard } from "../dashboards/presence/PresenceCard";
 import { errorReason } from "../datasources/reasons";
 import { OrgPluginsSection } from "../plugins/OrgPluginsSection";
 import { PluginsSection } from "../plugins/PluginsSection";
@@ -81,6 +86,12 @@ const BACKUPS_SECTION = pieceSource<NoProps>(() =>
 const UPDATES_PAGE = pieceSource<{ after: ReactNode }>(() =>
   import("../admin/server/UpdatesPage").then((m) => ({ default: m.UpdatesPage })),
 );
+// The sign-in page with its preview, which draws the pages before sign-in.
+const SIGN_IN_PAGE_SECTION = pieceSource<{
+  settings: readonly Setting[];
+  changes: Changes;
+  found: string | null;
+}>(() => import("./signInPage/SignInPageSection").then((m) => ({ default: m.SignInPageSection })));
 const ORG_APPS_SECTION = pieceSource<NoProps>(() =>
   import("../plugins/apps/OrgAppsSection").then((m) => ({ default: m.OrgAppsSection })),
 );
@@ -239,6 +250,7 @@ function SectionBody({ section }: { section: SectionDef }) {
   const { me } = appRoute.useRouteContext();
   switch (section.kind) {
     case "appearance":
+    case "signInPage":
       return <ServerSettings section={section} />;
     case "settings":
       return section.group === "org" ? (
@@ -320,7 +332,9 @@ function SectionBody({ section }: { section: SectionDef }) {
     case "profile":
       return (
         <div className="settings-profile">
+          <OwnPictureCard me={me} />
           <ProfileCard />
+          <PresenceCard />
           <LanguageRegionCard />
           <AccountSections />
         </div>
@@ -390,21 +404,11 @@ function SettingsCard({
   const found = useFoundRow();
   const byKey = new Map(settings.map((setting) => [setting.key, setting]));
   const hint = section.hint === undefined ? undefined : t(section.hint);
-  return (
-    <SettingCard
-      lead={
-        canWrite ? (
-          hint
-        ) : (
-          <>
-            {t("settings.readOnly")}
-            {hint === undefined ? null : ` ${hint}`}
-          </>
-        )
-      }
-    >
-      {before}
-      {(section.keys ?? []).map((key) => {
+  const readOnly = canWrite ? null : t("settings.readOnly");
+  const rows = (keys: readonly string[]) =>
+    (section.keys ?? [])
+      .filter((key) => keys.includes(key))
+      .map((key) => {
         const setting = byKey.get(key);
         if (setting === undefined) {
           return null;
@@ -424,23 +428,63 @@ function SettingsCard({
             found={found === id}
           />
         );
-      })}
+      });
+  const dialogs = (
+    <ConflictDialog
+      conflict={changes.conflict}
+      onKeepStored={changes.keepStored}
+      onOverwrite={changes.overwrite}
+    />
+  );
+  if (section.cards !== undefined) {
+    return (
+      <>
+        {before}
+        {readOnly === null ? null : <Hint>{readOnly}</Hint>}
+        {section.cards.map((card) => (
+          <SettingCard
+            key={card.title}
+            title={t(card.title)}
+            lead={card.lead === undefined ? undefined : t(card.lead)}
+          >
+            {rows(card.keys)}
+          </SettingCard>
+        ))}
+        {after}
+        {dialogs}
+      </>
+    );
+  }
+  return (
+    <SettingCard
+      lead={
+        readOnly === null ? (
+          hint
+        ) : (
+          <>
+            {readOnly}
+            {hint === undefined ? null : ` ${hint}`}
+          </>
+        )
+      }
+    >
+      {before}
+      {rows(section.keys ?? [])}
       {after}
-      <ConflictDialog
-        conflict={changes.conflict}
-        onKeepStored={changes.keepStored}
-        onOverwrite={changes.overwrite}
-      />
+      {dialogs}
     </SettingCard>
   );
 }
 
-/** After a change, the brand and look the app applies are read again, so the change shows at once. */
+/** After a change, the brand, the look and the switches the app applies are read again, so the change shows at once. */
 export function refreshLook<T>(queryClient: QueryClient, saved: T): T {
   void queryClient.invalidateQueries({ queryKey: ["branding"] });
   void queryClient.invalidateQueries({ queryKey: ["appearance"] });
   // Users without a theme of their own get the default through their preferences.
   void queryClient.invalidateQueries({ queryKey: [PREFERENCES_KEY] });
+  // What of working together is on comes with the organization (`useTogether`).
+  void queryClient.invalidateQueries({ queryKey: [ORG_QUERY_KEY] });
+  void queryClient.invalidateQueries({ queryKey: [PEOPLE_KEY] });
   return saved;
 }
 
@@ -467,6 +511,7 @@ function ServerSettings({
 }) {
   const queryKey = adminKeys.serverSettings;
   const settings = useQuery({ queryKey, queryFn: listServerSettings });
+  const found = useFoundRow();
   const queryClient = useQueryClient();
   // Changing the second factor's rule asks for a fresh confirmation first.
   const confirmed = useConfirmedCalls();
@@ -495,6 +540,18 @@ function ServerSettings({
   }
   if (section.kind === "appearance") {
     return <AppearanceSection settings={settings.data} changes={changes} />;
+  }
+  if (section.kind === "signInPage") {
+    return (
+      <LazyPiece
+        source={SIGN_IN_PAGE_SECTION}
+        props={{ settings: settings.data, changes, found }}
+        pending={<LoadState error={null} onRetry={() => undefined} />}
+        failed={(retry) => (
+          <LoadState error={new ApiError("network", 0, "chunk failed to load")} onRetry={retry} />
+        )}
+      />
+    );
   }
   const fileValues = <FileValues section={section} settings={settings.data} />;
   const fileKeys = section.fileKeys ?? [];

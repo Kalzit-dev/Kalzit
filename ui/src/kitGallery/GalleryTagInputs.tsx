@@ -14,6 +14,9 @@ import "./kitGallery.css";
  * group of its own, so the pictures of the other groups stay as they are.
  */
 
+/** A field name of a data source, not a text of the UI. */
+const RESTING_FIELD = "status";
+
 const none = () => undefined;
 
 export function TagInputs() {
@@ -136,12 +139,12 @@ export function TagInputs() {
             </FilterChipPart>
           </FilterChip>
           <FilterChip
-            removeLabel={`${g("kitGallery.remove")} ${g("kitGallery.since")}`}
+            removeLabel={`${g("kitGallery.remove")} ${RESTING_FIELD}`}
             onRemove={none}
             resting
           >
             <FilterChipPart open={false}>
-              <s>{g("kitGallery.since")}</s>
+              <s>{RESTING_FIELD}</s>
             </FilterChipPart>
           </FilterChip>
         </FilterChips>

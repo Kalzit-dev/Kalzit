@@ -232,7 +232,7 @@ describe("AI in Explore", () => {
     await user.click(screen.getByRole("button", { name: "Run query" }));
     expect(await screen.findByText("Grace")).toBeTruthy();
     const closed = await screen.findByRole("button", { name: "Summarize" });
-    expect(closed).toHaveProperty("disabled", true);
+    expect(closed.getAttribute("aria-disabled")).toBe("true");
     const reason = document.getElementById(closed.getAttribute("aria-describedby") ?? "");
     expect(reason?.textContent).toMatch(/AI may not read/);
   });
@@ -249,7 +249,7 @@ describe("AI in Explore", () => {
     await user.click(screen.getByRole("button", { name: "Run query" }));
     expect(await screen.findByText("Grace")).toBeTruthy();
     const summarize = await screen.findByRole("button", { name: "Summarize" });
-    await waitFor(() => expect(summarize).toHaveProperty("disabled", false));
+    await waitFor(() => expect(summarize.hasAttribute("aria-disabled")).toBe(false));
     await user.click(summarize);
     const card = await screen.findByRole("region", { name: "Summary of the result" });
     expect(await within(card).findAllByText("Drei Kunden.")).toBeTruthy();

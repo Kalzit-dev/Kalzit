@@ -4,6 +4,7 @@ import { Breadcrumbs } from "../../../components/Breadcrumbs";
 import { Button } from "../../../components/Button";
 import { Field, Input } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
+import { ListArea } from "../../../components/ListArea";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { OrgUnavailable } from "../../../org/OrgUnavailable";
 import { useOrgLoadFailure, useOrgPermissions } from "../../../org/useOrg";
@@ -74,7 +75,16 @@ function ReadTabs() {
 }
 
 /** The frame of a read page: who manages is sent to the administration's own page. */
-function ReadFrame({ manage, children }: { manage: ReactNode; children: ReactNode }) {
+function ReadFrame({
+  manage,
+  full = false,
+  children,
+}: {
+  manage: ReactNode;
+  /** The lists take the whole width; one team's page keeps its own until it moves too. */
+  full?: boolean;
+  children: ReactNode;
+}) {
   const permissions = useOrgPermissions();
   const orgLoad = useOrgLoadFailure();
   if (permissions.loaded && canOpenAdministration(permissions)) {
@@ -88,12 +98,12 @@ function ReadFrame({ manage, children }: { manage: ReactNode; children: ReactNod
       </div>
     );
   }
-  return <div className="page">{children}</div>;
+  return <div className={full ? "page page--full" : "page"}>{children}</div>;
 }
 
 export function MembersReadPage() {
   return (
-    <ReadFrame manage={<Navigate to="/admin/org/members" replace />}>
+    <ReadFrame full manage={<Navigate to="/admin/org/members" replace />}>
       <ReadCrumbs section="admin.members.title" to="/members" />
       <MembersRead />
     </ReadFrame>
@@ -149,17 +159,19 @@ function MembersRead() {
       ) : shown.length === 0 ? (
         <p className="admin-empty">{t("admin.read.noMatch")}</p>
       ) : (
-        <List label={t("admin.members.title")} {...keys.listProps}>
-          {shown.map((member, index) => (
-            <Row
-              key={member.userId}
-              {...keys.rowProps(index)}
-              title={member.name}
-              meta={member.email}
-              detail={<MemberFacts member={member} />}
-            />
-          ))}
-        </List>
+        <ListArea>
+          <List columns label={t("admin.members.title")} {...keys.listProps}>
+            {shown.map((member, index) => (
+              <Row
+                key={member.userId}
+                {...keys.rowProps(index)}
+                title={member.name}
+                meta={member.email}
+                detail={<MemberFacts member={member} />}
+              />
+            ))}
+          </List>
+        </ListArea>
       )}
       <p role="status">
         {t(members.length === 1 ? "admin.teams.memberOne" : "admin.teams.memberMany", {
@@ -188,7 +200,7 @@ function MemberFacts({ member }: { member: Member }) {
 
 export function TeamsReadPage() {
   return (
-    <ReadFrame manage={<Navigate to="/admin/org/teams" replace />}>
+    <ReadFrame full manage={<Navigate to="/admin/org/teams" replace />}>
       <ReadCrumbs section="admin.teams.title" to="/teams" />
       <TeamsRead />
     </ReadFrame>
@@ -220,45 +232,51 @@ function TeamsRead() {
       ) : teams.length === 0 ? (
         <p className="admin-empty">{t("admin.teams.empty")}</p>
       ) : (
-        <List label={t("admin.teams.title")} {...keys.listProps}>
-          {teams.map((team, index) => {
-            const admins = (team.admins ?? []).map((admin) => admin.name);
-            // A phone shows one line: the roles first.
-            const facts = [
-              team.callerRole == null
-                ? undefined
-                : t(
-                    team.callerRole === "maintainer"
-                      ? "admin.read.yourTeamAdmin"
-                      : "admin.read.yourTeam",
-                  ),
-              team.roles.length === 0
-                ? t("admin.read.noTeamRoles")
-                : t("admin.read.teamRoles", {
-                    roles: team.roles.map((role) => roleLabel(t, role, roles.data)).join(", "),
-                  }),
-              t(team.memberCount === 1 ? "admin.teams.memberOne" : "admin.teams.memberMany", {
-                count: team.memberCount,
-              }),
-              admins.length === 0
-                ? t("admin.read.noTeamAdmin")
-                : t("admin.read.teamAdmins", { names: nameList(t, admins) }),
-            ].filter((fact) => fact !== undefined);
-            return (
-              <Row
-                key={team.id}
-                {...keys.rowProps(index)}
-                entry
-                title={
-                  <Link to="/teams/$teamId" params={{ teamId: team.id }}>
-                    {team.name}
-                  </Link>
-                }
-                facts={facts}
-              />
-            );
-          })}
-        </List>
+        <ListArea>
+          <List columns label={t("admin.teams.title")} {...keys.listProps}>
+            {teams.map((team, index) => {
+              const admins = (team.admins ?? []).map((admin) => admin.name);
+              // A phone shows one line: the roles first.
+              const facts = [
+                [
+                  ...(team.callerRole == null
+                    ? []
+                    : [
+                        t(
+                          team.callerRole === "maintainer"
+                            ? "admin.read.yourTeamAdmin"
+                            : "admin.read.yourTeam",
+                        ),
+                      ]),
+                  team.roles.length === 0
+                    ? t("admin.read.noTeamRoles")
+                    : t("admin.read.teamRoles", {
+                        roles: team.roles.map((role) => roleLabel(t, role, roles.data)).join(", "),
+                      }),
+                ],
+                t(team.memberCount === 1 ? "admin.teams.memberOne" : "admin.teams.memberMany", {
+                  count: team.memberCount,
+                }),
+                admins.length === 0
+                  ? t("admin.read.noTeamAdmin")
+                  : t("admin.read.teamAdmins", { names: nameList(t, admins) }),
+              ];
+              return (
+                <Row
+                  key={team.id}
+                  {...keys.rowProps(index)}
+                  entry
+                  title={
+                    <Link to="/teams/$teamId" params={{ teamId: team.id }}>
+                      {team.name}
+                    </Link>
+                  }
+                  facts={facts}
+                />
+              );
+            })}
+          </List>
+        </ListArea>
       )}
       {list.hasMore ? <Button onClick={list.loadMore}>{t("admin.common.showMore")}</Button> : null}
       {access.has("users:read") ? null : <p className="admin-empty">{t("admin.read.namesHint")}</p>}

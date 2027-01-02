@@ -13,9 +13,9 @@ import {
   type Setting,
   updateOrgSetting,
 } from "../../admin/api";
-import { settingText } from "../../admin/catalog";
 import { LoadState } from "../../admin/components/Section";
 import { ConflictDialog, useSettingChanges } from "../../admin/components/Settings";
+import { settingText } from "../../admin/settingTexts";
 import { datasourcesQuery } from "../../datasources/api";
 import { KindMark } from "../../datasources/kindMarks";
 import { resetSetting } from "../../settings/api";
