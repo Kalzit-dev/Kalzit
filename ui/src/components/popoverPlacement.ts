@@ -20,6 +20,23 @@ export function keepInArea(
 }
 
 /**
+ * Where the room for a box next to `button` ends on the right: at the window's edge, or before the
+ * scroll bar of the main area the button stands in. That area scrolls instead of the window, so
+ * the window's own width counts its bar in. A dialog and kiosk mode cover the whole window.
+ */
+export function roomEnd(button: Element): number {
+  const view = document.documentElement.clientWidth || window.innerWidth;
+  const around = button.closest("dialog, .dashboard--kiosk, .shell__main");
+  if (around === null || !around.classList.contains("shell__main") || around.clientWidth === 0) {
+    return view;
+  }
+  return Math.min(
+    view,
+    around.getBoundingClientRect().left + around.clientLeft + around.clientWidth,
+  );
+}
+
+/**
  * Under the button, its right edge on the button's, moved sideways to stay inside the window (a
  * button near the left edge would push it out on the left) and the main area beside the sidebar;
  * above the button when there is more room there. `align="start"` puts its left edge on the
@@ -34,6 +51,7 @@ export function placePopover(
     return;
   }
   const box = button.getBoundingClientRect();
+  const viewWidth = roomEnd(button);
   const { width } = popover.getBoundingClientRect();
   // The whole content's height, not what an earlier limit lets show.
   const height = popover.scrollHeight + popover.offsetHeight - popover.clientHeight;
@@ -41,7 +59,7 @@ export function placePopover(
     box,
     { width, height },
     {
-      width: document.documentElement.clientWidth || window.innerWidth,
+      width: viewWidth,
       height: document.documentElement.clientHeight || window.innerHeight,
     },
     tokenPx(popover, "--space-4"),
@@ -49,7 +67,6 @@ export function placePopover(
   );
   // Kiosk mode covers the whole window: there the window is the area.
   const main = button.closest(".dashboard--kiosk") === null ? button.closest(".shell__main") : null;
-  const viewWidth = document.documentElement.clientWidth || window.innerWidth;
   const gutter = tokenPx(popover, "--space-4");
   const left =
     align === "start"
