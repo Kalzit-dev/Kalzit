@@ -27,10 +27,11 @@ import { SegmentedControl } from "../../components/SegmentedControl";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
-import { isMissing } from "../../lib/loadFailure";
+import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { usePhone } from "../../styles/breakpoints";
 import { useAiReadableSources } from "../ai/source/useAiReadable";
 import { ConfirmDialog } from "../dashboards/ui/Dialog";
@@ -220,6 +221,11 @@ function DataSourceList({
     </div>
   ) : null;
 
+  // Before the wait: asked again after a failure the list is pending too, and the way out stays.
+  const failure = loadFailure(list);
+  if (failure !== null && !isMissing(failure.error)) {
+    return <LoadFailedNotice text={errorMessage(t, failure.error)} failure={failure} />;
+  }
   if (list.isPending) {
     return <p className="loading">{t("common.loading")}</p>;
   }

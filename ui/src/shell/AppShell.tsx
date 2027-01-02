@@ -24,7 +24,7 @@ import { openLayerCount } from "../lib/layers";
 import { useBackGuard } from "../lib/useBackGuard";
 import { OrgGatePageContext } from "../org/gateCodes";
 import { isOpenWhileGated, OrgGatePage, useOrgGate } from "../org/OrgGate";
-import { currentOrgOf, useOrgPermissions } from "../org/useOrg";
+import { currentOrgOf, useOrgForNewTabs, useOrgPermissions } from "../org/useOrg";
 import { usePreferencesSync } from "../preferences/preferences";
 import { markEntered } from "../preferences/startDashboard";
 import { AppsSection } from "./AppsSection";
@@ -94,6 +94,7 @@ export function AppShell() {
     ),
   })).filter((section) => section.items.length > 0);
   const currentOrg = currentOrgOf(me);
+  useOrgForNewTabs(me);
   // The current organization's sign-in rules may refuse this session (a second factor it
   // requires, a sign-in through its provider): its pages give way to a page that says so.
   const gate = useOrgGate();

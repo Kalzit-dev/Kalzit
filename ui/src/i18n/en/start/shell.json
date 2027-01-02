@@ -81,6 +81,7 @@
   "shell.org.members": "Members",
   "shell.org.teams": "Teams",
   "shell.org.switch": "Switch organization",
+  "shell.org.switchNotStored": "Kalzit could not switch: this browser does not let it store the choice. Allow site data for this address, then try again.",
   "shell.org.serverAdminAccess": "Server admin access",
   "shell.org.customRole": "{name} (custom role)",
   "shell.org.openedVia": "Opened as server admin",

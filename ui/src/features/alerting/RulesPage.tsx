@@ -174,7 +174,7 @@ export function RulesPage() {
         orgId={orgId}
         load={{
           pending: rules.isPending,
-          error: rules.isError ? rules.error : null,
+          error: rules.data === undefined ? rules.error : null,
           retry: () => void rules.refetch(),
         }}
         total={all.length}

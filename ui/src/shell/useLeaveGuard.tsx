@@ -2,6 +2,7 @@ import { useBlocker } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
 import { ConfirmDialog } from "../components/Dialog";
 import { type Translate, useI18n } from "../i18n/i18n";
+import { signsInAgain } from "../lib/draftStorage";
 import { hasBackGuard } from "../lib/useBackGuard";
 
 /**
@@ -14,6 +15,8 @@ import { hasBackGuard } from "../lib/useBackGuard";
  * `dirty` and `unsavedText` as `text`. `stays` widens what counts as staying: the tabs of one
  * report share its unsaved changes, so moving between them asks nothing. `leaves` is the other
  * way round: a move within the page that drops what was typed (another kind of data source).
+ * `kept` keeps the work in the tab (lib/draftStorage.ts) and answers whether it is there: the way
+ * to the sign-in page after the session ended then asks nothing.
  */
 export function useLeaveGuard(
   dirty: boolean,
@@ -21,6 +24,7 @@ export function useLeaveGuard(
   labels?: { title: string; confirm: string; cancel: string },
   stays?: (current: string, next: string) => boolean,
   leaves?: (current: { search: object }, next: { search: object }) => boolean,
+  kept?: () => boolean,
 ) {
   const { t } = useI18n();
   // Read when a navigation starts, so a save that just cleared it lets the move through.
@@ -32,6 +36,7 @@ export function useLeaveGuard(
     // Moving within the page (another section of it) keeps what was typed.
     shouldBlockFn: ({ current, next, action }) =>
       dirtyRef.current &&
+      !(signsInAgain(next) && kept?.() === true) &&
       // Back closes what lies on the page first (useBackGuard); a link still asks.
       (action === "PUSH" || action === "REPLACE" || !hasBackGuard()) &&
       (current.pathname === next.pathname

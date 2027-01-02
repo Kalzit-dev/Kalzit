@@ -3,10 +3,11 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { forgetAccountData } from "../../api/auth";
+import { MAX_KEPT_DRAFTS } from "../../lib/draftStorage";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { defaultOutcome, PG_ID } from "../datasources/test/fakeDatasources";
-import { MAX_KEPT_DRAFTS, readDraft, writeDraft } from "./draftStore";
+import { readDraft, writeDraft } from "./draftStore";
 import { EDITOR_LAYOUT_KEY, readEditorLayout } from "./editorLayout";
 import { type DashboardModel, emptyModel, type PanelModel, placePanel } from "./model";
 import { addDashboard, latest } from "./test/fakeDashboards";
@@ -576,7 +577,7 @@ describe("drafts kept in the tab", () => {
     const model = { ...emptyModel("Main"), panels: [panel("p1", "Orders from u1")] };
     window.sessionStorage.setItem(
       "kalzit.draft.u1.o1.d-main",
-      JSON.stringify({ userId: "u1", orgId: "o1", at: 1, version: 1, model }),
+      JSON.stringify({ userId: "u1", orgId: "o1", at: Date.now(), version: 1, model }),
     );
   }
 
@@ -613,7 +614,7 @@ describe("drafts kept in the tab", () => {
     renderApp("/dashboards/d-main");
     expect(await screen.findByRole("article", { name: "Orders from u1" })).toBeTruthy();
     expect(editTag()).toBe("Editing, unsaved changes");
-    forgetAccountData(new QueryClient());
+    forgetAccountData(new QueryClient(), "u1");
     expect(window.sessionStorage.getItem("kalzit.draft.u1.o1.d-main")).toBeNull();
   });
 

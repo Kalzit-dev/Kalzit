@@ -9,8 +9,8 @@ import {
   Outlet,
   redirect,
 } from "@tanstack/react-router";
-import { meQuery, setupStatusQuery, signInProvidersIn } from "../api/auth";
-import { isApiError } from "../api/client";
+import { keepDraftsOf, type Me, meQuery, setupStatusQuery, signInProvidersIn } from "../api/auth";
+import { type ErrorCode, isApiError } from "../api/client";
 import { brandingIn } from "../appearance/api";
 import { ownPageIn } from "../auth/ownPageApi";
 import { safeRedirect } from "../auth/redirect";
@@ -24,6 +24,7 @@ import { AppShell } from "../shell/AppShell";
 import { primeShell } from "../shell/primeShell";
 import { preloadServerAdminBand } from "../shell/serverAdminBandSource";
 import { freshRights, pagePrimed } from "./primePage";
+import { loadAnew, openFor, openForAnother, signedOutInAnotherTab } from "./tabSession";
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -104,6 +105,30 @@ function currentUser(queryClient: QueryClient, preload: boolean) {
   return preload
     ? queryClient.ensureQueryData(meQuery)
     : queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+}
+
+/** Failures that say nothing about the session: no connection, or a server that is starting. */
+const OUTAGE: readonly ErrorCode[] = ["network", "internal", "busy"];
+
+/**
+ * `currentUser` for a page of the app. While the server cannot answer, the person signed in until
+ * now stays so: the app keeps its frame and the page says itself what did not load. The server
+ * checks every request of that page anyway, and a 401 still leads to the sign-in page.
+ */
+async function signedInUser(queryClient: QueryClient, preload: boolean): Promise<Me | null> {
+  const known = queryClient.getQueryData(meQuery.queryKey);
+  if (preload || known === undefined || known === null) {
+    return currentUser(queryClient, preload);
+  }
+  try {
+    // Not tried again: with the account known there is nothing to wait for.
+    return await queryClient.fetchQuery({ ...meQuery, staleTime: 0, retry: false });
+  } catch (error) {
+    if (isApiError(error) && OUTAGE.includes(error.code)) {
+      return known;
+    }
+    throw error;
+  }
 }
 
 /** The address each client's session was last checked for. */
@@ -367,7 +392,7 @@ export const appRoute = createRoute({
       throw redirect({ to: "/setup", replace: true });
     }
     const known = preload ? undefined : samePageUser(context.queryClient, location);
-    if (known !== undefined) {
+    if (known !== undefined && !openForAnother(context.queryClient, known)) {
       checkedFor.set(context.queryClient, { pathname: location.pathname, href: location.href });
       // The choice itself first (its list closes), then the page draws what follows from it.
       await painted();
@@ -380,8 +405,11 @@ export const appRoute = createRoute({
     // Someone was signed in here until now: the sign-in page says that the session ended, also
     // when this check hears of it before one of the other requests does (app.tsx).
     const expired = context.queryClient.getQueryData(meQuery.queryKey) ? true : undefined;
-    const me = await currentUser(context.queryClient, preload);
+    const me = await signedInUser(context.queryClient, preload);
     if (me === null) {
+      if (signedOutInAnotherTab(context.queryClient)) {
+        throw redirect({ to: "/login", search: { signedOut: true }, replace: true });
+      }
       const back = safeRedirect(location.href);
       throw redirect({
         to: "/login",
@@ -393,6 +421,14 @@ export const appRoute = createRoute({
       });
     }
     if (!preload) {
+      // A tab loads anew when another account has signed in, or the organization changed.
+      if (openForAnother(context.queryClient, me)) {
+        return loadAnew(context.queryClient, me);
+      }
+      openFor(context.queryClient, me);
+      // Also for a sign-in that loaded the app anew (through a provider): a draft someone else
+      // left in this tab when their session ended goes.
+      keepDraftsOf(me.id);
       // The sidebar's data before its first frame (cached after the first page load), and the
       // server-admin band, which sits above the page.
       await Promise.all([

@@ -11,7 +11,8 @@ import {
   useState,
 } from "react";
 import {
-  forgetAccountData,
+  forgetSessionData,
+  keepDraftsOf,
   type LoginInput,
   login,
   loginLocal,
@@ -269,11 +270,13 @@ export function SignInPage({
     setFinished(via);
     // Whatever the previous session left (its preferences above all) is not this account's: gone
     // before the first request for this one. What this page shows of the server stays.
-    forgetAccountData(queryClient, [
+    forgetSessionData(queryClient, [
       signInProvidersIn(language, undefined).queryKey,
       brandingIn(language).queryKey,
       registrationKey,
     ]);
+    // Work this person left when their session ended waits for them; nobody else's does.
+    keepDraftsOf(me.id);
     queryClient.setQueryData(meQuery.queryKey, me);
     const href = to ?? search.redirect ?? "/";
     // The app's first data loads while the check and the light run.
