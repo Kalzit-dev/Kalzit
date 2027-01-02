@@ -365,10 +365,12 @@ permission or being a Team-Admin of this team (`403` otherwise, `404` for an unk
 
 **`GET .../members`** `?q=` keeps the members whose name contains it, and for callers with
 `users:read` those whose address does; the search goes over the whole team, page by page.
+It ignores upper and lower case, umlauts included, on both databases.
 
 **`GET .../candidates`** `?q=` lists up to 20 enabled members of the organization who are not in
 the team yet: the picker of everyone who may add members. Without `users:read` by name only;
-with it each has its `email`, and `q` searches the addresses too.
+with it each has its `email`, and `q` searches the addresses too. Upper and lower case
+do not matter, umlauts included.
 
 **`POST`** and **`PATCH`** `{ "name": string }` (trimmed, 1 to 100 characters, no control
 characters). Errors: `validation` `name`, `409 conflict` `name` (name taken in the organization,

@@ -1,15 +1,19 @@
 /**
- * A form whose stored values changed under it: what was typed since `base` stays, every other
- * field shows what is stored now, so saving again never brings an old value back.
+ * A form after its save came back, field by field: what stayed as it was sent takes the stored
+ * value, what was typed while the save ran stays as an unsaved change. The stored values become
+ * what the next changes are counted from.
  */
-export function keepTyped<T extends object>(typed: T, base: T, stored: T): T {
+export function keepTyped<T extends object>(current: T, sent: T, stored: T): T {
   const next = { ...stored };
-  for (const field of Object.keys(stored) as (keyof T)[]) {
-    if (typed[field] !== base[field]) {
-      next[field] = typed[field];
-    }
+  for (const key of Object.keys(current) as (keyof T)[]) {
+    if (!sameValue(current[key], sent[key])) next[key] = current[key];
   }
   return next;
+}
+
+/** Whether two values of a form hold the same, whatever object they are. */
+export function sameValue(a: unknown, b: unknown): boolean {
+  return Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b);
 }
 
 /**
