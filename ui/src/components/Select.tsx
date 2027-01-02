@@ -19,6 +19,7 @@ import { useEscapeLayer } from "../lib/layers";
 import { usePhone } from "../styles/breakpoints";
 import { controlId, Input, useFieldControl } from "./Field";
 import { Icon } from "./Icon";
+import { roomEnd } from "./popoverPlacement";
 import { useEllipsisTitle } from "./useEllipsisTitle";
 import "./select.css";
 
@@ -201,7 +202,8 @@ export function Select({
     }
   }
 
-  function openList(start?: number) {
+  /** Opens the list, on the option `start`, or with `text` in its search. */
+  function openList(start?: number, text = "") {
     if (disabled === true) {
       return;
     }
@@ -211,9 +213,18 @@ export function Select({
     setListLabel(
       rest["aria-label"] ?? (labels.map((label) => label.textContent ?? "").join(" ") || undefined),
     );
-    setQuery("");
+    setQuery(text);
     setActive(start ?? (matchIndex === -1 ? (visibleFirst() ?? -1) : matchIndex));
     setOpen(true);
+  }
+
+  /** The first option to choose whose label holds the text, as the search finds it; -1 for none. */
+  function firstWith(text: string): number {
+    const lower = text.trim().toLocaleLowerCase();
+    return options.findIndex(
+      (option) =>
+        !option.hidden && !option.disabled && option.label.toLocaleLowerCase().includes(lower),
+    );
   }
 
   function visibleFirst(): number | undefined {
@@ -358,7 +369,12 @@ export function Select({
       openList((key === "End" ? enabled.at(-1) : enabled[0]) ?? -1);
     } else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
       const found = findTyped(key, matchIndex);
-      openList(found === -1 ? undefined : found);
+      if (withSearch) {
+        // The search takes the focus and the keys that follow, so it starts with this one.
+        openList(found === -1 ? firstWith(key) : found, key);
+      } else {
+        openList(found === -1 ? undefined : found);
+      }
     } else {
       return;
     }
@@ -382,7 +398,7 @@ export function Select({
       return;
     }
     const box = trigger.getBoundingClientRect();
-    const viewWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewWidth = roomEnd(trigger);
     const viewHeight = document.documentElement.clientHeight || window.innerHeight;
     popup.style.setProperty("--select-min-width", `${box.width}px`);
     popup.style.setProperty("--select-max-height", "none");
@@ -401,7 +417,10 @@ export function Select({
 
   useEffect(() => {
     if (open && withSearch) {
-      searchRef.current?.focus();
+      const search = searchRef.current;
+      search?.focus();
+      // After a letter typed on the closed control, which the next ones go on from.
+      search?.setSelectionRange(search.value.length, search.value.length);
     }
   }, [open, withSearch]);
 
@@ -584,14 +603,7 @@ export function Select({
                   onChange={(event) => {
                     const next = event.currentTarget.value;
                     setQuery(next);
-                    const lower = next.trim().toLocaleLowerCase();
-                    const first = options.findIndex(
-                      (option) =>
-                        !option.hidden &&
-                        !option.disabled &&
-                        option.label.toLocaleLowerCase().includes(lower),
-                    );
-                    setActive(first);
+                    setActive(firstWith(next));
                   }}
                   onKeyDown={(event) => {
                     if (onListKey(event, true)) {
