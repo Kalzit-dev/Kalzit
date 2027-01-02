@@ -1066,6 +1066,7 @@ function Explore({
     writePreference(LAST_DATASOURCE_KEY, target.id);
     setQueries((current) => ({ ...current, [target.id]: entry.query }));
     setKeptQuery(entry.query);
+    setDetached(null);
     setPendingText((current) => ({ ...current, [target.id]: false }));
     setLoads((n) => n + 1);
     offerUndo(target, queries[target.id] ?? null, entry.query, () => {
@@ -1519,7 +1520,7 @@ function Explore({
   const ranHere =
     submitted !== null &&
     submitted.datasourceId === datasource.id &&
-    result.data !== undefined &&
+    succeeded &&
     !outdated &&
     JSON.stringify(submitted.query) === JSON.stringify(normalizeQuery(query, datasource.kind));
   const loose =
