@@ -228,6 +228,8 @@ export function inline(
   return nodes;
 }
 
+/** A line across the text: three or more of one mark (`---`, `* * *`). */
+const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const TABLE_RULE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 
 function cellsOf(line: string): string[] {
@@ -295,7 +297,7 @@ export function markdown(
       i++;
       continue;
     }
-    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
+    if (RULE.test(line)) {
       blocks.push(<hr key={key()} />);
       i++;
       continue;
@@ -317,15 +319,31 @@ export function markdown(
     if (bullet.test(line)) {
       const ordered = /^\s*\d/.test(line);
       const entries: string[] = [];
-      while (i < lines.length && bullet.test(lines[i] as string)) {
-        entries.push((lines[i] as string).replace(bullet, ""));
-        i++;
+      const first = Number.parseInt(line, 10);
+      for (;;) {
+        // One blank line between two points of a kind is still the same list.
+        const gap = entries.length > 0 && lines[i]?.trim() === "" ? 1 : 0;
+        const point = lines[i + gap] ?? "";
+        const goesOn = gap === 0 || (/^\s*\d/.test(point) === ordered && !RULE.test(point));
+        if (!bullet.test(point) || !goesOn) {
+          break;
+        }
+        entries.push(point.replace(bullet, ""));
+        i += gap + 1;
       }
       const children = entries.map((entry, n) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: list entries keep their order
         <li key={n}>{text(entry, `l${n}`)}</li>
       ));
-      blocks.push(ordered ? <ol key={key()}>{children}</ol> : <ul key={key()}>{children}</ul>);
+      blocks.push(
+        ordered ? (
+          <ol key={key()} start={first === 1 ? undefined : first}>
+            {children}
+          </ol>
+        ) : (
+          <ul key={key()}>{children}</ul>
+        ),
+      );
       continue;
     }
     if (line.includes("|") && i + 1 < lines.length && TABLE_RULE.test(lines[i + 1] as string)) {
