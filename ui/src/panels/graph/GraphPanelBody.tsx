@@ -3359,10 +3359,12 @@ export function GraphPanelBody({
           ))}
           {view.clustered ? (
             <li>
-              {t("graph.notice.clustered", {
-                nodes: number.format(AUTO_CLUSTER_NODES),
-                edges: number.format(AUTO_CLUSTER_EDGES),
-              })}{" "}
+              {options.cluster === "label"
+                ? t("graph.notice.grouped")
+                : t("graph.notice.clustered", {
+                    nodes: number.format(AUTO_CLUSTER_NODES),
+                    edges: number.format(AUTO_CLUSTER_EDGES),
+                  })}{" "}
               <Button variant="ghost" size="small" onClick={() => setUnclustered(true)}>
                 {t("graph.cluster.showAll")}
               </Button>

@@ -6,12 +6,12 @@ import { FreeColorGroup, FreeColorItem } from "../fieldConfig/FreeColor";
 import { EMPTY_FIELD_CONFIG } from "../fieldConfig/fieldConfig";
 import { type ColorLook, colorLook, displayColor } from "../fieldConfig/seriesColor";
 import { legacyUnit } from "../fieldConfig/upgrade";
-import { timeField, toNumber } from "../frame";
+import { timeField } from "../frame";
 import { StatPreview } from "../picker/previews";
 import { reduceFrames, toneName } from "../reduce";
 import { EmptyPanel, emptyReason, SelectField } from "../shared";
 import { useStyleVars } from "../styleVars";
-import { seriesPath, valueExtent } from "../timeseries/series";
+import { buildSeries, seriesPath, valueExtent } from "../timeseries/series";
 import type { PanelEditorProps, PanelPlugin, PanelProps } from "../types";
 import { useElementSize } from "../useElementSize";
 import { parseReducer, REDUCERS, type Reducer } from "./reduce";
@@ -60,9 +60,12 @@ function Sparkline({ frame, field, look }: { frame: Frame; field: Field; look: C
   if (time === undefined) {
     return null;
   }
-  const times = Float64Array.from(time.values, (v) => toNumber(v) ?? Number.NaN);
-  const values = Float64Array.from(field.values, (v) => toNumber(v) ?? Number.NaN);
-  const series = { name: field.name, times, values };
+  // In time order, whichever row the query gave first.
+  const [series] = buildSeries([{ fields: [time, field] }]);
+  if (series === undefined) {
+    return null;
+  }
+  const { times } = series;
   const extent = valueExtent([series]);
   const first = times[0] ?? 0;
   const last = times.at(-1) ?? 1;

@@ -115,7 +115,8 @@ Eine Verknüpfung ergibt höchstens 500.000 Zeilen.
 
 **Statistik** liefert eine Zeile je gewähltem Feld mit den **Kennzahlen**, die du ankreuzt: Anzahl,
 Summe, Mittelwert, Median, Minimum, Maximum, Standardabweichung, **Perzentile** (etwa `90, 99`;
-Spalten `p90`, `p99`), Erster Wert, Letzter Wert. Leere Werte werden ausgelassen. Die
+Spalten `p90`, `p99`), Erster Wert, Letzter Wert (nach der Reihenfolge der
+Zeilen, nicht nach der Zeit). Leere Werte werden ausgelassen. Die
 Standardabweichung ist die Stichproben-Standardabweichung; Perzentile interpolieren zwischen den
 nächstgelegenen Rängen, wie es PERCENTILE.INC in Excel tut.
 

@@ -15,6 +15,7 @@ const EMPTY_REASONS = {
   noData: "dashboards.panels.empty.noData",
   noTimeSeries: "dashboards.panels.empty.noTimeSeries",
   noValues: "dashboards.panels.empty.noValues",
+  noPositive: "dashboards.panels.empty.noPositive",
 } as const;
 
 type EmptyReason = keyof typeof EMPTY_REASONS;

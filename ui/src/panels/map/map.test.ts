@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Frame, GraphSet } from "../../api/generated/shapes";
+import type { DocumentSet, Frame, GraphSet } from "../../api/generated/shapes";
 import { EMPTY_FIELD_CONFIG } from "../fieldConfig/fieldConfig";
 import { clusterEdges, clusterWorld } from "./cluster";
 import { decodeCountries, suggestCountry } from "./countries";
@@ -323,5 +323,60 @@ describe("view and bundles", () => {
     expect(clusterWorld(points, view.zoom, 12)).toHaveLength(2);
     expect(clusterEdges([], [])).toEqual([]);
     expect(project(0, 0)).toEqual({ x: 0.5, y: 0.5 });
+  });
+});
+
+describe("documents that differ", () => {
+  const sets = (...documents: unknown[]) => [
+    { refId: "A", datasourceId: "ds", documents } as unknown as DocumentSet,
+  ];
+
+  it("are placed by the fields any of them has, not only the first", () => {
+    const places = [1, 2, 3].map((n) => ({ name: `Ort ${n}`, lat: 50 + n, lon: 10 }));
+    const [layer] = mapLayers(
+      { frames: [], documents: sets({ name: "Lager" }, ...places) },
+      layers("points"),
+      EMPTY_FIELD_CONFIG,
+      null,
+    );
+    expect(layer?.points.map((p) => p.name)).toEqual(["Ort 1", "Ort 2", "Ort 3"]);
+    expect(layer?.total).toBe(4);
+    expect(layer?.missing.map((m) => m.name)).toEqual(["Lager"]);
+  });
+
+  it("are each placed the way they can be", () => {
+    const byCountry = Array.from({ length: 99 }, (_, n) => ({ umsatz: n, country: "DE" }));
+    const documents = sets(...byCountry, { umsatz: 99, lat: 48, lon: 11 });
+    expect(needsCountries(layers("points"), { frames: [], documents })).toBe(true);
+    const draw = (countries: typeof COUNTRIES | null) =>
+      mapLayers({ frames: [], documents }, layers("points"), EMPTY_FIELD_CONFIG, countries)[0];
+    const layer = draw(COUNTRIES);
+    expect(layer?.points).toHaveLength(100);
+    expect(layer?.missing).toEqual([]);
+    expect(layer?.points.at(-1)).toMatchObject({ lat: 48, lon: 11 });
+    // Until the countries are there, the one with coordinates stands alone.
+    expect(draw(null)?.points).toHaveLength(1);
+    expect(draw(null)?.waiting).toBe(true);
+  });
+
+  it("load the countries when a field named like a place holds a city's name", () => {
+    const documents = sets({ ort: "Berlin", country: "DE" });
+    expect(needsCountries(layers("points"), { frames: [], documents })).toBe(true);
+    const point = { ort: { lat: 52.5, lon: 13.4 }, country: "DE" };
+    expect(needsCountries(layers("points"), { frames: [], documents: sets(point) })).toBe(false);
+  });
+
+  it("do not load the countries when each has its coordinates", () => {
+    const documents = sets({ lat: 48, lon: 11, country: "DE" }, { lat: 50, lon: 8 });
+    expect(needsCountries(layers("points"), { frames: [], documents })).toBe(false);
+  });
+
+  it("load the countries when a later one has a code", () => {
+    expect(
+      needsCountries(layers("points"), {
+        frames: [],
+        documents: sets({ umsatz: 1 }, { umsatz: 2, country: "DE" }),
+      }),
+    ).toBe(true);
   });
 });

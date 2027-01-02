@@ -155,6 +155,19 @@ function ThresholdMarks({
   });
 }
 
+/**
+ * The points with no neighbour to draw a line to: a series of one row, or a value between two gaps.
+ * A line alone would leave them out, so they are drawn as points, as uPlot does.
+ */
+function lonePoints(ys: readonly (number | null)[]): number[] {
+  const missing = (i: number) => ys[i] === null || ys[i] === undefined;
+  const alone: number[] = [];
+  for (let i = 0; i < ys.length && alone.length < MAX_MARKS; i++) {
+    if (!missing(i) && missing(i - 1) && missing(i + 1)) alone.push(i);
+  }
+  return alone;
+}
+
 /** The marks of one series: bars, points or a line with its fill, in the series' colour. */
 function SeriesMarks(props: Parameters<typeof Marks>[0]): ReactNode {
   return (
@@ -225,6 +238,7 @@ function Marks({
     );
   }
   const d = linePath(xs, ys, scale, right, style.interpolation);
+  const alone = style.showPoints === "never" ? [] : lonePoints(ys);
   const area =
     style.fill === "none" || d === ""
       ? null
@@ -249,6 +263,18 @@ function Marks({
           strokeDasharray={style.dash.length === 0 ? undefined : style.dash.join(" ")}
           strokeLinecap={style.lineStyle === "dotted" ? "round" : undefined}
         />
+      )}
+      {alone.length === 0 ? null : (
+        <g className={`ts__points ${style.colorClass}`} opacity={style.opacity}>
+          {alone.map((i) => (
+            <circle
+              key={i}
+              cx={scale.x(xs[i] as number)}
+              cy={scale.y(ys[i] as number)}
+              r={style.pointSize / 2}
+            />
+          ))}
+        </g>
       )}
     </>
   );

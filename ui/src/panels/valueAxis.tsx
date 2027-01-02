@@ -35,12 +35,14 @@ export interface BarAxis {
 /**
  * The value axis of bars over `values`: from zero (bars stand on it) to the largest value on a
  * linear or "log around zero" scale, from the smallest positive value on a log scale. A linear
- * axis rounds its open ends out to the next tick, as before the axis options.
+ * axis rounds its open ends out to the next tick, as before the axis options. `whole` is for
+ * counts: no line stands between two whole numbers.
  */
 export function barAxis(
   values: readonly number[],
   options: AxisOptions & { min?: number; max?: number },
   count: number,
+  whole = false,
 ): BarAxis {
   const spec: ScaleSpec = scaleSpecOf(options);
   let fraction: (value: number) => number;
@@ -61,7 +63,7 @@ export function barAxis(
       low = -reach;
       high = reach;
     }
-    const axis = valueAxis(low, high, count, options);
+    const axis = valueAxis(low, high, count, options, whole);
     min = axis.min;
     max = axis.max;
     ticks = axis.ticks;

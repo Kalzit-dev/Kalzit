@@ -1,9 +1,10 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { isRecord } from "../../api/client";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { FreeColorGroup } from "../fieldConfig/FreeColor";
 import { displayText, EMPTY_FIELD_CONFIG, type Thresholds } from "../fieldConfig/fieldConfig";
 import { type ColorLook, colorLook, stepColor, valueColor } from "../fieldConfig/seriesColor";
+import { labelWidth, shortenText, tabularWidth, useProbeFont } from "../measure";
 import { GaugePreview } from "../picker/previews";
 import { Readout, type ReadoutItem } from "../readout";
 import { fraction, type ReducedItem, reduceFrames, toneName } from "../reduce";
@@ -73,20 +74,44 @@ export function thresholdBands(
     .filter((band) => band.to > band.from);
 }
 
+/** What the value may take of the ring's inside, in the drawing's units. */
+const TEXT_ROOM = 124;
+/** The smallest the value gets to fit, as a share of its size; a longer text is cut with a sign. */
+const MIN_TEXT_SCALE = 0.4;
+
+/** The value's size (1 at most) and text, so that it stands whole inside the ring. */
+function fitText(
+  text: string,
+  suffix: string,
+  fonts: { value: string | null; unit: string | null },
+): { text: string; scale: number } {
+  const unit = suffix === "" ? 0 : labelWidth(` ${suffix}`, fonts.unit);
+  const scale = Math.min(1, TEXT_ROOM / (tabularWidth(text, fonts.value) + unit || 1));
+  return scale >= MIN_TEXT_SCALE
+    ? { text, scale }
+    : {
+        text: shortenText(text, Math.max(TEXT_ROOM / MIN_TEXT_SCALE - unit, 0), fonts.value),
+        scale: MIN_TEXT_SCALE,
+      };
+}
+
 function Gauge({
   item,
   active,
   markers,
+  fonts,
 }: {
   item: ReducedItem;
   active: boolean;
   markers: boolean;
+  fonts: { value: string | null; unit: string | null };
 }) {
   const { display, range, options } = item;
   const share = display.numeric === null ? 0 : fraction(display.numeric, range);
   // The thresholds' colour for the value (displayValue works it out), else the field's own.
   const look = itemColor(item);
   const end = START + SWEEP * share;
+  const { text, scale } = fitText(display.text === "" ? "–" : display.text, display.suffix, fonts);
   return (
     <svg className="gauge__svg" viewBox={VIEW_BOX} aria-hidden="true">
       {!markers || options.thresholds === undefined
@@ -113,8 +138,14 @@ function Gauge({
         x={CX}
         y={CY + 4}
         textAnchor="middle"
+        // Smaller around its own place.
+        transform={
+          scale === 1
+            ? undefined
+            : `translate(${CX * (1 - scale)} ${(CY + 4) * (1 - scale)}) scale(${scale})`
+        }
       >
-        {display.text === "" ? "–" : display.text}
+        {text}
         {display.suffix === "" ? null : (
           <tspan className="gauge__unit">{` ${display.suffix}`}</tspan>
         )}
@@ -157,6 +188,9 @@ function GaugePanel({
   fieldConfig = EMPTY_FIELD_CONFIG,
 }: PanelProps<GaugeOptions>) {
   const { dateLocale, t } = useI18n();
+  const valueProbe = useRef<HTMLSpanElement>(null);
+  const unitProbe = useRef<HTMLSpanElement>(null);
+  const fonts = { value: useProbeFont(valueProbe), unit: useProbeFont(unitProbe) };
   const items = reduceFrames(frames, fieldConfig, options.reducer, dateLocale);
   // Without any row there is nothing to reduce, even when the fields are there.
   if (items.length === 0 || emptyReason(frames, "noValues") === "noData") {
@@ -165,18 +199,27 @@ function GaugePanel({
   return (
     <Readout title={title} items={readoutItems(items, t)} tooltip="all" className="gauge">
       {(active, hover) => (
-        <ul className="gauge__list">
-          {items.map((item, index) => (
-            <li key={item.index} className="gauge__item" onPointerEnter={() => hover(index)}>
-              <Gauge item={item} active={active === index} markers={options.showThresholdMarkers} />
-              {items.length > 1 ? (
-                <span className="gauge__name truncate" title={item.name}>
-                  {item.name}
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <>
+          <span className="gauge__text visually-hidden" ref={valueProbe} aria-hidden="true" />
+          <span className="gauge__unit visually-hidden" ref={unitProbe} aria-hidden="true" />
+          <ul className="gauge__list">
+            {items.map((item, index) => (
+              <li key={item.index} className="gauge__item" onPointerEnter={() => hover(index)}>
+                <Gauge
+                  item={item}
+                  active={active === index}
+                  markers={options.showThresholdMarkers}
+                  fonts={fonts}
+                />
+                {items.length > 1 ? (
+                  <span className="gauge__name truncate" title={item.name}>
+                    {item.name}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Readout>
   );

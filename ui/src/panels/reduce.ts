@@ -12,7 +12,7 @@ import {
   fieldOptionsFor,
   type Tone,
 } from "./fieldConfig/fieldConfig";
-import { valueFields } from "./frame";
+import { timeField, valueFields } from "./frame";
 import { type Reducer, reduceField } from "./stat/reduce";
 
 /** One value field reduced to one value, with the options and range it is shown with. */
@@ -57,9 +57,10 @@ export function reduceFrames(
 ): ReducedItem[] {
   const items: ReducedItem[] = [];
   for (const frame of frames) {
+    const time = timeField(frame);
     for (const field of valueFields(frame)) {
       const options = fieldOptionsFor(field, config);
-      const { value, type } = reduceField(field, reducer);
+      const { value, type } = reduceField(field, reducer, time);
       const range = defaultRange(field, options);
       items.push({
         frame,

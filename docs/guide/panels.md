@@ -135,7 +135,8 @@ time.
 
 One big number per field with an optional trend line. Options: **Value** (Last, Mean, Minimum,
 Maximum, Sum), **Color** (None, Value, Background), **Trend** (None, Line with area), **Text**
-(Automatic, Value, Name and value, Name).
+(Automatic, Value, Name and value, Name). Here and in Gauge, Bar gauge and Pie chart, **Last** is
+the value with the latest time, or the last row's when the result has no time field.
 
 ## Gauge
 
@@ -174,13 +175,14 @@ cell becomes a button, so the keyboard reaches it too.
 **Footer** adds a row at the bottom that stays in place while you scroll: one calculation per
 column, such as **Total**, **Mean**, **Count** (shown as "4 of 2,000 rows"), **Min**, **Max**,
 **Median**, **p95** or **First** and **Last** (which skip empty cells; **First row** and **Last
-row** do not). **All number columns** sets one calculation for every number column, **Per
-column** sets or overrides it for a column. **Calculates over** all rows of the query or only the
-rows the column filters keep; a line under the table always says which, and "over the N rows
-loaded" when the query's row limit cut the answer. Sums, means and percentiles carry the
-column's unit; counts and the variance are plain numbers. Imported Grafana tables keep their
-footer's first calculation; where Grafana calculates differently (its counter-aware delta, the
-population spread, a row count), the import report says so.
+row** do not). **All number columns** sets one calculation for every number column, **Per column**
+sets or overrides it for a column. **Calculates over** all rows of the query or only the rows the
+column filters keep, in the order of the query's rows, so **Last** is the last row's value, not
+the one with the latest time; a line under the table always says which, and "over the N rows
+loaded" when the query's row limit cut the answer. Sums, means and percentiles carry the column's
+unit; counts and the variance are plain numbers. Imported Grafana tables keep their footer's first
+calculation; where Grafana calculates differently (its counter-aware delta, the population spread,
+a row count), the import report says so.
 
 ## Pie chart
 
