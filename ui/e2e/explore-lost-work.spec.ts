@@ -82,7 +82,9 @@ test("Back to another analysis asks before unsaved changes go (DATA-1)", async (
 
 test("the trail to Explore keeps the changes, and Back from there asks (DATA-1)", async ({
   page,
+  glitches,
 }) => {
+  glitches.allow("duplicate-request", /\/opens/, "the test opens the same analysis twice");
   const owner = await Api.owner();
   const { id } = await source(owner, "Lost work");
   const title = unique("Analysis trail");
