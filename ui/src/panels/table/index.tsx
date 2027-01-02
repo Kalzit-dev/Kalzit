@@ -2,6 +2,7 @@ import {
   lazy,
   type ReactNode,
   Suspense,
+  useDeferredValue,
   useEffect,
   useEffectEvent,
   useId,
@@ -30,6 +31,7 @@ import {
 import { colorLook, displayColor, freeColorVars } from "../fieldConfig/seriesColor";
 import {
   compareValues,
+  formatPlainNumber,
   formatValue,
   int64Key,
   isNumeric,
@@ -336,7 +338,7 @@ export function parseFilter(
   field: Field,
   options: FieldOptions,
   locale: DateLocale = "en",
-  /** The cell's text for a value; left out where the cell shows the value as it is. */
+  /** What the cell shows for a value (`shownTexts`); left out where it shows the value as it is. */
   shown?: (raw: unknown) => string,
 ): ColumnFilter | null {
   const wanted = text.trim();
@@ -368,7 +370,7 @@ export function parseFilter(
     };
   }
   const needle = folded(wanted);
-  const shows = (raw: unknown) => shown !== undefined && folded(shown(raw)).includes(needle);
+  const shows = (raw: unknown) => shown?.(raw).includes(needle) === true;
   const mappings = options.mappings;
   return (raw) => {
     // An empty cell can show a text of its own ("No value").
@@ -490,15 +492,30 @@ function cellText(
 }
 
 /**
- * The filter of a column. What the cell shows is asked without the mappings, which the filter looks
- * up itself, and not at all for a text shown as it is.
+ * What the cells of a column show, as a filter compares it. Each value is written once and then
+ * kept: writing 100,000 dates takes longer than a key press may.
  */
-function columnFilter(
+export function shownTexts(write: (raw: unknown) => string): (raw: unknown) => string {
+  const texts = new Map<unknown, string>();
+  return (raw) => {
+    let text = texts.get(raw);
+    if (text === undefined) {
+      text = folded(write(raw));
+      texts.set(raw, text);
+    }
+    return text;
+  };
+}
+
+/**
+ * The texts a column's filter looks through. What the cell shows is asked without the mappings,
+ * which the filter looks up itself, and not at all for a text shown as it is.
+ */
+function columnTexts(
   column: Column,
-  text: string,
   dateLocale: DateLocale,
   timeZone: string | null,
-): ColumnFilter | null {
+): ((raw: unknown) => string) | undefined {
   const { field, options } = column;
   const { unit, decimals, noValue } = options;
   const look: Column = {
@@ -510,13 +527,7 @@ function columnFilter(
     },
   };
   const asItIs = field.type === "string" && Object.keys(look.options).length === 0;
-  return parseFilter(
-    text,
-    field,
-    options,
-    dateLocale,
-    asItIs ? undefined : (raw) => cellText(look, raw, dateLocale, timeZone),
-  );
+  return asItIs ? undefined : shownTexts((raw) => cellText(look, raw, dateLocale, timeZone));
 }
 
 /** One cell as its column's options say: plain, colored text or background, gauge or link. */
@@ -721,6 +732,10 @@ export function footerText(
           })
         : value.toLocaleString(language);
     case "plain":
+      // Two decimals, except where they would leave nothing of a small value.
+      if (column.options.decimals === undefined && Math.abs(value) < 0.01) {
+        return formatPlainNumber(value, language);
+      }
       return value.toLocaleString(language, {
         maximumFractionDigits: column.options.decimals ?? 2,
       });
@@ -798,11 +813,26 @@ function FrameTable({
     setAnchor(at);
     give(rows);
   };
-  const columns = columnsOf(frame, config);
-  const filters = options.columnFilters
-    ? columns.map((c, i) => columnFilter(c, filterTexts[i] ?? "", dateLocale, timeZone))
-    : [];
-  const order = filterRows(frame, sortedRows(frame, sort), filters);
+  const columns = useMemo(() => columnsOf(frame, config), [frame, config]);
+  const cellTexts = useMemo(
+    () => columns.map((column) => columnTexts(column, dateLocale, timeZone)),
+    [columns, dateLocale, timeZone],
+  );
+  // The rows follow the typed text a moment later, so the field itself never waits for them.
+  const wanted = useDeferredValue(filterTexts);
+  const filters = useMemo(
+    () =>
+      options.columnFilters
+        ? columns.map(({ field, options: own }, i) =>
+            parseFilter(wanted[i] ?? "", field, own, dateLocale, cellTexts[i]),
+          )
+        : [],
+    [options.columnFilters, columns, wanted, dateLocale, cellTexts],
+  );
+  const order = useMemo(
+    () => filterRows(frame, sortedRows(frame, sort), filters),
+    [frame, sort, filters],
+  );
   const total = order.length;
   const headerRows = options.columnFilters ? 2 : 1;
   const footer = options.footer;

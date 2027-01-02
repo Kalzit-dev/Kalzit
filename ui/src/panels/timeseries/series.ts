@@ -21,32 +21,31 @@ export interface Series {
 }
 
 /**
- * A frame's times in rising order, and the row of each (null: the rows are in that order already).
+ * A frame's times in rising order, and the row of each (null: every row, in that order already).
  * A query may answer with its newest row first; the search for the time under the pointer, the
- * keyboard readout and a legend's first and last value all go by time, as the line does.
+ * keyboard readout and a legend's first and last value all go by time, as the line does. A row
+ * without a time has no place on the line, so it is left out here as well.
  */
 function ascending(time: Field): { times: Float64Array; order: Uint32Array | null } {
   const times = Float64Array.from(time.values, (raw) => toNumber(raw) ?? Number.NaN);
   let before = Number.NEGATIVE_INFINITY;
   let rising = true;
   for (const at of times) {
-    if (at < before) {
+    // Also where there is no time: NaN is not after anything.
+    if (!(at >= before)) {
       rising = false;
       break;
     }
-    if (!Number.isNaN(at)) before = at;
+    before = at;
   }
   if (rising) {
     return { times, order: null };
   }
-  // Rows without a time go last; rows of one time keep their order.
-  const at = (row: number) => {
-    const value = times[row] as number;
-    return Number.isNaN(value) ? Number.POSITIVE_INFINITY : value;
-  };
-  const order = Uint32Array.from(times, (_, row) => row).sort((a, b) =>
-    at(a) === at(b) ? a - b : at(a) - at(b),
-  );
+  // Rows of one time keep their order.
+  const at = (row: number) => times[row] as number;
+  const order = Uint32Array.from(times, (_, row) => row)
+    .filter((row) => !Number.isNaN(at(row)))
+    .sort((a, b) => at(a) - at(b) || a - b);
   return { times: Float64Array.from(order, (row) => times[row] as number), order };
 }
 

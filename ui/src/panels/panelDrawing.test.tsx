@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Frame } from "../api/generated/shapes";
 import { valueAxis } from "./axis";
@@ -8,8 +8,10 @@ import { EMPTY_FIELD_CONFIG } from "./fieldConfig/fieldConfig";
 import { formatValue } from "./frame";
 import { heatmapData } from "./heatmap";
 import { histogram } from "./histogram";
+import { pieSlices } from "./piechart";
+import { reduceFrames } from "./reduce";
 import { getPanel } from "./registry";
-import { parseFilter } from "./table";
+import { footerText, parseFilter, shownTexts } from "./table";
 import { buildSeries, nearestIndex, niceTicks } from "./timeseries/series";
 import type { AnyPanelPlugin } from "./types";
 
@@ -18,6 +20,19 @@ vi.mock("./measure", async (original) => ({
   ...(await original<typeof import("./measure")>()),
   tabularWidth: (text: string) => text.length * 18,
 }));
+
+/** How often a table or a filter has written a value as text. */
+const written = vi.hoisted(() => ({ times: 0 }));
+vi.mock("./frame", async (original) => {
+  const frames = await original<typeof import("./frame")>();
+  return {
+    ...frames,
+    formatValue: (...args: Parameters<typeof frames.formatValue>) => {
+      written.times++;
+      return frames.formatValue(...args);
+    },
+  };
+});
 
 const WIDTH = 640;
 const RANGE = { from: 0, to: 100_000 };
@@ -61,17 +76,58 @@ describe("time series over rows in falling time order", () => {
     ["a", "number", [4, 9, null, 2, 1]],
   );
 
-  it("are read like the rising ones", () => {
-    const [down] = buildSeries([falling]);
-    expect([...(down?.times ?? [])]).toEqual([10, 20, 30, 40, Number.NaN]);
-    expect([...(down?.values ?? [])]).toEqual([1, 2, Number.NaN, 4, 9]);
-    expect(down?.values[nearestIndex(down.times, 19)]).toBe(2);
-    expect(down?.values[nearestIndex(down.times, 11)]).toBe(1);
-    // Rows that rise stay as they are, and the fields of a frame share their times.
+  it("are read like the rising ones, without the row that has no time", () => {
+    for (const rows of [rising, falling]) {
+      const [line] = buildSeries([rows]);
+      const at = (time: number) => line?.values[nearestIndex(line.times, time)];
+      expect([...(line?.times ?? [])]).toEqual([10, 20, 30, 40]);
+      expect([...(line?.values ?? [])]).toEqual([1, 2, Number.NaN, 4]);
+      expect([at(11), at(19), at(40), at(45)]).toEqual([1, 2, 4, 4]);
+      expect(line?.values.at(-1)).toBe(4);
+    }
+    // The fields of a frame share their times.
     const two = buildSeries([{ fields: [...rising.fields, ...rising.fields.slice(1)] }]);
     expect(two[0]?.times).toBe(two[1]?.times);
-    expect([...(two[0]?.times ?? [])]).toEqual([10, 20, 30, Number.NaN, 40]);
   });
+});
+
+describe("the last value of a field", () => {
+  const last = (...fields: Parameters<typeof frame>) =>
+    reduceFrames([frame(...fields)], EMPTY_FIELD_CONFIG, "last", "en").map((i) => i.display.text);
+
+  it("is the one with the latest time, whichever row comes first", () => {
+    expect(last(["time", "time", [30, 20, 10]], ["v", "number", [69, 40, 10]])).toEqual(["69"]);
+    expect(last(["v", "int64", ["69", "10"]], ["day", "date", [864e5, 0]])).toEqual(["69"]);
+    // Rows without a value or a time do not count; of two at one time the later row does.
+    expect(
+      last(["time", "time", [40, 30, 30, 10, null]], ["v", "number", [null, 1, 2, 3, 4]]),
+    ).toEqual(["2"]);
+  });
+
+  it("is the last row's where there is no time", () => {
+    expect(last(["v", "number", [69, 40, 10]])).toEqual(["10"]);
+    expect(last(["time", "time", [null, null]], ["v", "number", [1, 2]])).toEqual(["2"]);
+  });
+
+  it("is shown by stat, gauge, bar gauge and pie, and the stat's trend runs to it", () => {
+    const rising = frame(["time", "time", [10, 20, 30]], ["v", "number", [10, 40, 69]]);
+    const falling = frame(["time", "time", [30, 20, 10]], ["v", "number", [69, 40, 10]]);
+    for (const type of ["stat", "gauge", "bargauge"]) {
+      const text = (rows: Frame) => {
+        const container = draw(type, [rows], { reducer: "last" });
+        const found = { text: container.textContent, line: lines(container) };
+        cleanup();
+        return found;
+      };
+      const down = text(falling);
+      expect(down.text, type).toContain("69");
+      expect(down, type).toEqual(text(rising));
+      if (type === "stat") expect(down.line).toHaveLength(1);
+    }
+    expect(pieSlices([falling], EMPTY_FIELD_CONFIG, "last", "en").map((s) => s.value)).toEqual([69]);
+  });
+  const lines = (container: HTMLElement) =>
+    [...container.querySelectorAll(".stat__spark")].map((path) => path.getAttribute("d"));
 });
 
 describe("values that lie very close together", () => {
@@ -119,6 +175,40 @@ describe("very small numbers", () => {
     expect(text(0.123456789)).toBe("0.123457");
   });
 
+  it("keep at least three digits", () => {
+    expect(text(0.0000015)).toBe("0.0000015");
+    expect(text(-0.00001234)).toBe("-0.00001234");
+    expect(text(0.000123456)).toBe("0.000123");
+  });
+
+  it("stay in the footer of a table", () => {
+    const column = {
+      field: { name: "v", type: "number", values: [] } as never,
+      options: {},
+      range: undefined,
+    };
+    const footer = (value: number, options = {}) =>
+      footerText(
+        (key) => key,
+        "variance",
+        { kind: "number", value } as never,
+        { ...column, options },
+        2,
+        "en",
+        null,
+      );
+    expect(footer(0.0000001)).toBe("0.0000001");
+    expect(footer(1.23456)).toBe("1.23");
+    expect(footer(0)).toBe("0");
+    expect(footer(0.0000001, { decimals: 1 })).toBe("0");
+  });
+
+  it("stay in the hint of a trend", () => {
+    const rows = frame(["x", "number", [0.0000002, 0.0000001]], ["v", "number", [1, 2]]);
+    const container = draw("trend", [rows], { xField: "x" });
+    expect(container.textContent).toContain("falls back to 0.0000001");
+  });
+
   it("stay in the heatmap's scale", () => {
     const container = draw(
       "heatmap",
@@ -139,7 +229,7 @@ describe("buckets", () => {
 
   it("hold the values that start them, also at a decimal size", () => {
     expect(counts(tenths)).toEqual([1, 1, 2, 1, 1, 3, 1]);
-    expect(counts(tenths.map((v) => -v))?.reduce((a, b) => a + b, 0)).toBe(10);
+    expect(counts(tenths.map((v) => -v))).toEqual([1, 3, 1, 1, 2, 1, 1]);
     expect(counts([0.3, 0.35, 0.4])).toEqual([2, 1]);
   });
 
@@ -231,6 +321,19 @@ describe("names and values that need more room", () => {
     for (const row of rows) expect(row.left, row.text).toBeGreaterThanOrEqual(0);
   });
 
+  it("shorten a row name of the heatmap that would take more than its share", () => {
+    const container = draw("heatmap", [
+      frame(["time", "time", [0, 50_000]], ["b", "number", [-200e9, -141e9]]),
+    ]);
+    const rows = names(container, "end");
+    // The whole name, "-200,000,000,000 – -194,100,000,000", is 245 px wide.
+    expect(rows[0]?.text).toMatch(/^-200,000,000,000 .*…$/);
+    for (const row of rows) {
+      expect(row.left, row.text).toBeGreaterThanOrEqual(0);
+      expect(row.right, row.text).toBeLessThanOrEqual(WIDTH * 0.3);
+    }
+  });
+
   it("make a gauge's long number smaller, and leave a short one alone", () => {
     const values = (value: number) =>
       draw("gauge", [frame(["v", "number", [value]])]).querySelector("text.gauge__text");
@@ -272,6 +375,25 @@ describe("XY chart", () => {
     expect(plotted(sized).map((p) => p.whole)).toEqual([true, true, true]);
   });
 
+  it("draws both of two points that lie too close for an axis to tell apart", () => {
+    for (const [low, high] of [
+      [1.7e18, 1.7e18 + 25_600],
+      [0.3, 0.3 + 1e-14],
+      [0.3, 0.1 + 0.2],
+    ]) {
+      for (const [a, b] of [
+        [[low, high], [1, 2]],
+        [[1, 2], [low, high]],
+      ]) {
+        const rows = frame(["a", "number", a as number[]], ["b", "number", b as number[]]);
+        const points = plotted(draw("xy", [rows]));
+        expect(points.map((p) => p.whole), `${low} and ${high}`).toEqual([true, true]);
+        cleanup();
+      }
+    }
+    expect(valueAxis(0.3, 0.3 + 1e-14, 5).max).toBe(0.3 + 1e-14);
+  });
+
   it("puts the one point of a single row into the middle", () => {
     const [point] = plotted(draw("xy", [frame(["a", "number", [10]], ["b", "number", [200]])]));
     expect(point?.whole).toBe(true);
@@ -302,10 +424,15 @@ describe("a trend's points without a neighbour", () => {
 });
 
 describe("pie chart without a slice", () => {
-  it("says that it needs numbers above zero where there are numbers", () => {
+  it("says that no slice is above zero where there are numbers", () => {
+    const none = "A pie shows values above zero only, and no slice has one.";
     const label: [string, string, unknown[]] = ["name", "string", ["a", "b"]];
     draw("piechart", [frame(label, ["v", "number", [-5, 0]])]);
-    expect(screen.getByText("A pie needs numbers above zero; the result has none.")).toBeTruthy();
+    expect(screen.getByText(none)).toBeTruthy();
+    cleanup();
+    // The result has a number above zero, its sum is below.
+    draw("piechart", [frame(["v", "number", [5, -10]])], { reducer: "sum" });
+    expect(screen.getByText(none)).toBeTruthy();
     cleanup();
     draw("piechart", [frame(label, ["v", "number", [null, null]])]);
     expect(screen.getByText("No number fields in the result.")).toBeTruthy();
@@ -317,14 +444,32 @@ describe("a table's column filter", () => {
   const text = { name: "v", type: "time", values: [] } as never;
 
   it("finds the text the cell shows, whatever space it has", () => {
-    const shown = (raw: unknown) => formatValue("number", raw, "de");
+    const shown = shownTexts((raw) => formatValue("number", raw, "de"));
     expect(parseFilter("1.234,5", number, {}, "de", shown)?.(1234.5)).toBe(true);
     expect(parseFilter("1234.5", number, {}, "de", shown)?.(1234.5)).toBe(true);
     expect(parseFilter("1.235", number, {}, "de", shown)?.(1234.5)).toBe(false);
-    const time = () => "3/1/26, 10:00:00\u202fAM";
+    const time = shownTexts(() => "3/1/26, 10:00:00\u202fAM");
     expect(parseFilter("3/1/26, 10:00:00 am", text, {}, "en", time)?.(1)).toBe(true);
-    expect(parseFilter("–", number, {}, "en", () => "–")?.(null)).toBe(true);
-    expect(parseFilter("5", number, {}, "en", () => "")?.(null)).toBe(false);
+    expect(parseFilter("–", number, {}, "en", shownTexts(() => "–"))?.(null)).toBe(true);
+    expect(parseFilter("5", number, {}, "en", shownTexts(() => ""))?.(null)).toBe(false);
+  });
+
+  it("writes each cell once, however much is typed", () => {
+    const rows = 3000;
+    const values = Array.from({ length: rows }, (_, i) => i * 60_000);
+    const container = draw("table", [frame(["at", "time", values])], { columnFilters: true });
+    const field = container.querySelector("thead input") as HTMLInputElement;
+    const type = (value: string) => {
+      const before = written.times;
+      fireEvent.change(field, { target: { value } });
+      return written.times - before;
+    };
+    // The first key writes the column; after it only the rows in view are written.
+    expect(type("1")).toBeGreaterThanOrEqual(rows);
+    for (const text of ["1/", "1/2", "1/2/", "1/2"]) {
+      expect(type(text), text).toBeLessThan(rows / 10);
+    }
+    expect(container.querySelectorAll("tbody td.vt__cell").length).toBeGreaterThan(0);
   });
 
   it("compares with a number as the person writes it, or a plain one", () => {

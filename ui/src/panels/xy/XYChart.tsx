@@ -57,9 +57,12 @@ export interface XYView {
   y: Range;
 }
 
-/** The extent, with room on both sides where all values are one: its point stands in the middle. */
-function roomy({ min, max }: Range): Range {
-  if (tickStep(min, max, 1) > 0) return { min, max };
+/**
+ * The extent, with room on both sides where all values are one to an axis of about `count` ticks:
+ * its point stands in the middle.
+ */
+function roomy({ min, max }: Range, count: number): Range {
+  if (tickStep(min, max, count) > 0) return { min, max };
   const room = Math.abs(min) * 0.1 || 1;
   return { min: min - room, max: max + room };
 }
@@ -148,18 +151,20 @@ export function XYChart({
   const padRight = Math.max(PAD_RIGHT, Math.ceil(reach));
   const plotWidth = Math.max(width - AXIS_LEFT - padRight, 10);
   const plotHeight = Math.max(height - AXIS_BOTTOM - padTop, 10);
-  const xExtent = roomy(data.x);
-  const yExtent = roomy(data.y);
+  const xCount = Math.max(2, Math.floor(plotWidth / PX_PER_X_TICK));
+  const yCount = Math.max(2, Math.floor(plotHeight / PX_PER_Y_TICK));
+  const xExtent = roomy(data.x, xCount);
+  const yExtent = roomy(data.y, yCount);
   const xAxis = valueAxis(
     xExtent.min,
     xExtent.max,
-    Math.max(2, Math.floor(plotWidth / PX_PER_X_TICK)),
+    xCount,
     view === null ? { min: data.xOptions.min, max: data.xOptions.max } : view.x,
   );
   const yAxis = valueAxis(
     yExtent.min,
     yExtent.max,
-    Math.max(2, Math.floor(plotHeight / PX_PER_Y_TICK)),
+    yCount,
     view === null ? { min: config.defaults.min, max: config.defaults.max } : view.y,
   );
   const xSpan = xAxis.max - xAxis.min || 1;

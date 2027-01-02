@@ -61,11 +61,12 @@ export function valueAxis(
   const to = fixed.max ?? high;
   const step = tickStep(from, to, count, whole);
   if (step === 0) {
-    // One value (or none): the axis runs from zero to it, or to one when it is zero.
+    // One value (or none), or values too close for a tick between them: the axis runs from zero to
+    // the last of them, or to one when that is zero.
     return {
       ticks: [from],
       min: fixed.min ?? Math.min(from, 0),
-      max: fixed.max ?? (Math.max(from, 0) || 1),
+      max: fixed.max ?? (Math.max(to, 0) || 1),
     };
   }
   const min = fixed.min ?? Math.floor(from / step + 1e-9) * step;

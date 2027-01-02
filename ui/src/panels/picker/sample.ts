@@ -211,7 +211,7 @@ export function sampleOf(result: PickerResult, context: SampleContext): Sample {
   const points: Frame[] = [];
   const even: Frame[] = [];
   const bars: Frame[] = [];
-  /** The drawn value fields with all their rows, for the numbers. */
+  /** The drawn value fields and the time with all their rows, for the numbers. */
   const whole: Frame[] = [];
   for (const { frame } of result.frames) {
     const numbers = frame.fields.filter((field) => isNumeric(field.type)).slice(0, left);
@@ -222,7 +222,7 @@ export function sampleOf(result: PickerResult, context: SampleContext): Sample {
     points.push(take(frame, fields, extremeRows(rows, numbers)));
     even.push(take(frame, fields, spread(rows, MAX_SAMPLE_EVEN)));
     bars.push(take(frame, fields, barRows(frame, rows, numbers[0])));
-    const all: Frame = { fields: numbers };
+    const all: Frame = { fields: fields.filter((f) => isNumeric(f.type) || isTimeType(f.type)) };
     const name = frameName(frame);
     if (name !== undefined) nameFrame(all, name);
     whole.push(all);

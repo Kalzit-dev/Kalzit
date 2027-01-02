@@ -194,13 +194,13 @@ function numberFormat(locale: DateLocale): Intl.NumberFormat {
 
 const smallFormats = new Map<string, { plain: Intl.NumberFormat; power: Intl.NumberFormat }>();
 
-/** Below this, six decimals leave one digit of a number or none at all. */
-const SMALL_NUMBER = 1e-6;
+/** Below this, six decimals leave fewer than three digits of a number. */
+const SMALL_NUMBER = 1e-4;
 /** Below this, the zeros after the decimal sign are too many to count: a power of ten says it. */
 const TINY_NUMBER = 1e-9;
 
 /** A number with at most six decimals; one too small for them keeps its first digits instead. */
-function formatPlainNumber(value: number, locale: DateLocale): string {
+export function formatPlainNumber(value: number, locale: DateLocale): string {
   const size = Math.abs(value);
   if (size === 0 || size >= SMALL_NUMBER) return numberFormat(locale).format(value);
   const language = languageOf(locale);
