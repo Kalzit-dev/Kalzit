@@ -8,7 +8,7 @@ import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import type { Report } from "./api";
 import { draftFromReport, inputOf, needsDashboard } from "./model";
-import { keepDraft } from "./reportPage";
+import { keepDraft, keptDraft } from "./reportPage";
 import { FAKE_REPORTS_ON, fakeReport } from "./test/fakeReports";
 
 /**
@@ -22,7 +22,7 @@ const t = (key: Parameters<typeof translate>[1], params?: Record<string, string 
 
 const ONE = "/api/orgs/o1/reports/r1";
 
-function open(patch: Partial<Report> = {}, before?: () => void) {
+function open(patch: Partial<Report> = {}, before?: () => void, path = "/reports/r1") {
   const server = installFakeServer({
     signedIn: true,
     user: {
@@ -48,7 +48,7 @@ function open(patch: Partial<Report> = {}, before?: () => void) {
   const colleague = (change: Partial<Report>) => {
     reports.reports = [{ ...stored(), ...change, version: stored().version + 1 }];
   };
-  const shown = renderApp("/reports/r1");
+  const shown = renderApp(path);
   /** What a reconnect does: everything on screen is read again. */
   const readAgain = () =>
     act(async () => {
@@ -125,6 +125,70 @@ describe("a report's unsaved changes", () => {
     await waitFor(async () => expect((await save()).getAttribute("aria-busy")).not.toBe("true"));
     await user.click(await save());
     await waitFor(() => expect(stored().description).toBe("beim Speichern"));
+  });
+});
+
+describe("a report saved while another tab is open", () => {
+  /** Saves a new name; the answer waits while the person is on "Runs". */
+  async function savedFromRuns() {
+    const shown = open();
+    const { user, server } = shown;
+    await user.type(await screen.findByLabelText("Name"), " neu");
+    const answer = server.holdNext(ONE);
+    await user.click(await save());
+    await user.click(tab("runs"));
+    await waitFor(() => expect(screen.queryByLabelText(t("reports.description"))).toBeNull());
+    return { ...shown, answer };
+  }
+
+  async function nothingLeft() {
+    await waitFor(async () =>
+      expect((await screen.findByLabelText<HTMLInputElement>("Name")).value).toBe(
+        "Wochenbericht Vertrieb neu",
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: t("common.saveBar.label") })).toBeNull(),
+    );
+    expect(screen.queryByText(t("reports.editor.conflict"))).toBeNull();
+  }
+
+  it("has no unsaved changes left, and its save is the person's own", async () => {
+    const { user, stored, answer, app } = await savedFromRuns();
+    answer();
+    await waitFor(() => expect(stored().version).toBe(2));
+    await waitFor(() => expect(keptDraft("r1")).toBeUndefined());
+    await user.click(tab("settings"));
+    await nothingLeft();
+    expect(app.router.state.location.pathname).toBe("/reports/r1");
+  });
+
+  it("is no conflict either when the person is back before the answer", async () => {
+    const { user, stored, answer } = await savedFromRuns();
+    await user.click(tab("settings"));
+    await description();
+    answer();
+    await waitFor(() => expect(stored().version).toBe(2));
+    await nothingLeft();
+  });
+
+  it("takes what was typed during its creation along to its page", async () => {
+    const { user, server, app } = open({}, undefined, "/reports/new?copy=r1");
+    await waitFor(async () =>
+      expect((await screen.findByLabelText<HTMLInputElement>("Name")).value).not.toBe(""),
+    );
+    const answer = server.holdNext("/api/orgs/o1/reports");
+    await user.click(await screen.findByRole("button", { name: t("reports.editor.create") }));
+    await user.type(await description(), "beim Anlegen");
+    answer();
+    const made = () => server.areas.reports.reports.find((report) => report.id !== "r1");
+    await waitFor(() =>
+      expect(app.router.state.location.pathname).toBe(`/reports/${made()?.id}`),
+    );
+    expect((await description()).value).toBe("beim Anlegen");
+    await user.click(await save());
+    await waitFor(() => expect(made()?.description).toBe("beim Anlegen"));
+    expect(server.areas.reports.reports).toHaveLength(2);
   });
 });
 

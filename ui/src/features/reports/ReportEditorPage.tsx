@@ -15,6 +15,7 @@ import { Select } from "../../components/Select";
 import { type Language, type MessageKey, useI18n } from "../../i18n/i18n";
 import { formatLimitBytes } from "../../lib/bytes";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { keepTyped } from "../../lib/keepTyped";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { fill } from "../../lib/sentence";
 import { browserZone, timeZones } from "../../lib/timeSettings";
@@ -307,15 +308,28 @@ function ReportEditor({
       return updateReport(orgId, id, inputOf({ ...sent, paused }, multi, version, values));
     },
     onSuccess: async (saved, { sent }) => {
+      // What was typed since it was sent goes on as an unsaved change of the saved version: on
+      // whichever of the report's pages the person is by now, and on the page of a new report.
+      const typed = stored === undefined ? draft : keptDraft(draftKey)?.draft;
+      if (typed !== undefined) {
+        const base = fieldsOf(saved);
+        const next = keepTyped(typed, sent, base);
+        keepDraft(saved.id, {
+          draft: next,
+          parts: changedParts(base, next).length,
+          input: inputOf(next, multi, undefined, saved),
+          base: saved,
+        });
+      }
       if (stored !== undefined) form.onSaved(saved, sent);
       showToast({ message: t("reports.saved", { name: saved.name }) });
       queryClient.setQueryData([REPORTS_KEY, orgId, "one", saved.id], saved);
-      await refreshOthers();
       if (stored === undefined) {
         keepDraft(draftKey, null);
         leave.release();
         void navigate({ to: "/reports/$reportId", params: { reportId: saved.id } });
       }
+      await refreshOthers();
     },
     onError: (error) => {
       if (isApiError(error, "version_conflict") && isReport(error.current)) {
