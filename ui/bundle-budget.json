@@ -57,6 +57,7 @@
     "The catalogs i18n-de-admin.settings (11,200) and i18n-en-admin.settings (9,900 bytes) are new with #1057 (2027-01-01), by the rule above (measured 10,600 and 9,370). The names and descriptions of the settings load with the pages that show settings; the start catalogs fell to 51,720 (German) and 45,690 bytes. language keeps its limit for the texts of 0.9.2 still to come and is set to the measured size before the release, as the total.",
     "Added with #1047 (2027-01-01): the catalogs i18n-de-reports.empty and i18n-en-reports.empty. The empty state of the reports list with its three steps (board FullWidth, frame 7) is an area of its own, loaded by the reports list and by the report editor, preview and runs pages, so i18n-de-reports and i18n-en-reports keep their limits.",
     "Added with #1047 (2027-01-01): the catalogs i18n-de-datasources.connString and i18n-en-datasources.connString. The texts of filling the form from a connection string are an area of their own, loaded by the data source form and by the data source list and edit pages, which open it, so i18n-de-datasources and i18n-en-datasources keep their limits with the names of the list's new columns.",
+    "New with #1094: the texts of the Start page made of blocks are an area of their own (start), which loads with the page; measured 0.54 kB in English and 0.64 kB in German, so its first limits are 900 and 1,000 bytes. No existing limit was changed.",
     "Raise a limit only in the pull request that needs it, and say why there."
   ],
   "start": 295000,
@@ -113,6 +114,7 @@
     "i18n-de-shortcuts": 800,
     "i18n-de-signInPage": 4900,
     "i18n-de-sso": 7300,
+    "i18n-de-start": 1000,
     "i18n-de-toolbar": 2200,
     "i18n-de-traces": 1700,
     "i18n-de-usage": 1500,
@@ -166,6 +168,7 @@
     "i18n-en-shortcuts": 700,
     "i18n-en-signInPage": 4500,
     "i18n-en-sso": 6500,
+    "i18n-en-start": 900,
     "i18n-en-toolbar": 2000,
     "i18n-en-traces": 1600,
     "i18n-en-usage": 1400

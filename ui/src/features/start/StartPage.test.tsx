@@ -133,9 +133,7 @@ describe("Start made of blocks", () => {
 
   it("says that a block is gone without naming what it showed", async () => {
     const { areas } = signedIn();
-    areas.start.own = [
-      startBlock("favorites", [0, 0, 8, 7], { available: false }),
-    ];
+    areas.start.own = [startBlock("favorites", [0, 0, 8, 7], { available: false })];
     renderApp("/");
     expect(
       await within(await block("Favorites")).findByText(
