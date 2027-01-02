@@ -356,6 +356,18 @@
     margin-block-start: var(--space-4);
   }
 
+  .ask-chats__foot {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+  }
+
+  .ask-chats__foot > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+  }
+
   /* A chat or a source: its name and a quiet line, on the text's edge; all of it can be pressed. */
   .ask-item {
     position: relative;
@@ -394,18 +406,6 @@
   /* All chats: the boxes to choose take no more than they need in a narrow list either. */
   .ask-history th[data-share="fit"]:first-child {
     width: calc(var(--size-target-min) + var(--space-4));
-  }
-
-  .ask-chats__foot {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-1);
-  }
-
-  .ask-chats__foot > a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--size-tap);
   }
 
   /* A column beside the conversation: the chats before it, the sources of the answer after it. */
