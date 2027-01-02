@@ -180,6 +180,7 @@ function PanelChecks({ id, source, pick, error }: PartProps<SeveralPanels>) {
             {panels.map((panel) => (
               <li key={panel.id} className="panel-picker__item">
                 <Checkbox
+                  className="panel-picker__choice"
                   label={<span className="panel-picker__name">{nameOf(panel)}</span>}
                   checked={pick.panelIds.includes(panel.id)}
                   onChange={(event) => {

@@ -74,9 +74,14 @@ const homeRoute = createRoute({
   beforeLoad: ({ context, preload }) =>
     redirectToStartDashboard(context.queryClient, context.me, preload),
   staticData: {
-    prime: (ask, { orgId, permissions }) => {
+    prime: (ask, { orgId, permissions, team }) => {
       if (switchOn("start_blocks")) {
         ask(startQuery(orgId));
+        // What the blocks of nearly every view show, without waiting for the view.
+        if (team !== undefined) {
+          ask(starsQuery(orgId, team ?? undefined));
+          ask(recentsQuery(orgId, team ?? undefined));
+        }
         return;
       }
       ask(dashboardCountQuery(orgId));

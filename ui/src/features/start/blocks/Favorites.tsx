@@ -7,7 +7,7 @@ import { StartBlock } from "../../../components/StartBlock";
 import { useI18n } from "../../../i18n/i18n";
 import { useTeamContext } from "../../../org/teamContext";
 import { starsQuery } from "../../../shell/homeApi";
-import { type BlockProps, listState } from "./block";
+import { type BlockProps, useListState } from "./block";
 
 /**
  * The dashboards the person marked with the star, each with the folder it is in. Analyses join
@@ -29,15 +29,13 @@ export function Favorites({ orgId, title, settings }: BlockProps) {
   const items = [...(stars.data?.items ?? [])].sort((a, b) =>
     settings.order === "title" ? byTitle.compare(a.title, b.title) : b.at - a.at,
   );
+  const state = useListState(stars, {
+    kind: "empty",
+    text: t("start.favorites.empty"),
+    link: { label: all, draw: link },
+  });
   return (
-    <StartBlock
-      title={title}
-      state={listState(t, stars, {
-        kind: "empty",
-        text: t("start.favorites.empty"),
-        link: { label: all, draw: link },
-      })}
-    >
+    <StartBlock title={title} state={state}>
       <FitList link={link} linkLabel={all}>
         {items.map((item) => (
           <Row
