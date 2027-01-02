@@ -1,5 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { commitSizes } from "../lib/quietResizeObserver";
+import { commitSizes, sizeObserver } from "../lib/quietResizeObserver";
 import { rootRem } from "./measure";
 
 export interface Size {
@@ -43,13 +43,13 @@ function whole(value: number): number {
  * that changed in that frame; their sizes render together in one commit, so a dashboard with
  * many charts renders once per frame, not once per chart.
  */
-let shared: ResizeObserver | null = null;
+let shared: ReturnType<typeof sizeObserver> | null = null;
 // Handlers per element: two hooks may measure the same element; it stays observed until the
 // last of them is gone.
 const measures = new Map<Element, Set<Measure>>();
 
-function observer(): ResizeObserver {
-  shared ??= new ResizeObserver((entries) => {
+function observer(): ReturnType<typeof sizeObserver> {
+  shared ??= sizeObserver((entries) => {
     // Read here, between layout and paint, where styles are up to date and reading costs
     // nothing; read during a render it would restyle the page at once, after a drop the whole
     // dashboard in one long task. A new root font size (another density) resizes the boxes, so

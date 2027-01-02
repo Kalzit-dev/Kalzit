@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { QueryRequest } from "../../api/generated/shapes";
 import { emptyModel, type PanelModel } from "../../features/dashboards/model";
@@ -136,9 +136,8 @@ describe("the explorer in a short panel", () => {
     const server = setup(8);
     const { user } = renderApp("/dashboards/d-shop");
     const panel = await screen.findByRole("article", { name: "Purchases" });
-    const next = await within(panel).findByRole("button", { name: "Next step" });
-    const steps = within(panel).getByRole("region", { name: "Steps" });
-    expect(steps.contains(next)).toBe(true);
+    const steps = await within(panel).findByRole("region", { name: "Steps" });
+    const next = within(steps).getByRole("button", { name: "Next step" });
     expect(next.getAttribute("aria-expanded")).toBe("false");
     expect(within(steps).queryByRole("textbox", { name: "Neighbours per step" })).toBeNull();
 
@@ -160,8 +159,6 @@ describe("the explorer in a short panel", () => {
     renderApp("/dashboards/d-shop");
     const panel = await screen.findByRole("article", { name: "Purchases" });
     const steps = await within(panel).findByRole("region", { name: "Steps" });
-    // The full form is also the one before the height is reported, which is a frame later.
-    await act(() => new Promise((done) => requestAnimationFrame(done)));
     expect(within(steps).getByRole("textbox", { name: "Neighbours per step" })).toBeTruthy();
     expect(within(steps).queryByRole("button", { name: "Next step" })).toBeNull();
   });

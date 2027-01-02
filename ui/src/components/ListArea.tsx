@@ -7,6 +7,7 @@ import {
   useCallback,
   useState,
 } from "react";
+import { sizeObserver } from "../lib/quietResizeObserver";
 import { useShown } from "../shell/Held";
 
 /**
@@ -62,7 +63,7 @@ export function useMeasuredRoom(): { ref: RefCallback<HTMLElement>; room: ListRo
         const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
         setRoom(listRoom(box.clientWidth / rem));
       };
-      const observer = new ResizeObserver(measure);
+      const observer = sizeObserver(measure);
       observer.observe(box);
       // `shown` changes the ref, so the box is taken anew as it shows.
       if (shown || box.clientWidth > 0) {

@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect } from "react";
+import { sizeObserver } from "../lib/quietResizeObserver";
 
 /**
  * Publishes an element's height as a custom property on the root, so sticky parts below it
@@ -28,7 +29,7 @@ export function useHeightVar(
       root.style.setProperty(name, `${height}px`);
     };
     publish();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish);
+    const observer = typeof ResizeObserver === "undefined" ? null : sizeObserver(publish);
     observer?.observe(element);
     query?.addEventListener("change", publish);
     return () => {

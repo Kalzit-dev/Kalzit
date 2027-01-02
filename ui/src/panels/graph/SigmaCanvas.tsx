@@ -27,6 +27,7 @@ import {
   LONG_PRESS_SWALLOW_MS,
 } from "../../components/ContextMenu";
 import type { MenuVia } from "../../components/pointPlacement";
+import { sizeObserver } from "../../lib/quietResizeObserver";
 import { IMAGE_REDRAW } from "../image";
 import { labelWidth } from "../measure";
 import { applyPositionsTo } from "./applyPositions";
@@ -1202,7 +1203,7 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
     const rect = host.getBoundingClientRect();
     check(rect.width, rect.height);
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver((entries) => {
+    const observer = sizeObserver((entries) => {
       const box = entries[0]?.contentRect;
       if (box !== undefined) check(box.width, box.height);
     });

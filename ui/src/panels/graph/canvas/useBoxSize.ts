@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from "react";
+import { sizeObserver } from "../../../lib/quietResizeObserver";
 
 /**
  * An element's size in CSS px, followed while it changes; 0 x 0 before it is measured. Give the
@@ -19,7 +20,7 @@ export function useBoxSize(): {
       );
     set(element.clientWidth, element.clientHeight);
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver((entries) => {
+    const observer = sizeObserver((entries) => {
       for (const entry of entries) set(entry.contentRect.width, entry.contentRect.height);
     });
     observer.observe(element);

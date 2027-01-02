@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { sizeObserver } from "../lib/quietResizeObserver";
 
 /** What decides whether the sidebar's first-steps card fits beside a complete navigation. */
 export interface SetupFitMeasure {
@@ -99,7 +100,7 @@ export function useSetupGivesWay(
       }
     };
     check();
-    const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(check);
+    const resize = typeof ResizeObserver === "undefined" ? undefined : sizeObserver(check);
     const watch = () => {
       if (resize === undefined) return;
       resize.disconnect();

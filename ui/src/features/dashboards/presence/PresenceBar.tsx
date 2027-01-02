@@ -5,6 +5,7 @@ import { Hint } from "../../../components/Hint";
 import { List, Row } from "../../../components/List";
 import { Popover } from "../../../components/Popover";
 import { useI18n } from "../../../i18n/i18n";
+import { sizeObserver } from "../../../lib/quietResizeObserver";
 import { formatDateTime } from "../../../lib/regionalFormat";
 import { zoneOption } from "../../../lib/timeSettings";
 import { showToast } from "../../../lib/toasts";
@@ -54,7 +55,7 @@ function useBubbles(element: HTMLElement | null, phone: boolean): number {
       return;
     }
     let frame = 0;
-    const observer = new ResizeObserver(() => {
+    const observer = sizeObserver(() => {
       cancelAnimationFrame(frame);
       // In the next frame: a count changed while the page lays out would change the row again.
       frame = requestAnimationFrame(() => setCount(bubblesFor(row.clientWidth)));
