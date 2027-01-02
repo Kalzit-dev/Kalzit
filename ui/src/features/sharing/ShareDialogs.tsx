@@ -95,18 +95,18 @@ export function ExpiryDialog({
   const hintId = `${fieldId}-hint`;
   const errorId = `${fieldId}-error`;
   const [now] = useState(() => Date.now());
-  const [date, setDate] = useState(() => toDateInput(shareOf(share).expiresAt));
+  const [date, setDate] = useState(() => toDateInput(shareOf(share).expiresAt, timeZone));
   const [checked, setChecked] = useState(false);
   // The server's own limit, once a refusal named it.
   const [refusedMax, setRefusedMax] = useState<number | undefined>(undefined);
   const maxDays = refusedMax ?? maxExpiryDays;
   // A minute inside the limit: the server counts it from its own clock, a moment later.
   const latest = maxDays === undefined ? undefined : now + maxDays * DAY_MS - 60_000;
-  const picked = fromDateInput(date);
+  const picked = fromDateInput(date, timeZone);
   // The last day the hint names counts whole: its end may lie past the limit, the limit itself
   // is what is saved then.
   const chosen =
-    picked !== undefined && latest !== undefined && toDateInput(picked) === toDateInput(latest)
+    picked !== undefined && latest !== undefined && toDateInput(picked, timeZone) === toDateInput(latest, timeZone)
       ? Math.min(picked, latest)
       : picked;
 
@@ -162,8 +162,8 @@ export function ExpiryDialog({
           <Input
             type="date"
             value={date}
-            min={toDateInput(now + DAY_MS)}
-            max={latest === undefined ? undefined : toDateInput(latest)}
+            min={toDateInput(now + DAY_MS, timeZone)}
+            max={latest === undefined ? undefined : toDateInput(latest, timeZone)}
             data-autofocus
             aria-invalid={problem === undefined ? undefined : true}
             aria-describedby={problem === undefined ? hintId : `${errorId} ${hintId}`}
