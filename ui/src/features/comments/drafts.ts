@@ -155,12 +155,7 @@ export function keptDrafts(userId: string, orgId: string, dashboardId: string): 
   const known =
     kept.get(key) ??
     new CommentDrafts(restored(readKept(owner, "comments", dashboardId)?.texts), (texts) =>
-      writeKept(
-        owner,
-        "comments",
-        dashboardId,
-        Object.keys(texts).length === 0 ? null : { texts },
-      ),
+      writeKept(owner, "comments", dashboardId, Object.keys(texts).length === 0 ? null : { texts }),
     );
   kept.set(key, known);
   return known;

@@ -212,7 +212,7 @@ const card = (page: Page) => page.locator("button.org-switcher");
 /** Works in `name`, by the organization menu when the tab is in another one. */
 async function workIn(page: Page, name: string): Promise<void> {
   await expect(card(page)).toBeVisible();
-  if ((await card(page).innerText()).includes(name)) return;
+  if ((await card(page).textContent())?.includes(name)) return;
   await card(page).click();
   await page.getByRole("menuitemradio", { name }).click();
   await expect(card(page)).toContainText(name);
@@ -252,7 +252,7 @@ test("SHELL-10 a browser that stores nothing says why the organization stays", a
   await signInByRequest(page, me.email, me.password);
   await page.goto("/");
   await expect(card(page)).toBeVisible();
-  const target = (await card(page).innerText()).includes(first) ? second : first;
+  const target = (await card(page).textContent())?.includes(first) ? second : first;
   await card(page).click();
   await page.getByRole("menuitemradio", { name: target }).click();
   await expect(page.getByText(t("shell.org.switchNotStored"))).toBeVisible();

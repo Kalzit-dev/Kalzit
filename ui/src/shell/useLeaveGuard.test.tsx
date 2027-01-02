@@ -66,10 +66,10 @@ describe("the leave guard", () => {
   });
 
   it.each([
-    { kept: true, search: { expired: true }, asks: false },
-    { kept: false, search: { expired: true }, asks: true },
-    { kept: true, search: {}, asks: true },
-  ])("on the way to the sign-in page: kept $kept, $search asks $asks", async (given) => {
+    { kept: true, to: "/login?expired=true", asks: false },
+    { kept: false, to: "/login?expired=true", asks: true },
+    { kept: true, to: "/login", asks: true },
+  ])("on the way to the sign-in page: kept $kept, $to asks $asks", async (given) => {
     const root = createRootRoute({ component: Outlet });
     const routes = [
       createRoute({ getParentRoute: () => root, path: "/login", component: () => "Sign in" }),
@@ -79,12 +79,12 @@ describe("the leave guard", () => {
         component: () => <Editor kept={given.kept} />,
       }),
     ];
-    const { history, destroy } = browserHistoryAt("/page");
+    const { history, destroy } = browserHistoryAt("/list", "/page");
     cleanup = destroy;
     const router = createRouter({ routeTree: root.addChildren(routes), history });
     render(<RouterProvider router={router} />);
     await waitFor(() => expect(router.state.status).toBe("idle"));
-    act(() => void router.navigate({ to: "/login", search: given.search }));
+    act(() => history.push(given.to));
     if (given.asks) {
       expect(await screen.findByRole("dialog")).toBeTruthy();
       expect(router.state.location.pathname).toBe("/page");
