@@ -22,6 +22,8 @@ export async function body<T>(answer: APIResponse, what: string): Promise<T> {
 
 export const alerting = (api: Api, path: string) => `/api/orgs/${api.orgId}/alerting${path}`;
 
+const reports = (api: Api, path = "") => `/api/orgs/${api.orgId}/reports${path}`;
+
 export async function optIn(api: Api, id: string): Promise<void> {
   await body(
     await api.context.put(`/api/orgs/${api.orgId}/datasources/${id}/alerting`, {
@@ -136,10 +138,156 @@ export async function silence(
   return id;
 }
 
+export async function webhook(api: Api, name = unique("Webhook")) {
+  return body<{ id: string; version: number }>(
+    await api.context.post(alerting(api, "/contact-points"), {
+      data: { name, kind: "webhook", language: "en", url: "http://127.0.0.1:9/kalzit" },
+    }),
+    "create contact point",
+  );
+}
+
+export async function points(api: Api) {
+  const { items } = await body<{ items: { id: string; name: string; version: number }[] }>(
+    await api.context.get(alerting(api, "/contact-points")),
+    "contact points",
+  );
+  return items;
+}
+
+export async function rename(api: Api, id: string, name: string): Promise<void> {
+  const point = (await points(api)).find((each) => each.id === id);
+  await body(
+    await api.context.put(alerting(api, `/contact-points/${id}`), {
+      data: {
+        name,
+        kind: "webhook",
+        language: "en",
+        url: "http://127.0.0.1:9/kalzit",
+        version: point?.version,
+      },
+    }),
+    "rename contact point",
+  );
+}
+
+export interface StoredPolicy {
+  id: string;
+  name: string;
+  isRoot: boolean;
+  version: number;
+  parentId: string | null;
+  matchers: unknown[];
+}
+
+export async function policies(api: Api): Promise<StoredPolicy[]> {
+  return (
+    await body<{ items: StoredPolicy[] }>(
+      await api.context.get(alerting(api, "/policies")),
+      "policies",
+    )
+  ).items;
+}
+
+export async function policy(api: Api, name = unique("Policy")): Promise<StoredPolicy> {
+  const root = (await policies(api)).find((each) => each.isRoot);
+  return body(
+    await api.context.post(alerting(api, "/policies"), {
+      data: {
+        parentId: root?.id,
+        name,
+        matchers: [{ label: "team", op: "=", value: unique("t").replace(/\W/g, "_") }],
+      },
+    }),
+    "create policy",
+  );
+}
+
+export async function renamePolicy(api: Api, id: string, name: string): Promise<void> {
+  const stored = (await policies(api)).find((each) => each.id === id);
+  await body(
+    await api.context.put(alerting(api, `/policies/${id}`), {
+      data: { name, matchers: stored?.matchers, version: stored?.version },
+    }),
+    "rename policy",
+  );
+}
+
+export interface StoredReport {
+  id: string;
+  name: string;
+  description: string;
+  version: number;
+  nextRunAt: number | null;
+  timeZone: string;
+  schedule: { kind: string; time?: string; weekdays?: string[]; day?: number };
+  variables: Record<string, unknown>;
+  paused: boolean;
+}
+
+export async function report(
+  api: Api,
+  dashboardId: string,
+  patch: Record<string, unknown> = {},
+): Promise<StoredReport> {
+  const person = await api.createMember(unique("Rita Report"), "viewer");
+  return body(
+    await api.context.post(reports(api), {
+      data: {
+        name: unique("Report"),
+        dashboardId,
+        schedule: { kind: "daily", time: "06:30" },
+        timeZone: "Europe/Berlin",
+        formats: ["pdf"],
+        language: "en",
+        recipients: [{ userId: person.id }],
+        ...patch,
+      },
+    }),
+    "create report",
+  );
+}
+
+export async function readReport(api: Api, id: string): Promise<StoredReport> {
+  return body(await api.context.get(reports(api, `/${id}`)), "read report");
+}
+
+/** Another person's save of a report. */
+export async function changeReport(api: Api, id: string, patch: Record<string, unknown>) {
+  const stored = (await readReport(api, id)) as unknown as Record<string, unknown> & {
+    recipients: { userId?: string }[];
+  };
+  const keep = [
+    "name",
+    "description",
+    "dashboardId",
+    "variables",
+    "schedule",
+    "timeZone",
+    "formats",
+    "language",
+    "paused",
+    "version",
+  ];
+  const data = Object.fromEntries(keep.map((key) => [key, stored[key]]));
+  return body<StoredReport>(
+    await api.context.put(reports(api, `/${id}`), {
+      data: {
+        ...data,
+        recipients: stored.recipients.map((each) => ({ userId: each.userId })),
+        ...patch,
+      },
+    }),
+    "change report",
+  );
+}
+
 export const bar = (page: Page): Locator =>
   page.getByRole("region", { name: t("common.saveBar.label"), exact: true });
 export const saveButton = (page: Page): Locator =>
   bar(page).getByRole("button", { name: t("common.saveBar.save"), exact: true });
+export const nameField = (page: Page): Locator =>
+  page.getByLabel(t("alerting.editor.name"), { exact: true });
 export const threshold = (page: Page): Locator =>
   page.getByLabel(t("alerting.editor.threshold"), { exact: true });
 

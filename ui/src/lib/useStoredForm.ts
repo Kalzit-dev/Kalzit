@@ -6,6 +6,8 @@ interface StoredFormOptions<S, F> {
   read: S | undefined;
   /** The fields a new form starts with; those of `read` otherwise. */
   first: F;
+  /** Unsaved fields kept from before (while another tab stood open), made on `read`. */
+  typed?: F | undefined;
   fieldsOf: (stored: S) => F;
   /** Whether the person changed something that is not saved. */
   changed: (initial: F, draft: F) => boolean;
@@ -44,6 +46,7 @@ export interface StoredForm<S, F> {
 export function useStoredForm<S extends { version: number }, F extends object>({
   read,
   first,
+  typed = first,
   fieldsOf,
   changed,
   onTake,
@@ -51,7 +54,7 @@ export function useStoredForm<S extends { version: number }, F extends object>({
 }: StoredFormOptions<S, F>): StoredForm<S, F> {
   const [stored, setStored] = useState(read);
   const [initial, setInitial] = useState(first);
-  const [draft, setDraft] = useState(first);
+  const [draft, setDraft] = useState(typed);
   const [conflict, setConflict] = useState<S | null>(null);
   const [seen, setSeen] = useState(read);
 

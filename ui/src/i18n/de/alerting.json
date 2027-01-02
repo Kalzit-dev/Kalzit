@@ -937,6 +937,7 @@
   "alerting.contactPage.again": "Erneut testen",
   "alerting.contactPage.sample": "Gesendet wurde eine Beispielmeldung.",
   "alerting.contactPage.notSaved": "Gespeichert ist noch nichts.",
+  "alerting.contactPage.conflict": "Jemand hat diesen Kontaktpunkt inzwischen gespeichert. Lade die gespeicherte Fassung oder speichere deine darüber.",
   "alerting.contactPage.testHint": "Höchstens 5 Tests je Minute. Ein Test geht an die Angaben, wie sie hier stehen, auch vor dem Speichern.",
   "alerting.contactPage.listFailed": "Die Kontaktpunkte ließen sich nicht laden",
   "alerting.contactPage.emptyText": "Ein Kontaktpunkt sagt, wohin Meldungen gehen: E-Mail, Webhook, Slack, Teams oder Jira.",

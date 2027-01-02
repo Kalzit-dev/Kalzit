@@ -414,6 +414,8 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
           return json(200, state.contactTest);
         }
         if (action === "secret" && method === "POST") {
+          // A new secret is a new version, as on the server (contact_points.rs).
+          state.contactPoints[index] = { ...point, version: Number(point.version) + 1 };
           return json(200, { secret: "cd".repeat(32), previousSecretUntil: 1 });
         }
         if (action === undefined && method === "PUT") {

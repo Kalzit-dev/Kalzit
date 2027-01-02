@@ -937,6 +937,7 @@
   "alerting.contactPage.again": "Test again",
   "alerting.contactPage.sample": "A sample notification was sent.",
   "alerting.contactPage.notSaved": "Nothing is saved yet.",
+  "alerting.contactPage.conflict": "Someone saved this contact point in the meantime. Load the saved version, or save yours over it.",
   "alerting.contactPage.testHint": "At most 5 tests a minute. A test goes to the details as they stand here, also before saving.",
   "alerting.contactPage.listFailed": "The contact points could not be loaded",
   "alerting.contactPage.emptyText": "A contact point says where notifications go: mail, webhook, Slack, Teams or Jira.",

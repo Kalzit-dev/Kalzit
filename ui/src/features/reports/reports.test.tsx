@@ -72,7 +72,7 @@ describe("report editor logic", () => {
       format: "both",
     });
     expect(validateDraft(draft, 20)).toEqual({});
-    expect(inputOf(draft, new Set(["lager"]), 3)).toEqual({
+    expect(inputOf(draft, new Map([["lager", []]]), 3)).toEqual({
       name: "Wochenbericht Vertrieb",
       description: "",
       dashboardId: "d1",
@@ -151,7 +151,7 @@ describe("report editor logic", () => {
       range: "now-7d|now",
       variables: { region: "nord", lager: "a, b" },
     });
-    expect(inputOf(draft, new Set(["lager"])).recipients).toEqual([
+    expect(inputOf(draft, new Map([["lager", []]])).recipients).toEqual([
       { userId: "u2" },
       { email: "einkauf@spedition-krause.test" },
     ]);

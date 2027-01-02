@@ -681,7 +681,7 @@ function parseStatus(value: unknown): AlertingStatus {
   };
 }
 
-function parseContactPoint(value: unknown): ContactPoint | null {
+export function parseContactPoint(value: unknown): ContactPoint | null {
   if (!isRecord(value) || typeof value.id !== "string") return null;
   const delivery = isRecord(value.lastDelivery) ? value.lastDelivery : null;
   const point: ContactPoint = {

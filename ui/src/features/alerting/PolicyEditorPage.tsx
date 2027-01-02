@@ -19,6 +19,7 @@ import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { useStoredForm } from "../../lib/useStoredForm";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { errorReason } from "../datasources/reasons";
 import { ALERTING_KEY, type ContactPoint, contactPointsQuery } from "./api";
@@ -187,12 +188,11 @@ function PolicyEditorLoader({
   }
   return (
     <PolicyEditor
-      key={
-        node === undefined ? `new:${parent.policy.id}` : `${node.policy.id}:${node.policy.version}`
-      }
+      // Not by version: a newer one never takes what is typed (useStoredForm decides).
+      key={node === undefined ? `new:${parent.policy.id}` : node.policy.id}
       node={node}
       parent={node === undefined ? parent : node.parent}
-      initial={initial}
+      first={initial}
       points={points.data}
     />
   );
@@ -220,14 +220,14 @@ export function changedPolicyParts(initial: PolicyDraft, draft: PolicyDraft): Po
     !same(
       [
         initial.groupMode,
-        initial.groupBy,
+        groupByOf(initial),
         initial.groupWaitSecs,
         initial.groupIntervalSecs,
         initial.repeatIntervalSecs,
       ],
       [
         draft.groupMode,
-        draft.groupBy,
+        groupByOf(draft),
         draft.groupWaitSecs,
         draft.groupIntervalSecs,
         draft.repeatIntervalSecs,
@@ -249,12 +249,12 @@ export function changedPolicyParts(initial: PolicyDraft, draft: PolicyDraft): Po
 function PolicyEditor({
   node,
   parent,
-  initial,
+  first,
   points,
 }: {
   node: PolicyNode | undefined;
   parent: PolicyNode | null;
-  initial: PolicyDraft;
+  first: PolicyDraft;
   points: readonly ContactPoint[];
 }) {
   const { t } = useI18n();
@@ -264,15 +264,19 @@ function PolicyEditor({
   const { orgId, canContacts, status } = useAlerting();
   const time = useAlertTime();
   const limits = policyLimits(status);
-  const [draft, setDraft] = useState(initial);
-  // Where the bar counts changes from: the policy as loaded, then as last saved.
-  const [base, setBase] = useState(initial);
   const [shown, setShown] = useState<PolicyErrors>({});
-  const [conflict, setConflict] = useState<Policy | null>(null);
+  const form = useStoredForm<Policy, PolicyDraft>({
+    read: node?.policy,
+    first,
+    fieldsOf: draftOf,
+    changed: (from, to) => changedPolicyParts(from, to).length > 0,
+    onTake: () => setShown({}),
+  });
+  const { stored, initial, draft, setDraft, conflict } = form;
   const [deleting, setDeleting] = useState(false);
   const isRoot = node !== undefined && node.parent === null;
   const readOnly = !canContacts;
-  const changes = changedPolicyParts(base, draft);
+  const changes = changedPolicyParts(initial, draft);
   // The bar to save and the question before leaving, as the rule editor (board Redesign089,
   // frame 16).
   const leave = useLeaveGuard(!readOnly && changes.length > 0, unsavedText(t, changes.length));
@@ -294,17 +298,15 @@ function PolicyEditor({
     node === undefined ? undefined : node.parent?.children[node.parent.children.indexOf(node) + 1];
 
   const save = useMutation({
-    mutationFn: async (overwrite: Policy | null) => {
-      const input = inputOfPolicy(draft, isRoot);
+    mutationFn: async ({ sent, over }: { sent: PolicyDraft; over: number }) => {
+      const input = inputOfPolicy(sent, isRoot);
       if (node === undefined) return createPolicy(orgId, parent?.policy.id ?? "", input);
-      return updatePolicy(orgId, node.policy.id, input, overwrite?.version ?? node.policy.version);
+      return updatePolicy(orgId, node.policy.id, input, over);
     },
-    onSuccess: async (saved) => {
-      setConflict(null);
+    onSuccess: async (saved, { sent }) => {
+      if (node === undefined) leave.release();
+      else form.onSaved(saved, sent);
       showToast({ message: t("alerting.policies.saved", { name: saved.name }) });
-      setBase(draftOf(saved));
-      setDraft(draftOf(saved));
-      leave.release();
       await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
       if (node === undefined) {
         void navigate({ to: "/alerting/policies/$policyId", params: { policyId: saved.id } });
@@ -312,7 +314,7 @@ function PolicyEditor({
     },
     onError: (error) => {
       if (isApiError(error, "version_conflict") && error.current !== undefined) {
-        setConflict(parsePolicy(error.current));
+        form.setConflict(parsePolicy(error.current));
       }
     },
   });
@@ -328,11 +330,21 @@ function PolicyEditor({
     },
   });
 
+  // Not while a save runs: the version read then may be its own.
+  if (!save.isPending) form.follow(node?.policy);
+
+  /** The form as `policy` is stored, at the person's word (load the saved version, discard). */
+  function startOver(policy: Policy) {
+    form.startOver(policy);
+    save.reset();
+  }
+
   function update(patch: Partial<PolicyDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
   }
 
-  function submit() {
+  /** Saves over version `over`: the one the form was started from, or a conflict's. */
+  function submit(over: number) {
     if (save.isPending) return;
     const errors = validatePolicy(draft, {
       isRoot,
@@ -347,20 +359,19 @@ function PolicyEditor({
       document.getElementById(`${ids}-${first}`)?.focus();
       return;
     }
-    save.mutate(null);
+    save.mutate({ sent: draft, over });
   }
 
-  const serverField = save.isError && conflict === null ? policyReasonField(save.error) : undefined;
+  // The conflict itself is the notice with its two ways out.
+  const failed = save.isError && !(conflict !== null && isApiError(save.error, "version_conflict"));
+  const serverField = failed ? policyReasonField(save.error) : undefined;
   const fieldError = (field: PolicyField): string | undefined => {
     const own = shown[field];
     if (own !== undefined) return t(own.key as Parameters<Translate>[0], own.params ?? {});
     if (serverField === field) return alertingErrorText(t, save.error);
     return undefined;
   };
-  const formError =
-    save.isError && conflict === null && serverField === undefined
-      ? alertingErrorText(t, save.error)
-      : null;
+  const formError = failed && serverField === undefined ? alertingErrorText(t, save.error) : null;
   const position =
     node?.parent === null
       ? t("alerting.policies.rootWhere")
@@ -416,17 +427,10 @@ function PolicyEditor({
                 })}
               </p>
               <div className="alert-row-actions">
-                <Button
-                  size="small"
-                  onClick={() => {
-                    setDraft(draftOf(conflict));
-                    setConflict(null);
-                    save.reset();
-                  }}
-                >
+                <Button size="small" onClick={() => startOver(conflict)}>
                   {t("alerting.editor.conflictLoad")}
                 </Button>
-                <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
+                <Button variant="danger" size="small" onClick={() => submit(conflict.version)}>
                   {t("alerting.editor.conflictOverwrite")}
                 </Button>
               </div>
@@ -620,13 +624,9 @@ function PolicyEditor({
                     <Input
                       mono
                       aria-label={t("alerting.policies.groupByLabels")}
-                      value={draft.groupBy.join(", ")}
+                      value={draft.groupBy}
                       readOnly={readOnly}
-                      onChange={(event) =>
-                        update({
-                          groupBy: event.target.value.split(",").map((part) => part.trimStart()),
-                        })
-                      }
+                      onChange={(event) => update({ groupBy: event.target.value })}
                     />
                   </div>
                 ) : null}
@@ -812,15 +812,9 @@ function PolicyEditor({
           always={node === undefined}
           saveLabel={node === undefined ? t("alerting.policies.create") : undefined}
           saving={save.isPending}
-          onSave={submit}
+          onSave={() => submit(stored?.version ?? 0)}
           onDiscard={
-            node === undefined
-              ? undefined
-              : () => {
-                  setDraft(base);
-                  setShown({});
-                  save.reset();
-                }
+            stored === undefined ? undefined : () => startOver(conflict ?? stored)
           }
         />
       ) : null}

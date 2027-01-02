@@ -240,6 +240,7 @@
   "reports.editor.more": "More",
   "reports.editor.sendNotRunning": "A paused or suspended report is not sent.",
   "reports.editor.conflict": "Someone changed the report in the meantime. Your changes are still here. Load the saved state to compare them.",
+  "reports.editor.needsDashboard": "The values for the variables can only be saved once the dashboard has loaded.",
   "reports.editor.missingOne": "One entry is still missing.",
   "reports.editor.missingMany": "{count} entries are still missing.",
   "reports.editor.general": "General",

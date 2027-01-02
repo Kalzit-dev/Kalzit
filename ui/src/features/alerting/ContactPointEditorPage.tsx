@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useId, useState } from "react";
+import { isApiError } from "../../api/client";
 import type { CertificateOffer } from "../../api/generated/shapes";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
@@ -20,8 +21,10 @@ import { Select } from "../../components/Select";
 import { Skeleton } from "../../components/Skeleton";
 import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
+import { keepTyped } from "../../lib/keepTyped";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { useStoredForm } from "../../lib/useStoredForm";
 import { useCurrentOrg } from "../../org/useOrg";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { TrustCertificateDialog, TrustedCertificateRow } from "../datasources/TrustCertificate";
@@ -34,6 +37,7 @@ import {
   contactPointsQuery,
   createContactPoint,
   type JiraContactSettings,
+  parseContactPoint,
   rotateSecret,
   type TestResult,
   testContactPointForm,
@@ -113,6 +117,12 @@ function draftOf(point: ContactPoint | null, kind: ContactKind): Draft {
     jira: point?.jira ?? newJiraSettings(point?.language ?? "de"),
     token: "",
   };
+}
+
+/** What was typed while the form was saved: a new URL also keeps its field open. */
+function keepDraft(current: Draft, sent: Draft, stored: Draft): Draft {
+  const next = keepTyped(current, sent, stored);
+  return current.url === sent.url ? next : { ...next, replacing: current.replacing };
 }
 
 function recipientList(text: string): string[] {
@@ -326,10 +336,16 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
   const mailConfigured = status?.mailConfigured ?? true;
   const title = point?.name ?? t("alerting.contact.newTitle");
   useDocumentTitle(point === null ? "alerting.contact.newTitle" : "alerting.tab.contactPoints");
-  const [initial, setInitial] = useState(() => draftOf(point, kind));
-  const [draft, setDraft] = useState(initial);
-  const [version, setVersion] = useState(point?.version ?? 0);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const form = useStoredForm<ContactPoint, Draft>({
+    read: point ?? undefined,
+    first: draftOf(point, kind),
+    fieldsOf: (stored) => draftOf(stored, stored.kind),
+    changed: (from, to) => changedParts(from, to).length > 0,
+    onTake: () => setProblem(null),
+    keep: keepDraft,
+  });
+  const { stored, initial, draft, setDraft, conflict } = form;
   const [tested, setTested] = useState<{ result: TestResult | null; text: string } | null>(null);
   const [offer, setOffer] = useState<CertificateOffer | null>(null);
   const [trusting, setTrusting] = useState(false);
@@ -347,15 +363,16 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
 
   const save = useMutation({
     gcTime: 0,
-    mutationFn: async () => {
-      const input = inputOf(draft);
+    mutationFn: async ({ sent, over }: { sent: Draft; over: number }) => {
+      const input = inputOf(sent);
       if (point === null) return createContactPoint(orgId, input);
       return {
-        point: await updateContactPoint(orgId, point.id, { ...input, version }),
+        point: await updateContactPoint(orgId, point.id, { ...input, version: over }),
         secret: null,
       };
     },
-    onSuccess: async (answer) => {
+    onSuccess: async (answer, { sent }) => {
+      if (point !== null) form.onSaved(answer.point, sent);
       showToast({ message: t("alerting.contact.saved", { name: answer.point.name }) });
       await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
       if (point === null) {
@@ -370,14 +387,13 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
             replace: true,
           });
         }
-        return;
       }
-      const next = draftOf(answer.point, answer.point.kind);
-      setInitial(next);
-      setDraft(next);
-      setVersion(answer.point.version);
     },
-    onError: (error) => setProblem(problemOf(t, error)),
+    onError: (error) => {
+      const newer = isApiError(error, "version_conflict") ? parseContactPoint(error.current) : null;
+      if (newer === null) setProblem(problemOf(t, error));
+      else form.setConflict(newer);
+    },
   });
   // A test sends what the form holds, saved or not (D14); a secret left empty is the stored one.
   const test = useMutation({
@@ -402,6 +418,10 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
     onError: (error) => showToast({ message: alertingErrorText(t, error), error: true }),
   });
 
+  // Renewing the secret raises the version, and someone else may have saved: what is read again
+  // comes in here, never over what is typed. Not while a save runs, whose own version it may be.
+  if (!save.isPending && !rotate.isPending) form.follow(point ?? undefined);
+
   function runTest() {
     if (test.isPending) return;
     const found = checkDraft(t, draft, point === null);
@@ -413,8 +433,9 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
     else test.mutate();
   }
 
-  function submit() {
-    if (save.isPending) return;
+  /** Saves over version `over`: the one the form was started from, or a conflict's. */
+  function submit(over: number) {
+    if (save.isPending || rotate.isPending) return;
     const found = checkDraft(t, draft, point === null);
     if (found !== null) {
       setProblem(found);
@@ -422,7 +443,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
       return;
     }
     setProblem(null);
-    save.mutate();
+    save.mutate({ sent: draft, over });
   }
 
   const errorAt = (field: Problem["field"]) =>
@@ -471,6 +492,30 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
     >
       <ContactCrumbs name={point?.name ?? t("alerting.contact.newTitle")} />
       <div className="contact-editor">
+        {conflict === null ? null : (
+          <Notice
+            tone="danger"
+            role="alert"
+            actions={
+              <>
+                <Button
+                  size="small"
+                  onClick={() => {
+                    form.startOver(conflict);
+                    save.reset();
+                  }}
+                >
+                  {t("alerting.editor.conflictLoad")}
+                </Button>
+                <Button variant="danger" size="small" onClick={() => submit(conflict.version)}>
+                  {t("alerting.editor.conflictOverwrite")}
+                </Button>
+              </>
+            }
+          >
+            {t("alerting.contactPage.conflict")}
+          </Notice>
+        )}
         <Card padded>
           <div className="contact-editor__fields">
             <Field
@@ -777,14 +822,14 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
         placement="form"
         changes={changes.map((part) => t(PART_LABELS[part]))}
         always={point === null}
-        saving={save.isPending}
-        onSave={submit}
+        // A renewed secret raises the version: saved once that is read.
+        saving={save.isPending || rotate.isPending}
+        onSave={() => submit(stored?.version ?? 0)}
         onDiscard={
-          point === null
+          stored === undefined
             ? undefined
             : () => {
-                setDraft(initial);
-                setProblem(null);
+                form.startOver(conflict ?? stored);
                 save.reset();
               }
         }

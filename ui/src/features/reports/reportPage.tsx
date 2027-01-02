@@ -47,6 +47,11 @@ export interface KeptDraft {
   parts: number;
   /** The draft as the server takes it, for the preview. */
   input: ReportInput;
+  /**
+   * The report the changes were made on; undefined for a new one. A newer one read meanwhile is a
+   * conflict, not the version the next save may name.
+   */
+  base?: Report | undefined;
 }
 
 const drafts = new Map<string, KeptDraft>();
