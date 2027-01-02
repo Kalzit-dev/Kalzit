@@ -1398,6 +1398,10 @@ async fn playlists_show_only_readable_dashboards(t: TestApp) {
     // The editor sees the playlist without the hidden entry, and plays only what they may read.
     let seen = t.get(&format!("~/playlists/{id}"), &editor).await;
     assert_eq!(seen.body["items"].as_array().unwrap().len(), 2, "{}", seen.body);
+    // The entries come with their titles, but never one the caller may not read.
+    assert_eq!(seen.body["titles"], json!({ b.as_str(): "Wand B" }));
+    let all = t.get(&format!("~/playlists/{id}"), &t.owner).await;
+    assert_eq!(all.body["titles"], json!({ hidden.as_str(): "Boni", b.as_str(): "Wand B" }));
     let play = t.get(&format!("~/playlists/{id}/play"), &viewer).await;
     let order: Vec<&str> = play.body["items"].as_array().unwrap().iter().map(|d| d["id"].as_str().unwrap()).collect();
     assert_eq!(order, [b.as_str(), a.as_str()], "each once, tags by title, nothing hidden");

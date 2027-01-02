@@ -150,6 +150,8 @@ export interface Playlist {
   name: string;
   intervalSeconds: number;
   items: PlaylistItem[];
+  /** The titles of the dashboards among the entries, by id. */
+  titles: Record<string, string>;
   version: number;
 }
 
@@ -173,6 +175,12 @@ function parsePlaylist(value: unknown): Playlist | null {
     name: str(value.name),
     intervalSeconds: num(value.intervalSeconds),
     items: (Array.isArray(value.items) ? value.items : []).map(parseItem).filter((i) => i !== null),
+    titles: Object.fromEntries(
+      Object.entries(isRecord(value.titles) ? value.titles : {}).map(([id, title]) => [
+        id,
+        str(title),
+      ]),
+    ),
     version: num(value.version),
   };
 }

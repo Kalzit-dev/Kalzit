@@ -883,6 +883,7 @@ export function AnalysisList({
         <ListArea>
           <table
             ref={shareColumns}
+            data-columns=""
             className="data-table data-table--stack analysis-table"
             {...STACK_ROLES.table}
             {...withTrigger({ onKeyDown }, rowMenu.trigger)}

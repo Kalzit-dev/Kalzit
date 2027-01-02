@@ -230,7 +230,7 @@ export function CopyPanelDialog({
   const { t } = useI18n();
   const formId = useId();
   const [q, setQ] = useState("");
-  const [target, setTarget] = useState<string | null>(null);
+  const [picked, setTarget] = useState<string | null>(null);
   const list = useQuery({
     queryKey: ["dashboards", orgId, "copy-targets", q],
     queryFn: ({ signal }) => fetchDashboards(orgId, { q }, signal),
@@ -239,6 +239,8 @@ export function CopyPanelDialog({
   const choices = (list.data?.items ?? []).filter(
     (d) => d.id !== currentId && d.access?.write !== false,
   );
+  // Only a dashboard in sight is the target: a search that no longer shows it takes it away.
+  const target = choices.some((d) => d.id === picked) ? picked : null;
   const copy = useMutation({
     mutationFn: async (id: string) => {
       const dashboard = await fetchDashboard(orgId, id);

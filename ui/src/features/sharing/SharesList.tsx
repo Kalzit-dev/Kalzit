@@ -178,7 +178,12 @@ export function SharesList({
       <div className="admin-table-card share-table-card">
         <TableScroll title={t("admin.shares.title")}>
           <ContextMenu {...rowMenu.props} />
-          <table ref={shareColumns} className="admin-table share-table" {...rowMenu.trigger}>
+          <table
+            ref={shareColumns}
+            data-columns=""
+            className="admin-table share-table"
+            {...rowMenu.trigger}
+          >
             <thead>
               <tr>
                 <th data-share="name" scope="col">

@@ -88,6 +88,11 @@ function PlaylistList({ orgId }: { orgId: string }) {
       await queryClient.invalidateQueries({ queryKey: [PLAYLISTS_KEY, orgId] });
     },
   });
+  // The question about one playlist never opens with the error of the one before it.
+  const ask = (playlist: Playlist | null) => {
+    remove.reset();
+    setDeleting(playlist);
+  };
   const items = list.data ?? [];
   const failure = loadFailure(list);
   return (
@@ -173,7 +178,7 @@ function PlaylistList({ orgId }: { orgId: string }) {
                         key: "delete",
                         label: t("playlists.delete"),
                         danger: true,
-                        onSelect: () => setDeleting(playlist),
+                        onSelect: () => ask(playlist),
                       },
                     ]}
                   />
@@ -194,7 +199,7 @@ function PlaylistList({ orgId }: { orgId: string }) {
         <ConfirmDialog
           title={t("playlists.deleteTitle")}
           confirmLabel={t("playlists.delete")}
-          onCancel={() => setDeleting(null)}
+          onCancel={() => ask(null)}
           onConfirm={() => remove.mutate(deleting.id)}
           busy={remove.isPending}
           error={remove.isError ? errorMessage(t, remove.error) : undefined}
@@ -221,10 +226,12 @@ function PlaylistDialog({
   const [name, setName] = useState(playlist?.name ?? "");
   const [interval, setIntervalSeconds] = useState(playlist?.intervalSeconds ?? 60);
   const [items, setItems] = useState<PlaylistItem[]>(playlist?.items ?? []);
+  // The titles that came with the playlist, and those of the dashboards added here.
+  const [titles, setTitles] = useState(playlist?.titles ?? {});
   const [q, setQ] = useState("");
   const [tag, setTag] = useState("");
   const [nameError, setNameError] = useState<string | undefined>();
-  // Titles of the dashboards in the list, from searches and the list of all dashboards.
+  // The dashboards to add; the list of all of them only for an entry that came without its title.
   const all = useQuery({
     queryKey: ["dashboards", orgId, "playlist-picker", q],
     queryFn: ({ signal }) => fetchDashboards(orgId, { q }, signal),
@@ -232,6 +239,7 @@ function PlaylistDialog({
   const known = useQuery({
     queryKey: ["dashboards", orgId, "playlist-titles"],
     queryFn: ({ signal }) => fetchDashboards(orgId, {}, signal),
+    enabled: items.some((i) => i.type === "dashboard" && titles[i.dashboardId] === undefined),
   });
   const searchFailure = loadFailure(all);
   const titlesFailure = loadFailure(known);
@@ -248,6 +256,7 @@ function PlaylistDialog({
         };
   // Without the titles an entry says so by its place; its id would tell nobody anything.
   const titleOf = (id: string, index: number) =>
+    titles[id] ??
     [...(known.data?.items ?? []), ...(all.data?.items ?? [])].find((d) => d.id === id)?.title ??
     (titlesFailure !== null
       ? t("playlists.titleFailed", { n: index + 1 })
@@ -255,8 +264,8 @@ function PlaylistDialog({
         ? t("common.loading")
         : id);
   const save = useMutation({
-    mutationFn: () => {
-      const input = { name: name.trim(), intervalSeconds: interval, items };
+    mutationFn: (entries: PlaylistItem[]) => {
+      const input = { name: name.trim(), intervalSeconds: interval, items: entries };
       return playlist === null
         ? createPlaylist(orgId, input).then(() => undefined)
         : savePlaylist(orgId, playlist.id, { ...input, version: playlist.version });
@@ -266,6 +275,15 @@ function PlaylistDialog({
       onClose();
     },
   });
+  /** The entries with the tag typed and not added yet; the field is then empty again. */
+  const withTypedTag = (): PlaylistItem[] => {
+    const typed = tag.trim();
+    if (typed === "") return items;
+    const next: PlaylistItem[] = [...items, { type: "tag", tag: typed }];
+    setItems(next);
+    setTag("");
+    return next;
+  };
   const move = (index: number, by: number) =>
     setItems((list) => {
       const next = [...list];
@@ -301,7 +319,7 @@ function PlaylistDialog({
             return;
           }
           setNameError(undefined);
-          save.mutate();
+          save.mutate(withTypedTag());
         }}
       >
         <FormAlert>
@@ -372,6 +390,10 @@ function PlaylistDialog({
             type="search"
             value={q}
             onValueChange={setQ}
+            // Enter searches, which happens while typing; it does not save the playlist.
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.preventDefault();
+            }}
             autoComplete="off"
           />
           {failure === null ? null : (
@@ -385,9 +407,10 @@ function PlaylistDialog({
                 </span>
                 <Button
                   size="small"
-                  onClick={() =>
-                    setItems((list) => [...list, { type: "dashboard", dashboardId: d.id }])
-                  }
+                  onClick={() => {
+                    setTitles((known) => ({ ...known, [d.id]: d.title }));
+                    setItems((list) => [...list, { type: "dashboard", dashboardId: d.id }]);
+                  }}
                   aria-label={t("playlists.addNamed", { name: d.title })}
                 >
                   {t("playlists.add")}
@@ -400,15 +423,16 @@ function PlaylistDialog({
               label={t("playlists.addTag")}
               value={tag}
               onValueChange={setTag}
+              // Enter adds the tag; it does not save the playlist without it.
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  withTypedTag();
+                }
+              }}
               autoComplete="off"
             />
-            <Button
-              disabled={tag.trim() === ""}
-              onClick={() => {
-                setItems((list) => [...list, { type: "tag", tag: tag.trim() }]);
-                setTag("");
-              }}
-            >
+            <Button disabled={tag.trim() === ""} onClick={withTypedTag}>
               {t("playlists.addTagButton")}
             </Button>
           </div>
