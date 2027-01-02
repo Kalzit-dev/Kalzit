@@ -525,9 +525,23 @@ fn number_with(v: f64, decimals: usize, lang: ReportLanguage) -> String {
     out
 }
 
-/// A number with a sensible number of places for its size.
+/// Below this, four places leave one digit of a number or none at all.
+const SMALL_NUMBER: f64 = 1e-3;
+/// Below this, the zeros after the decimal sign are too many to count: a power of ten says it.
+const TINY_NUMBER: f64 = 1e-9;
+
+/// A number with a sensible number of places for its size; a small one keeps its first three
+/// digits, so that it never reads as zero.
 fn number(v: f64, lang: ReportLanguage) -> String {
     let a = v.abs();
+    if a > 0.0 && a < TINY_NUMBER {
+        let text = format!("{v:.2e}");
+        let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
+        return format!("{}E{exponent}", number_with(mantissa.parse().unwrap_or(v), 2, lang));
+    }
+    if a > 0.0 && a < SMALL_NUMBER {
+        return number_with(v, (2.0 - a.log10().floor()) as usize, lang);
+    }
     let decimals = if a >= 1000.0 {
         0
     } else if a >= 1.0 || a == 0.0 {
@@ -542,8 +556,11 @@ fn number(v: f64, lang: ReportLanguage) -> String {
 /// with the digits the axis' step needs and a custom suffix.
 fn axis_labels(ticks: &[f64], unit: Option<&str>, at: At) -> Vec<String> {
     units::ticks(ticks, unit, at).unwrap_or_else(|| {
-        let decimals = decimals_for(ticks.get(1).map_or(1.0, |t| t - ticks[0]));
         let suffix = units::tick_suffix(unit);
+        if ticks.iter().all(|t| t.abs() < TINY_NUMBER) && ticks.iter().any(|t| *t != 0.0) {
+            return ticks.iter().map(|t| number(*t, at.lang) + &suffix).collect();
+        }
+        let decimals = decimals_for(ticks.get(1).map_or(1.0, |t| t - ticks[0]));
         ticks.iter().map(|t| number_with(*t, decimals, at.lang) + &suffix).collect()
     })
 }
@@ -1802,21 +1819,29 @@ fn nice_step(span: f64, n: f64) -> f64 {
 
 /// A value axis over `lo..hi` with about five ticks: the rounded ends and the ticks.
 fn value_axis(lo: f64, hi: f64) -> (f64, f64, Vec<f64>) {
-    let (lo, hi) = if lo == hi { (lo - 1.0, hi + 1.0) } else { (lo, hi) };
+    let size = lo.abs().max(hi.abs());
+    // Values so close together that numbers hold no ticks between them (0.3 and 0.1 + 0.2) are
+    // drawn as the one value they are, with room on both sides.
+    let one = nice_step(hi - lo, 4.0) <= size * f64::EPSILON * 8.0;
+    let room = if !one {
+        0.0
+    } else if size == 0.0 {
+        1.0
+    } else {
+        size * 0.1
+    };
+    let (lo, hi) = (lo - room, hi + room);
     let step = nice_step(hi - lo, 4.0);
-    let start = (lo / step).floor() * step;
-    let end = (hi / step).ceil() * step;
-    let mut ticks = Vec::new();
-    let mut t = start;
-    while t <= end + step / 2.0 && ticks.len() < 20 {
-        ticks.push(t);
-        t += step;
-    }
-    (start, end, ticks)
+    let (first, last) = ((lo / step).floor(), (hi / step).ceil());
+    // Counted, not added up: adding a step to a large number may leave it as it is.
+    let ticks = (0..=(last - first).clamp(1.0, 19.0) as usize).map(|i| (first + i as f64) * step).collect();
+    (first * step, last * step, ticks)
 }
 
+/// The places a tick needs under an axis' `step`.
 fn decimals_for(step: f64) -> usize {
-    if step >= 1.0 { 0 } else { ((-step.log10()).ceil() as usize).min(6) }
+    // The logarithm of 0.001 may come out a hair above three.
+    if step >= 1.0 { 0 } else { ((-step.log10() - 1e-9).ceil() as usize).min(20) }
 }
 
 /// Time ticks over `from..to` at round local times.
@@ -1841,7 +1866,15 @@ fn time_ticks(from: i64, to: i64, zone: Tz) -> (Vec<i64>, &'static str) {
         91 * DAY,
         365 * DAY,
     ];
-    let step = steps.iter().copied().find(|s| span / s <= 6).unwrap_or(365 * DAY);
+    // Labels that name a day or a month stand at most once in each, or two would read alike.
+    let least = if span <= 2 * DAY {
+        MIN
+    } else if span <= 200 * DAY {
+        DAY
+    } else {
+        91 * DAY
+    };
+    let step = steps.iter().copied().find(|s| *s >= least && span / s <= 6).unwrap_or(365 * DAY);
     let format = if span <= 2 * DAY {
         "%H:%M"
     } else if span <= 200 * DAY {
@@ -1920,6 +1953,16 @@ fn draw_legend<'a>(
     }
 }
 
+/// The points with no neighbour to draw a line to: a series of one row, or a value between two
+/// gaps. They are drawn as points, as in the UI.
+fn lone_points(points: &[(i64, Option<f64>)]) -> impl Iterator<Item = (i64, f64)> {
+    let value = |i: Option<usize>| i.and_then(|i| points.get(i)).and_then(|p| p.1);
+    points.iter().enumerate().filter_map(move |(i, (t, v))| {
+        let alone = value(i.checked_sub(1)).is_none() && value(Some(i + 1)).is_none();
+        v.filter(|_| alone).map(|v| (*t, v))
+    })
+}
+
 #[expect(clippy::too_many_arguments, reason = "a chart's place and what it needs to draw")]
 fn draw_lines(
     pen: &mut Pen<'_, '_>,
@@ -1981,6 +2024,9 @@ fn draw_lines(
         }
         if any {
             pen.stroke_path(pb.finish(), s.color, 1.5, false);
+        }
+        for (t, v) in lone_points(&s.points) {
+            pen.fill_path(circle_path(sx(t), sy(v), 2.0), s.color);
         }
     }
     draw_legend(pen, series.iter().map(|s| (s.name.as_str(), s.color)), x, y + chart_h + 10.0, w, false);
@@ -3084,6 +3130,99 @@ mod tests {
         assert_eq!(ticks, [0.0, 20.0, 40.0, 60.0, 80.0, 100.0]);
         let (lo, hi, _) = value_axis(5.0, 5.0);
         assert!(lo < 5.0 && hi > 5.0);
+    }
+
+    /// The labels of an axis over two values, and its ends.
+    fn axis_of(lo: f64, hi: f64) -> (f64, f64, Vec<String>) {
+        let (start, end, ticks) = value_axis(lo, hi);
+        let at = At { zone: Tz::UTC, lang: ReportLanguage::En, now: 0 };
+        (start, end, axis_labels(&ticks, None, at))
+    }
+
+    #[test]
+    fn small_numbers_never_read_as_zero() {
+        for (v, en, de) in [
+            (0.000_000_1, "0.0000001", "0,0000001"),
+            (-0.000_012_34, "-0.0000123", "-0,0000123"),
+            (0.000_999_6, "0.001", "0,001"),
+            (1.5e-12, "1.5E-12", "1,5E-12"),
+            (0.0, "0", "0"),
+            (0.25, "0.25", "0,25"),
+        ] {
+            assert_eq!((number(v, ReportLanguage::En), number(v, ReportLanguage::De)), (en.into(), de.into()));
+        }
+        let small = || Content::Results(frame(vec![numbers("Anteil", &[0.000_000_1])]));
+        for kind in ["table", "stat", "histogram"] {
+            let (_, text) = render_all(vec![panel("p", kind, "Klein", small())], ReportLanguage::En);
+            assert!(text.contains("0.0000001"), "{kind}: {text}");
+        }
+    }
+
+    #[test]
+    fn an_axis_names_every_tick_once() {
+        for (lo, hi) in [
+            (0.3, 0.1 + 0.2),
+            (1.7e18, 1.7e18 + 256.0),
+            (1.7e18, 1.7e18),
+            (-1.7e18 - 256.0, -1.7e18),
+            (0.0, 0.000_000_4),
+            (0.0, 4e-12),
+            (1e-7, 1e-7),
+            (0.0, 1.0),
+            (1_000_000.0, 1_000_000.5),
+            (0.0, 0.0),
+        ] {
+            let (start, end, labels) = axis_of(lo, hi);
+            assert!(start <= lo && hi <= end && start < end, "{lo} to {hi}: {start} to {end}");
+            let distinct: std::collections::BTreeSet<&String> = labels.iter().collect();
+            assert_eq!(distinct.len(), labels.len(), "{lo} to {hi}: {labels:?}");
+            assert!((2..=12).contains(&labels.len()), "{lo} to {hi}: {labels:?}");
+        }
+        assert_eq!(axis_of(0.0, 0.000_000_4).2, ["0", "0.0000001", "0.0000002", "0.0000003", "0.0000004"]);
+    }
+
+    #[test]
+    fn a_time_axis_names_each_day_and_month_once() {
+        let zone = chrono_tz::Europe::Berlin;
+        for hours in [49, 72, 83, 100, 24 * 30, 24 * 200, 24 * 201, 24 * 209, 24 * 400] {
+            let (ticks, format) = time_ticks(T0, T0 + hours * HOUR, zone);
+            let labels: Vec<String> = ticks.iter().map(|t| tick_label(*t, format, zone, ReportLanguage::De)).collect();
+            let distinct: std::collections::BTreeSet<&String> = labels.iter().collect();
+            assert!(!labels.is_empty(), "{hours} hours");
+            assert_eq!(distinct.len(), labels.len(), "{hours} hours: {labels:?}");
+        }
+    }
+
+    #[test]
+    fn a_point_without_a_neighbour_is_drawn() {
+        let alone = |values: &[Option<f64>]| {
+            let points: Vec<(i64, Option<f64>)> = values.iter().enumerate().map(|(i, v)| (i as i64, *v)).collect();
+            lone_points(&points).map(|p| p.0).collect::<Vec<_>>()
+        };
+        assert_eq!(alone(&[Some(1.0)]), [0]);
+        assert_eq!(alone(&[Some(1.0), None, Some(2.0), None, Some(3.0), Some(4.0)]), [0, 2]);
+        assert!(alone(&[Some(1.0), Some(2.0)]).is_empty());
+        let one = frame(vec![field("time", FieldType::Time, vec![json!(T0)]), numbers("Bestand", &[7.0])]);
+        let config = json!({ "defaults": { "color": "#12ab34" } });
+        let out = PanelOut { field_config: config, ..panel("p", "timeseries", "Eins", Content::Results(one)) };
+        let Body::Lines { series, .. } = body(&out, chrono_tz::UTC, &EN) else { panic!("lines") };
+        let color = series[0].color;
+        let (rendered, _) = render_all(vec![out], ReportLanguage::De);
+        assert!(fill_colors(&rendered.bytes).contains(&color), "{color:?}");
+    }
+
+    /// Rows with the newest first are the same line: they are put in time order.
+    #[test]
+    fn rows_in_falling_time_order_make_the_same_line() {
+        let line = |order: [i64; 3]| {
+            let times = order.iter().map(|h| json!(T0 + h * HOUR)).collect();
+            let values: Vec<f64> = order.iter().map(|h| *h as f64).collect();
+            let out = frame(vec![field("time", FieldType::Time, times), numbers("a", &values)]);
+            let out = panel("p", "timeseries", "Linie", Content::Results(out));
+            let Body::Lines { series, .. } = body(&out, chrono_tz::UTC, &EN) else { panic!("lines") };
+            series[0].points.clone()
+        };
+        assert_eq!(line([2, 1, 0]), line([0, 1, 2]));
     }
 
     #[test]
