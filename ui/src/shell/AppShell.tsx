@@ -25,6 +25,7 @@ import { useBackGuard } from "../lib/useBackGuard";
 import { OrgGatePageContext } from "../org/gateCodes";
 import { isOpenWhileGated, OrgGatePage, useOrgGate } from "../org/OrgGate";
 import { currentOrgOf, useOrgPermissions } from "../org/useOrg";
+import { TogetherContext, useOrgTogether } from "../org/useTogether";
 import { usePreferencesSync } from "../preferences/preferences";
 import { markEntered } from "../preferences/startDashboard";
 import { AppsSection } from "./AppsSection";
@@ -69,13 +70,22 @@ const SHORTCUTS_HELP = pieceSource<{ onClose: () => void }>(() =>
 
 const appRoute = getRouteApi("/_app");
 
+/** The shell with what all of it asks about the organization, worked out once. */
+export function AppShell() {
+  return (
+    <TogetherContext value={useOrgTogether()}>
+      <Shell />
+    </TogetherContext>
+  );
+}
+
 /**
  * Sidebar, account menu and the page outlet. F6 and Shift+F6 move focus between the navigation
  * and the main content, as in desktop apps. The sidebar collapses to an icon rail with its
  * toggle or Ctrl+B (Cmd+B on macOS); each viewer's choice is remembered. Below 48rem a slim top
  * bar stays and the whole sidebar comes in as a drawer from the left (board MobileNav).
  */
-export function AppShell() {
+function Shell() {
   const { t } = useI18n();
   const { me } = appRoute.useRouteContext();
   const navRef = useRef<HTMLElement>(null);

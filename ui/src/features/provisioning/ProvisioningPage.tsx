@@ -295,6 +295,7 @@ kalzit provision plan ./kalzit-config --server ${server}`}
                   <TableScroll title={t("provisioning.applies.title")}>
                     <table
                       ref={shareColumns}
+                      data-columns=""
                       className="admin-table prov-stack"
                       {...STACK_ROLES.table}
                     >
@@ -389,6 +390,7 @@ kalzit provision plan ./kalzit-config --server ${server}`}
               <TableScroll title={t("provisioning.list.title")}>
                 <table
                   ref={shareColumns}
+                  data-columns=""
                   className="admin-table prov-resources prov-stack"
                   {...STACK_ROLES.table}
                 >
