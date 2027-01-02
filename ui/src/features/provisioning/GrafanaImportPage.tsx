@@ -244,12 +244,12 @@ export function GrafanaImportPage() {
 
   /**
    * A step back. The report is asked for again the next time: the name, a constant, the folder or
-   * the mapping may be another then.
+   * the mapping may be another then. Which dashboard it replaces stays known: the folder step
+   * says that its folder is kept.
    */
   function back(to: Step) {
     turn.current += 1;
     setReport(null);
-    setPrevious(null);
     preview.reset();
     create.reset();
     setStep(to);
