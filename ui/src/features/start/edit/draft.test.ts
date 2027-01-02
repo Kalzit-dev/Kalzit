@@ -14,7 +14,10 @@ import {
 } from "./draft";
 import { edited, editing, hasChanges, MAX_STEPS } from "./history";
 
-const type = (name: StartBlockType["type"], more: Partial<StartBlockType> = {}): StartBlockType => ({
+const type = (
+  name: StartBlockType["type"],
+  more: Partial<StartBlockType> = {},
+): StartBlockType => ({
   type: name,
   minW: 6,
   minH: 3,
@@ -36,7 +39,10 @@ const RULES: Rules = {
   limits: { views: 8, blocks: 5, queryBlocks: 2, bytes: 65_536 },
 };
 
-const draft = (blocks: StartBlock[], narrowOrder: string[] = []): Draft => ({ blocks, narrowOrder });
+const draft = (blocks: StartBlock[], narrowOrder: string[] = []): Draft => ({
+  blocks,
+  narrowOrder,
+});
 const at = (view: Draft, id: string) => {
   const grid = view.blocks.find((block) => block.id === id)?.grid;
   return grid === undefined ? undefined : [grid.x, grid.y, grid.w, grid.h];
@@ -63,7 +69,9 @@ describe("a view while it is customised", () => {
       grid: { x: 8, y: 0, w: 2, h: 1 },
     });
     expect(at(small, "recents")).toEqual([8, 0, 6, 3]);
-    expect(at(apply(small, { kind: "defaultSize", id: "recents" }), "recents")).toEqual([8, 0, 8, 7]);
+    expect(at(apply(small, { kind: "defaultSize", id: "recents" }), "recents")).toEqual([
+      8, 0, 8, 7,
+    ]);
     expect(moved.blocks.every((block) => !("minSize" in block))).toBe(true);
   });
 
@@ -113,7 +121,9 @@ describe("a view while it is customised", () => {
     expect(view.blocks[1]).toEqual({ ...note, id: "two", grid: { x: 8, y: 0, w: 8, h: 3 } });
     const gone = draft([startBlock("note", [0, 0, 8, 3], { available: false })]);
     expect(apply(gone, { kind: "duplicate", id: "note", copy: "two" })).toBe(gone);
-    expect(apply(SIDE_BY_SIDE, { kind: "duplicate", id: "recents", copy: "two" })).toBe(SIDE_BY_SIDE);
+    expect(apply(SIDE_BY_SIDE, { kind: "duplicate", id: "recents", copy: "two" })).toBe(
+      SIDE_BY_SIDE,
+    );
   });
 
   it("closes the gap of a removed block, also in the order of a phone", () => {
@@ -147,9 +157,19 @@ describe("saving a view", () => {
     expect(documentOf(view)).toEqual({
       schema: 1,
       blocks: [
-        { id: "weather", type: "weather", grid: { x: 0, y: 4, w: 8, h: 4 }, settings: { city: "Ulm" } },
+        {
+          id: "weather",
+          type: "weather",
+          grid: { x: 0, y: 4, w: 8, h: 4 },
+          settings: { city: "Ulm" },
+        },
         { id: "panel", type: "panel", grid: { x: 8, y: 4, w: 8, h: 5 } },
-        { id: "note", type: "note", grid: { x: 16, y: 0, w: 8, h: 3 }, settings: { text: "Hello" } },
+        {
+          id: "note",
+          type: "note",
+          grid: { x: 16, y: 0, w: 8, h: 3 },
+          settings: { text: "Hello" },
+        },
       ],
       narrowOrder: ["weather"],
     });

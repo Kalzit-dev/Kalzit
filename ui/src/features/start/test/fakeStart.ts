@@ -78,7 +78,14 @@ export function startBlock(
 }
 
 export function startFake(): FakeArea<FakeStartState> {
-  const state: FakeStartState = { own: null, narrowOrder: [], version: 1, default: { origin: "builtin", name: null }, somewhere: [], readable: true };
+  const state: FakeStartState = {
+    own: null,
+    narrowOrder: [],
+    version: 1,
+    default: { origin: "builtin", name: null },
+    somewhere: [],
+    readable: true,
+  };
 
   function handle({ method, route, body, permissions }: FakeRequest): Response | undefined {
     const at = /^\/api\/orgs\/[^/]+\/start(\/.*)?$/.exec(route);

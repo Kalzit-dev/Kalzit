@@ -57,9 +57,7 @@ const typeOf = (rules: Rules, type: string) => rules.types.find((one) => one.typ
  */
 export function minSizeOf(rules: Rules, block: Pick<StartBlock, "type" | "grid">): GridSize {
   const type = typeOf(rules, block.type);
-  return type === undefined
-    ? { w: block.grid.w, h: block.grid.h }
-    : { w: type.minW, h: type.minH };
+  return type === undefined ? { w: block.grid.w, h: block.grid.h } : { w: type.minW, h: type.minH };
 }
 
 /** The blocks as the layout engine and the grid take them. */
@@ -108,7 +106,12 @@ function put(draft: Draft, rules: Rules, id: string, grid: StartGrid): Draft {
   return { ...draft, blocks: unplaced(arrange(placed(draft, rules), id, grid)) };
 }
 
-function withNew(draft: Draft, block: Omit<StartBlock, "grid">, size: GridSize, last: boolean): Draft {
+function withNew(
+  draft: Draft,
+  block: Omit<StartBlock, "grid">,
+  size: GridSize,
+  last: boolean,
+): Draft {
   const order = last ? phoneOrder(draft.blocks, draft.narrowOrder).map((one) => one.id) : [];
   return {
     blocks: [...draft.blocks, { ...block, grid: freePlace(draft.blocks, size) }],
@@ -183,7 +186,12 @@ export function changed(draft: Draft, rules: Rules, change: Change): Draft {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 const settled = (before: Draft, after: Draft) =>
-  same(before.blocks.map((one) => one.grid), after.blocks.map((one) => one.grid)) ? before : after;
+  same(
+    before.blocks.map((one) => one.grid),
+    after.blocks.map((one) => one.grid),
+  )
+    ? before
+    : after;
 
 /** A block as a request sends it. */
 interface SentBlock {

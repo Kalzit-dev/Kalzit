@@ -10,7 +10,13 @@ import {
 } from "react";
 import { PHONE_QUERY } from "../../styles/breakpoints";
 import { isComposingKey } from "../ime";
-import { dragsFrom, pastThreshold, placeAt, swallowClick, swallowReleaseClick } from "./arrangePointer";
+import {
+  dragsFrom,
+  pastThreshold,
+  placeAt,
+  swallowClick,
+  swallowReleaseClick,
+} from "./arrangePointer";
 import { clampGrid, clampSize, type GridPos, type GridSize } from "./gridPos";
 import { dragCells, freeResizeSize, readSnap, swallowAltRelease } from "./gridSnap";
 
