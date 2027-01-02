@@ -1,0 +1,61 @@
+name: Bug fixes admin (throwaway)
+on:
+  push:
+    branches: ["check/bugfix-roles-3"]
+permissions:
+  contents: read
+env:
+  NO_COLOR: "1"
+  CARGO_TERM_COLOR: never
+  RUSTFLAGS: -D warnings
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: ui } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version: 26, cache: npm, cache-dependency-path: ui/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+        if: ${{ !cancelled() }}
+      - run: npm run format:check
+        if: ${{ !cancelled() }}
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+      - run: npm run check
+        if: ${{ !cancelled() }}
+      - run: node scripts/i18n-split.mjs --check
+        if: ${{ !cancelled() }}
+      - run: node scripts/kit-baseline.mjs && node scripts/raw-baseline.mjs && node scripts/cascade-baseline.mjs && node scripts/breakpoint-baseline.mjs && git diff --exit-code -- "*aseline.json"
+        if: ${{ !cancelled() }}
+      - run: npm run licenses && npx vite build && node scripts/built-layers.mjs && node scripts/kit-gallery.mjs && node scripts/pack.mjs && npm run budget
+        if: ${{ !cancelled() }}
+      - name: What the formatter and the split would write
+        if: ${{ !cancelled() }}
+        run: |
+          git checkout -q -- .
+          npx biome check --write . >/dev/null 2>&1 || true
+          node scripts/i18n-split.mjs >/dev/null 2>&1 || true
+          git diff > ../format.patch
+          wc -l ../format.patch
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: { name: format, path: format.patch, retention-days: 2 }
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: { part: [1, 2, 3, 4] }
+    defaults: { run: { working-directory: ui } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version: 26, cache: npm, cache-dependency-path: ui/package-lock.json }
+      - run: npm ci
+      - run: npx vitest run --shard=${{ matrix.part }}/4
