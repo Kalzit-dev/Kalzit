@@ -116,7 +116,7 @@ describe("the room of a list", () => {
     await vi.waitFor(() => expect(columns()).toBe("5.5"));
   });
 
-  it("writes no count on a table without room for columns, and counts as soon as there is some", () => {
+  it("writes no count on a table without room for columns, and counts once there is some", () => {
     const resize = boxes(1100);
     render(<Sources />);
     const table = screen.getByRole("table");

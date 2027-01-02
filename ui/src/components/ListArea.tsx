@@ -168,7 +168,7 @@ const counts = new WeakMap<HTMLTableElement, () => void>();
  * header row, as a column may come and go with the room and with what the person may see.
  *
  * In a box without room for columns the count is not written: no rule reads it there, and a value
- * on the table makes the browser work out the style of every row again, in the middle of showing it.
+ * on the table makes the browser work out the style of every row again while it is being shown.
  */
 export const shareColumns: RefCallback<HTMLTableElement> = (table) => {
   const head = table?.tHead;
