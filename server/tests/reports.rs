@@ -2,6 +2,7 @@
 //! PostgreSQL too when `KALZIT_TEST_POSTGRES_URL` is set). A fake mailer keeps the mails; it fails
 //! on demand where the retry and the failure mail are checked.
 
+use std::collections::BTreeSet;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -64,6 +65,7 @@ struct Sent {
     to: String,
     subject: String,
     text: String,
+    html: String,
     files: Vec<(String, Vec<u8>)>,
     unsubscribe: Option<String>,
 }
@@ -100,13 +102,22 @@ impl Mailer for Fake {
             self.sent.lock().unwrap().push(Sent {
                 to: to.to_string(),
                 subject: content.subject.clone(),
-                text: content.text.clone(),
+                // As one line: the text part is wrapped at 72 characters.
+                text: content.text.split_whitespace().collect::<Vec<_>>().join(" "),
+                html: content.html.clone(),
                 files: attachments.iter().map(|a| (a.name.clone(), a.data.clone())).collect(),
                 unsubscribe: unsubscribe.map(str::to_string),
             });
             Ok(())
         })
     }
+}
+
+/// Every `https://` address in `part`, up to the next quote, space or tag.
+fn addresses(part: &str) -> Vec<&str> {
+    part.match_indices("https://")
+        .map(|(at, _)| part[at..].split(|c: char| c.is_whitespace() || c == '"' || c == '<').next().unwrap())
+        .collect()
 }
 
 impl Fake {
@@ -445,7 +456,9 @@ async fn a_scheduled_report_arrives_as_pdf_and_csv_at_its_time() {
     assert_eq!(mail.to, "lea@example.de");
     assert_eq!(mail.subject, "Bericht: Lager täglich");
     assert!(mail.unsubscribe.is_none(), "members get no unsubscribe address");
-    assert!(!mail.text.contains("https://"), "no link into Kalzit: {}", mail.text);
+    let links = addresses(&mail.html).into_iter().chain(addresses(&mail.text)).collect::<BTreeSet<_>>();
+    let dashboard_page = format!("https://kalzit.test/dashboards/{dashboard}");
+    assert_eq!(links, BTreeSet::from([dashboard_page.as_str()]), "members get the way to the dashboard alone");
     let names: Vec<&str> = mail.files.iter().map(|f| f.0.as_str()).collect();
     assert_eq!(names, ["Lager-t-glich.pdf", "Lager-t-glich.zip"]);
     assert!(mail.files[0].1.starts_with(b"%PDF-"));
@@ -879,6 +892,8 @@ async fn outside_addresses_need_the_setting_and_can_unsubscribe() {
     let link = outside.unsubscribe.clone().expect("a one-click unsubscribe");
     assert!(link.starts_with("https://kalzit.test/api/reports/unsubscribe/"), "{link}");
     assert!(!link.contains("partner"), "the address is not in the link");
+    let links = addresses(&outside.html).into_iter().chain(addresses(&outside.text)).collect::<BTreeSet<_>>();
+    assert_eq!(links, BTreeSet::from([link.as_str()]), "the way out and no link into Kalzit");
     let path = link.trim_start_matches("https://kalzit.test");
     let r = t.raw(Method::GET, path, None, None).await;
     assert_eq!(r.status, StatusCode::OK);

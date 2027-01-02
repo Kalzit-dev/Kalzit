@@ -1,5 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { commitSizes } from "../lib/quietResizeObserver";
 import { rootRem } from "./measure";
 
 export interface Size {
@@ -40,7 +40,7 @@ function whole(value: number): number {
 
 /**
  * One observer for every measured element, created on first use. A delivery holds all elements
- * that changed in that frame; their sizes render together in one flushSync, so a dashboard with
+ * that changed in that frame; their sizes render together in one commit, so a dashboard with
  * many charts renders once per frame, not once per chart.
  */
 let shared: ResizeObserver | null = null;
@@ -65,7 +65,7 @@ function observer(): ResizeObserver {
         }
       }
     }
-    // Only a size that changed renders here. flushSync first runs the effects React still has
+    // Only a size that changed renders here. Its flushSync (`commitSizes`) first runs the effects React still has
     // pending and commits what they set, inside this callback: after the first answer of the
     // panel editor's preview, the observer's first report of the new table (the size the hook
     // already measured) committed the variable that had just loaded, whose label then changed
@@ -73,7 +73,7 @@ function observer(): ResizeObserver {
     if (changes.length === 0) {
       return;
     }
-    flushSync(() => {
+    commitSizes(() => {
       for (const change of changes) {
         change();
       }
@@ -98,7 +98,9 @@ function release(element: Element, measure: Measure): void {
 /**
  * The element's content size, kept current with a ResizeObserver. A new size renders before the
  * browser paints (flushSync in the observer's callback, which runs between layout and paint), so a
- * chart is never shown for a frame at its old size while a panel or the window is resized.
+ * chart is never shown for a frame at its old size while a panel or the window is resized. Only
+ * for what has to be drawn in that frame, and whose box does not grow with its content: another
+ * box takes `quietResizeObserver` (lib), as the panel editor's column does (`useQuietHeight`).
  *
  * The element is looked up after every commit, not only on mount: a chart's box often appears
  * later than the hook (inside a render prop, or once the first rows arrive after an empty
