@@ -13,7 +13,10 @@ import {
 import { LegendTooltipEditor } from "../fieldConfig/LegendTooltipEditor";
 import { parseTooltip, type TooltipOptions } from "../fieldConfig/legendOptions";
 import { formatUnit, joinFormatted } from "../fieldConfig/units";
-import { timeField, toNumber, valueFields } from "../frame";
+import { bucketIndex, endAbove } from "../buckets";
+import { formatValue, timeField, toNumber, valueFields } from "../frame";
+import { MAX_AXIS_SHARE } from "../axis";
+import { labelWidth, shortenText, useProbeFont } from "../measure";
 import { HeatmapPreview } from "../picker/previews";
 import { Readout, type ReadoutItem } from "../readout";
 import { EmptyPanel, emptyReason, NumberField, SelectField } from "../shared";
@@ -224,7 +227,7 @@ export function heatmapData(
   }
   low = fieldOptions.min ?? low;
   high = fieldOptions.max ?? high;
-  if (!(high > low)) high = low + 1;
+  if (!(high > low)) high = endAbove(low);
   const count = options.yBuckets;
   const step = (high - low) / count;
   const bound = (i: number) =>
@@ -238,7 +241,7 @@ export function heatmapData(
       if (t === null || v === null || t < range.from || t > range.to || v < low || v > high) {
         continue;
       }
-      const y = Math.min(count - 1, Math.floor((v - low) / step));
+      const y = Math.min(count - 1, bucketIndex(v, low, step));
       const at = columnOf(t, range.from, range.to, columns) * count + y;
       cells[at] = (cells[at] ?? 0) + 1;
     }
@@ -257,7 +260,9 @@ export function heatLevel(value: number, max: number, scale: HeatmapOptions["sca
   return Math.min(HEAT_STEPS, Math.max(1, Math.ceil(share * HEAT_STEPS)));
 }
 
-const AXIS_LEFT = 96;
+/** Room for the row names; longer ones get more, up to the share a value axis may take. */
+const AXIS_LEFT_MIN = 96;
+const ROW_NAME_GAP = 6;
 const AXIS_BOTTOM = 22;
 const PAD = 6;
 
@@ -271,15 +276,30 @@ function HeatmapPanel({
   const { dateLocale, t, language, timeZone } = useI18n();
   const boxRef = useRef<HTMLDivElement>(null);
   const { width, height } = useElementSize(boxRef);
+  const probeRef = useRef<HTMLSpanElement>(null);
+  const labelFont = useProbeFont(probeRef);
   const data = heatmapData(frames, options, timeRange, fieldConfig, language);
   if (data === null) {
     return <EmptyPanel reason={emptyReason(frames, "noTimeSeries")} />;
   }
   const columns = data.xEdges.length - 1;
   const rowCount = data.rows.length;
+  // The names measured, not counted: sixteen digits are wider than sixteen letters, and a minus or
+  // a first digit cut at the panel's side reads as another number.
+  const widest = Math.max(0, ...data.rows.map((name) => labelWidth(name, labelFont)));
+  const AXIS_LEFT = Math.min(
+    Math.max(AXIS_LEFT_MIN, Math.ceil(widest) + 2 * ROW_NAME_GAP),
+    Math.max(AXIS_LEFT_MIN, Math.floor(width * MAX_AXIS_SHARE)),
+  );
+  const nameRoom = AXIS_LEFT - ROW_NAME_GAP - 1;
   const plotWidth = Math.max(width - AXIS_LEFT - PAD, 10);
   const cellWidth = plotWidth / columns;
-  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const format = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  // Two decimals, except where they would leave nothing of a small value.
+  const number = (value: number) =>
+    value !== 0 && Math.abs(value) < 0.01
+      ? formatValue("number", value, language)
+      : format.format(value);
   const { ticks, step } = timeTicks(
     timeRange.from,
     timeRange.to,
@@ -313,7 +333,7 @@ function HeatmapPanel({
       { name: data.rows[cell.y] ?? "", value: "" },
       {
         name: countName,
-        value: number.format(cell.value),
+        value: number(cell.value),
         colorClass: `heat-${heatLevel(cell.value, data.max, options.scale)}`,
       },
     ],
@@ -324,6 +344,7 @@ function HeatmapPanel({
       <Readout title={title} items={items} tooltip={options.tooltip.mode} className="heatmap__plot">
         {(active, hover) => (
           <div className="heatmap__box" ref={boxRef}>
+            <span className="ts__label visually-hidden" ref={probeRef} aria-hidden="true" />
             <svg className="bar__svg" width={width} height={height} aria-hidden="true">
               {data.rows.map((name, y) =>
                 y % labelEvery === 0 ? (
@@ -331,11 +352,11 @@ function HeatmapPanel({
                     // biome-ignore lint/suspicious/noArrayIndexKey: rows are fixed positions
                     key={y}
                     className="ts__label"
-                    x={AXIS_LEFT - 6}
+                    x={AXIS_LEFT - ROW_NAME_GAP}
                     y={PAD + plotHeight - (y + 0.5) * cellHeight}
                     textAnchor="end"
                   >
-                    {name.length > 16 ? `${name.slice(0, 15)}…` : name}
+                    {shortenText(name, nameRoom, labelFont)}
                   </text>
                 ) : null,
               )}
@@ -373,14 +394,14 @@ function HeatmapPanel({
         )}
       </Readout>
       <div className="heatmap__scale">
-        <span>{number.format(0)}</span>
+        <span>{number(0)}</span>
         <ul className="heatmap__ramp" aria-hidden="true">
           {Array.from({ length: HEAT_STEPS }, (_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the ramp is fixed
             <li key={i} className={`heatmap__step heat-${i + 1}`} />
           ))}
         </ul>
-        <span>{number.format(data.max)}</span>
+        <span>{number(data.max)}</span>
         <span className="visually-hidden">{countName}</span>
       </div>
     </div>

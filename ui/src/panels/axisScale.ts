@@ -1,4 +1,4 @@
-import { niceTicks } from "./timeseries/series";
+import { niceTicks, tickStep } from "./timeseries/series";
 
 /**
  * The math of a value axis with a linear, logarithmic or "log around zero" (symmetric log) scale,
@@ -191,7 +191,10 @@ export function valueScale(
   } else {
     const low = spec.min ?? range?.min ?? 0;
     const high = spec.max ?? range?.max ?? 1;
-    const padding = high === low ? Math.abs(high) * 0.1 || 1 : 0;
+    // Values too close together for a tick between them are drawn as the one value they are.
+    const one =
+      high === low || (high > low && high - low < Number.POSITIVE_INFINITY && tickStep(low, high, count) === 0);
+    const padding = one ? Math.abs(high) * 0.1 || 1 : 0;
     const rough = niceTicks(low - padding, high + padding, count);
     min = spec.min ?? Math.min(rough[0] ?? low, low - padding);
     max = spec.max ?? Math.max(rough.at(-1) ?? high, high + padding);

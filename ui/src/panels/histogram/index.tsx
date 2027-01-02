@@ -20,7 +20,9 @@ import {
 } from "../fieldConfig/legendOptions";
 import { colorLook } from "../fieldConfig/seriesColor";
 import { formatUnit, joinFormatted } from "../fieldConfig/units";
+import { bucketIndex, endAbove } from "../buckets";
 import { toNumber, valueFields } from "../frame";
+import { labelWidth, useProbeFont } from "../measure";
 import { HistogramPreview } from "../picker/previews";
 import { Readout, type ReadoutItem } from "../readout";
 import { CheckboxField, EmptyPanel, emptyReason, NumberField } from "../shared";
@@ -99,31 +101,34 @@ export function histogram(
   }
   low = config.defaults.min ?? low;
   high = config.defaults.max ?? high;
-  if (!(high > low)) high = low + 1;
+  const lowest = low;
+  if (!(high > low)) high = endAbove(low);
   let buckets: number;
   let size: number;
   if (options.bucketSize !== undefined) {
     size = options.bucketSize;
     // More than the maximum of buckets: the size grows by whole multiples until they fit, so
     // every value still lands in its own bucket instead of piling up in the last one.
-    const needed = Math.ceil((high - Math.floor(low / size) * size) / size + 1e-9);
+    const needed = bucketIndex(high, bucketIndex(low, 0, size) * size, size) + 1;
     if (needed > BUCKETS.max) {
       size *= Math.ceil(needed / BUCKETS.max);
     }
-    low = Math.floor(low / size) * size;
-    buckets = Math.max(1, Math.ceil((high - low) / size + 1e-9));
+    low = bucketIndex(low, 0, size) * size;
+    buckets = Math.max(1, bucketIndex(high, low, size) + 1);
   } else {
     buckets = options.bucketCount ?? Math.min(50, Math.max(5, Math.ceil(Math.sqrt(count))));
     size = (high - low) / buckets;
   }
   const edges = Array.from({ length: buckets + 1 }, (_, i) => low + i * size);
+  // Three times 0.1 lies a hair above 0.3: the smallest value still counts.
+  const from = Math.min(low, lowest);
   const series = groups.map((group) => {
     const counts = new Array<number>(buckets).fill(0);
     for (const field of group.fields) {
       for (const raw of field.values) {
         const v = toNumber(raw);
-        if (v === null || v < low || v > high) continue;
-        const index = Math.min(buckets - 1, Math.floor((v - low) / size));
+        if (v === null || v < from || v > high) continue;
+        const index = Math.min(buckets - 1, Math.max(0, bucketIndex(v, low, size)));
         counts[index] = (counts[index] ?? 0) + 1;
       }
     }
@@ -132,8 +137,11 @@ export function histogram(
   return { edges, series };
 }
 
-/** Width of the count axis' labels (the histogram does not measure them). */
+/** Width kept for the count axis' labels; longer ones get the room they need. */
 const LABELS_WIDTH = 40;
+/** From the start of one bucket name to the next at least, and the gap between two, in px. */
+const NAME_PITCH = 70;
+const NAME_GAP = 12;
 const AXIS_BOTTOM = 22;
 const PAD = 8;
 
@@ -146,6 +154,8 @@ function HistogramPanel({
   const { t, language } = useI18n();
   const boxRef = useRef<HTMLDivElement>(null);
   const { width, height } = useElementSize(boxRef);
+  const probeRef = useRef<HTMLSpanElement>(null);
+  const labelFont = useProbeFont(probeRef);
   const data = histogram(frames, options, fieldConfig);
   if (data === null) {
     return <EmptyPanel reason={emptyReason(frames, "noValues")} />;
@@ -155,8 +165,13 @@ function HistogramPanel({
   // counts. Rounded up to the next tick, so the highest bucket is never cut off.
   const { min: _min, max: _max, ...axisOptions } = fieldConfig.defaults;
   const counts = data.series.flatMap((s) => s.counts);
-  const axis = barAxis([...counts, 1], axisOptions, 4);
-  const room = axisRoom(axis, LABELS_WIDTH);
+  const axis = barAxis([...counts, 1], axisOptions, 4, true);
+  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 0 });
+  const countLabels = axis.ticks.map((tick) => ({ tick, text: number.format(tick) }));
+  const room = axisRoom(
+    axis,
+    Math.max(LABELS_WIDTH, ...countLabels.map(({ text }) => labelWidth(text, labelFont))),
+  );
   const AXIS_LEFT = room.left;
   const plotWidth = Math.max(width - AXIS_LEFT - room.right, 10);
   const plotHeight = Math.max(height - AXIS_BOTTOM - PAD, 10);
@@ -165,7 +180,6 @@ function HistogramPanel({
   const foot = axis.spec.scale === "log" ? axis.min : 0;
   const group = plotWidth / buckets;
   const barWidth = group / data.series.length;
-  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 0 });
   const unitOptions = data.series[0]?.options ?? fieldConfig.defaults;
   const bound = (v: number) =>
     joinFormatted(
@@ -176,7 +190,23 @@ function HistogramPanel({
         language,
       ),
     );
-  const labelEvery = Math.ceil((buckets + 1) / Math.max(plotWidth / 70, 1));
+  const names = data.edges.map((edge) => {
+    const text = bound(edge);
+    return { text, width: labelWidth(text, labelFont) };
+  });
+  const pitch = Math.max(NAME_PITCH, ...names.map((name) => name.width + NAME_GAP));
+  const labelEvery = Math.ceil((buckets + 1) / Math.max(plotWidth / pitch, 1));
+  // Each name centred on its edge, or moved in where the panel's side would cut it; the last one is
+  // left out where it would then touch its neighbour.
+  const shownNames: { index: number; x: number; text: string }[] = [];
+  let taken = Number.NEGATIVE_INFINITY;
+  for (let index = 0; index < names.length; index += labelEvery) {
+    const { text, width: wide } = names[index] as (typeof names)[number];
+    const x = Math.max(Math.min(AXIS_LEFT + index * group, width - wide / 2), wide / 2);
+    if (x - wide / 2 < taken + NAME_GAP / 2) continue;
+    taken = x + wide / 2;
+    shownNames.push({ index, x, text });
+  }
   const nameOf = (name: string) => (name === "" ? t("panels.histogram.count") : name);
   const items: ReadoutItem[] = Array.from({ length: buckets }, (_, b) => ({
     label: `${bound(data.edges[b] as number)} – ${bound(data.edges[b + 1] as number)}`,
@@ -203,6 +233,7 @@ function HistogramPanel({
       <Readout title={title} items={items} tooltip={options.tooltip.mode} className="bar__plot">
         {(active, hover) => (
           <div className="bar__box" ref={boxRef}>
+            <span className="ts__label visually-hidden" ref={probeRef} aria-hidden="true" />
             <svg className="bar__svg" width={width} height={height} aria-hidden="true">
               {active === null ? null : (
                 <rect
@@ -215,7 +246,7 @@ function HistogramPanel({
               )}
               <ValueAxisMarks
                 axis={axis}
-                ticks={axis.ticks.map((tick) => ({ tick, text: number.format(tick) }))}
+                ticks={countLabels}
                 y={y}
                 plotLeft={AXIS_LEFT}
                 plotWidth={plotWidth}
@@ -223,20 +254,17 @@ function HistogramPanel({
                 plotHeight={plotHeight}
                 boxWidth={width}
               />
-              {data.edges.map((edge, i) =>
-                i % labelEvery === 0 ? (
-                  <text
-                    // biome-ignore lint/suspicious/noArrayIndexKey: edges are fixed positions
-                    key={i}
-                    className="ts__label"
-                    x={AXIS_LEFT + i * group}
-                    y={height - 6}
-                    textAnchor="middle"
-                  >
-                    {bound(edge)}
-                  </text>
-                ) : null,
-              )}
+              {shownNames.map(({ index, x, text }) => (
+                <text
+                  key={index}
+                  className="ts__label"
+                  x={x}
+                  y={height - 6}
+                  textAnchor="middle"
+                >
+                  {text}
+                </text>
+              ))}
               {Array.from({ length: buckets }, (_, b) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: buckets are fixed positions
                 <g key={b} onPointerEnter={() => hover(b)}>

@@ -325,6 +325,19 @@ function toneOf(
   return range === null ? { heat: HEAT_STEPS } : { heat: scaleStep(value, range) };
 }
 
+/** Every key of the rows once, in the order they first appear. */
+function keysOf(rows: readonly (readonly string[])[]): string[] {
+  const all = new Set<string>();
+  let before: readonly string[] | undefined;
+  for (const keys of rows) {
+    // The rows of a frame share one list.
+    if (keys === before) continue;
+    before = keys;
+    for (const key of keys) all.add(key);
+  }
+  return [...all];
+}
+
 /** The rows a layer reads, from the frames and document sets it is set to. */
 function rowSources(
   frames: readonly Frame[],
@@ -391,14 +404,18 @@ function rowLayer(
   const unknown = new Map<string, number>();
   const areas = new Map<string, MapArea>();
   for (const { records, field } of sources) {
-    const first = records[0];
-    if (first === undefined) continue;
-    const sample = (key: string) =>
-      records
-        .slice(0, 20)
-        .map((r) => r.get(key))
-        .find((v) => v !== null && v !== undefined);
-    const keys = resolveKeys(layer, first.keys, sample);
+    if (records.length === 0) continue;
+    // The keys of every row: documents differ, and the first one may lack its coordinates.
+    const allKeys = keysOf(records.map((r) => r.keys));
+    const samples = new Map<string, unknown>();
+    const sample = (key: string) => {
+      if (!samples.has(key)) {
+        const row = records.find((r) => (r.get(key) ?? null) !== null);
+        samples.set(key, row?.get(key));
+      }
+      return samples.get(key);
+    };
+    const keys = resolveKeys(layer, allKeys, sample);
     if (keys.mode === "lookup" && countries === null) {
       out.waiting = true;
     }
@@ -407,9 +424,9 @@ function rowLayer(
     const captionKey =
       layer.caption !== ""
         ? layer.caption
-        : (named(first.keys, ROW_NAME_KEYS) ??
+        : (named(allKeys, ROW_NAME_KEYS) ??
           keys.key ??
-          first.keys.find((k) => k !== keys.geohash && typeof sample(k) === "string") ??
+          allKeys.find((k) => k !== keys.geohash && typeof sample(k) === "string") ??
           "");
     const valueField = valueKey === "" ? undefined : field(valueKey);
     for (const record of records) {
@@ -601,10 +618,9 @@ export function needsCountries(
     // Auto finds a code field by name; only then are the areas needed.
     const names = [
       ...input.frames.flatMap((f) => f.fields.map((field) => field.name)),
-      ...(input.documents ?? []).flatMap((set) => {
-        const first = set.documents[0];
-        return isRecord(first) ? Object.keys(first) : [];
-      }),
+      ...(input.documents ?? []).flatMap((set) =>
+        keysOf(set.documents.map((document) => (isRecord(document) ? Object.keys(document) : []))),
+      ),
     ];
     return (
       named(names, CODE_NAMES) !== undefined &&

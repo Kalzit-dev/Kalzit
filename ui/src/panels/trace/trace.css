@@ -672,6 +672,21 @@
     }
   }
 
+  /*
+   * A panel about a quarter of a dashboard wide: the names give the bars their room. Only the last
+   * tick is named, so the two ends of the axis never lie on each other.
+   */
+  @container (width < 20rem) {
+    .trace-grid__head,
+    .trace-row {
+      grid-template-columns: minmax(0, calc(38% + var(--trace-flag) / 2)) minmax(0, 1fr);
+    }
+
+    .trace-axis__tick:first-child:not(:last-child) {
+      display: none;
+    }
+  }
+
   .trace-grid__rows {
     position: relative;
     height: calc(var(--rows, 0) * var(--trace-row));

@@ -109,7 +109,7 @@ function release(element: Element, measure: Measure): void {
  * layout effects, after the charts inside them measured), so a stale first size lasts no frame, or
  * one where the chart came with a render inside a size report (`sizeObserver`).
  */
-export function useElementSize(ref: RefObject<HTMLElement | null>): ElementSize {
+export function useElementSize(ref: RefObject<Element | null>): ElementSize {
   const [size, setSize] = useState<ElementSize>({ ...FALLBACK_SIZE, rem: FALLBACK_REM });
   // The size last handed to React (only `measure` sets it), so the observer can tell a report
   // of the same size apart without asking React.

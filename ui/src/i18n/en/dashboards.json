@@ -381,6 +381,7 @@
   "dashboards.panels.empty.noData": "The query returned no data.",
   "dashboards.panels.empty.noTimeSeries": "No time series in the result. A time series needs a time field and at least one number field.",
   "dashboards.panels.empty.noValues": "No number fields in the result.",
+  "dashboards.panels.empty.noPositive": "A pie needs numbers above zero; the result has none.",
   "dashboards.panels.unit": "Unit",
   "dashboards.panels.unitHint": "Shown after values, for example ms, % or EUR.",
   "dashboards.panels.showLegend": "Show legend",

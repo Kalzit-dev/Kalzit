@@ -192,6 +192,30 @@ function numberFormat(locale: DateLocale): Intl.NumberFormat {
   return format;
 }
 
+const smallFormats = new Map<string, { plain: Intl.NumberFormat; power: Intl.NumberFormat }>();
+
+/** Below this, six decimals leave one digit of a number or none at all. */
+const SMALL_NUMBER = 1e-6;
+/** Below this, the zeros after the decimal sign are too many to count: a power of ten says it. */
+const TINY_NUMBER = 1e-9;
+
+/** A number with at most six decimals; one too small for them keeps its first digits instead. */
+function formatPlainNumber(value: number, locale: DateLocale): string {
+  const size = Math.abs(value);
+  if (size === 0 || size >= SMALL_NUMBER) return numberFormat(locale).format(value);
+  const language = languageOf(locale);
+  let formats = smallFormats.get(language);
+  if (formats === undefined) {
+    const digits = { maximumSignificantDigits: 6 };
+    formats = {
+      plain: new Intl.NumberFormat(language, digits),
+      power: new Intl.NumberFormat(language, { ...digits, notation: "scientific" }),
+    };
+    smallFormats.set(language, formats);
+  }
+  return (size < TINY_NUMBER ? formats.power : formats.plain).format(value);
+}
+
 /**
  * Date and time in the regional format: `locale` is `dateLocale` from `useI18n()`, or a plain
  * language in the format in effect (`currentDateLocale`).
@@ -326,7 +350,7 @@ export function formatValue(
         ? dayFormat(language).format(value)
         : String(value);
     case "number":
-      return typeof value === "number" ? numberFormat(language).format(value) : String(value);
+      return typeof value === "number" ? formatPlainNumber(value, language) : String(value);
     case "time":
       // Beyond 8.64e15 ms (a "never expires" sentinel) JavaScript has no date: the number shows.
       return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 8.64e15

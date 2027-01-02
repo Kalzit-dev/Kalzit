@@ -1,0 +1,317 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Frame } from "../api/generated/shapes";
+import { valueAxis } from "./axis";
+import { LINEAR, valueScale } from "./axisScale";
+import { bucketIndex } from "./buckets";
+import { EMPTY_FIELD_CONFIG } from "./fieldConfig/fieldConfig";
+import { formatValue } from "./frame";
+import { heatmapData } from "./heatmap";
+import { histogram } from "./histogram";
+import { getPanel } from "./registry";
+import { parseFilter } from "./table";
+import { buildSeries, nearestIndex, niceTicks } from "./timeseries/series";
+import type { AnyPanelPlugin } from "./types";
+
+/** Text measured at 7 px a character, or at 18 px where the font is the gauge's large value. */
+vi.mock("./measure", async (original) => ({
+  ...(await original<typeof import("./measure")>()),
+  tabularWidth: (text: string) => text.length * 18,
+}));
+
+const WIDTH = 640;
+const RANGE = { from: 0, to: 100_000 };
+afterEach(cleanup);
+
+const frame = (...fields: [name: string, type: string, values: unknown[]][]): Frame =>
+  ({ fields: fields.map(([name, type, values]) => ({ name, type, values })) }) as unknown as Frame;
+
+function draw(type: string, frames: Frame[], options: unknown = {}) {
+  const plugin = getPanel(type) as AnyPanelPlugin;
+  const { Panel } = plugin;
+  return render(
+    <Panel
+      frames={frames}
+      options={plugin.options(options)}
+      fieldConfig={EMPTY_FIELD_CONFIG}
+      timeRange={RANGE}
+      title="Panel"
+      variables={{}}
+    />,
+  ).container;
+}
+
+/** The names of an axis with their left and right end, at 7 px a character. */
+const names = (container: HTMLElement, anchor: string) =>
+  [...container.querySelectorAll(`text.ts__label[text-anchor="${anchor}"]`)].map((label) => {
+    const text = label.textContent ?? "";
+    const x = Number(label.getAttribute("x"));
+    const wide = text.length * 7;
+    const left = anchor === "middle" ? x - wide / 2 : x - wide;
+    return { text, left, right: left + wide };
+  });
+
+describe("time series over rows in falling time order", () => {
+  const rising = frame(
+    ["time", "time", [10, 20, 30, null, 40]],
+    ["a", "number", [1, 2, null, 9, 4]],
+  );
+  const falling = frame(
+    ["time", "time", [40, null, 30, 20, 10]],
+    ["a", "number", [4, 9, null, 2, 1]],
+  );
+
+  it("are read like the rising ones", () => {
+    const [down] = buildSeries([falling]);
+    expect([...(down?.times ?? [])]).toEqual([10, 20, 30, 40, Number.NaN]);
+    expect([...(down?.values ?? [])]).toEqual([1, 2, Number.NaN, 4, 9]);
+    expect(down?.values[nearestIndex(down.times, 19)]).toBe(2);
+    expect(down?.values[nearestIndex(down.times, 11)]).toBe(1);
+    // Rows that rise stay as they are, and the fields of a frame share their times.
+    const two = buildSeries([{ fields: [...rising.fields, ...rising.fields.slice(1)] }]);
+    expect(two[0]?.times).toBe(two[1]?.times);
+    expect([...(two[0]?.times ?? [])]).toEqual([10, 20, 30, Number.NaN, 40]);
+  });
+});
+
+describe("values that lie very close together", () => {
+  it("are one value to an axis, and its ticks always end", () => {
+    for (const [low, high] of [
+      [0.3, 0.1 + 0.2],
+      [1.7e18, 1.7e18 + 256],
+      [-1.7e18 - 256, -1.7e18],
+    ] as const) {
+      expect(niceTicks(low, high, 5)).toEqual([low]);
+      const scale = valueScale({ min: low, max: high }, LINEAR, 5);
+      expect(scale.ticks.length).toBeGreaterThan(1);
+      expect(scale.ticks.length).toBeLessThan(20);
+      expect(new Set(scale.ticks).size).toBe(scale.ticks.length);
+      expect(scale.min).toBeLessThan(low);
+      expect(scale.max).toBeGreaterThan(high);
+      expect(valueAxis(low, high, 5).ticks).toEqual([low]);
+    }
+  });
+
+  it("keep their own ticks as long as numbers can tell them apart", () => {
+    expect(niceTicks(1_700_000_000_000, 1_700_000_000_010, 5)).toEqual([
+      1_700_000_000_000, 1_700_000_000_002, 1_700_000_000_004, 1_700_000_000_006, 1_700_000_000_008,
+      1_700_000_000_010,
+    ]);
+    expect(niceTicks(0, 0.5, 5)).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5]);
+    expect(valueAxis(1_000_000, 1_000_000.5, 5)).toEqual({
+      ticks: [1_000_000, 1_000_000.1, 1_000_000.2, 1_000_000.3, 1_000_000.4, 1_000_000.5],
+      min: 1_000_000,
+      max: 1_000_000.5,
+    });
+  });
+});
+
+describe("very small numbers", () => {
+  const text = (value: number, language = "en") => formatValue("number", value, language);
+
+  it("are shown as what they are, never as 0", () => {
+    expect(text(0.0000001)).toBe("0.0000001");
+    expect(text(-0.0000006)).toBe("-0.0000006");
+    expect(text(0.0000001, "de")).toBe("0,0000001");
+    expect(text(1.5e-12)).toBe("1.5E-12");
+    expect(text(0)).toBe("0");
+    expect(text(0.25)).toBe("0.25");
+    expect(text(0.123456789)).toBe("0.123457");
+  });
+
+  it("stay in the heatmap's scale", () => {
+    const container = draw(
+      "heatmap",
+      [frame(["time", "time", [0, 50_000]], ["b", "number", [0.001, 0.002]])],
+      { mode: "buckets" },
+    );
+    expect(container.querySelector(".heatmap__scale")?.textContent).toContain("0.002");
+  });
+});
+
+describe("buckets", () => {
+  const tenths = [0.1, 0.2, 0.3, 0.3, 0.4, 0.5, 0.6, 0.6, 0.6, 0.7];
+  const options = getPanel("histogram")?.options({ bucketSize: 0.1 }) as Parameters<
+    typeof histogram
+  >[1];
+  const counts = (values: number[]) =>
+    histogram([frame(["v", "number", values])], options, EMPTY_FIELD_CONFIG)?.series[0]?.counts;
+
+  it("hold the values that start them, also at a decimal size", () => {
+    expect(counts(tenths)).toEqual([1, 1, 2, 1, 1, 3, 1]);
+    expect(counts(tenths.map((v) => -v))?.reduce((a, b) => a + b, 0)).toBe(10);
+    expect(counts([0.3, 0.35, 0.4])).toEqual([2, 1]);
+  });
+
+  it("do not take a value that lies below their start", () => {
+    expect(bucketIndex(2.999, 0, 1)).toBe(2);
+    expect(bucketIndex(-0.1, 0, 1)).toBe(-1);
+    expect(bucketIndex(7, 0, 2)).toBe(3);
+  });
+
+  it("count the same way in the heatmap", () => {
+    const heat = getPanel("heatmap")?.options({ xBuckets: 2, yBuckets: 6 }) as Parameters<
+      typeof heatmapData
+    >[1];
+    const data = heatmapData(
+      [frame(["time", "time", tenths.map(() => 0)], ["v", "number", tenths])],
+      heat,
+      RANGE,
+      EMPTY_FIELD_CONFIG,
+      "en",
+    );
+    expect([...(data?.cells ?? [])].slice(0, 6)).toEqual([1, 1, 2, 1, 1, 4]);
+  });
+
+  it("count values that are all one large number", () => {
+    const found = histogram(
+      [frame(["v", "number", [1.7e18, 1.7e18]])],
+      getPanel("histogram")?.options({}) as typeof options,
+      EMPTY_FIELD_CONFIG,
+    );
+    expect(found?.series[0]?.counts.reduce((a, b) => a + b, 0)).toBe(2);
+  });
+});
+
+describe("the histogram's axes", () => {
+  it("have a line at whole counts only, each with its own name", () => {
+    for (const values of [
+      [5, 9],
+      [0, ...Array.from({ length: 10 }, () => 4)],
+      [1, 1, 1, 5],
+    ]) {
+      const ticks = names(draw("histogram", [frame(["v", "number", values])]), "end").map((n) =>
+        Number(n.text),
+      );
+      expect(ticks.length).toBeGreaterThan(1);
+      expect(new Set(ticks).size).toBe(ticks.length);
+      const steps = ticks.slice(1).map((tick, i) => tick - (ticks[i] as number));
+      expect(new Set(steps).size, ticks.join(", ")).toBe(1);
+      cleanup();
+    }
+  });
+
+  it("name the bucket borders whole and apart", () => {
+    const values = Array.from({ length: 60 }, (_, i) => (10 + i) * 100_000);
+    const found = names(draw("histogram", [frame(["v", "number", values])]), "middle");
+    expect(found.length).toBeGreaterThan(3);
+    found.forEach((name, i) => {
+      expect(name.left, name.text).toBeGreaterThanOrEqual(0);
+      expect(name.right, name.text).toBeLessThanOrEqual(WIDTH);
+      const next = found[i + 1];
+      if (next !== undefined) expect(next.left, name.text).toBeGreaterThan(name.right);
+    });
+  });
+});
+
+describe("names and values that need more room", () => {
+  it("leave out the last time of a status history where it would be cut", () => {
+    const hour = 3_600_000;
+    const times = Array.from({ length: 9 }, (_, i) => i * hour);
+    const container = draw("status-history", [
+      frame(["time", "time", times], ["state", "string", times.map(() => "ok")]),
+    ]);
+    const at = [...container.querySelectorAll(".state__axis-svg text")].map((label) =>
+      Number.parseFloat(label.getAttribute("x") ?? ""),
+    );
+    expect(at.length).toBeGreaterThan(1);
+    expect(Math.max(...at)).toBeLessThanOrEqual(95);
+  });
+
+  it("give the heatmap's row names the room they need", () => {
+    const container = draw("heatmap", [
+      frame(["time", "time", [0, 50_000]], ["b", "number", [-200_000, -141_000]]),
+    ]);
+    const rows = names(container, "end");
+    expect(rows[0]?.text).toBe("-200,000 – -194,100");
+    for (const row of rows) expect(row.left, row.text).toBeGreaterThanOrEqual(0);
+  });
+
+  it("make a gauge's long number smaller, and leave a short one alone", () => {
+    const values = (value: number) =>
+      draw("gauge", [frame(["v", "number", [value]])]).querySelector(".gauge__text");
+    const long = values(21_474_836_480);
+    expect(long?.textContent).toBe("21,474,836,480");
+    const scale = Number(/scale\(([\d.]+)\)/.exec(long?.getAttribute("transform") ?? "")?.[1]);
+    expect(scale * 14 * 18).toBeLessThanOrEqual(124.5);
+    expect(scale).toBeGreaterThan(0.4);
+    cleanup();
+    expect(values(42)?.getAttribute("transform")).toBeNull();
+  });
+});
+
+describe("XY chart", () => {
+  const plotted = (container: HTMLElement) => {
+    const svg = container.querySelector(".xy__svg");
+    const [width, height] = ["width", "height"].map((k) => Number(svg?.getAttribute(k)));
+    return [...container.querySelectorAll(".xy__point")].map((point) => {
+      const [x, y, r] = ["cx", "cy", "r"].map((k) => Number(point.getAttribute(k)));
+      return {
+        whole:
+          point.closest("[clip-path]") === null &&
+          (x as number) - (r as number) >= 0 &&
+          (y as number) - (r as number) >= 0 &&
+          (x as number) + (r as number) <= (width as number) &&
+          (y as number) + (r as number) <= (height as number),
+        x: (x as number) / (width as number),
+        y: (y as number) / (height as number),
+      };
+    });
+  };
+
+  it("draws the points at its edges whole, the largest too", () => {
+    const rows = frame(["a", "number", [0, 5, 10]], ["b", "number", [0, 5, 10]]);
+    expect(plotted(draw("xy", [rows])).map((p) => p.whole)).toEqual([true, true, true]);
+    cleanup();
+    const sized = draw("xy", [rows], { sizeBy: "b", sizeMin: 4, sizeMax: 40 });
+    expect(plotted(sized).map((p) => p.whole)).toEqual([true, true, true]);
+  });
+
+  it("puts the one point of a single row into the middle", () => {
+    const [point] = plotted(draw("xy", [frame(["a", "number", [10]], ["b", "number", [200]])]));
+    expect(point?.whole).toBe(true);
+    expect(point?.x).toBeGreaterThan(0.3);
+    expect(point?.x).toBeLessThan(0.75);
+    expect(point?.y).toBeGreaterThan(0.25);
+    expect(point?.y).toBeLessThan(0.75);
+  });
+});
+
+describe("pie chart without a slice", () => {
+  it("says that it needs numbers above zero where there are numbers", () => {
+    const label: [string, string, unknown[]] = ["name", "string", ["a", "b"]];
+    draw("piechart", [frame(label, ["v", "number", [-5, 0]])]);
+    expect(screen.getByText("A pie needs numbers above zero; the result has none.")).toBeTruthy();
+    cleanup();
+    draw("piechart", [frame(label, ["v", "number", [null, null]])]);
+    expect(screen.getByText("No number fields in the result.")).toBeTruthy();
+  });
+});
+
+describe("a table's column filter", () => {
+  const number = { name: "v", type: "number", values: [] } as never;
+  const text = { name: "v", type: "time", values: [] } as never;
+
+  it("finds the text the cell shows, whatever space it has", () => {
+    const shown = (raw: unknown) => formatValue("number", raw, "de");
+    expect(parseFilter("1.234,5", number, {}, "de", shown)?.(1234.5)).toBe(true);
+    expect(parseFilter("1234.5", number, {}, "de", shown)?.(1234.5)).toBe(true);
+    expect(parseFilter("1.235", number, {}, "de", shown)?.(1234.5)).toBe(false);
+    const time = () => "3/1/26, 10:00:00\u202fAM";
+    expect(parseFilter("3/1/26, 10:00:00 am", text, {}, "en", time)?.(1)).toBe(true);
+    expect(parseFilter("–", number, {}, "en", () => "–")?.(null)).toBe(true);
+    expect(parseFilter("5", number, {}, "en", () => "")?.(null)).toBe(false);
+  });
+
+  it("compares with a number as the person writes it, or a plain one", () => {
+    const over = (typed: string, language: string, value: number) =>
+      parseFilter(typed, number, {}, language)?.(value);
+    expect(over(">1.234,5", "de", 1235)).toBe(true);
+    expect(over(">1.234", "de", 1000)).toBe(false);
+    expect(over(">2.5", "de", 3)).toBe(true);
+    expect(over(">2.5", "de", 2)).toBe(false);
+    expect(over("=1,234.5", "en", 1234.5)).toBe(true);
+    expect(over("<=-1,000", "en", -1000)).toBe(true);
+    expect(over(">1e3", "en", 1001)).toBe(true);
+  });
+});

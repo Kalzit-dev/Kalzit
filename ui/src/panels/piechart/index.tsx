@@ -423,7 +423,10 @@ function PiePanel({
     language,
   );
   if (slices.length === 0) {
-    return <EmptyPanel reason={emptyReason(frames, "noValues")} />;
+    const numbers = frames.some((frame) =>
+      valueFields(frame).some((field) => field.values.some((value) => toNumber(value) !== null)),
+    );
+    return <EmptyPanel reason={emptyReason(frames, numbers ? "noPositive" : "noValues")} />;
   }
   const total = slices.reduce((sum, s) => sum + s.value, 0);
   const percent = new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 1 });

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Frame, GraphSet } from "../../api/generated/shapes";
+import type { DocumentSet, Frame, GraphSet } from "../../api/generated/shapes";
 import { EMPTY_FIELD_CONFIG } from "../fieldConfig/fieldConfig";
 import { clusterEdges, clusterWorld } from "./cluster";
 import { decodeCountries, suggestCountry } from "./countries";
@@ -323,5 +323,33 @@ describe("view and bundles", () => {
     expect(clusterWorld(points, view.zoom, 12)).toHaveLength(2);
     expect(clusterEdges([], [])).toEqual([]);
     expect(project(0, 0)).toEqual({ x: 0.5, y: 0.5 });
+  });
+});
+
+describe("documents that differ", () => {
+  const sets = (...documents: unknown[]) => [
+    { refId: "A", datasourceId: "ds", documents } as unknown as DocumentSet,
+  ];
+
+  it("are placed by the fields any of them has, not only the first", () => {
+    const places = [1, 2, 3].map((n) => ({ name: `Ort ${n}`, lat: 50 + n, lon: 10 }));
+    const [layer] = mapLayers(
+      { frames: [], documents: sets({ name: "Lager" }, ...places) },
+      layers("points"),
+      EMPTY_FIELD_CONFIG,
+      null,
+    );
+    expect(layer?.points.map((p) => p.name)).toEqual(["Ort 1", "Ort 2", "Ort 3"]);
+    expect(layer?.total).toBe(4);
+    expect(layer?.missing.map((m) => m.name)).toEqual(["Lager"]);
+  });
+
+  it("load the countries when a later one has a code", () => {
+    expect(
+      needsCountries(layers("points"), {
+        frames: [],
+        documents: sets({ umsatz: 1 }, { umsatz: 2, country: "DE" }),
+      }),
+    ).toBe(true);
   });
 });

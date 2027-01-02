@@ -21,6 +21,36 @@ export interface Series {
 }
 
 /**
+ * A frame's times in rising order, and the row of each (null: the rows are in that order already).
+ * A query may answer with its newest row first; the search for the time under the pointer, the
+ * keyboard readout and a legend's first and last value all go by time, as the line does.
+ */
+function ascending(time: Field): { times: Float64Array; order: Uint32Array | null } {
+  const times = Float64Array.from(time.values, (raw) => toNumber(raw) ?? Number.NaN);
+  let before = Number.NEGATIVE_INFINITY;
+  let rising = true;
+  for (const at of times) {
+    if (at < before) {
+      rising = false;
+      break;
+    }
+    if (!Number.isNaN(at)) before = at;
+  }
+  if (rising) {
+    return { times, order: null };
+  }
+  // Rows without a time go last; rows of one time keep their order.
+  const at = (row: number) => {
+    const value = times[row] as number;
+    return Number.isNaN(value) ? Number.POSITIVE_INFINITY : value;
+  };
+  const order = Uint32Array.from(times, (_, row) => row).sort((a, b) =>
+    at(a) === at(b) ? a - b : at(a) - at(b),
+  );
+  return { times: Float64Array.from(order, (row) => times[row] as number), order };
+}
+
+/**
  * Every number or int64 field of every frame with a time field becomes one series, named by its
  * display name, else the template, else its name with labels.
  */
@@ -36,15 +66,12 @@ export function buildSeries(
     if (time === undefined) {
       continue;
     }
-    const count = time.values.length;
-    const times = new Float64Array(count);
-    for (let i = 0; i < count; i++) {
-      times[i] = toNumber(time.values[i]) ?? Number.NaN;
-    }
+    const { times, order } = ascending(time);
+    const count = times.length;
     for (const field of valueFields(frame)) {
       const values = new Float64Array(count);
       for (let i = 0; i < count; i++) {
-        values[i] = toNumber(field.values[i]) ?? Number.NaN;
+        values[i] = toNumber(field.values[order === null ? i : (order[i] as number)]) ?? Number.NaN;
       }
       const options = fieldOptionsFor(field, config);
       series.push({ name: displayNameOf(field, options, legend), times, values, field, options });
@@ -187,19 +214,51 @@ export function nearestIndex(times: Float64Array, time: number): number {
   return lo;
 }
 
-/** Round tick values between min and max, about `count` of them. */
-export function niceTicks(min: number, max: number, count: number): number[] {
-  if (!(max > min)) {
-    return [min];
+/** Digits a tick is rounded to: all a number keeps for certain, without the rest of a sum. */
+const TICK_DIGITS = 15;
+
+/**
+ * The round distance between about `count` ticks from min to max (`whole`: for counts, never a
+ * part of one). 0 where there is nothing to divide: one value, or values so close together (0.3
+ * and 0.1 + 0.2, two nanosecond times) that ticks between them would be the same number.
+ */
+export function tickStep(min: number, max: number, count: number, whole = false): number {
+  const span = max - min;
+  if (!(span > 0) || span === Number.POSITIVE_INFINITY) {
+    return 0;
   }
-  const raw = (max - min) / Math.max(count, 1);
+  const raw = Math.max(span / Math.max(count, 1), whole ? 1 : 0);
   const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((f) => f * magnitude).find((s) => s >= raw) ?? raw;
+  const step =
+    [1, 2, 2.5, 5, 10]
+      .map((f) => f * magnitude)
+      .find((s) => s >= raw && (!whole || Number.isInteger(s))) ?? raw;
+  const reach = Math.max(Math.abs(min), Math.abs(max));
+  return step < reach * 10 ** (1 - TICK_DIGITS) ? 0 : step;
+}
+
+/** The multiples of `step` from number `first` up to `max`, counted, so the list always ends. */
+export function stepTicks(first: number, max: number, step: number): number[] {
+  const last = Math.floor(max / step + 1e-9);
   const ticks: number[] = [];
-  for (let tick = Math.ceil(min / step) * step; tick <= max + step * 1e-9; tick += step) {
-    ticks.push(Number(tick.toPrecision(12)));
+  for (let n = first; n <= last; n++) {
+    ticks.push(roundTick(n * step));
   }
   return ticks;
+}
+
+/** A tick without the rounding rest of its sum (0.3, not 0.30000000000000004). */
+export function roundTick(value: number): number {
+  return Number(value.toPrecision(TICK_DIGITS));
+}
+
+/** Round tick values between min and max, about `count` of them; `min` alone for one value. */
+export function niceTicks(min: number, max: number, count: number): number[] {
+  const step = tickStep(min, max, count);
+  if (step === 0) {
+    return max - min === Number.POSITIVE_INFINITY ? [] : [min];
+  }
+  return stepTicks(Math.ceil(min / step), max, step);
 }
 
 const SECOND = 1000;
