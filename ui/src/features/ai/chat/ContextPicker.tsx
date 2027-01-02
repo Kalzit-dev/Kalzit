@@ -4,6 +4,7 @@ import { Icon } from "../../../components/Icon";
 import { useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
 import { loadFailure } from "../../../lib/loadFailure";
+import { SEARCH_DELAY_MS } from "../../../lib/searchDelay";
 import { LoadFailedNotice } from "../../../shell/LoadFailedNotice";
 import { DASHBOARDS_KEY, fetchDashboards } from "../../dashboards/api";
 import "./chat.css";
@@ -14,8 +15,6 @@ export interface ChatContext {
   title: string;
 }
 
-/** Pause in typing after which the dashboard search runs. */
-const SEARCH_DELAY_MS = 250;
 /** Dashboards the picker lists at once. */
 const SHOWN = 8;
 

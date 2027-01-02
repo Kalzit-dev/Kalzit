@@ -11,7 +11,6 @@ import {
 } from "@tanstack/react-router";
 import { meQuery, setupStatusQuery, signInProvidersIn } from "../api/auth";
 import { isApiError } from "../api/client";
-import { ORG_QUERY_KEY } from "../api/orgs";
 import { brandingIn } from "../appearance/api";
 import { ownPageIn } from "../auth/ownPageApi";
 import { safeRedirect } from "../auth/redirect";
@@ -19,10 +18,12 @@ import { SsoTestDonePage } from "../auth/SsoTestDonePage";
 import { SSO_OUTCOMES, type SsoOutcome } from "../auth/ssoOutcome";
 import { HELP_PAGES } from "../help/helpPages";
 import { getLanguage } from "../i18n/i18n";
+import { painted } from "../lib/painted";
 import { ErrorPage, NotFoundPage } from "../pages/StatusPages";
 import { AppShell } from "../shell/AppShell";
 import { primeShell } from "../shell/primeShell";
 import { preloadServerAdminBand } from "../shell/serverAdminBandSource";
+import { freshRights, pagePrimed } from "./primePage";
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -103,6 +104,25 @@ function currentUser(queryClient: QueryClient, preload: boolean) {
   return preload
     ? queryClient.ensureQueryData(meQuery)
     : queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+}
+
+/** The address each client's session was last checked for. */
+const checkedFor = new WeakMap<QueryClient, { pathname: string; href: string }>();
+
+/**
+ * The signed-in person without asking the server, when only the search parameters or the hash of
+ * the address change (a filter, a sort order, a time range): that is the same page, whose own
+ * requests the server checks one by one, and a session that ended shows with the first of them.
+ * Undefined for another page, for the same address again (a reload of the page's data), and while
+ * nobody or somebody changed is signed in.
+ */
+function samePageUser(queryClient: QueryClient, to: { pathname: string; href: string }) {
+  const last = checkedFor.get(queryClient);
+  if (last === undefined || last.pathname !== to.pathname || last.href === to.href) {
+    return undefined;
+  }
+  const state = queryClient.getQueryState(meQuery.queryKey);
+  return state?.isInvalidated === true ? undefined : (state?.data ?? undefined);
 }
 
 export const rootRoute = createRootRouteWithContext<RouterContext>()({
@@ -346,21 +366,42 @@ export const appRoute = createRoute({
     if (await isSetupNeeded(context.queryClient)) {
       throw redirect({ to: "/setup", replace: true });
     }
+    const known = preload ? undefined : samePageUser(context.queryClient, location);
+    if (known !== undefined) {
+      checkedFor.set(context.queryClient, { pathname: location.pathname, href: location.href });
+      // The choice itself first (its list closes), then the page draws what follows from it.
+      await painted();
+      return { me: known };
+    }
+    // The person's permissions and the page's first data are on their way beside this check
+    // (primePage.ts); the page itself shows only after the check and the permissions, so nothing
+    // of it is seen with a session that ended or a right that is gone.
+    const rights = preload ? undefined : freshRights(context.queryClient);
+    // Someone was signed in here until now: the sign-in page says that the session ended, also
+    // when this check hears of it before one of the other requests does (app.tsx).
+    const expired = context.queryClient.getQueryData(meQuery.queryKey) ? true : undefined;
     const me = await currentUser(context.queryClient, preload);
     if (me === null) {
       const back = safeRedirect(location.href);
       throw redirect({
         to: "/login",
-        search: back === undefined || back === "/" ? {} : { redirect: back },
+        search: {
+          ...(back === undefined || back === "/" ? {} : { redirect: back }),
+          ...(expired === undefined ? {} : { expired }),
+        },
         replace: true,
       });
     }
     if (!preload) {
       // The sidebar's data before its first frame (cached after the first page load), and the
       // server-admin band, which sits above the page.
-      await Promise.all([primeShell(context.queryClient, me), preloadServerAdminBand(me)]);
-      // Permissions can change with the role, like the session; refresh them in the background.
-      void context.queryClient.invalidateQueries({ queryKey: [ORG_QUERY_KEY] });
+      await Promise.all([
+        rights,
+        primeShell(context.queryClient, me),
+        preloadServerAdminBand(me),
+        pagePrimed(context.queryClient),
+      ]);
+      checkedFor.set(context.queryClient, { pathname: location.pathname, href: location.href });
     }
     return { me };
   },

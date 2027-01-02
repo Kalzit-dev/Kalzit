@@ -5,6 +5,7 @@ import { Button } from "../../../components/Button";
 import { CutText } from "../../../components/CutText";
 import { FilterPopover } from "../../../components/FilterPopover";
 import { List, Row } from "../../../components/List";
+import { ListArea } from "../../../components/ListArea";
 import { LabelledSelect, ListToolbar } from "../../../components/ListToolbar";
 import { Radio, RadioGroup } from "../../../components/Radio";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
@@ -278,21 +279,23 @@ export function AuditLog({
       ) : events.length === 0 ? (
         <p className="admin-empty">{t("admin.audit.empty")}</p>
       ) : (
-        <List label={t("admin.audit.events")}>
-          {events.map((event) => (
-            <AuditRow
-              key={event.id}
-              event={event}
-              orgName={
-                orgId === null
-                  ? (id) => orgs?.options?.find((option) => option.id === id)?.label ?? id
-                  : undefined
-              }
-              dateLocale={dateLocale}
-              phone={phone}
-            />
-          ))}
-        </List>
+        <ListArea>
+          <List columns label={t("admin.audit.events")}>
+            {events.map((event) => (
+              <AuditRow
+                key={event.id}
+                event={event}
+                orgName={
+                  orgId === null
+                    ? (id) => orgs?.options?.find((option) => option.id === id)?.label ?? id
+                    : undefined
+                }
+                dateLocale={dateLocale}
+                phone={phone}
+              />
+            ))}
+          </List>
+        </ListArea>
       )}
 
       {/* Below the entries, so it comes with them. */}
@@ -357,7 +360,7 @@ function AuditRow({
       ? actor
       : t("admin.audit.actorFrom", { name: actor, address: event.actorAddress });
   const facts = [
-    phone ? { text: at, node: time } : null,
+    ...(phone ? [{ text: at, node: time }] : []),
     event.actorUserId == null
       ? who
       : {
@@ -374,11 +377,11 @@ function AuditRow({
           ),
         },
     details.about,
-    ...details.facts,
-    orgName !== undefined && event.orgId !== null
-      ? t("admin.serverAudit.org", { name: orgName(event.orgId) })
-      : null,
-  ].filter((fact) => fact !== null);
+    details.facts,
+    ...(orgName === undefined
+      ? []
+      : [event.orgId === null ? null : t("admin.serverAudit.org", { name: orgName(event.orgId) })]),
+  ];
   const raw = [`${t("admin.audit.action")}: ${event.action}`, ...details.raw];
   return (
     <Row

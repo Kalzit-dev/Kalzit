@@ -153,6 +153,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   InputWithButton: ["input-with-button"],
   LabelledSelect: ["labelled-select"],
   List: ["list"],
+  ListArea: [],
   ListToolbar: ["list-toolbar"],
   Menu: ["menu"],
   MenuAnchor: ["menu-anchor"],

@@ -137,13 +137,17 @@ function visualFonts(path: string): void {
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 }
 
+/** What counts a visit: answered here, never by the server. */
+const RECORDED = /\/(dashboards\/[^/]+\/views|analyses\/[^/]+\/opens)$/;
+
 /** Answers the setup captured, for lists that grow with the run (Explore's history). */
 export type Frozen = Record<string, unknown>;
 
 /**
  * Prepares a context: the seeded generator, the fonts, the server's times moved to the fixed
- * moment, frozen answers for lists that grow with the run, and no recorded dashboard views (they
- * would change the recent dashboards and the usage counts while the run goes on).
+ * moment, frozen answers for lists that grow with the run, and no recorded views of dashboards or
+ * openings of analyses (they would change the recent dashboards, the usage counts and "Last
+ * opened" in the lists while the run goes on).
  */
 export async function stageContext(context: BrowserContext, frozen: Frozen): Promise<void> {
   await context.addInitScript(seededRandom);
@@ -166,7 +170,7 @@ export async function stageContext(context: BrowserContext, frozen: Frozen): Pro
       return route.fallback();
     }
     const url = new URL(request.url());
-    if (request.method() === "POST" && /\/dashboards\/[^/]+\/views$/.test(url.pathname)) {
+    if (request.method() === "POST" && RECORDED.test(url.pathname)) {
       return route.fulfill({ status: 204 });
     }
     const hold = heldKeys(url.pathname);

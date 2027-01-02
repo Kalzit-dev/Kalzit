@@ -2,10 +2,24 @@
 @layer kit.composed {
   /* Empty states */
 
-  /* A quiet sunken field, as the website's panels: no dashed frame. */
-  /* Extra height (a tall dashboard canvas) centers the content instead of stretching the rows,
-     which would spread the gaps and stretch the action buttons. */
+  /* It measures its own place: the same words stand on a page, in a card and in a narrow column. */
   .empty-state {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    /* A container of its own width says nothing of its content's: it takes what its place has. */
+    width: 100%;
+    container: empty-state / inline-size;
+  }
+
+  /* A box among others (a panel of a dashboard): the centred field at every width. */
+  .empty-state--compact {
+    container: none;
+  }
+
+  /* A quiet sunken field, as the website's panels: no dashed frame. */
+  /* Extra height (a tall panel) centers the content instead of stretching the rows, which would
+     spread the gaps and stretch the action buttons. */
+  .empty-state__frame {
     display: grid;
     justify-items: center;
     align-content: center;
@@ -17,7 +31,7 @@
   }
 
   /* In a card the card is the box already: no second ground inside it, only its parts. */
-  .card .empty-state {
+  .card .empty-state__frame {
     padding: var(--space-6) var(--space-4);
     border-radius: 0;
     background: none;
@@ -49,5 +63,88 @@
     justify-content: center;
     gap: var(--space-3);
     padding-block-start: var(--space-2);
+  }
+
+  .empty-state__main {
+    display: contents;
+  }
+
+  .empty-state__steps {
+    display: none;
+  }
+
+  /*
+   * In a place of 32rem or more: one frame as wide as what it stands in for (a list, or the empty
+   * canvas of a dashboard), the text at its left edge, the way to the first entry under it, and
+   * beside it from 1200 px of its width on (board FullWidth, frame 7). A narrower place, a phone
+   * among them, keeps the centred field above.
+   */
+  @container empty-state (width >= 32rem) {
+    .empty-state__frame {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: stretch;
+      align-content: start;
+      gap: var(--space-6);
+      padding: var(--space-6);
+      border: var(--border-width) solid var(--border);
+      background: var(--bg-raised);
+      text-align: start;
+    }
+
+    .card .empty-state__frame {
+      border: 0;
+      background: none;
+    }
+
+    .empty-state__main {
+      display: grid;
+      align-content: start;
+      justify-items: start;
+      gap: var(--space-2);
+      min-width: 0;
+    }
+
+    .empty-state__icon {
+      display: none;
+    }
+
+    .empty-state__actions {
+      justify-content: flex-start;
+    }
+
+    .empty-state__steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(var(--size-row-detail-min), 100%), 1fr));
+      gap: var(--space-4);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .empty-state__step {
+      display: grid;
+      align-content: start;
+      gap: var(--space-1);
+      padding: var(--space-4);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+
+    .empty-state__number,
+    .empty-state__step-text {
+      color: var(--text-muted);
+      font-size: var(--font-size-sm);
+    }
+
+    .empty-state__step-title {
+      font-weight: var(--font-weight-medium);
+    }
+  }
+
+  @container empty-state (width >= 75rem) {
+    .empty-state__frame:has(> .empty-state__steps) {
+      grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+    }
   }
 }

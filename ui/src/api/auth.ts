@@ -1,4 +1,4 @@
-import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import { type QueryClient, type QueryKey, queryOptions } from "@tanstack/react-query";
 import { forgetKeptDrafts } from "../features/comments/keptDrafts";
 import { forgetDrafts } from "../features/dashboards/draftStore";
 import type { Language } from "../i18n/i18n";
@@ -333,8 +333,14 @@ export const meQuery = queryOptions({
  * keeping only the session itself and the setup status: after a session ends, or when another
  * account signs in, nothing of the previous one may answer for the new one.
  */
-export function forgetAccountData(queryClient: QueryClient): void {
-  const keep = new Set<unknown>([meQuery.queryKey[0], setupStatusQuery.queryKey[0]]);
+export function forgetAccountData(
+  queryClient: QueryClient,
+  /** What else stays: facts of the server the sign-in page still shows, never an account's. */
+  alsoKeep: readonly QueryKey[] = [],
+): void {
+  const keep = new Set<unknown>(
+    [meQuery.queryKey, setupStatusQuery.queryKey, ...alsoKeep].map((key) => key[0]),
+  );
   queryClient.removeQueries({ predicate: (query) => !keep.has(query.queryKey[0]) });
   // Unsaved dashboard and comment drafts kept in this tab belong to the account that made them.
   forgetDrafts();

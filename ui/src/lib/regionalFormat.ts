@@ -312,7 +312,54 @@ export function dateTimeFormat(
   locale: DateLocale,
   options: Intl.DateTimeFormatOptions = {},
 ): Intl.DateTimeFormat {
-  const { names, layout } = split(currentDateLocale(locale));
+  const inEffect = currentDateLocale(locale);
+  return kept(`regional|${inEffect}`, options, () => regionalFormatter(inEffect, options));
+}
+
+/**
+ * An `Intl.DateTimeFormat` that is built once: for comparing days or years in a time zone, where
+ * the locale is fixed. What people read goes through `dateTimeFormat`.
+ */
+export function fixedDateFormat(
+  locale: "en-CA",
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  return kept(locale, options, () => new Intl.DateTimeFormat(locale, options));
+}
+
+/**
+ * Formatters by locale and options. Building one takes about 0.1 ms, and a table asks for the
+ * same few in every row.
+ */
+const FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+/** Far more than one session asks for; past it all are built anew, so the map cannot grow on. */
+const MOST_FORMATTERS = 200;
+
+function kept(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+  build: () => Intl.DateTimeFormat,
+): Intl.DateTimeFormat {
+  // Without a zone a formatter keeps the browser's zone from when it was built: the computer may
+  // have moved to another one since.
+  const zone = options.timeZone === undefined ? new Date().getTimezoneOffset() : "";
+  const key = `${locale}|${zone}|${JSON.stringify(options)}`;
+  let format = FORMATTERS.get(key);
+  if (format === undefined) {
+    format = build();
+    if (FORMATTERS.size >= MOST_FORMATTERS) {
+      FORMATTERS.clear();
+    }
+    FORMATTERS.set(key, format);
+  }
+  return format;
+}
+
+function regionalFormatter(
+  locale: DateLocale,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const { names, layout } = split(locale);
   if (layout === "iso") {
     return new IsoFormat(names, options);
   }

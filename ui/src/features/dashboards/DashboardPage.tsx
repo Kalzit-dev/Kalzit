@@ -1,4 +1,4 @@
-import { useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getRouteApi,
   Link,
@@ -70,14 +70,12 @@ import type { CommentsSyncProps } from "../comments/CommentsSync";
 import { keptDrafts } from "../comments/drafts";
 import { CommentsContext, CommentsHub, useCommentsButton } from "../comments/hub";
 import { datasourcesQuery } from "../datasources/api";
-import { preloadCodeEditor } from "../datasources/editors/CodeEditor";
 import { errorReason } from "../datasources/reasons";
 import { handOffToExplore } from "../explore/handoff";
 import { usePanelPluginTypes } from "../plugins/panel/types";
 import { noticeKey, parseNotice } from "../provisioning/importNotice";
 import { isLocked, ManagedBadge, useManaged } from "../provisioning/Managed";
 import { useDashboardReports } from "../reports/nav";
-import type { ShareDialogProps } from "../sharing/ShareDialog";
 import type { AnnotationDialogProps } from "./AnnotationDialog";
 import { mayManageAccess } from "./accessIntegration";
 import { annotationRanges, type DashboardMark, useDashboardAnnotations } from "./annotations";
@@ -150,7 +148,7 @@ import {
   variableTexts,
 } from "./model";
 import { PanelCard } from "./PanelCard";
-import { type EditorSnapshot, PanelEditor } from "./PanelEditor";
+import { type EditorSnapshot, PanelEditor, preloadPanelEditor } from "./PanelEditor";
 import {
   copiedPanel,
   copyPanel,
@@ -166,6 +164,7 @@ import { type LiveChoice, RefreshControl } from "./RefreshControl";
 import { MIN_REFRESH_SECONDS } from "./refresh";
 import type { DashboardSearch } from "./routes";
 import { ConflictDialog, SaveDialog } from "./SaveDialogs";
+import { SHARE_DIALOG } from "./shareDialogPiece";
 import { TimeControls } from "./TimeRangePicker";
 import {
   CopyPanelDialog,
@@ -183,7 +182,7 @@ import {
   type AskedRange,
   PANEL_DATA_KEY,
   type PanelLiveOptions,
-  runOfKey,
+  useRunLoading,
 } from "./usePanelResults";
 import {
   carriedVariables,
@@ -223,12 +222,9 @@ function storedOf(error: unknown): Dashboard | null {
   return isApiError(error, "version_conflict") ? dashboardFromBody(error.current) : null;
 }
 
-// The Share dialog and the line after a Grafana import load with their texts when they are
-// shown: most views of a dashboard need neither. Each has a boundary of its own, so a chunk that
-// fails to load never takes the dashboard with it.
-const SHARE_DIALOG = pieceSource<ShareDialogProps>(() =>
-  import("../sharing/ShareDialog").then((module) => ({ default: module.ShareDialog })),
-);
+// The line after a Grafana import loads with its texts when it is shown, as the Share dialog does
+// (shareDialogPiece.ts): most views of a dashboard need neither, and a chunk that fails to load
+// never takes the dashboard with it.
 // The comments load only where they are on, the drawer when it is opened.
 const COMMENTS_SYNC = pieceSource<CommentsSyncProps>(() => import("../comments/CommentsSync"));
 const COMMENTS_DRAWER = pieceSource<CommentsDrawerProps>(
@@ -862,10 +858,10 @@ function DashboardView({
   }, [editAfterSave, dashboard.id, dashboard.version]);
   // The editor's panel from a reload, used once when the editor opens on it again.
   const [keptEditor, setKeptEditor] = useState(kept?.editor);
-  // Edit mode is where query editors appear; start loading the editor before one opens.
+  // Edit mode is where the panel editor opens; start loading its parts before it does.
   useEffect(() => {
     if (draft !== null) {
-      void preloadCodeEditor();
+      preloadPanelEditor();
     }
   }, [draft]);
   const model = draft ?? dashboard.model;
@@ -1210,19 +1206,7 @@ function DashboardView({
   if (clock.manual !== manualRun.manual) {
     setManualRun({ manual: clock.manual, run: clock.run });
   }
-  const refreshing =
-    useIsFetching({
-      predicate: (query) => {
-        const key = query.queryKey;
-        return (
-          manualRun.run !== null &&
-          key[0] === PANEL_DATA_KEY &&
-          key[1] === orgId &&
-          key[2] === dashboard.id &&
-          runOfKey(key) === manualRun.run
-        );
-      },
-    }) > 0;
+  const refreshing = useRunLoading(orgId, dashboard.id, manualRun.run);
   // A range that ends now moves with each live run; polled sources run at the refresh interval
   // chosen (the server's default without one). Paused, the panels say so and follow nothing.
   const liveOptions: PanelLiveOptions | undefined = useMemo(
@@ -2475,6 +2459,7 @@ function DashboardView({
         : undefined,
       // Kiosk and TV keep the browser's menu and offer no editing (D9).
       menus: display.mode === "normal",
+      onPrepareEdit: preloadPanelEditor,
       // From the view the editor saves the panel alone (D11); in edit mode it is edit mode's.
       onEditPanel:
         mayEdit && display.mode === "normal"

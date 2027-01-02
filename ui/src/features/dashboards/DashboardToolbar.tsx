@@ -2,6 +2,7 @@ import { type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { FieldError } from "../../components/Field";
 import { IconButton, WithTooltip } from "../../components/IconButton";
+import { preloadOnIntent } from "../../components/LazyPiece";
 import { MenuSheet } from "../../components/MenuSheet";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
@@ -13,6 +14,7 @@ import { WIDE_QUERY } from "../../styles/breakpoints";
 import { useCommentsButton } from "../comments/hub";
 import { AutoRefreshSheet, type LiveChoice, RefreshControl, refreshState } from "./RefreshControl";
 import { rangeLabel } from "./rangeLabel";
+import { SHARE_DIALOG } from "./shareDialogPiece";
 import { TimeControls, useRangeSteps } from "./TimeRangePicker";
 import type { TextRange } from "./timeRange";
 import { usePhoneFold, useToolbarFold } from "./toolbarFold";
@@ -614,6 +616,7 @@ export function DashboardToolbar({
                   icon="share"
                   aria-label={t("toolbar.shareButton")}
                   aria-haspopup="dialog"
+                  {...preloadOnIntent(SHARE_DIALOG)}
                   onClick={actions.share}
                 >
                   <span className="dash-toolbar__text">{t("toolbar.shareButton")}</span>

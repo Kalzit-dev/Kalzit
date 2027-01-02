@@ -5,8 +5,17 @@ import {
   type TdHTMLAttributes,
   type ThHTMLAttributes,
   use,
+  useCallback,
 } from "react";
 import { useI18n } from "../i18n/i18n";
+import {
+  type ColumnShare,
+  type ColumnStep,
+  ListRoomProvider,
+  shareColumns,
+  useListRoom,
+  useMeasuredRoom,
+} from "./ListArea";
 import { SortButton, type TableSort } from "./SortButton";
 import { STACK_ROLES } from "./stackTable";
 import { useScrollStop } from "./useScrollStop";
@@ -43,6 +52,12 @@ export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "clas
   grid?: boolean;
   /** Rows at the control height with less padding, for tables inside panels and dialogs. */
   compact?: boolean;
+  /**
+   * A list over the whole width: its columns share the table's width as their headers say
+   * (`TableHeader share`), and columns with a `step` join where there is room. The table stands
+   * in a `TableScroll`, whose width decides.
+   */
+  shared?: boolean;
   /** Further classes for the place the table sits in (layout only). */
   className?: string | undefined;
   children: ReactNode;
@@ -58,6 +73,7 @@ export function Table({
   stack = true,
   grid = false,
   compact = false,
+  shared = false,
   className,
   children,
   ...rest
@@ -66,6 +82,7 @@ export function Table({
   return (
     <TableContext value={look}>
       <table
+        ref={shared ? shareColumns : undefined}
         className={join(
           "table",
           look.stack && "table--stack",
@@ -115,6 +132,15 @@ export interface TableHeaderProps
   onSort?: (() => void) | undefined;
   /** The column of row actions: its cells align at the end. */
   actions?: boolean;
+  /**
+   * In a `shared` table: the `name` takes two shares of the width, a column of controls (`fit`,
+   * as `actions` always is) only what it needs, every other column one share.
+   */
+  share?: ColumnShare | undefined;
+  /** In a `shared` table: shown from 1500 px (2) or 2600 px (3) of the list's width on. */
+  step?: ColumnStep | undefined;
+  /** A column of numbers: heading and values at the end. */
+  numeric?: boolean;
   children?: ReactNode;
 }
 
@@ -123,15 +149,23 @@ export function TableHeader({
   sort,
   onSort,
   actions = false,
+  share = actions ? "fit" : undefined,
+  step,
+  numeric = false,
   children,
   ...rest
 }: TableHeaderProps) {
   const look = use(TableContext);
+  const room = useListRoom();
+  if (step !== undefined && room < step) {
+    return null;
+  }
   const sortable = sort !== undefined && onSort !== undefined;
   return (
     <th
       scope="col"
-      className={actions ? "table__actions" : undefined}
+      className={actions ? "table__actions" : numeric ? "table__number" : undefined}
+      data-share={share}
       aria-sort={sortable && sort !== "none" ? sort : undefined}
       {...roles(look, "columnheader")}
       {...rest}
@@ -159,6 +193,10 @@ export interface TableCellProps extends Omit<TdHTMLAttributes<HTMLTableCellEleme
   actions?: boolean;
   /** A value that may be empty: a stacked row leaves no empty line for it. */
   optional?: boolean;
+  /** The step of its column, as the header's. */
+  step?: ColumnStep | undefined;
+  /** A number: at the end, with figures of one width. */
+  numeric?: boolean;
   children?: ReactNode;
 }
 
@@ -168,14 +206,21 @@ export function TableCell({
   muted = false,
   actions = false,
   optional = false,
+  step,
+  numeric = false,
   children,
   ...rest
 }: TableCellProps) {
   const look = use(TableContext);
+  const room = useListRoom();
+  if (step !== undefined && room < step) {
+    return null;
+  }
   const classes = join(
     muted && "table__muted",
     actions && "table__actions",
     optional && "table__optional",
+    numeric && "table__number",
   );
   return (
     <td
@@ -206,7 +251,19 @@ export interface TableScrollProps {
  */
 export function TableScroll({ title, children }: TableScrollProps) {
   const { t } = useI18n();
-  const { ref, overflows, stop } = useScrollStop({ sideways: true });
+  const { ref: stopRef, overflows, stop } = useScrollStop({ sideways: true });
+  const { ref: roomRef, room } = useMeasuredRoom();
+  const ref = useCallback(
+    (box: HTMLElement | null) => {
+      const ends = [stopRef(box), roomRef(box)];
+      return () => {
+        for (const end of ends) {
+          end?.();
+        }
+      };
+    },
+    [stopRef, roomRef],
+  );
   return (
     <section
       ref={ref}
@@ -214,8 +271,9 @@ export function TableScroll({ title, children }: TableScrollProps) {
       aria-label={t("common.table.scrollLabel", { title })}
       {...stop}
       data-overflows={overflows ? "" : undefined}
+      data-list-room={room || undefined}
     >
-      {children}
+      <ListRoomProvider room={room}>{children}</ListRoomProvider>
     </section>
   );
 }

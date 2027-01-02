@@ -4,6 +4,7 @@ import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { EmptyState } from "../../components/EmptyState";
 import { Page } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
+import { Skeleton } from "../../components/Skeleton";
 import { TabLinks } from "../../components/Tabs";
 import { Tag } from "../../components/Tag";
 import { useScrollStop } from "../../components/useScrollStop";
@@ -29,7 +30,7 @@ import { policiesQuery, routingAvailable } from "./policies";
 import { alertingErrorText } from "./reasons";
 import { labelPairs } from "./ruleModel";
 import "./alerting.css";
-import { type DateLocale, dateTimeFormat } from "../../lib/regionalFormat";
+import { type DateLocale, dateTimeFormat, fixedDateFormat } from "../../lib/regionalFormat";
 import { usePhone } from "../../styles/breakpoints";
 
 export interface AlertingContext {
@@ -161,7 +162,7 @@ export function useAlertTime(): (ms: number) => string {
     minute: "2-digit",
     ...zone,
   });
-  const day = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", ...zone });
+  const day = fixedDateFormat("en-CA", { dateStyle: "short", ...zone });
   return (ms: number) =>
     day.format(ms) === day.format(Date.now()) ? time.format(ms) : dateTime.format(ms);
 }
@@ -179,12 +180,12 @@ export function shortEndText(
   dateLocale: DateLocale,
   zone: { timeZone?: string } = {},
 ): string {
-  const day = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", ...zone });
+  const day = fixedDateFormat("en-CA", { dateStyle: "short", ...zone });
   if (day.format(ms) === day.format(now)) {
     return dateTimeFormat(dateLocale, { timeStyle: "short", ...zone }).format(ms);
   }
   // In another year the year too ("25.11.2027"), so the day is never read as this year's.
-  const year = new Intl.DateTimeFormat("en-CA", { year: "numeric", ...zone });
+  const year = fixedDateFormat("en-CA", { year: "numeric", ...zone });
   const sameYear = year.format(ms) === year.format(now);
   return dateTimeFormat(dateLocale, {
     day: "2-digit",
@@ -291,7 +292,7 @@ export function AlertingLayout({
     enabled: readable && orgId !== "" && routing,
   });
   const counts: Partial<Record<Tab, number>> = {
-    ...(status === undefined ? {} : { rules: status.rules }),
+    ...(status === undefined || !readable ? {} : { rules: status.rules }),
     ...(policies.data === undefined ? {} : { policies: policies.data.length }),
     ...(points.data === undefined ? {} : { contactPoints: points.data.length }),
     ...(silences.data === undefined ? {} : { silences: silences.data.length }),
@@ -302,14 +303,14 @@ export function AlertingLayout({
   ];
   if (permissions.loaded && !readable) {
     return (
-      <Page title={t("alerting.title")}>
+      <Page title={t("alerting.title")} width="full">
         <Breadcrumbs crumbs={crumbs} />
         <AlertingForbidden />
       </Page>
     );
   }
   return (
-    <Page title={t("alerting.title")} lead={lead}>
+    <Page title={t("alerting.title")} lead={lead} width="full">
       <Breadcrumbs crumbs={crumbs} />
       {actions}
       <TabLinks
@@ -328,7 +329,14 @@ export function AlertingLayout({
           {t(status.serverEnabled ? "alerting.off.org" : "alerting.off.server")}
         </p>
       ) : null}
-      {children}
+      {permissions.loaded ? (
+        children
+      ) : (
+        // Not even what is known already: the sidebar keeps the rules for its count.
+        <div aria-busy="true">
+          <Skeleton lines={4} />
+        </div>
+      )}
     </Page>
   );
 }

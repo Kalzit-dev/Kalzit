@@ -225,6 +225,8 @@ export function NewDataSourcePage() {
   useDocumentTitle("datasources.new.title");
   const { org, permissions, canWrite } = useWriteAccess();
   const orgLoad = useOrgLoadFailure();
+  // The kinds take the whole width; the form of the chosen one keeps its own.
+  const { kind } = newRoute.useSearch();
   let body = null;
   if (org !== undefined && canWrite) {
     body = <NewDataSource orgId={org.id} />;
@@ -241,7 +243,11 @@ export function NewDataSourcePage() {
           { label: t("datasources.new.title") },
         ]}
       />
-      <Page title={t("datasources.new.title")} lead={t("datasources.new.lead")}>
+      <Page
+        title={t("datasources.new.title")}
+        lead={t("datasources.new.lead")}
+        width={kind === undefined ? "full" : "content"}
+      >
         {body}
       </Page>
     </>

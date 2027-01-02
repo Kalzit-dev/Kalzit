@@ -1,5 +1,5 @@
 import { cleanup, configure, getConfig } from "@testing-library/react";
-import { afterEach, beforeEach } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import { DEFERRED_AREAS } from "./src/i18n/deferred";
 import {
   getLanguage,
@@ -22,6 +22,10 @@ import { setTheme } from "./src/theme/theme";
 // next to the sidebar). Scrolling has no observable effect without layout anyway.
 window.scrollTo = () => undefined;
 Element.prototype.scrollTo ??= () => undefined;
+
+// Nor does it draw: what lets the browser draw first goes on at once (painted.test.ts tests the
+// real one).
+vi.mock("./src/lib/painted", () => ({ painted: () => Promise.resolve() }));
 
 // A query that finds nothing throws an error with a print of the whole page in its message.
 // `findBy*` and `waitFor` run their query again after every change of the page and keep only the

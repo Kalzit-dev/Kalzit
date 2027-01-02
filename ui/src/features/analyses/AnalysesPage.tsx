@@ -25,6 +25,7 @@ import { Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource, usePieceSettled } from "../../components/LazyPiece";
+import { ListArea, ListStep, shareColumns } from "../../components/ListArea";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Page, PageActions } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
@@ -33,6 +34,7 @@ import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { openLayerCount } from "../../lib/layers";
+import { SEARCH_DELAY_MS } from "../../lib/searchDelay";
 import { stillOnRoute } from "../../lib/stillOnRoute";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -85,9 +87,6 @@ const TEMPLATE_MARK = pieceSource<ComponentProps<typeof TemplateMark>>(() =>
 );
 const appRoute = getRouteApi("/_app");
 
-/** Pause in typing after which the search runs. */
-const SEARCH_DELAY_MS = 250;
-
 export function AnalysesPage() {
   const { t } = useI18n();
   useDocumentTitle("analyses.list.title");
@@ -107,7 +106,7 @@ export function AnalysesPage() {
     );
   }
   return (
-    <Page title={t("analyses.list.title")} lead={t("analyses.list.lead")}>
+    <Page title={t("analyses.list.title")} lead={t("analyses.list.lead")} width="full">
       <Breadcrumbs
         crumbs={[
           { label: t("explore.nav"), link: { to: "/explore", search: {} } },
@@ -490,7 +489,7 @@ export function AnalysisList({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const permissions = useOrgPermissions();
-  const tableRef = useRef<HTMLTableElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
   const [dialog, setDialog] = useState<RowDialog | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
   const list = useInfiniteQuery({
@@ -862,224 +861,264 @@ export function AnalysisList({
     <>
       <FormAlert>{rowError}</FormAlert>
       <ContextMenu {...rowMenu.props} />
-      <table
-        ref={tableRef}
-        className="data-table data-table--stack analysis-table"
-        {...STACK_ROLES.table}
-        {...withTrigger({ onKeyDown }, rowMenu.trigger)}
-      >
-        <thead {...STACK_ROLES.rowgroup}>
-          <tr {...STACK_ROLES.row}>
-            <th scope="col" {...STACK_ROLES.columnheader}>
-              {t("analyses.column.name")}
-            </th>
-            <th scope="col" {...STACK_ROLES.columnheader}>
-              {t("analyses.column.kind")}
-            </th>
-            <th scope="col" {...STACK_ROLES.columnheader}>
-              {t("analyses.column.source")}
-            </th>
-            <th scope="col" {...STACK_ROLES.columnheader}>
-              {t("analyses.column.owner")}
-            </th>
-            <th scope="col" {...STACK_ROLES.columnheader}>
-              {t("analyses.column.uses")}
-            </th>
-            <th
-              scope="col"
-              {...STACK_ROLES.columnheader}
-              aria-sort={sort === "updated" ? "descending" : undefined}
-            >
-              {t("analyses.column.updated")}
-            </th>
-            <th scope="col" {...STACK_ROLES.columnheader}>
-              <span className="visually-hidden">{t("analyses.column.actions")}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody {...STACK_ROLES.rowgroup}>
-          {items.map((item) => {
-            const datasource = sourceOf(item);
-            const counts = explorationCounts(item);
-            const updatedBy = nameOf(item.updatedBy, item.updatedByName);
-            // Without the query right: the analysis to look at and run, not to edit. The name says
-            // it too, since a narrow list leaves "Open" out.
-            const readOnly = item.mayQuery
-              ? undefined
-              : t("analyses.row.openReadOnly", {
-                  source: datasource?.name ?? t("analyses.list.sourceHidden"),
-                });
-            return (
-              <tr key={item.id} {...STACK_ROLES.row} {...rowMenu.row(item.id)}>
-                <td {...STACK_ROLES.cell}>
-                  <div className="analysis-row__title analysis-table__name">
-                    {item.mayQuery ? (
-                      <Link
-                        to="/explore"
-                        search={{ analysis: item.id }}
-                        className="analysis-row__name"
-                      >
-                        {item.title}
-                      </Link>
-                    ) : (
-                      <Link
-                        to="/explore/saved/$analysisId"
-                        params={{ analysisId: item.id }}
-                        className="analysis-row__name"
-                        title={readOnly}
-                      >
-                        {item.title}
-                      </Link>
-                    )}
-                    <span className="analysis-row__detail">
-                      {placeLabel(t, folders, item.folderId)}
-                      {item.ownerTeam === null
-                        ? ""
-                        : ` · ${t(item.teamOnly ? "analyses.list.teamOnly" : "analyses.list.ownedBy", { team: item.ownerTeam.name })}`}
-                    </span>
-                    {item.parameters.length === 0 ? null : (
-                      <LazyPiece
-                        source={TEMPLATE_MARK}
-                        props={{ analysisId: item.id, parameters: item.parameters }}
-                      />
-                    )}
-                  </div>
-                </td>
-                <td
-                  {...STACK_ROLES.cell}
-                  className="analysis-table__kind"
-                  data-label={t("analyses.column.kind")}
+      <div ref={tableRef}>
+        <ListArea>
+          <table
+            ref={shareColumns}
+            className="data-table data-table--stack analysis-table"
+            {...STACK_ROLES.table}
+            {...withTrigger({ onKeyDown }, rowMenu.trigger)}
+          >
+            <thead {...STACK_ROLES.rowgroup}>
+              <tr {...STACK_ROLES.row}>
+                <th scope="col" data-share="name" {...STACK_ROLES.columnheader}>
+                  {t("analyses.column.name")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("analyses.column.kind")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("analyses.column.source")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("analyses.column.owner")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("analyses.column.uses")}
+                </th>
+                <th
+                  scope="col"
+                  {...STACK_ROLES.columnheader}
+                  aria-sort={sort === "updated" ? "descending" : undefined}
                 >
-                  <span className="analysis-row__title">
-                    <span className="analysis-row__nowrap">
-                      {t(`analyses.kind.${analysisKind(item)}`)}
-                    </span>
-                    {counts === null ? null : (
-                      <span className="analysis-row__detail">
-                        {t("analyses.list.explorationContent", {
-                          nodes: number.format(counts.nodes),
-                          steps: number.format(counts.steps),
-                          notes: number.format(counts.notes),
-                        })}
-                      </span>
-                    )}
-                  </span>
-                </td>
-                <td {...STACK_ROLES.cell} data-label={t("analyses.column.source")}>
-                  {datasource === undefined ? (
-                    <span className="data-table__muted">
-                      {item.datasourceIds.length === 0 ? "" : t("analyses.list.sourceHidden")}
-                    </span>
-                  ) : (
-                    <span className="analysis-row__source">
-                      <span className="analysis-row__mark">
-                        <KindMark kind={datasource.kind} small />
-                      </span>
-                      <span className="analysis-row__title">
-                        <span>{datasource.name}</span>
+                  {t("analyses.column.updated")}
+                </th>
+                <ListStep from={2}>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("analyses.column.folder")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("analyses.column.updatedBy")}
+                  </th>
+                </ListStep>
+                <ListStep from={3}>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("analyses.column.created")}
+                  </th>
+                  <th
+                    scope="col"
+                    {...STACK_ROLES.columnheader}
+                    aria-sort={sort === "opened" ? "descending" : undefined}
+                  >
+                    {t("analyses.column.opened")}
+                  </th>
+                </ListStep>
+                <th scope="col" data-share="fit" {...STACK_ROLES.columnheader}>
+                  <span className="visually-hidden">{t("analyses.column.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody {...STACK_ROLES.rowgroup}>
+              {items.map((item) => {
+                const datasource = sourceOf(item);
+                const counts = explorationCounts(item);
+                const updatedBy = nameOf(item.updatedBy, item.updatedByName);
+                // Without the query right: the analysis to look at and run, not to edit. The name says
+                // it too, since a narrow list leaves "Open" out.
+                const readOnly = item.mayQuery
+                  ? undefined
+                  : t("analyses.row.openReadOnly", {
+                      source: datasource?.name ?? t("analyses.list.sourceHidden"),
+                    });
+                return (
+                  <tr key={item.id} {...STACK_ROLES.row} {...rowMenu.row(item.id)}>
+                    <td {...STACK_ROLES.cell}>
+                      <div className="analysis-row__title analysis-table__name">
+                        {item.mayQuery ? (
+                          <Link
+                            to="/explore"
+                            search={{ analysis: item.id }}
+                            className="analysis-row__name"
+                          >
+                            {item.title}
+                          </Link>
+                        ) : (
+                          <Link
+                            to="/explore/saved/$analysisId"
+                            params={{ analysisId: item.id }}
+                            className="analysis-row__name"
+                            title={readOnly}
+                          >
+                            {item.title}
+                          </Link>
+                        )}
                         <span className="analysis-row__detail">
-                          {item.mayQuery
-                            ? (kindSummary(t, datasource.kind) ?? datasource.kind)
-                            : t("analyses.list.noQueryRight")}
+                          <ListStep until={2}>{placeLabel(t, folders, item.folderId)}</ListStep>
+                          {item.ownerTeam === null
+                            ? ""
+                            : ` · ${t(item.teamOnly ? "analyses.list.teamOnly" : "analyses.list.ownedBy", { team: item.ownerTeam.name })}`}
                         </span>
+                        {item.parameters.length === 0 ? null : (
+                          <LazyPiece
+                            source={TEMPLATE_MARK}
+                            props={{ analysisId: item.id, parameters: item.parameters }}
+                          />
+                        )}
+                      </div>
+                    </td>
+                    <td
+                      {...STACK_ROLES.cell}
+                      className="analysis-table__kind"
+                      data-label={t("analyses.column.kind")}
+                    >
+                      <span className="analysis-row__title">
+                        <span className="analysis-row__nowrap">
+                          {t(`analyses.kind.${analysisKind(item)}`)}
+                        </span>
+                        {counts === null ? null : (
+                          <span className="analysis-row__detail">
+                            {t("analyses.list.explorationContent", {
+                              nodes: number.format(counts.nodes),
+                              steps: number.format(counts.steps),
+                              notes: number.format(counts.notes),
+                            })}
+                          </span>
+                        )}
                       </span>
-                    </span>
-                  )}
-                </td>
-                <td {...STACK_ROLES.cell} data-label={t("analyses.column.owner")}>
-                  {item.ownerTeam !== null ? (
-                    // A team that owns the analysis is its owner, before whoever created it.
-                    <span className="analysis-row__owner">
-                      <span className="analysis-row__avatar">
-                        <Avatar name={item.ownerTeam.name} size="small" />
-                      </span>
-                      {item.ownerTeam.name}
-                      <span className="visually-hidden">{`, ${t("analyses.list.ownerTeam")}`}</span>
-                    </span>
-                  ) : item.createdBy === null ? null : (
-                    <span className="analysis-row__owner">
-                      <span className="analysis-row__avatar">
-                        <PersonAvatar
-                          id={item.createdBy}
-                          name={
-                            item.createdBy === meId
-                              ? meName
-                              : (item.createdByName ?? t("analyses.list.unknownPerson"))
-                          }
+                    </td>
+                    <td {...STACK_ROLES.cell} data-label={t("analyses.column.source")}>
+                      {datasource === undefined ? (
+                        <span className="data-table__muted">
+                          {item.datasourceIds.length === 0 ? "" : t("analyses.list.sourceHidden")}
+                        </span>
+                      ) : (
+                        <span className="analysis-row__source">
+                          <span className="analysis-row__mark">
+                            <KindMark kind={datasource.kind} small />
+                          </span>
+                          <span className="analysis-row__title">
+                            <span>{datasource.name}</span>
+                            <span className="analysis-row__detail">
+                              {item.mayQuery
+                                ? (kindSummary(t, datasource.kind) ?? datasource.kind)
+                                : t("analyses.list.noQueryRight")}
+                            </span>
+                          </span>
+                        </span>
+                      )}
+                    </td>
+                    <td {...STACK_ROLES.cell} data-label={t("analyses.column.owner")}>
+                      {item.ownerTeam !== null ? (
+                        // A team that owns the analysis is its owner, before whoever created it.
+                        <span className="analysis-row__owner">
+                          <span className="analysis-row__avatar">
+                            <Avatar name={item.ownerTeam.name} size="small" />
+                          </span>
+                          {item.ownerTeam.name}
+                          <span className="visually-hidden">{`, ${t("analyses.list.ownerTeam")}`}</span>
+                        </span>
+                      ) : item.createdBy === null ? null : (
+                        <span className="analysis-row__owner">
+                          <span className="analysis-row__avatar">
+                            <PersonAvatar
+                              id={item.createdBy}
+                              name={
+                                item.createdBy === meId
+                                  ? meName
+                                  : (item.createdByName ?? t("analyses.list.unknownPerson"))
+                              }
+                              size="small"
+                            />
+                          </span>
+                          {nameOf(item.createdBy, item.createdByName)}
+                        </span>
+                      )}
+                    </td>
+                    <td {...STACK_ROLES.cell} data-label={t("analyses.column.uses")}>
+                      {item.uses === 0 ? (
+                        <span className="data-table__muted analysis-row__nowrap">
+                          {t("analyses.list.unused")}
+                        </span>
+                      ) : (
+                        <Button
+                          variant="ghost"
                           size="small"
+                          onClick={() => setDialog({ kind: "uses", analysis: item })}
+                        >
+                          {t(item.uses === 1 ? "analyses.list.usesOne" : "analyses.list.usesMany", {
+                            count: item.uses,
+                          })}
+                        </Button>
+                      )}
+                    </td>
+                    <td {...STACK_ROLES.cell} data-label={t("analyses.column.updated")}>
+                      <span className="analysis-row__title">
+                        <span>
+                          {relativeTime(relative, item.updatedAt, now, t("analyses.justNow"))}
+                        </span>
+                        {updatedBy === "" ? null : (
+                          <ListStep until={2}>
+                            <span className="analysis-row__detail">
+                              {item.updatedBy === meId
+                                ? t("analyses.list.byYou")
+                                : t("analyses.list.by", { name: updatedBy })}
+                            </span>
+                          </ListStep>
+                        )}
+                      </span>
+                    </td>
+                    <ListStep from={2}>
+                      <td {...STACK_ROLES.cell}>{placeLabel(t, folders, item.folderId)}</td>
+                      <td {...STACK_ROLES.cell}>{updatedBy === "" ? "–" : updatedBy}</td>
+                    </ListStep>
+                    <ListStep from={3}>
+                      <td {...STACK_ROLES.cell}>
+                        {relativeTime(relative, item.createdAt, now, t("analyses.justNow"))}
+                      </td>
+                      <td {...STACK_ROLES.cell}>
+                        {item.openedAt === null
+                          ? "–"
+                          : relativeTime(relative, item.openedAt, now, t("analyses.justNow"))}
+                      </td>
+                    </ListStep>
+                    <td {...STACK_ROLES.cell} className="data-table__actions">
+                      <span className="analysis-row__actions">
+                        <span className="analysis-table__open">
+                          {item.mayQuery ? (
+                            <Link
+                              to="/explore"
+                              search={{ analysis: item.id }}
+                              className={buttonClass({ variant: "secondary", size: "small" })}
+                              aria-label={t("analyses.row.openNamed", { title: item.title })}
+                            >
+                              {t("analyses.row.openShort")}
+                            </Link>
+                          ) : (
+                            <Link
+                              to="/explore/saved/$analysisId"
+                              params={{ analysisId: item.id }}
+                              className={buttonClass({ variant: "secondary", size: "small" })}
+                              aria-label={t("analyses.row.openShortNamed", { title: item.title })}
+                              title={readOnly}
+                            >
+                              {t("analyses.row.openShort")}
+                            </Link>
+                          )}
+                        </span>
+                        <ToolbarMenu
+                          label={t("analyses.row.actions", { title: item.title })}
+                          icon="more"
+                          entries={entries(item)}
                         />
                       </span>
-                      {nameOf(item.createdBy, item.createdByName)}
-                    </span>
-                  )}
-                </td>
-                <td {...STACK_ROLES.cell} data-label={t("analyses.column.uses")}>
-                  {item.uses === 0 ? (
-                    <span className="data-table__muted analysis-row__nowrap">
-                      {t("analyses.list.unused")}
-                    </span>
-                  ) : (
-                    <Button
-                      variant="ghost"
-                      size="small"
-                      onClick={() => setDialog({ kind: "uses", analysis: item })}
-                    >
-                      {t(item.uses === 1 ? "analyses.list.usesOne" : "analyses.list.usesMany", {
-                        count: item.uses,
-                      })}
-                    </Button>
-                  )}
-                </td>
-                <td {...STACK_ROLES.cell} data-label={t("analyses.column.updated")}>
-                  <span className="analysis-row__title">
-                    <span>
-                      {relativeTime(relative, item.updatedAt, now, t("analyses.justNow"))}
-                    </span>
-                    {updatedBy === "" ? null : (
-                      <span className="analysis-row__detail">
-                        {item.updatedBy === meId
-                          ? t("analyses.list.byYou")
-                          : t("analyses.list.by", { name: updatedBy })}
-                      </span>
-                    )}
-                  </span>
-                </td>
-                <td {...STACK_ROLES.cell} className="data-table__actions">
-                  <span className="analysis-row__actions">
-                    <span className="analysis-table__open">
-                      {item.mayQuery ? (
-                        <Link
-                          to="/explore"
-                          search={{ analysis: item.id }}
-                          className={buttonClass({ variant: "secondary", size: "small" })}
-                          aria-label={t("analyses.row.openNamed", { title: item.title })}
-                        >
-                          {t("analyses.row.openShort")}
-                        </Link>
-                      ) : (
-                        <Link
-                          to="/explore/saved/$analysisId"
-                          params={{ analysisId: item.id }}
-                          className={buttonClass({ variant: "secondary", size: "small" })}
-                          aria-label={t("analyses.row.openShortNamed", { title: item.title })}
-                          title={readOnly}
-                        >
-                          {t("analyses.row.openShort")}
-                        </Link>
-                      )}
-                    </span>
-                    <ToolbarMenu
-                      label={t("analyses.row.actions", { title: item.title })}
-                      icon="more"
-                      entries={entries(item)}
-                    />
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </ListArea>
+      </div>
       <div className="analysis-table__foot">
         <span>
           {t(items.length === 1 ? "analyses.list.countOne" : "analyses.list.countMany", {

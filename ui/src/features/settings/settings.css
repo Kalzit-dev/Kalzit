@@ -191,6 +191,11 @@
     container: settings-main / inline-size;
   }
 
+  /* A list takes the whole room beside the section list (board FullWidth). */
+  .settings-column[data-width="full"] {
+    max-width: none;
+  }
+
   .settings-section {
     display: flex;
     flex-direction: column;

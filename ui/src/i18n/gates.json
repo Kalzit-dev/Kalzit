@@ -209,9 +209,15 @@
     "alerting",
     "core",
     "dashboards",
-    "datasources"
+    "datasources",
+    "datasources.connString"
   ],
-  "features/datasources/DataSourceForm.tsx": ["core", "dashboards", "datasources"],
+  "features/datasources/DataSourceForm.tsx": [
+    "core",
+    "dashboards",
+    "datasources",
+    "datasources.connString"
+  ],
   "features/datasources/DataSourcesPage.tsx": [
     "admin",
     "ai",
@@ -219,6 +225,7 @@
     "core",
     "dashboards",
     "datasources",
+    "datasources.connString",
     "graph",
     "graphCanvas",
     "provisioning"
@@ -276,10 +283,29 @@
   "features/provisioning/ImportReport.tsx": ["admin", "core", "dashboards", "provisioning"],
   "features/provisioning/ManagedBadge.tsx": ["dashboards", "provisioning"],
   "features/provisioning/ProvisioningPage.tsx": ["admin", "core", "dashboards", "provisioning"],
-  "features/reports/ReportEditorPage.tsx": ["admin", "core", "dashboards", "reports", "toolbar"],
-  "features/reports/ReportPreviewPage.tsx": ["admin", "core", "dashboards", "reports"],
-  "features/reports/ReportRunsPage.tsx": ["admin", "core", "dashboards", "reports"],
-  "features/reports/ReportsPage.tsx": ["admin", "core", "reports"],
+  "features/reports/ReportEditorPage.tsx": [
+    "admin",
+    "core",
+    "dashboards",
+    "reports",
+    "reports.empty",
+    "toolbar"
+  ],
+  "features/reports/ReportPreviewPage.tsx": [
+    "admin",
+    "core",
+    "dashboards",
+    "reports",
+    "reports.empty"
+  ],
+  "features/reports/ReportRunsPage.tsx": [
+    "admin",
+    "core",
+    "dashboards",
+    "reports",
+    "reports.empty"
+  ],
+  "features/reports/ReportsPage.tsx": ["admin", "core", "reports", "reports.empty"],
   "features/security/RecoveryCodesPanel.tsx": ["security"],
   "features/settings/AccountRulesSection.tsx": [
     "access",

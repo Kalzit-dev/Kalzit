@@ -1,5 +1,6 @@
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { appRoute } from "../../app/baseRoutes";
+import { dashboardQuery } from "./api";
 
 export interface DashboardsSearch {
   folder?: string | undefined;
@@ -90,6 +91,11 @@ const dashboardRoute = createRoute({
     comment: text(search.comment),
     viz: search.viz === "open" ? "open" : undefined,
   }),
+  staticData: {
+    prime: (ask, { orgId, params }) => {
+      if (params.dashboardId !== undefined) ask(dashboardQuery(orgId, params.dashboardId));
+    },
+  },
   component: lazyRouteComponent(() => import("./DashboardPage"), "DashboardPage"),
 });
 

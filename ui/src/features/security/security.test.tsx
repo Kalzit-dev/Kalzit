@@ -1,9 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { lazy } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PieceLoadError } from "../../components/LazyPiece";
 import { leavePage } from "../../lib/leavePage";
-import { expectConsoleOutput } from "../../test/console";
 import { installFakeServer, TEST_PASSWORD, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { openAdmin, sent } from "../admin/test/openAdmin";
@@ -150,7 +148,6 @@ describe("forced setup", () => {
 
   it("says when the codes cannot be loaded, keeps Done on the page and loads them again", async () => {
     const loaded = RECOVERY_CODES.loaded;
-    const current = RECOVERY_CODES.current;
     const load = RECOVERY_CODES.load;
     if (loaded === undefined) {
       throw new Error("the tests load every piece before they run");
@@ -161,9 +158,6 @@ describe("forced setup", () => {
     RECOVERY_CODES.load = async () => {
       throw new PieceLoadError(new Error("chunk gone"));
     };
-    RECOVERY_CODES.current = lazy(async () => {
-      throw new PieceLoadError(new Error("chunk gone"));
-    });
     try {
       const server = installFakeServer();
       server.security.required = { kind: "org", id: "o1", name: "Analytical Engines" };
@@ -182,14 +176,12 @@ describe("forced setup", () => {
         "true",
       );
       // The next attempt finds the chunk again.
-      RECOVERY_CODES.current = lazy(async () => ({ default: loaded }));
+      RECOVERY_CODES.load = async () => ({ default: loaded });
       await user.click(within(alert).getByRole("button", { name: "Try again" }));
       expect(await screen.findByRole("list", { name: "Recovery codes" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
-      expectConsoleOutput(/could not be imported/);
     } finally {
       RECOVERY_CODES.loaded = loaded;
-      RECOVERY_CODES.current = current;
       RECOVERY_CODES.load = load;
     }
   });

@@ -7,6 +7,7 @@ import { ContextMenu, useRowContextMenu, withTrigger } from "../../../components
 import { ConfirmDialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
+import { ListArea } from "../../../components/ListArea";
 import { Select } from "../../../components/Select";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { useI18n } from "../../../i18n/i18n";
@@ -112,44 +113,50 @@ export function RolesPage() {
       {roles.data === undefined ? (
         <LoadState error={roles.error} onRetry={() => void roles.refetch()} />
       ) : (
-        <List label={t("admin.roles.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
-          {list.map((role, index) => (
-            <Row
-              key={role.id}
-              {...keys.rowProps(index)}
-              {...rowMenu.row(role.id)}
-              title={
-                <Link className="admin-title-link" to={links.role(role.id)}>
-                  {roleLabel(t, role.id, list)}
-                </Link>
-              }
-              meta={role.builtin ? t("admin.roles.builtinText") : role.description}
-              detail={[
-                t(
-                  shownPermissionCount(role.permissions) === 1
-                    ? "admin.roles.permissionOne"
-                    : "admin.roles.permissionMany",
-                  { count: shownPermissionCount(role.permissions) },
-                ),
-                ...(comments && lacksComments(role) ? [t("admin.roles.noComments")] : []),
-              ].join(" · ")}
-              actions={
-                <span className="admin-role-end">
-                  <ManagedBadge record={managed.get(role.id)} name={role.name} compact />
-                  {role.builtin ? (
-                    <Badge>{t("admin.roles.builtin")}</Badge>
-                  ) : entriesOf(role).length > 0 ? (
-                    <ToolbarMenu
-                      label={t("admin.roles.moreFor", { name: role.name })}
-                      icon="more"
-                      entries={entriesOf(role)}
-                    />
-                  ) : null}
-                </span>
-              }
-            />
-          ))}
-        </List>
+        <ListArea>
+          <List
+            columns
+            label={t("admin.roles.title")}
+            {...withTrigger(keys.listProps, rowMenu.trigger)}
+          >
+            {list.map((role, index) => (
+              <Row
+                key={role.id}
+                {...keys.rowProps(index)}
+                {...rowMenu.row(role.id)}
+                title={
+                  <Link className="admin-title-link" to={links.role(role.id)}>
+                    {roleLabel(t, role.id, list)}
+                  </Link>
+                }
+                meta={role.builtin ? t("admin.roles.builtinText") : role.description}
+                detail={[
+                  t(
+                    shownPermissionCount(role.permissions) === 1
+                      ? "admin.roles.permissionOne"
+                      : "admin.roles.permissionMany",
+                    { count: shownPermissionCount(role.permissions) },
+                  ),
+                  ...(comments && lacksComments(role) ? [t("admin.roles.noComments")] : []),
+                ].join(" · ")}
+                actions={
+                  <span className="admin-role-end">
+                    <ManagedBadge record={managed.get(role.id)} name={role.name} compact />
+                    {role.builtin ? (
+                      <Badge>{t("admin.roles.builtin")}</Badge>
+                    ) : entriesOf(role).length > 0 ? (
+                      <ToolbarMenu
+                        label={t("admin.roles.moreFor", { name: role.name })}
+                        icon="more"
+                        entries={entriesOf(role)}
+                      />
+                    ) : null}
+                  </span>
+                }
+              />
+            ))}
+          </List>
+        </ListArea>
       )}
       <ConfirmDialog
         open={deleting !== null}

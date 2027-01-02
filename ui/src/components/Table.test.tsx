@@ -213,14 +213,19 @@ describe("Table", () => {
   });
 });
 
-/** The one observer TableScroll makes, so a test can say when the box changed its size. */
+/** The observers TableScroll makes, so a test can say when the box changed its size. */
 class FakeResizeObserver {
-  static report: () => void = () => undefined;
-  constructor(callback: () => void) {
-    FakeResizeObserver.report = callback;
+  static readonly heard = new Set<() => void>();
+  static report() {
+    for (const tell of FakeResizeObserver.heard) tell();
   }
-  observe() {}
-  disconnect() {}
+  constructor(private readonly callback: () => void) {}
+  observe() {
+    FakeResizeObserver.heard.add(this.callback);
+  }
+  disconnect() {
+    FakeResizeObserver.heard.delete(this.callback);
+  }
 }
 
 /** Gives the box the widths of a table that fits (or does not), then reports a resize. */

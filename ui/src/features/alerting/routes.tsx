@@ -1,6 +1,15 @@
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { appRoute } from "../../app/baseRoutes";
-import { ALERT_STATES, type AlertState, CONTACT_KINDS, type ContactKind } from "./api";
+import { datasourcesQuery } from "../datasources/api";
+import {
+  ALERT_STATES,
+  type AlertState,
+  CONTACT_KINDS,
+  type ContactKind,
+  contactPointsQuery,
+  rulesQuery,
+  silencesQuery,
+} from "./api";
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
 
@@ -78,6 +87,15 @@ const rulesRoute = createRoute({
     state: search.state === "paused" ? "paused" : isState(search.state) ? search.state : undefined,
     source: text(search.source),
   }),
+  staticData: {
+    prime: (ask, { orgId, permissions }) => {
+      if (!permissions.has("alerts:read")) return;
+      ask(rulesQuery(orgId));
+      ask(datasourcesQuery(orgId));
+      ask(contactPointsQuery(orgId));
+      ask(silencesQuery(orgId, "active"));
+    },
+  },
   component: lazyRouteComponent(() => import("./RulesPage"), "RulesPage"),
 });
 
