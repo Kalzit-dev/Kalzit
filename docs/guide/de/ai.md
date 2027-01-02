@@ -24,7 +24,7 @@ Audit-Log, ohne die Frage, die Antwort oder irgendein Ergebnis.
    eingebaute Liste von Modellen. **Daten verlassen das eigene Netz** sagt, ob das Modell außerhalb
    deines Netzes läuft: **Ja**, **Nein** oder **Automatisch nach Adresse** (der Standard), das es
    anhand der Basis-URL beurteilt. Wähle **Ja** für ein Gateway in deinem Netz, das an ein
-   Cloud-Modell weiterleitet; der Hinweis und das Seitenpanel von Fragen zeigen, was du hier
+   Cloud-Modell weiterleitet; der Hinweis und Fragen zeigen, was du hier
    einstellst.
 2. **Verbindung testen** schickt einen winzigen Prompt und zeigt die Antwort und wie lange sie
    gedauert hat, oder den Fehler an dem Feld, zu dem er gehört (ein abgelehnter Schlüssel am
@@ -194,44 +194,53 @@ Assistent erarbeitet die Antwort mit Werkzeugen, jedes mit deinen Rechten und nu
 - er schlägt eine Abfrage vor, die du in Explore öffnen kannst, wo du sie prüfst und als Panel
   speicherst.
 
-Jeder Schritt erscheint in der Antwort, während er passiert: was der Assistent getan hat, auf
-welcher Quelle, die Abfrage (nur lesend) und das Ergebnis in seiner eigenen Form (eine Tabelle,
-Dokumente, ein Graph), auf das Zeilenlimit gekürzt und mit ersetzten ausgenommenen Werten. **In
-Explore öffnen** öffnet eine Abfrage in Explore, ohne sie auszuführen; **Kopieren** kopiert sie.
-**Abbrechen** (oder Esc) beendet eine Antwort; was angekommen ist, bleibt erhalten. Die Antwort
-endet mit den Tokens, die sie verbraucht hat. Höchstens 10 Werkzeugaufrufe laufen je Antwort
-(Verwaltung > Server > KI); danach antwortet der Assistent mit dem, was er hat.
+Eine Antwort beginnt mit dem Text, dann folgt das Ergebnis, auf dem er beruht: eine Tabelle, eine
+Zeitreihe, ein Graph, Dokumente oder ein Trace, auf das Zeilenlimit gekürzt und mit ersetzten
+ausgenommenen Werten. Eine Tabelle zeigt zuerst zehn Zeilen. Darunter steht eine geschlossene Zeile,
+**So wurde das beantwortet**, mit Quelle, Zahl der Abfragen und Dauer; öffne sie für jeden Schritt,
+die Abfrage mit **Abfrage kopieren**, deine Rechte, was an das Modell ging, das Modell und die
+verbrauchten Tokens. **Anhalten** (oder Esc) beendet eine Antwort; was angekommen ist, bleibt
+erhalten, und **Erneut fragen** stellt die Frage noch einmal. Höchstens 10 Werkzeugaufrufe laufen je
+Antwort (Verwaltung > Server > KI); danach antwortet Kalzit mit dem, was da ist.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../../screenshots/gallery/ask-answer-light.webp"><img src="../../screenshots/gallery/ask-answer-dark.webp" alt="Fragen: eine Frage, die Schritte des Assistenten mit der Abfrage und ihrem Ergebnis, die Antwort und das Seitenpanel mit dem Modell"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../../screenshots/gallery/ask-answer-light.webp"><img src="../../screenshots/gallery/ask-answer-dark.webp" alt="Fragen: eine Frage, die Antwort in Worten, ihr Ergebnis und eine Zeile dazu, wie sie entstand"></picture>
 
-**Quellen** im Eingabebereich und **Erlaubte Quellen** im Seitenpanel wählen, welche Quellen der
-Assistent nutzen darf; keine gewählt heißt alle Quellen, die für KI geöffnet sind. Quellen, die KI
-nicht lesen darf, erscheinen ausgegraut mit „KI darf nicht lesen“. Das Seitenpanel zeigt außerdem
-den Anbieter und wohin die Daten gehen, deine Anfragen von heute, deine letzten Chats und ein paar
-vorgeschlagene Fragen.
+Unter dem Fragefeld wählst du die **Quellen für diesen Chat**; am Anfang sind das alle Quellen, die
+für KI geöffnet sind. Quellen, die KI nicht lesen darf, erscheinen ausgegraut mit „KI darf nicht
+lesen“. Die Zeile darunter sagt, dass Abfragen nur lesen und mit deinen Rechten laufen, welches
+Modell antwortet und ob Daten dein Netz verlassen; drück darauf für den Anbieter, seinen Endpunkt und
+seine letzte Prüfung. Ab 80 Prozent deiner Anfragen des Tages steht am Feld, wie viele noch bleiben.
 
-**Dashboard als Kontext** im Eingabebereich oder **In Fragen öffnen** im Menü eines Panels fragt
-über ein Dashboard: Sein Titel und seine Panels gehen mit, und der Assistent kann seine Panels
-ausführen, Schritte eingeschlossen. Nach einer Zusammenfassung startet **In Fragen weiterfragen**
-einen Chat darüber. Unter einer Antwort öffnet **Als Panel speichern** ihre Abfrage in Explore mit
-dem Speichern-Dialog, **Zum Dashboard hinzufügen** setzt sie auf ein Dashboard (beide Dialoge zeigen
-die ganze Abfrage noch einmal, nur lesbar, bevor du speicherst), und **Abfrage anpassen** öffnet sie
-in Explore; ein Ergebnis über die Zeit lässt sich zwischen **Tabelle** und **Zeitreihe** umschalten. Das
-Seitenpanel nennt den Anbieter, der in Fragen antwortet ([ein Anbieter je
-Funktion](#ein-anbieter-je-funktion)), seinen Endpunkt, ob er seinen letzten Test bestanden hat und
-ob Daten dein Netz verlassen (wie beim Anbieter eingestellt oder anhand seiner Adresse beurteilt).
+**Kontext** oder **In Fragen öffnen** im Menü eines Panels fragt über ein Dashboard: Sein Titel und
+seine Panels gehen mit, und seine Panels können ausgeführt werden, Schritte eingeschlossen. Nach
+einer Zusammenfassung startet **In Fragen weiterfragen** einen Chat darüber.
 
-Chats gehören nur dir; niemand sonst kann sie lesen, auch Admins nicht. **Fragen >
-Verlauf** listet sie mit den Tagen, bis sie gelöscht werden: standardmäßig 30 Tage nach ihrer
-letzten Nachricht, kürzer, wenn deine Organisation das so gewählt hat. Lösche jederzeit einen Chat,
-die gewählten oder alle. Ein Ergebnis einer Quelle, die du nicht mehr lesen darfst oder die seitdem
-für KI geschlossen wurde, wird in einem gespeicherten Chat nicht mehr gezeigt und nicht erneut an
-das Modell geschickt. Gespeicherte Ergebnisse folgen den KI-Regeln der Quelle, wie sie jetzt sind:
-Ein später ausgenommenes Feld wird auch in ihnen ersetzt, und ein niedrigeres Zeilenlimit kürzt
-sie. Zeigen die Ergebnisse einer Antwort weniger, als das Modell gesehen hat, werden auch ihre
-Worte zurückgehalten, mit dem Hinweis „Antwort ausgeblendet, weil sich der Zugriff auf ihre Daten
-geändert hat“, und nicht erneut an das Modell geschickt; ebenso die Worte jeder späteren Antwort in
-diesem Chat.
+Mit einer Antwort kannst du weiterarbeiten:
+
+- **Als Panel speichern** setzt ihre Abfrage auf ein Dashboard oder in die Panel-Bibliothek, ohne den
+  Chat zu verlassen. **In Explore öffnen** öffnet sie dort, ohne sie auszuführen.
+- **Abfrage bearbeiten** in der Zeile unter der Antwort führt eine geänderte Abfrage nur lesend mit
+  deinen Rechten aus, ohne das Modell zu fragen. Der Text gehört dann noch zur ersten Abfrage: **Neu
+  zusammenfassen** fragt das Modell nach dem neuen Ergebnis, **Zurück zur ersten Abfrage** zeigt die
+  erste.
+- **Alle Zeilen laden** unter einem gekürzten Ergebnis führt die Abfrage noch einmal nur für dich aus:
+  Diese Zeilen werden nicht gespeichert und nicht an ein Modell gesendet.
+- Unter der letzten Antwort stehen bis zu drei Fragen zum Weiterfragen; ein Druck setzt eine ins Feld.
+
+Auf einem großen Fenster stehen die Quellen der letzten Antwort daneben, auf einem sehr breiten auch
+deine Chats.
+
+Chats gehören nur dir; niemand sonst kann sie lesen, auch Admins nicht. **Verlauf** in der oberen
+Leiste listet sie nach Tagen, und **Alle Chats verwalten** zeigt sie mit den Tagen, bis sie gelöscht
+werden: standardmäßig 30 Tage nach ihrer letzten Nachricht, kürzer, wenn deine Organisation das so
+gewählt hat. Lösche jederzeit einen Chat, die gewählten oder alle. Ein Ergebnis einer Quelle, die du
+nicht mehr lesen darfst oder die seitdem für KI geschlossen wurde, wird in einem gespeicherten Chat
+nicht mehr gezeigt und nicht erneut an das Modell geschickt. Gespeicherte Ergebnisse folgen den
+KI-Regeln der Quelle, wie sie jetzt sind: Ein später ausgenommenes Feld wird auch in ihnen ersetzt,
+und ein niedrigeres Zeilenlimit kürzt sie. Zeigen die Ergebnisse einer Antwort weniger, als das
+Modell gesehen hat, werden auch ihre Worte zurückgehalten, mit dem Hinweis „Antwort ausgeblendet,
+weil sich der Zugriff auf ihre Daten geändert hat“, und nicht erneut an das Modell geschickt; ebenso
+die Worte jeder späteren Antwort in diesem Chat.
 
 Jeder Werkzeugaufruf steht im Audit-Log mit der Quelle oder dem Dashboard, der Abfrage und der Zahl
 der Zeilen, nie mit Ergebnisdaten, deiner Frage oder der Antwort.

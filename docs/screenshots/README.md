@@ -57,7 +57,7 @@ WebP (quality 90), mostly in dark and light:
 | `dashboard-live-*` | a live dashboard of rack temperatures |
 | `explore-explain-*` | Explore with a saved query on PUE per hall and its explanation |
 | `explore-summarize-*` | the same with the result summarized |
-| `ask-answer-*` | Ask: a question, the assistant's steps with the query and its result, the answer, the model pane |
+| `ask-answer-*` | Ask: a question, the answer in words, its result and the line on how it came about |
 | `ai-settings-*` | Settings > AI: switch, status and two providers |
 | `ai-functions-*` | Settings > AI: the provider per function and the limits |
 | `plugins-installed-*` | Settings > Plugins: a data source plugin and a panel plugin, signed |
