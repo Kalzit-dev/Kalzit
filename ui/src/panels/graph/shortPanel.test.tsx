@@ -136,8 +136,9 @@ describe("the explorer in a short panel", () => {
     const server = setup(8);
     const { user } = renderApp("/dashboards/d-shop");
     const panel = await screen.findByRole("article", { name: "Purchases" });
-    const steps = await within(panel).findByRole("region", { name: "Steps" });
-    const next = within(steps).getByRole("button", { name: "Next step" });
+    const next = await within(panel).findByRole("button", { name: "Next step" });
+    const steps = within(panel).getByRole("region", { name: "Steps" });
+    expect(steps.contains(next)).toBe(true);
     expect(next.getAttribute("aria-expanded")).toBe("false");
     expect(within(steps).queryByRole("textbox", { name: "Neighbours per step" })).toBeNull();
 

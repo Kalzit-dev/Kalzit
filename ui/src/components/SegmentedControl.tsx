@@ -255,11 +255,15 @@ function useStackWhenNarrow(
     };
     check();
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(check);
-    observer?.observe(parent);
+    // From the next frame on: the control may arrive in a render that runs while sizes are being
+    // delivered (a query editor that loads into a measured panel), and a box observed then is a
+    // "ResizeObserver loop". The first report reads the size of that frame, so nothing is lost.
+    const frame = requestAnimationFrame(() => observer?.observe(parent));
     const fonts = typeof document === "undefined" ? undefined : document.fonts;
     fonts?.addEventListener("loadingdone", check);
     phone?.addEventListener("change", check);
     return () => {
+      cancelAnimationFrame(frame);
       observer?.disconnect();
       fonts?.removeEventListener("loadingdone", check);
       phone?.removeEventListener("change", check);

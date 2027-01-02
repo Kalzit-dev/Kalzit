@@ -124,6 +124,32 @@ describe("SegmentedControl", () => {
     vi.unstubAllGlobals();
   });
 
+  it("observes its cell from the next frame, never within the render that brought it", async () => {
+    const observed: Element[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe(element: Element) {
+          observed.push(element);
+        }
+        disconnect() {}
+      },
+    );
+    render(
+      <div>
+        <SegmentedControl
+          label="View"
+          value="a"
+          options={[{ value: "a", label: "One" }]}
+          onChange={() => {}}
+        />
+      </div>,
+    );
+    expect(observed).toEqual([]);
+    await act(() => new Promise((done) => requestAnimationFrame(done)));
+    expect(observed).toHaveLength(1);
+  });
+
   it("becomes one select on a phone where its row does not fit, and a row again where it does", async () => {
     let room = 200;
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (

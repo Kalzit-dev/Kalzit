@@ -5,9 +5,9 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
 
 | Id | Severity | Status |
 |---|---|---|
-| RO-1 | major | partly fixed in 0.9.0 (#918) and 0.9.2, the rest stays open |
+| RO-1 | major | partly fixed in 0.9.0 (#918) and 0.9.2, the rest moves to 0.9.3 |
 | RO-2 | minor | fixed in 0.9.0 (#918) |
-| RO-3 | minor | not fixed, moves to 0.9.2 (0.9.1 is a patch) |
+| RO-3 | minor | partly fixed in 0.9.2, the rest moves to 0.9.3 with RO-1 |
 
 ## RO-1 useElementSize still commits inside the observer callback
 
@@ -40,8 +40,11 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   rendered inside the report of its own height; that render put the query editor in place of its
   stand-in (825 to 847 px) when a variable's values arrived with it. The column and the cut texts
   are now watched by `quietResizeObserver` (`ui/src/lib/`), which rests during such a render and
-  reports in the next frame. And the e2e guard names the boxes that could not be reported. Still
-  open: charts that change each other's size in one commit, and the two workarounds.
+  reports in the next frame. And the e2e guard names the boxes that could not be reported. The
+  graph panel's height (`panels/graph/shortPanel.ts`) is observed from the next frame on: a graph
+  that arrived in such a render failed `graph-style.spec.ts` in run 53287258471. Still open:
+  charts that change each other's size in one commit, and the two workarounds. They move to 0.9.3,
+  because sizes rendered in the next frame draw a chart one frame after its panel.
 
 ## RO-2 Missing unit tests for useElementSize
 
@@ -61,4 +64,6 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   whose height changes with it. A resize that crosses that width can report the loop error. Found
   by reading the code; no test has failed on it.
 - **Proposed fix:** run the check in the next frame.
-- **Status:** not fixed, moves to 0.9.2 (0.9.1 is a patch).
+- **Status:** partly fixed in 0.9.2: the group observes its parent from the next frame on, so one
+  that arrives while sizes are being delivered is no loop. The change inside the callback stays; it
+  moves to 0.9.3 together with the rest of RO-1, because both need the same way of measuring.
