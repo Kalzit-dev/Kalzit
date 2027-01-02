@@ -385,7 +385,8 @@ describe("the frame", () => {
     await act(() => app.router.navigate({ to: "/admin/server/map" as "/" }));
     await screen.findByRole("heading", { level: 1, name: "Map" });
     await nextFrames(5);
-    expect(document.activeElement).toBe(document.body);
+    // Nothing had it, so the shell gave it to the main area (AppShell).
+    expect(document.activeElement?.id).toBe("main");
   });
 });
 

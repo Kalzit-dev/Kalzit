@@ -1,4 +1,4 @@
-import { getRouteApi, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { getRouteApi, Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import {
   type ComponentProps,
   type RefObject,
@@ -20,6 +20,7 @@ import { Toaster } from "../components/Toaster";
 import { NAV_SECTIONS } from "../features/nav";
 import { HANDBOOK_START, handbookLocation, useHandbookEnabled } from "../help/handbook";
 import { type MessageKey, useI18n } from "../i18n/i18n";
+import { focusIsFree } from "../lib/focusIsFree";
 import { openLayerCount } from "../lib/layers";
 import { useBackGuard } from "../lib/useBackGuard";
 import { OrgGatePageContext } from "../org/gateCodes";
@@ -134,6 +135,17 @@ export function AppShell() {
   });
   const hidden = focusMode && wide;
   const railColumn = collapsed && wide && !hidden;
+  // The focus left with the page: it goes on in the new one, not at the top of the document.
+  const router = useRouter();
+  useEffect(
+    () =>
+      router.subscribe("onRendered", ({ fromLocation, pathChanged }) => {
+        if (fromLocation !== undefined && pathChanged && focusIsFree() && openLayerCount() === 0) {
+          mainRef.current?.focus({ preventScroll: true });
+        }
+      }),
+    [router],
+  );
   // Focus mode hides the closed peek: focus inside it would be lost, so it goes to the page.
   const peek = useSidebarPeek(railColumn || hidden, sidebarRef, pathname, () => {
     if (hidden) mainRef.current?.focus();

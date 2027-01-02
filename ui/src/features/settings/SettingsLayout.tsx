@@ -34,6 +34,7 @@ import {
   useI18n,
   useLoadedCatalogs,
 } from "../../i18n/i18n";
+import { focusIsFree } from "../../lib/focusIsFree";
 import { revealInside } from "../../lib/revealInside";
 import { readPreference, writePreference } from "../../lib/storage";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -583,7 +584,7 @@ function useFocusAfterOpening(phone: boolean): OnOpened {
     function moveTo(find: () => HTMLElement | null, left: number) {
       frame = requestAnimationFrame(() => {
         const target = find();
-        const free = document.activeElement === document.body || document.activeElement === null;
+        const free = focusIsFree();
         if (target !== null && free) {
           target.focus({ preventScroll: target.tagName === "H1" });
         } else if (target === null && free && left > 0) {
