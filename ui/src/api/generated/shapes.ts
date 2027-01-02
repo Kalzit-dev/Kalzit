@@ -1920,7 +1920,21 @@ queryBlocks: number,
  */
 bytes: number, };
 
+export type StartDefault = { 
+/**
+ * Never `own`.
+ */
+origin: StartOrigin, 
+/**
+ * The name of the team the person works in or of their organization; `null` for Kalzit's.
+ */
+name: string | null, };
+
 export type StartPage = { origin: StartOrigin, 
+/**
+ * The default in effect for the person, whether they follow it or not.
+ */
+default: StartDefault, 
 /**
  * The person's own views in their order, or the one default they follow.
  */

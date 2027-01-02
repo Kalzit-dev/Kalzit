@@ -2203,6 +2203,7 @@ mod tests {
             crate::routes::start::StartView::decl(&cfg),
             crate::routes::start::StartBlockType::decl(&cfg),
             crate::routes::start::StartLimits::decl(&cfg),
+            crate::routes::start::StartDefault::decl(&cfg),
             crate::routes::start::StartPage::decl(&cfg),
         ];
         let mut out = String::from(

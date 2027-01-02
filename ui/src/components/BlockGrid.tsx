@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { phoneOrder, readingOrder } from "../lib/grid/readingOrder";
 import { usePhone } from "../styles/breakpoints";
 import "./blockGrid.css";
 
@@ -15,20 +16,6 @@ interface BlockGridProps<T extends BlockPlace> {
   narrowOrder?: readonly string[] | undefined;
   /** Draws a block, which fills its place: a `StartBlock`. */
   children: (item: T) => ReactNode;
-}
-
-/** Top to bottom, left to right: the order of the page for the keyboard and screen readers. */
-function readingOrder<T extends BlockPlace>(items: readonly T[]): T[] {
-  return [...items].sort((a, b) => a.grid.y - b.grid.y || a.grid.x - b.grid.x);
-}
-
-/** The order of the one column on a phone. */
-function phoneOrder<T extends BlockPlace>(items: readonly T[], ids: readonly string[]): T[] {
-  const placeOf = (item: T) => {
-    const at = ids.indexOf(item.id);
-    return at === -1 ? ids.length : at;
-  };
-  return readingOrder(items).sort((a, b) => placeOf(a) - placeOf(b));
 }
 
 /**

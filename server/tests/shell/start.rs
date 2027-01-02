@@ -10,6 +10,7 @@ on_both_databases! {
     layouts_out_of_bounds_are_refused;
     saves_at_the_same_time_do_not_overwrite_each_other;
     the_default_follows_rights_and_setup;
+    the_default_of_the_team_comes_before_the_one_of_the_organization;
     views_of_a_later_version_stay_as_they_are;
     a_grant_or_a_team_is_right_enough;
     views_go_with_what_they_belong_to;
@@ -528,6 +529,71 @@ async fn the_default_follows_rights_and_setup(t: TestApp) {
     let page = t.start(&vera).await;
     assert!(!kinds(&page["views"][0]).contains(&"learn"));
     assert!(!page["blockTypes"].as_array().unwrap().iter().any(|b| b["type"] == "learn"));
+}
+
+/// Their routes are still to come, so the rows are written here.
+async fn the_default_of_the_team_comes_before_the_one_of_the_organization(t: TestApp) {
+    let vera = t.member("Vera", "viewer").await;
+    let team = id_of(t.post("~/teams", json!({ "name": "Vertrieb" }), &t.owner).await);
+    let other = id_of(t.post("~/teams", json!({ "name": "Technik" }), &t.owner).await);
+    let path = t.path(&format!("~/teams/{team}/members/{}", t.user_id("Vera").await));
+    let r = t.send(Method::PUT, &path, Some(json!({ "role": "member" })), Some(&t.owner)).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let (org_name,): (String,) =
+        sqlx::query_as("SELECT name FROM orgs WHERE id = $1").bind(&t.org).fetch_one(&t.state.db).await.unwrap();
+    let default = async |kind: &str, team: Option<&str>, text: &str| {
+        let blocks = [
+            block("n", "note", [0, 0, 8, 3], json!({ "text": text })),
+            block("q", "quickActions", [8, 0, 8, 4], json!({})),
+        ];
+        sqlx::query(
+            "INSERT INTO start_views (id, org_id, owner_kind, team_id, name, position, doc, version, updated_at) \
+             VALUES ($1, $2, $3, $4, 'Vorgabe', 1, $5, 1, 0)",
+        )
+        .bind(format!("v{text}"))
+        .bind(&t.org)
+        .bind(kind)
+        .bind(team)
+        .bind(json!({ "schema": 1, "blocks": blocks, "narrowOrder": [] }).to_string())
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    };
+    let text = |page: &Value| page["views"][0]["doc"]["blocks"][0]["settings"]["text"].clone();
+    let work_in = async |team: Value| {
+        let body = json!({ "teamId": team });
+        let r = t.send(Method::PUT, &t.path("~/team-context"), Some(body), Some(&vera)).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    };
+
+    let page = t.start(&vera).await;
+    assert_eq!((&page["origin"], &page["default"]), (&json!("builtin"), &json!({ "origin": "builtin", "name": null })));
+
+    default("org", None, "org").await;
+    default("team", Some(&other), "other").await;
+    let page = t.start(&vera).await;
+    assert_eq!((&page["origin"], &page["default"]), (&json!("org"), &json!({ "origin": "org", "name": org_name })));
+    assert_eq!((text(&page), kinds(&page["views"][0])), (json!("org"), vec!["note"]), "only what a viewer may use");
+    assert!(!page.to_string().contains("Technik"), "{page}");
+
+    default("team", Some(&team), "team").await;
+    let of_team = json!({ "origin": "team", "name": "Vertrieb" });
+    let page = t.start(&vera).await;
+    assert_eq!((&page["origin"], &page["default"], text(&page)), (&json!("team"), &of_team, json!("team")));
+    // All areas: no team, so the organization's.
+    work_in(Value::Null).await;
+    assert_eq!(t.start(&vera).await["origin"], "org");
+    work_in(json!(team)).await;
+
+    // A view of one's own remembers where it came from, and still says what a reset goes back to.
+    let made = t.post("~/start/views", json!({ "name": "Alltag", "from": "default" }), &vera).await;
+    assert_eq!((made.status, &made.body["basedOn"]), (StatusCode::CREATED, &json!("team")), "{}", made.body);
+    let page = t.start(&vera).await;
+    assert_eq!((&page["origin"], &page["default"]), (&json!("own"), &of_team));
+
+    // One this version cannot read counts as none.
+    t.sql("UPDATE start_views SET doc = '{\"schema\": 99}' WHERE id = $1", "vteam").await;
+    assert_eq!(t.start(&vera).await["default"]["origin"], "org");
 }
 
 /// After going back to this version from a later one, and with a damaged row.

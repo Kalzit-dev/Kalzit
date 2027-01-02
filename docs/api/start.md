@@ -2,8 +2,8 @@
 
 What the start page shows is a view: blocks on the grid of the dashboards (24 columns, rows of the
 same height). Every member may build up to eight views of their own per organization; whoever has
-none follows the default. Today that is Kalzit's own one; the defaults of an organization and of a
-team are not there yet. Implemented in `server/src/start/` and `server/src/routes/start.rs`, stored
+none follows the default: the one of the team they work in (docs/api/access.md, "Team spaces"), else
+the organization's, else Kalzit's own. The first two are read, but cannot be set yet. Implemented in `server/src/start/` and `server/src/routes/start.rs`, stored
 in `start_views` (`server/migrations/additions/0002_start_views.sql`; docs/operations/updates.md
 says what that means for going back to 0.9.1). The conventions of `docs/api/access.md`
 ("Conventions") apply: paths under `/api`, `422 validation` with `field`, unknown fields refused.
@@ -51,10 +51,16 @@ A name has 1 to 40 characters after trimming and is unique among the person's vi
 
 ```ts
 interface StartPage {
-  origin: "own" | "team" | "org" | "builtin"; // "team" and "org" are not answered yet
+  origin: "own" | "team" | "org" | "builtin"; // where the views come from
+  default: StartDefault;          // the one in effect, also for those with views of their own
   views: StartView[];             // the own ones in their order, or the one default
   blockTypes: StartBlockType[];   // only what the person may use
   limits: { views: 8; blocks: 24; queryBlocks: 6; bytes: 65536 };
+}
+
+interface StartDefault {
+  origin: "team" | "org" | "builtin";
+  name: string | null;            // the team's or the organization's; null for Kalzit's
 }
 
 interface StartView {

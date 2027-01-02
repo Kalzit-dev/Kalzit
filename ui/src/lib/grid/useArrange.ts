@@ -53,7 +53,8 @@ export function useArrange(
     }
     const style = getComputedStyle(grid);
     const gap = Number.parseFloat(style.columnGap) || 0;
-    const rowHeight = Number.parseFloat(style.gridAutoRows) || FALLBACK_ROW_HEIGHT;
+    // The first length of it: a row may also be written as "minmax(32px, auto)".
+    const rowHeight = Number(/[\d.]+/.exec(style.gridAutoRows)?.[0]) || FALLBACK_ROW_HEIGHT;
     // A grid without a width (not laid out) keeps the fallback, so a drag never divides by zero.
     return {
       width: grid.clientWidth > 0 ? (grid.clientWidth + gap) / GRID_COLUMNS : 40,
@@ -144,7 +145,7 @@ export function askedPlace(
  * the panel being dragged: it follows the pointer, and stands in its cell when dropped.
  */
 function useReflowMotion(
-  ref: RefObject<HTMLDivElement | null>,
+  ref: RefObject<HTMLElement | null>,
   shown: readonly Placed[],
   active: boolean,
   dragged: string | null,
