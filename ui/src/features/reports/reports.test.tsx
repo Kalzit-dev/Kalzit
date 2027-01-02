@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
@@ -29,8 +29,9 @@ import { keepDraft } from "./reportPage";
 import { FAKE_REPORTS_ON, fakeReport, fakeRun } from "./test/fakeReports";
 
 // A page view keeps a report's unsaved changes in memory until the person leaves it; a test ends
-// without leaving, so the next one starts without them.
-afterEach(() => {
+// without leaving, so the next one starts without them. Not after each test: the page is still there
+// then, and a change it has yet to store would be stored again while it goes.
+beforeEach(() => {
   for (const id of ["new", "r1", "r2", "r3"]) keepDraft(id, null);
 });
 
