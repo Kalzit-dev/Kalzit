@@ -121,6 +121,7 @@ export function ServiceAccountsPage() {
           <TableScroll title={t("admin.serviceAccounts.title")}>
             <table
               ref={shareColumns}
+              data-columns=""
               className="admin-table admin-table--stack"
               {...STACK_ROLES.table}
             >
@@ -411,6 +412,7 @@ function AccountDetail({
             <TableScroll title={t("admin.serviceAccounts.tokens")}>
               <table
                 ref={shareColumns}
+                data-columns=""
                 className="admin-table admin-table--stack"
                 {...STACK_ROLES.table}
                 aria-label={t("admin.serviceAccounts.tokens")}
