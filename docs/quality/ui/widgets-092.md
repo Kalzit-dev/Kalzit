@@ -27,7 +27,7 @@ the fix belongs.
 - The contact sheets and the pictures named below are in the repository `kalzit-visual`, folder
   `findings/widgets-092/` (pull request 131 there):
   https://github.com/Kalzit-dev/kalzit-visual/tree/8440cdd03849d52656d1f4895e91ed9fc22fdfad/findings/widgets-092
-  All 318 pictures: `C:/Users/klein/kz-ci/pictures-widgets/all/<width>/` on the owner's machine.
+  The picture spec (`ui/e2e/widgets.config.ts`) makes all 318 again.
 - Already known and not repeated here: `docs/quality/ui/bughunt-092.md` (PANELS-20 to PANELS-27,
   DASH-*) and the picture findings of pull request 1002 (F9, F13, PH-1, PH-7, KDW-*). Where a
   finding here has the same cause, it says so.
@@ -152,12 +152,12 @@ in the family without extra work.
 | Package | Findings | Files | Size | Before building |
 |---|---|---|---|---|
 | A, card and states (R2) | W-05, W-23, W-25, W-31, empty parts of W-20 to W-22, W-30 | `features/dashboards/PanelCard.tsx`, `PanelProblem.tsx`, `dashboards.css`, `panels/shared.tsx`, `panels/panels.css`, one line each in the panels that return their own empty form | M | owner sees the one state in its two heights |
-| B, size steps and plot frame (R1, R6) | W-01, W-10, W-18, W-26, W-28, W-33 | `panels/useElementSize.ts` (new helper beside it), `valueAxis.tsx`, `categoryAxis.ts`, `timeseries/ChartShell.tsx`, `timeseries/layout.ts`, `bar/`, `xy/`, `trend/`, `histogram/`, `heatmap/` | M to L | W-26 and W-33: owner first |
-| C, legend (R3) | W-13, W-16, W-24 | `panels/fieldConfig/Legend.tsx`, `panels/viz.css`, `panels/state/index.tsx`, `panels/piechart/index.tsx` | M | W-16: owner first |
-| D, single values (R5 in part) | W-02, W-03, W-04, W-27 | `panels/stat/index.tsx`, `panels/gauge/index.tsx`, `panels/bargauge/index.tsx`, `panels/viz.css` (gauge, bargauge, stat) | M | W-27: owner first |
+| B, size steps and plot frame (R1, R6) | W-01, W-10, W-18, W-26, W-28, W-33 | `panels/useElementSize.ts` (new helper beside it), `valueAxis.tsx`, `categoryAxis.ts`, `timeseries/ChartShell.tsx`, `timeseries/layout.ts`, `bar/`, `xy/`, `trend/`, `histogram/`, `heatmap/` | M to L | W-26 and W-33: approved 2026-12-31 |
+| C, legend (R3) | W-13, W-16, W-24 | `panels/fieldConfig/Legend.tsx`, `panels/viz.css`, `panels/state/index.tsx`, `panels/piechart/index.tsx` | M | W-16: approved 2026-12-31 |
+| D, single values (R5 in part) | W-02, W-03, W-04, W-27 | `panels/stat/index.tsx`, `panels/gauge/index.tsx`, `panels/bargauge/index.tsx`, `panels/viz.css` (gauge, bargauge, stat) | M | W-27: approved 2026-12-31 |
 | E, documents family | W-19, W-20, W-21, W-22, W-29 | `panels/documents/`, `panels/schema/`, `panels/distribution/`, `panels/table/index.tsx`, `documents/documents.css`, `panels/viz.css:986` | S | no |
 | F, tools out of the tile (R4) | W-06, W-07, W-08, W-09, W-17, W-30 | `panels/graph/` (toolbar, body, legend, `graph.css`), `panels/map/MapPanel.tsx`, `map.css`, `panels/trace/` | L | a board first, then the owner |
-| G, colours (R7) | W-11, W-12, W-14, W-32 | `styles/tokens.css:74-81`, `panels/timeseries/styles.test.ts`, `panels/viz.css` (state rows), `panels/fieldConfig/seriesColor.ts` | S | owner first; the visual baselines of every chart change |
+| G, colours (R7) | W-11, W-12, W-14, W-32 | `styles/tokens.css:74-81`, `panels/timeseries/styles.test.ts`, `panels/viz.css` (state rows), `panels/fieldConfig/seriesColor.ts` | S | approved 2026-12-31; the visual baselines of every chart change |
 
 Order by what a stranger sees first: A and B (every dashboard with small tiles or a failed
 source), then D and C, E, G; F after its board. A to E change no approved board. Packages B, C and
