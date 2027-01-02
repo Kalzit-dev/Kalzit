@@ -399,6 +399,24 @@ describe("a session that ends while a query is written", () => {
     return { server, ...opened };
   }
 
+  it("asks when the browser cannot keep it, and the question stays", async () => {
+    const server = setup();
+    const { app, user, location } = renderApp(`/explore?source=${PG_ID}`);
+    await write(DRAFT);
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    server.state.signedIn = false;
+    await user.click(screen.getByRole("button", { name: "Run query" }));
+    await screen.findByRole("dialog", { name: "Discard the changes?" });
+    await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
+    const question = screen.getByRole("dialog", { name: "Discard the changes?" });
+    await user.click(within(question).getByRole("button", { name: "Stay" }));
+    expect(location().pathname).toBe("/explore");
+    await expectQuery(DRAFT);
+    full.mockRestore();
+  });
+
   it("keeps a stage that is only half written, as it is", async () => {
     const { server, user } = await halfWritten();
     await end(server, user);

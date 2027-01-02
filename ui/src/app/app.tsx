@@ -18,6 +18,7 @@ import {
 import { ORG_QUERY_KEY } from "../api/orgs";
 import { retryDelayMs, shouldRetryMutation, shouldRetryQuery } from "../api/retry";
 import { safeRedirect } from "../auth/redirect";
+import { registrationKey } from "../auth/registrationApi";
 import { staleTimeOf } from "./primePage";
 import { type AppRouter, createAppRouter } from "./router";
 import { followSignOut, watchSignOut } from "./tabSession";
@@ -36,7 +37,7 @@ export interface KalzitApp {
 /**
  * Builds the query client and router and wires them together: any request that comes back
  * `unauthenticated` (an expired session) drops the cached user and sends the user to sign in,
- * returning to the current page afterwards.
+ * returning to the current page afterwards; the session's data goes once the page has left.
  */
 export function createApp(options: AppOptions = {}): KalzitApp {
   let router: AppRouter | undefined;
@@ -50,19 +51,33 @@ export function createApp(options: AppOptions = {}): KalzitApp {
       return;
     }
     queryClient.setQueryData(meQuery.queryKey, null);
-    forgetSessionData(queryClient);
+    const app = router;
+    const forget = () => {
+      // What the sign-in page shows of the server stays, as it does when someone signs in there.
+      const shown = [["signInProviders"], ["branding"], registrationKey];
+      if (app.state.location.pathname === "/login") {
+        forgetSessionData(queryClient, shown);
+      }
+    };
     // A request that was on its way when the guard already sent the user to sign in must not
     // send them there again: that would drop the page to return to.
     if (router.state.location.pathname === "/login") {
+      forget();
       return;
     }
     const back = safeRedirect(router.state.location.href);
-    void router.navigate({
-      to: "/login",
-      search:
-        back === undefined || back === "/" ? { expired: true } : { redirect: back, expired: true },
-      replace: true,
-    });
+    // The page leaves before the cache is emptied: without its data it would go blank, and the
+    // question about work that could not be kept with it. Kept by that question, it keeps both.
+    void router
+      .navigate({
+        to: "/login",
+        search:
+          back === undefined || back === "/"
+            ? { expired: true }
+            : { redirect: back, expired: true },
+        replace: true,
+      })
+      .then(forget);
   }
 
   /**

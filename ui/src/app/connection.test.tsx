@@ -121,6 +121,22 @@ describe("what a page held when its session is over", () => {
   });
 });
 
+it("lets go of the session's data once it ended and the page has left", async () => {
+  const server = installFakeServer({ signedIn: true });
+  const { app } = renderApp("/dashboards");
+  await screen.findByRole("heading", { level: 1, name: "Dashboards" });
+  const areas = () =>
+    app.queryClient
+      .getQueryCache()
+      .getAll()
+      .map((query) => query.queryKey[0]);
+  expect(areas()).toContain("dashboards");
+  server.state.signedIn = false;
+  await act(() => app.queryClient.invalidateQueries());
+  await screen.findByText("Your session has expired.");
+  await waitFor(() => expect(areas()).not.toContain("dashboards"));
+});
+
 describe("the organization of a tab (SHELL-24, SHELL-10)", () => {
   const key = `kalzit.org.${TWO_ORGS.id}`;
 
