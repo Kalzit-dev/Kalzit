@@ -150,7 +150,9 @@ export function ProviderDialog({
   const [saveFailed, setSaveFailed] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | undefined>(undefined);
-  const [testResult, setTestResult] = useState<AiProviderTest | null>(null);
+  const [tested, setTested] = useState<{ connection: string; result: AiProviderTest } | null>(
+    null,
+  );
   const [busy, setBusy] = useState<"test" | "save" | "delete" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const refs: Record<
@@ -184,6 +186,19 @@ export function ProviderDialog({
   // The stored key goes to a server verified another way only when it is entered again.
   const tlsNeedsKey =
     saved?.apiKeySet === true && (caChanged || (tlsSkipVerify && saved.tlsSkipVerify !== true));
+
+  // A test speaks for the connection it ran with: after an edit its result is gone.
+  const connection = JSON.stringify([
+    kind,
+    baseUrl.trim(),
+    model.trim(),
+    apiKey,
+    removeKey,
+    tokenLimitField,
+    caCertValue,
+    tlsSkipVerify,
+  ]);
+  const testResult = tested?.connection === connection ? tested.result : null;
 
   function changes(stored: AiProvider): AiProviderPatch | null {
     const patch: AiProviderPatch = { expectedUpdatedAt: stored.updatedAt };
@@ -268,7 +283,7 @@ export function ProviderDialog({
       if (patch === null) {
         return saved;
       }
-      const connection =
+      const reconnects =
         patch.baseUrl !== undefined ||
         patch.model !== undefined ||
         patch.apiKey !== undefined ||
@@ -278,7 +293,7 @@ export function ProviderDialog({
       stored = await updateAiProvider(
         scope,
         saved.id,
-        connection ? { ...patch, verify: true } : patch,
+        reconnects ? { ...patch, verify: true } : patch,
       );
     }
     setSaved(stored);
@@ -337,13 +352,13 @@ export function ProviderDialog({
   async function test() {
     if (busy !== null) return;
     startAttempt("test");
-    setTestResult(null);
+    setTested(null);
     try {
       if (!checkLocally()) {
         throw new LocalInvalid();
       }
       const result = await testAiProviderDraft(scope, draft());
-      setTestResult(result);
+      setTested({ connection, result });
       if (!result.ok) {
         const field = testField(result.reason, result.params);
         if (field !== undefined) {
@@ -360,7 +375,7 @@ export function ProviderDialog({
   async function save() {
     if (busy !== null) return;
     startAttempt("save");
-    setTestResult(null);
+    setTested(null);
     try {
       await persist();
       onClose();
