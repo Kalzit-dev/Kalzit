@@ -279,8 +279,9 @@ export function usePreferenceChange(
   const queryClient = useQueryClient();
   const key = preferencesQuery(userId).queryKey;
   const mutationKey = changesOf(userId);
-  // Another change waits behind this one: what it chose is on screen already and stays.
-  const isLast = () => queryClient.isMutating({ mutationKey }) <= 1;
+  // Another change waits behind this one: what it chose is on screen already and stays. None at
+  // all: the session is over and its changes are gone, so a late answer changes nothing.
+  const isLast = () => queryClient.isMutating({ mutationKey }) === 1;
   return useMutation({
     mutationKey,
     scope: { id: mutationKey.join(" ") },
