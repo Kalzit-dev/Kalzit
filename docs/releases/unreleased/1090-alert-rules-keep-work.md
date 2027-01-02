@@ -16,3 +16,4 @@
 - Silences: the dialog keeps what you typed when the rule changes meanwhile. A link to an instance that no longer exists says so instead of silencing the whole rule.
 - Alert history: filtered by a state, the timeline shows when that state ended; the label filter's box follows the Back button.
 - The alert of a panel names an instance without a stray comma.
+- Alerting: a very small number in a condition or a value, such as 0.0000001, is no longer written as 0.
