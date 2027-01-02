@@ -1,0 +1,48 @@
+/*
+ * Status dots (StatusDot.tsx): a state at a glance, always with its word nearby. A fill only, never
+ * a coloured frame; off or paused is a neutral ring.
+ */
+@layer kit.parts {
+  .status-dot {
+    display: inline-block;
+    flex: none;
+    box-sizing: border-box;
+    width: var(--size-status-dot);
+    height: var(--size-status-dot);
+    border-radius: var(--radius-pill);
+    vertical-align: middle;
+  }
+
+  .status-dot--danger {
+    background: var(--danger-text);
+  }
+
+  .status-dot--warning {
+    background: var(--warning-text);
+  }
+
+  .status-dot--success {
+    background: var(--success-text);
+  }
+
+  .status-dot--muted {
+    background: var(--border-strong);
+  }
+
+  .status-dot--none {
+    border: var(--border-width) solid var(--text-muted);
+  }
+
+  /* Forced colors take the fills away: the system's text color keeps the mark. */
+  @media (forced-colors: active) {
+    .status-dot {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+
+    .status-dot--none {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+  }
+}

@@ -14,16 +14,15 @@ import { SaveBar } from "../../components/SaveBar";
 import { Select } from "../../components/Select";
 import { type Language, type MessageKey, useI18n } from "../../i18n/i18n";
 import { formatLimitBytes } from "../../lib/bytes";
-import { awaitsFirstAnswer } from "../../lib/firstAnswer";
-import { isMissing, loadFailure } from "../../lib/loadFailure";
+import { loadFailure } from "../../lib/loadFailure";
 import { fill } from "../../lib/sentence";
 import { browserZone, timeZones } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
-import { dashboardQuery, fetchDashboards } from "../dashboards/api";
-import { ALL_VALUE, optionChoices, readingOrder, type VariableModel } from "../dashboards/model";
+import { ALL_VALUE, optionChoices, type VariableModel } from "../dashboards/model";
+import { PanelPicker } from "../dashboards/PanelPicker";
+import { usePanelSource } from "../dashboards/panelSource";
 import { rangeLabel } from "../dashboards/rangeLabel";
 import { PRESETS } from "../dashboards/timeRange";
 import { createReport, REPORTS_KEY, type Report, reportQuery, updateReport } from "./api";
@@ -137,18 +136,6 @@ export function EditReportPage() {
   );
 }
 
-/** Every dashboard the person can read, for the picker: an organization has a few hundred. */
-async function allDashboards(orgId: string, signal: AbortSignal) {
-  const all: { id: string; title: string }[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await fetchDashboards(orgId, { cursor }, signal);
-    all.push(...page.items.map((item) => ({ id: item.id, title: item.title })));
-    cursor = page.nextCursor ?? undefined;
-  } while (cursor !== undefined);
-  return all.sort((a, b) => a.title.localeCompare(b.title));
-}
-
 const FORMATS: readonly FormatChoice[] = ["pdf", "csv", "both"];
 /** The fields that can carry an error, from the top of the form down. */
 const FIELD_ORDER: readonly DraftField[] = [
@@ -219,36 +206,16 @@ function ReportEditor({
   const maxRecipients = status?.limits.maxRecipients ?? 20;
   const canCsv = permissions.has("data:export");
 
-  const dashboards = useQuery({
-    queryKey: [REPORTS_KEY, orgId, "dashboards"],
-    queryFn: ({ signal }) => allDashboards(orgId, signal),
-    enabled: orgId !== "",
-    staleTime: 60_000,
-  });
-  const dashboard = useQuery({
-    ...dashboardQuery(orgId, draft.dashboardId),
-    enabled: orgId !== "" && draft.dashboardId !== "",
-  });
-  const listFailure = loadFailure(dashboards);
-  const dashboardFailure = draft.dashboardId === "" ? null : loadFailure(dashboard);
-  const model = dashboard.data?.model;
-  const panels = model === undefined ? [] : readingOrder(model.panels);
+  const source = usePanelSource(orgId, draft.dashboardId);
+  const model = source.model;
   const variables = (model?.variables ?? []).filter((variable) => variable.type !== "constant");
   const multi = new Set(variables.filter((v) => v.multi === true).map((v) => v.name));
-  const dashboardTitle =
-    model?.title ??
-    dashboards.data?.find((item) => item.id === draft.dashboardId)?.title ??
-    stored?.dashboardTitle ??
-    "";
+  const dashboardTitle = source.title ?? stored?.dashboardTitle ?? "";
   // The chosen dashboard's name is on its way: the sentences that name it hold their room.
-  const naming =
-    draft.dashboardId !== "" &&
-    dashboardTitle === "" &&
-    [dashboards, dashboard].some(awaitsFirstAnswer);
+  const naming = dashboardTitle === "" && source.waiting;
   // The sentence also names the dashboard's own range, which only the dashboard itself knows: with
   // the name alone (from the list) it would be a line shorter for a moment.
-  const wording =
-    naming || (draft.dashboardId !== "" && draft.range === "" && awaitsFirstAnswer(dashboard));
+  const wording = naming || (draft.range === "" && source.modelWaiting);
   // What the tabs keep: the changes while there are some, nothing once they are saved or undone.
   useEffect(() => {
     if (!readOnly) {
@@ -404,99 +371,24 @@ function ReportEditor({
     </>
   );
   const contentFields = (
-    <>
-      <Field
-        id={`${ids}-dashboardId`}
-        label={t("reports.dashboard")}
-        error={fieldError("dashboardId")}
-        announceError
-      >
-        <Select
-          value={draft.dashboardId}
-          onChange={(id) =>
-            update({ dashboardId: id, panelIds: [], allPanels: true, variables: {} })
-          }
-        >
-          <option value="" hidden>
-            {t("reports.dashboardPick")}
-          </option>
-          {(dashboards.data ?? []).map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.title}
-            </option>
-          ))}
-          {draft.dashboardId !== "" &&
-          dashboards.data?.some((item) => item.id === draft.dashboardId) !== true ? (
-            <option value={draft.dashboardId}>{dashboardTitle}</option>
-          ) : null}
-        </Select>
-      </Field>
-      {listFailure === null ? null : (
-        <LoadFailedNotice text={t("reports.dashboardsFailed")} failure={listFailure} />
-      )}
-      {dashboardFailure === null ? null : isMissing(dashboardFailure.error) ? (
-        <FieldError>{t("reports.reason.dashboard_unknown")}</FieldError>
-      ) : (
-        <LoadFailedNotice text={t("reports.panelsFailed")} failure={dashboardFailure} />
-      )}
-      {draft.dashboardId === "" ? null : (
-        <>
-          <Segmented
-            label={t("reports.scope")}
-            value={draft.allPanels ? "all" : "some"}
-            options={[
-              { value: "all", label: t("reports.scope.all") },
-              { value: "some", label: t("reports.scope.some") },
-            ]}
-            onChange={(value) => update({ allPanels: value === "all" })}
-          />
-          {draft.allPanels ? null : (
-            <fieldset
-              className="alert-fieldset"
-              id={`${ids}-panelIds`}
-              tabIndex={-1}
-              aria-describedby={
-                fieldError("panelIds") === undefined ? undefined : `${ids}-panelIds-error`
-              }
-            >
-              <legend className="visually-hidden">{t("reports.scope.some")}</legend>
-              {dashboard.isPending && dashboardFailure === null ? (
-                <p className="loading">{t("common.loading")}</p>
-              ) : null}
-              <ul className="alert-pick-list">
-                {panels.map((panel) => (
-                  <li key={panel.id}>
-                    <Checkbox
-                      className="alert-pick"
-                      label={
-                        <span className="alert-pick__name">
-                          {panel.title === "" ? t("reports.panels.untitled") : panel.title}
-                        </span>
-                      }
-                      checked={draft.panelIds.includes(panel.id)}
-                      onChange={(event) => {
-                        const chosen = event.currentTarget.checked
-                          ? [...draft.panelIds, panel.id]
-                          : draft.panelIds.filter((id) => id !== panel.id);
-                        // In the dashboard's order, as the report shows them.
-                        update({
-                          panelIds: panels
-                            .map((item) => item.id)
-                            .filter((id) => chosen.includes(id)),
-                        });
-                      }}
-                    />
-                  </li>
-                ))}
-              </ul>
-              {fieldError("panelIds") === undefined ? null : (
-                <FieldError id={`${ids}-panelIds-error`}>{fieldError("panelIds")}</FieldError>
-              )}
-            </fieldset>
-          )}
-        </>
-      )}
-    </>
+    <PanelPicker
+      id={ids}
+      source={source}
+      dashboardId={draft.dashboardId}
+      onDashboard={(id) =>
+        update({ dashboardId: id, panelIds: [], allPanels: true, variables: {} })
+      }
+      storedTitle={stored?.dashboardTitle}
+      pick={{
+        kind: "several",
+        all: draft.allPanels,
+        panelIds: draft.panelIds,
+        onAll: (allPanels) => update({ allPanels }),
+        onPanels: (panelIds) => update({ panelIds }),
+      }}
+      dashboardError={fieldError("dashboardId")}
+      panelError={fieldError("panelIds")}
+    />
   );
   const rangeFields = (
     <>

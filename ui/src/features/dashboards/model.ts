@@ -1,8 +1,20 @@
 import { isRecord } from "../../api/client";
 import type { ParameterType, PatternParameter } from "../../api/generated/shapes";
+import { clampGrid, GRID_COLUMNS, type GridPos, overlaps } from "../../lib/grid/gridPos";
 import { WEEK_STARTS, type WeekStart } from "../../lib/timeSettings";
 import { type PanelInterplay, parseInterplay } from "../../panels/interplay/parse";
 import { decodeFilters, encodeFilter, storedFilters } from "./adhoc";
+
+export {
+  clampGrid,
+  GRID_COLUMNS,
+  type GridPos,
+  MAX_GRID_Y,
+  MAX_PANEL_HEIGHT,
+  MIN_PANEL_HEIGHT,
+  MIN_PANEL_WIDTH,
+  overlaps,
+} from "../../lib/grid/gridPos";
 
 /**
  * The dashboard model (docs/ARCHITECTURE.md, "Dashboards"; version 2 parts in
@@ -12,21 +24,6 @@ import { decodeFilters, encodeFilter, storedFilters } from "./adhoc";
 
 /** The model version this UI writes; the server stores and answers the same. */
 export const SCHEMA_VERSION = 2;
-
-/** Columns of the dashboard grid. */
-export const GRID_COLUMNS = 24;
-export const MIN_PANEL_WIDTH = 2;
-export const MIN_PANEL_HEIGHT = 2;
-/** The server's limits on a panel's height and row (docs/api/settings-dashboards.md). */
-export const MAX_PANEL_HEIGHT = 200;
-export const MAX_GRID_Y = 10_000;
-
-export interface GridPos {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
 
 export interface Target {
   refId: string;
@@ -1063,22 +1060,6 @@ export function nextRefId(targets: readonly Target[]): string {
 
 export function newPanelId(): string {
   return crypto.randomUUID();
-}
-
-export function overlaps(a: GridPos, b: GridPos): boolean {
-  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-}
-
-/** Keeps a position inside the server's limits: 24 columns, h 2 to 200, y up to 10,000. */
-export function clampGrid(grid: GridPos): GridPos {
-  const w = Math.min(Math.max(grid.w, MIN_PANEL_WIDTH), GRID_COLUMNS);
-  const h = Math.min(Math.max(grid.h, MIN_PANEL_HEIGHT), MAX_PANEL_HEIGHT);
-  return {
-    x: Math.min(Math.max(grid.x, 0), GRID_COLUMNS - w),
-    y: Math.min(Math.max(grid.y, 0), MAX_GRID_Y),
-    w,
-    h,
-  };
 }
 
 /**

@@ -12,8 +12,15 @@ import {
   previewFor,
   resizeWithin,
 } from "./gridEngine";
-import { arrangeInSection, layoutSections } from "./layout";
-import { clampGrid, GRID_COLUMNS, type GridPos, MIN_PANEL_WIDTH, type PanelModel } from "./model";
+import {
+  clampGrid,
+  GRID_COLUMNS,
+  type GridPos,
+  type GridSize,
+  MAX_PANEL_HEIGHT,
+  MIN_PANEL_HEIGHT,
+  MIN_PANEL_WIDTH,
+} from "./gridPos";
 
 const box = (id: string, x: number, y: number, w: number, h: number): Placed => ({
   id,
@@ -253,43 +260,6 @@ describe("a drag's preview, Escape and repeats", () => {
     expect(JSON.stringify(base)).toBe(before);
     expect(arrange(base, "a", base[0]?.grid as GridPos)).toEqual(base);
   });
-
-  it("arranges a repeated panel as one panel, as stored, and leaves other sections alone", () => {
-    const panel = (id: string, grid: GridPos, extra: Partial<PanelModel> = {}): PanelModel => ({
-      id,
-      type: "stat",
-      title: id,
-      grid,
-      targets: [],
-      transformations: [],
-      options: {},
-      fieldConfig: {},
-      ...extra,
-    });
-    const rows = [{ id: "r", title: "R", collapsed: false }];
-    const panels = [
-      panel(
-        "rep",
-        { x: 0, y: 0, w: 8, h: 4 },
-        {
-          repeat: { variable: "host", direction: "horizontal" },
-        },
-      ),
-      panel("b", { x: 8, y: 0, w: 8, h: 4 }),
-      panel("in-row", { x: 0, y: 0, w: 8, h: 4 }, { rowId: "r" }),
-    ];
-    const moved = arrangeInSection(panels, "b", { x: 0, y: 0, w: 8, h: 4 }, rows);
-    expect(moved.find((p) => p.id === "rep")?.grid).toEqual({ x: 0, y: 4, w: 8, h: 4 });
-    expect(moved.find((p) => p.id === "rep")?.repeat).toEqual({
-      variable: "host",
-      direction: "horizontal",
-    });
-    // A panel of another section is never pushed.
-    expect(moved.find((p) => p.id === "in-row")).toBe(panels[2]);
-    // In edit mode the repeated panel is still drawn once, at its stored place.
-    const sections = layoutSections(moved, rows, { host: ["a", "b", "c"] }, false);
-    expect(sections[0]?.panels.filter((p) => p.panel.id === "rep")).toHaveLength(1);
-  });
 });
 
 describe("the preview of a drag", () => {
@@ -336,41 +306,6 @@ describe("the preview of a drag", () => {
       preview: null,
       landing: undefined,
     });
-  });
-});
-
-describe("an arrange that leaves the panel where it is", () => {
-  const panel = (id: string, grid: GridPos): PanelModel => ({
-    id,
-    type: "stat",
-    title: id,
-    grid,
-    targets: [],
-    transformations: [],
-    options: {},
-    fieldConfig: {},
-  });
-  // A gap above B, as a loaded dashboard may have: a real change would close it.
-  const panels = [
-    panel("a", { x: 0, y: 0, w: 12, h: 4 }),
-    panel("b", { x: 12, y: 6, w: 12, h: 4 }),
-  ];
-
-  it("changes nothing and does not compact the section", () => {
-    for (const grid of [
-      { x: 0, y: 0, w: 12, h: 4 },
-      { x: -1, y: 0, w: 12, h: 4 },
-      { x: 0, y: 1, w: 12, h: 4 },
-    ]) {
-      expect(arrangeInSection(panels, "a", grid, [])).toBe(panels);
-    }
-    expect(arrangeInSection(panels, "zz", { x: 0, y: 0, w: 2, h: 2 }, [])).toBe(panels);
-  });
-
-  it("compacts the section on a real change", () => {
-    const moved = arrangeInSection(panels, "a", { x: 0, y: 0, w: 10, h: 4 }, []);
-    expect(moved).not.toBe(panels);
-    expect(moved.find((p) => p.id === "b")?.grid.y).toBe(0);
   });
 });
 
@@ -428,5 +363,72 @@ describe("any sequence of moves and resizes", () => {
       const reversed = arrange([...items].reverse(), id, target);
       expect(layoutKey(reversed)).toBe(layoutKey(once));
     }
+  });
+});
+
+describe("a minimum size of its own", () => {
+  const least = (id: string, x: number, y: number, w: number, h: number, minSize: GridSize) => ({
+    ...box(id, x, y, w, h),
+    minSize,
+  });
+
+  it("stops a resize at the item's minimum, and only that item's", () => {
+    const items = [least("a", 0, 0, 12, 8, { w: 6, h: 3 }), box("b", 12, 0, 12, 8)];
+    expect(places(resizeWithin(items, "a", { w: 1, h: 1 })).a).toEqual([0, 0, 6, 3]);
+    expect(places(resizeWithin(items, "b", { w: 1, h: 1 })).b).toEqual([
+      12,
+      0,
+      MIN_PANEL_WIDTH,
+      MIN_PANEL_HEIGHT,
+    ]);
+  });
+
+  it("holds on a move that asks for less, and keeps the item inside the columns", () => {
+    const items = [least("a", 0, 0, 6, 4, { w: 6, h: 4 })];
+    expect(moveWithin(items, "a", { x: 22, y: 0, w: 2, h: 2 })[0]?.grid).toEqual({
+      x: 18,
+      y: 0,
+      w: 6,
+      h: 4,
+    });
+  });
+
+  it("moves the corner left only when the minimum would not fit beside it", () => {
+    expect(clampSize({ x: 16, y: 0, w: 1, h: 4 }, { w: 6, h: 2 })).toEqual({
+      x: 16,
+      y: 0,
+      w: 6,
+      h: 4,
+    });
+    expect(clampSize({ x: 21, y: 0, w: 3, h: 4 }, { w: 6, h: 2 })).toEqual({
+      x: 18,
+      y: 0,
+      w: 6,
+      h: 4,
+    });
+  });
+
+  it("never goes below the grid's own minimum or above the grid", () => {
+    const tiny = clampGrid({ x: 0, y: 0, w: 0, h: 0 }, { w: 1, h: 1 });
+    expect([tiny.w, tiny.h]).toEqual([MIN_PANEL_WIDTH, MIN_PANEL_HEIGHT]);
+    const huge = clampSize({ x: 3, y: 0, w: 5, h: 5 }, { w: 99, h: 999 });
+    expect(huge).toEqual({ x: 0, y: 0, w: GRID_COLUMNS, h: MAX_PANEL_HEIGHT });
+  });
+
+  it("lands, previews and drops the same place", () => {
+    const items = [least("a", 0, 0, 12, 8, { w: 8, h: 6 }), box("b", 0, 8, 12, 4)];
+    const asked = { x: 0, y: 0, w: 2, h: 2 };
+    const dropped = arrange(items, "a", asked);
+    expect(landing(items, "a", asked)).toEqual({ x: 0, y: 0, w: 8, h: 6 });
+    const { preview, landing: shown } = previewFor(null, items, "a", asked);
+    expect(shown).toEqual({ x: 0, y: 0, w: 8, h: 6 });
+    // The layout a drag starts on keeps the minimum for its next cells.
+    expect(arrange(preview?.base ?? [], "a", asked)).toEqual(dropped);
+    expect(places(dropped).b).toEqual([0, 6, 12, 4]);
+  });
+
+  it("leaves an item that only gives way at its size, even a stored one below its minimum", () => {
+    const items = [box("a", 0, 0, 12, 4), least("b", 12, 0, 3, 2, { w: 6, h: 4 })];
+    expect(places(moveWithin(items, "a", { x: 12, y: 0, w: 12, h: 4 })).b).toEqual([12, 4, 3, 2]);
   });
 });
