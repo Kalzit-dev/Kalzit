@@ -288,7 +288,8 @@ export interface AskHandlers {
 export type AskBody =
   | {
       text: string;
-      datasourceIds: string[];
+      /** None named asks every open source; absent leaves the chat the choice it has. */
+      datasourceIds?: string[] | undefined;
       language: string;
       dashboardId?: string | undefined;
       resultId?: undefined;
@@ -310,7 +311,7 @@ export async function streamAsk(
     body.resultId === undefined
       ? {
           text: body.text,
-          datasourceIds: body.datasourceIds,
+          ...(body.datasourceIds === undefined ? {} : { datasourceIds: body.datasourceIds }),
           language,
           ...(body.dashboardId === undefined ? {} : { dashboardId: body.dashboardId }),
         }

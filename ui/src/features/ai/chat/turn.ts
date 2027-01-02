@@ -86,6 +86,10 @@ export function toolLabelKey(name: string): MessageKey | undefined {
 
 /** An answer being written: its steps so far and how far it got. */
 export interface LiveAnswer {
+  /** Counts the questions sent from the page. */
+  run: number;
+  /** The stored messages before this place belong to earlier questions. */
+  from: number;
   question: Question;
   steps: Step[];
   provider?: ChatProvider | undefined;

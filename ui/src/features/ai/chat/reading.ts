@@ -56,3 +56,34 @@ export function useReadingPlace(topKey: string | undefined) {
     toEnd: () => end?.scrollIntoView?.({ block: "end", behavior: "instant" }),
   };
 }
+
+/**
+ * The turn of the conversation that is being read: the one at a line a third down the window. The
+ * turns are the elements with `data-place` in `list`; `undefined` until one was seen.
+ */
+export function usePlaceInView(
+  list: HTMLElement | null,
+  turns: number,
+  enabled: boolean,
+): number | undefined {
+  const [place, setPlace] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (!enabled || turns === 0 || list === null || typeof IntersectionObserver === "undefined") {
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const now = entries.findLast((entry) => entry.isIntersecting);
+        if (now?.target instanceof HTMLElement) {
+          setPlace(Number(now.target.dataset.place));
+        }
+      },
+      { rootMargin: "-33% 0px -66% 0px" },
+    );
+    for (const turn of list.querySelectorAll("[data-place]")) {
+      observer.observe(turn);
+    }
+    return () => observer.disconnect();
+  }, [list, turns, enabled]);
+  return place;
+}

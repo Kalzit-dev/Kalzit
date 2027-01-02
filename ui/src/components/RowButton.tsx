@@ -24,6 +24,11 @@ export interface RowButtonProps
   icon?: IconName | undefined;
   /** A quieter fact at the row's end, never cut (a property's values). Part of the row's name. */
   detail?: ReactNode;
+  /**
+   * In a raised frame of its own, as high as its place, for a few suggestions beside each other
+   * (questions to start with) instead of rows under each other.
+   */
+  framed?: boolean;
   /** `danger` for a row that removes something: its words in the danger tone. */
   tone?: "danger" | undefined;
   /**
@@ -44,6 +49,7 @@ export function RowButton({
   layout = "line",
   icon,
   detail,
+  framed = false,
   tone,
   className,
   ref,
@@ -54,6 +60,7 @@ export function RowButton({
     "row-button",
     layout === "line" ? null : `row-button--${layout}`,
     icon === undefined ? null : "row-button--icon",
+    framed ? "row-button--framed" : null,
     tone === "danger" ? "row-button--danger" : null,
     className ?? null,
   ]

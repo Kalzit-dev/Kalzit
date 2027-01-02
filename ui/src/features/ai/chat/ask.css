@@ -1,7 +1,8 @@
 /*
  * "Ask" (boards Ask091 and FullWidth, frame 9): questions, answers and results from the left edge
- * of a reading page (Page width="reading"), which gives the length of a line (--page-text). Each
- * answer is words, a result and one line on how it came about; nothing is framed twice.
+ * of a reading page (Page width="reading"). Each
+ * answer is words, a result and one line on how it came about; nothing is framed twice. Words
+ * keep the length of a line (--size-reading), results and the composer take the whole width.
  */
 @layer features {
   .ask {
@@ -85,7 +86,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-4);
-    max-width: var(--page-text);
+    max-width: var(--size-reading);
   }
 
   .ask-question__text {
@@ -135,7 +136,7 @@
     flex-direction: column;
     gap: var(--space-3);
     min-width: 0;
-    max-width: var(--page-text);
+    max-width: var(--size-reading);
   }
 
   .ask-answer__results {
@@ -143,23 +144,22 @@
     flex-direction: column;
     gap: var(--space-3);
     min-width: 0;
-    max-width: var(--size-ask-results);
-
-    /* A graph brings its tools, two lines of them in a narrow frame. */
-    --size-result-canvas: var(--size-result);
-    --size-result-canvas-phone: var(--size-result);
   }
 
   /*
-   * Enough room for both: the words and what belongs to them on the left, their result beside
-   * them, however high it is.
+   * Enough room for both: the words and what belongs to them on the left, their result right
+   * beside them in all the rest, however high it is.
    */
-  @container ask-answer (width >= 62.5rem) {
+  @container ask-answer (width >= 76rem) {
+    .ask-answer__results {
+      --size-result-canvas: var(--size-result);
+    }
+
     .ask-answer__main.has-result {
       display: grid;
       grid-template-rows: auto 1fr;
       grid-template-columns:
-        minmax(0, var(--page-text))
+        minmax(0, var(--size-reading))
         minmax(var(--size-ask-results-min), 1fr);
       align-items: start;
       column-gap: var(--space-6);
@@ -247,6 +247,10 @@
   }
 
   @media (width < 48rem) {
+    .ask-bar {
+      flex-wrap: nowrap;
+    }
+
     .ask-bar__icons {
       margin-inline-start: auto;
     }
@@ -280,6 +284,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
+    /* Over the words and the result beside them. */
+    max-width: none;
   }
 
   /* The contents of the composer's small boxes: the context, the model and its data. */
@@ -294,8 +300,40 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
-    max-width: var(--page-text);
     padding-block: var(--space-6);
+  }
+
+  .ask-start__head {
+    max-width: var(--size-reading);
+  }
+
+  /* The questions over the whole width, three beside each other at most. */
+  .ask-start__cards,
+  .ask-start__recent {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(min(100%, max(var(--size-tile-min), calc((100% - 2 * var(--space-3)) / 3))), 1fr)
+      );
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ask-start__cards > li {
+    display: grid;
+  }
+
+  @media (width < 48rem) {
+    .ask-start {
+      gap: var(--space-5);
+      padding-block: var(--space-3);
+    }
+
+    .ask-start__cards {
+      gap: var(--space-2);
+    }
   }
 
   .ask-start__head,

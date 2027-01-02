@@ -1,0 +1,105 @@
+name: Ask check (throwaway)
+on:
+  push:
+    branches: ["check/ask-091-**"]
+permissions:
+  contents: read
+concurrency:
+  group: ask-091
+env:
+  CARGO_TERM_COLOR: never
+  NO_COLOR: "1"
+  RUSTFLAGS: -D warnings
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults: { run: { working-directory: ui } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version: 26, cache: npm, cache-dependency-path: ui/package-lock.json }
+      - run: npm ci
+      - name: What the tools would write
+        run: |
+          npx biome check --write . --max-diagnostics=200 || true
+          npm run i18n:split
+          for s in kit raw cascade breakpoints; do npm run $s:baseline || echo "FAILED $s"; done
+          npx biome format --write . >/dev/null
+          git add -N . ; git diff --stat
+          git diff > "$RUNNER_TEMP/fix.patch"
+        if: ${{ !cancelled() }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: { name: fix, path: "${{ runner.temp }}/fix.patch" }
+      - run: npm run typecheck
+        if: ${{ !cancelled() }}
+      - run: npm run lint -- --max-diagnostics=60
+        if: ${{ !cancelled() }}
+      - run: npx vitest run src/features/ai src/panels/graph/graphPanels.test.tsx src/components src/styles
+        if: ${{ !cancelled() }}
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
+      KALZIT_E2E_PLUGIN_BINARY: ${{ github.workspace }}/target/e2e/kalzit-test-plugin
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
+      ASK_PICTURES: ${{ github.workspace }}/pictures
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version: 26, cache: npm, cache-dependency-path: ui/package-lock.json }
+      - run: .github/scripts/e2e-services.sh start
+        timeout-minutes: 5
+      - uses: ./.github/actions/rust
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { shared-key: e2e-profile-2, save-if: false }
+      - run: npm ci
+        working-directory: ui
+      - run: npm run build
+        working-directory: ui
+        env: { KALZIT_KIT_GALLERY: "1" }
+      - run: cargo build --profile e2e --locked -p kalzit -p kalzit-test-plugin
+      - run: npx playwright install --with-deps chromium firefox webkit
+        working-directory: ui
+        timeout-minutes: 15
+      - run: .github/scripts/e2e-services.sh ready
+        timeout-minutes: 10
+      - name: pictures
+        run: npx playwright test -c e2e/playwright.config.ts --project=chromium ask-pictures.spec
+        env: { KALZIT_E2E_OUTPUT: "${{ github.workspace }}/out-pictures" }
+        working-directory: ui
+        if: ${{ !cancelled() }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: { name: pictures, path: pictures, retention-days: 7 }
+      - name: speed after
+        if: ${{ !cancelled() }}
+        run: npx playwright test -c e2e/playwright.config.ts --project=chromium ask-speed.spec --reporter=line | tee "$GITHUB_WORKSPACE/speed.txt"; grep -a SPEED "$GITHUB_WORKSPACE/speed.txt"
+        env: { KALZIT_E2E_OUTPUT: "${{ github.workspace }}/out-speed" }
+        working-directory: ui
+      - name: the page as it was
+        run: |
+          cp ui/e2e/ask-speed.spec.ts /tmp/; rm -rf ui/src
+          git checkout -q c4ce2a2024925a73ab4dde4f6c592c9e3bb0ed28 -- ui/src
+          cd ui && npm run build && cd .. && cargo build --profile e2e --locked -p kalzit -p kalzit-test-plugin
+        env: { KALZIT_KIT_GALLERY: "1" }
+        if: ${{ !cancelled() }}
+      - name: speed before
+        if: ${{ !cancelled() }}
+        run: npx playwright test -c e2e/playwright.config.ts --project=chromium ask-speed.spec --reporter=line | tee "$GITHUB_WORKSPACE/speed.txt"; grep -a SPEED "$GITHUB_WORKSPACE/speed.txt"
+        env: { KALZIT_E2E_OUTPUT: "${{ github.workspace }}/out-speed" }
+        working-directory: ui
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: e2e-results
+          path: |
+            ui/e2e/.output
+            out-pictures
+            out-guards
+          include-hidden-files: true
+          retention-days: 3

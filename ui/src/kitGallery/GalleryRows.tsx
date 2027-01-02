@@ -45,6 +45,13 @@ export function Rows() {
           </RowButton>
         </div>
       </Case>
+      <Case name="RowButton: in a frame, for a few suggestions beside each other">
+        <div className="kit-gallery__fill">
+          <RowButton framed icon="ask" onClick={none}>
+            {g("kitGallery.askSomething")}
+          </RowButton>
+        </div>
+      </Case>
       <Case name="RowButton: several lines">
         <div className="kit-gallery__fill">
           <RowButton layout="stack" onClick={none}>

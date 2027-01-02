@@ -27,6 +27,11 @@ export interface FakeChatState {
         hang?: boolean;
         /** The events wait for it: what a person does while an answer is written. */
         until?: Promise<void>;
+        /**
+         * The server stores the answer only then, as after a stop; until it has, the chat is busy
+         * and refuses the next question.
+         */
+        storedAfter?: Promise<void>;
       }
     | {
         until?: Promise<void>;
@@ -103,6 +108,7 @@ export function aiChatFake(_areas: FakeAreaStates): FakeArea<FakeChatState> {
     },
   };
   let next = 1;
+  const busy = new Set<string>();
   return {
     state,
     handle: async ({ method, route, search, body }: FakeRequest) => {
@@ -149,6 +155,11 @@ export function aiChatFake(_areas: FakeAreaStates): FakeArea<FakeChatState> {
         return new Response(null, { status: 204 });
       }
       if (parts[3] === "messages" && parts[4] === undefined && method === "POST") {
+        if (busy.has(id)) {
+          return json(409, {
+            error: { code: "conflict", message: "still answering", reason: "ai.chat_busy" },
+          });
+        }
         state.asks.push({ chatId: id, body });
         const answer = state.answer;
         if ("refusal" in answer) {
@@ -160,20 +171,27 @@ export function aiChatFake(_areas: FakeAreaStates): FakeArea<FakeChatState> {
         const text =
           typeof body.text === "string" ? body.text : "Summarize the result of the changed query.";
         const seq = chat.messages.length;
-        chat.messages.push(
-          {
-            seq: seq + 1,
-            role: "user",
-            createdAt: CHAT_T0,
-            content: { text, ...(resultId === undefined ? {} : { resultId }) },
-          },
-          {
+        chat.messages.push({
+          seq: seq + 1,
+          role: "user",
+          createdAt: CHAT_T0,
+          content: { text, ...(resultId === undefined ? {} : { resultId }) },
+        });
+        const store = () => {
+          busy.delete(id);
+          chat.messages.push({
             seq: seq + 2,
             role: "assistant",
             createdAt: CHAT_T0,
             content: structuredClone(answer.turn),
-          },
-        );
+          });
+        };
+        if (answer.storedAfter === undefined) {
+          store();
+        } else {
+          busy.add(id);
+          void answer.storedAfter.then(store);
+        }
         chat.title = chat.title === "" ? text : chat.title;
         return eventStream(answer.events, answer.hang === true, answer.until);
       }

@@ -108,6 +108,8 @@ export function useAiNotice(orgId: string): AiNoticeGate {
         open
         title={t("ai.notice.title")}
         onClose={cancel}
+        // Once it is acknowledged the question goes out: closing would no longer hold it back.
+        locked={busy}
         initialFocus={confirmRef}
         describedBy={textId}
         footer={

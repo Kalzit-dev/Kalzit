@@ -215,11 +215,14 @@ With an answer you can go on:
   query: **Summarize again** (Neu zusammenfassen) asks the model about the new result, **Back to the
   first query** (Zurück zur ersten Abfrage) shows the first one.
 - **Load all rows** (Alle Zeilen laden), under a cut result, runs the query again for you only: these
-  rows are not stored and not sent to a model.
-- Up to three questions to go on with stand under the last answer; a press puts one into the field.
+  rows are not stored and not sent to a model. A table draws the first 1,000 of them and says so;
+  Explore has the rest. The rest of a panel's rows is on its dashboard, one press away.
+- Up to three questions to go on with stand under the last answer; a press puts one into the field,
+  below what you have written there.
 
-On a large window the sources of the last answer stand beside it, and on a very wide one your chats
-as well.
+A graph in an answer is there to look at, with zoom and a choice of its views; **View large**
+(Groß ansehen) and Explore bring its tools. On a wide window the result stands beside the words and
+your chats beside both; on a very wide one the sources of the answer you are reading as well.
 
 Chats are yours alone; nobody else can read them, administrators included. **History** (Verlauf) in
 the top bar lists them by day, and **Manage all chats** (Alle Chats verwalten) shows them with the

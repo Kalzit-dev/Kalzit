@@ -704,8 +704,7 @@
 @layer tokens {
   :root {
     --size-ask-foot: 11rem;
-    --size-ask-results: 80rem;
-    --size-ask-results-min: 30rem;
+    --size-ask-results-min: 44rem;
   }
 }
 

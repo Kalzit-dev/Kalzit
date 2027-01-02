@@ -118,11 +118,19 @@ export function Reading() {
           </Drawer>
         </div>
       </Case>
-      <Case name="FloatingAction: a changed word">
+      <Case name="FloatingAction: a changed word, in a line of its own">
         <div className="kit-gallery__float">
           <FloatingAction
             icon="arrowDown"
             label={g("kitGallery.newAnswer")}
+            visible
+            focusAfter={ask}
+            onClick={none}
+          />
+          <FloatingAction
+            placement="line"
+            icon="arrowDown"
+            label={g("kitGallery.toTheEnd")}
             visible
             focusAfter={ask}
             onClick={none}

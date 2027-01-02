@@ -17,8 +17,11 @@ export interface FloatingActionProps {
    * the start of the page. After a click or a tap the focus is not moved.
    */
   focusAfter: RefObject<HTMLElement | null>;
-  /** Where it stands: above the middle of the box it is put in. */
-  placement?: "bottom-center";
+  /**
+   * Where it stands: above the middle of the box it is put in (`bottom-center`, default), or in a
+   * line of its own at the end of that box (`line`), where it would else cover what is read.
+   */
+  placement?: "bottom-center" | "line";
 }
 
 /**

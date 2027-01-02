@@ -26,6 +26,13 @@
     margin-inline: auto;
   }
 
+  .floating-action--line {
+    position: static;
+    justify-self: end;
+    margin-inline-start: auto;
+    box-shadow: none;
+  }
+
   .floating-action:hover {
     background: var(--bg-hover);
   }

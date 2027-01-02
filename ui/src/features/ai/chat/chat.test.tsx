@@ -1,12 +1,13 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { failWhile } from "../../../test/failWhile";
 import { installFakeServer, TEST_USER } from "../../../test/fakeServer";
 import { renderApp } from "../../../test/renderApp";
 import { emptyModel } from "../../dashboards/model";
 import { addDashboard } from "../../dashboards/test/fakeDashboards";
 import { PG_ID, PROM_ID } from "../../datasources/test/fakeDatasources";
-import type { ToolRecord, Turn } from "./api";
+import type { ChatView, ToolRecord, Turn } from "./api";
+import { type AskSource, choiceOf } from "./sources";
 import { CHAT_T0, chatMessages, fakeChat } from "./test/fakeAiChat";
 import { addCall, addText, daysLeft, queriesRun, queryText, setRecord, stepsOf } from "./turn";
 
@@ -142,16 +143,41 @@ function gate() {
   return { until, open };
 }
 
+/** Keeps every request that `holds` waiting until the gate opens; the fake server answers then. */
+function holdRequests(holds: (url: string, method: string) => boolean) {
+  const { until, open: release } = gate();
+  const answered = globalThis.fetch;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (holds(String(input), init?.method ?? "GET")) {
+        await until;
+      }
+      return answered(input, init);
+    }),
+  );
+  return { release };
+}
+
+const READS_SOURCES = /\/datasources(\?|$)/;
+const fieldText = () =>
+  (screen.getByRole("textbox", { name: QUESTION }) as HTMLTextAreaElement).value;
+
 /** An answer as stored, opened at its address. */
-function openTurn(turn: Turn, role = "owner", question = "Umsatz?") {
+function openTurn(
+  turn: Turn,
+  role = "owner",
+  question = "Umsatz?",
+  fill?: (server: ReturnType<typeof installFakeServer>, chat: ChatView) => void,
+) {
   return open("/ask?chat=c-old", USABLE, role, false, (server) => {
-    server.areas.aiChat.chats = [
-      fakeChat({
-        id: "c-old",
-        title: "Umsatz",
-        messages: chatMessages(question, structuredClone(turn)),
-      }),
-    ];
+    const chat = fakeChat({
+      id: "c-old",
+      title: "Umsatz",
+      messages: chatMessages(question, structuredClone(turn)),
+    });
+    server.areas.aiChat.chats = [chat];
+    fill?.(server, chat);
   });
 }
 
@@ -538,8 +564,100 @@ describe("Ask: asking", () => {
     expect(await screen.findByText(/Süd liegt/)).toBeTruthy();
     await user.type(field, "{Escape}");
     expect(await screen.findByText("Stopped. What arrived until then is kept.")).toBeTruthy();
+    expect(screen.getByText("Answer stopped")).toBeTruthy();
     expect(await screen.findByRole("button", { name: "Ask again" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  });
+
+  it("keeps a question asked right after a stop, while the stopped answer is stored", async () => {
+    const { server, user } = openTurn(TURN);
+    await answerTo("Umsatz?");
+    const late = gate();
+    server.areas.aiChat.answer = {
+      events: EVENTS.slice(0, 4),
+      turn: { ...TURN, outcome: "stopped" },
+      hang: true,
+      storedAfter: late.until,
+    };
+    const field = screen.getByRole("textbox", { name: QUESTION });
+    await user.type(field, "Erste{Enter}");
+    const first = await answerTo("Erste");
+    await within(first).findByText(/Süd liegt/);
+    await user.type(field, "{Escape}");
+    const second = gate();
+    server.areas.aiChat.answer = { events: EVENTS, turn: TURN, until: second.until };
+    await user.type(field, "Zweite{Enter}");
+    await answerTo("Zweite");
+    // The stopped one stays where it was, and its answer settles under the one that runs.
+    expect(within(first).getByText(/Süd liegt/)).toBeTruthy();
+    late.open();
+    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(2));
+    expect(await within(first).findByRole("button", { name: "Helpful" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Zweite", level: 2 })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+    second.open();
+    expect(
+      await within(await answerTo("Zweite")).findByRole("button", { name: "Helpful" }),
+    ).toBeTruthy();
+    const talk = screen.getByRole("region", { name: "Conversation" });
+    expect(
+      within(talk)
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Umsatz?", "Erste", "Zweite"]);
+  });
+
+  it("gives a question back that was stopped before the server had it", async () => {
+    const { server, user, location } = open("/ask", USABLE);
+    const held = holdRequests((url, method) => method === "POST" && url.endsWith("/ai/chats"));
+    const field = await screen.findByRole("textbox", { name: QUESTION });
+    await user.type(field, "Umsatz je Region?{Enter}");
+    await screen.findByRole("button", { name: "Stop" });
+    await user.keyboard("{Escape}");
+    held.release();
+    await waitFor(() => expect(fieldText()).toBe("Umsatz je Region?"));
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Ask your data" })).toBeTruthy();
+    expect(server.areas.aiChat.asks).toHaveLength(0);
+    expect(location().search).toEqual({});
+    // The chat made for it takes the next try.
+    await user.type(field, "{Enter}");
+    await answerTo("Umsatz je Region?");
+    expect(server.areas.aiChat.chats).toHaveLength(1);
+  });
+
+  it("keeps the chat when only what a question names is not found", async () => {
+    const { server, user } = openTurn(TURN);
+    await answerTo("Umsatz?");
+    server.areas.aiChat.answer = { refusal: { status: 404, code: "not_found" } };
+    await user.type(screen.getByRole("textbox", { name: QUESTION }), "Und jetzt?{Enter}");
+    await waitFor(() => expect(fieldText()).toBe("Und jetzt?"));
+    expect(screen.getAllByRole("alert").length).toBeGreaterThan(0);
+    expect(server.areas.aiChat.chats.map((chat) => chat.id)).toEqual(["c-old"]);
+    expect(screen.queryByText(/This chat was deleted/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Umsatz?", level: 2 })).toBeTruthy();
+  });
+
+  it("starts over with New chat while the first answer of a new chat is written", async () => {
+    const { server, user } = open("/ask", USABLE);
+    server.areas.aiChat.answer = { events: EVENTS.slice(0, 4), turn: TURN, hang: true };
+    await user.type(await screen.findByRole("textbox", { name: QUESTION }), "Umsatz?{Enter}");
+    await screen.findByText(/Süd liegt/);
+    await user.click(screen.getByRole("link", { name: "New chat" }));
+    expect(await screen.findByRole("heading", { name: "Ask your data" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+    expect(screen.queryByText(/Süd liegt/)).toBeNull();
+  });
+
+  it("sends nothing unasked: the notice stays open while it is saved", async () => {
+    const { server, user } = open("/ask", { ...USABLE, noticeAcknowledged: false });
+    const held = holdRequests((url, method) => method !== "GET" && url.includes("/ai/notice"));
+    await user.type(await screen.findByRole("textbox", { name: QUESTION }), "Umsatz?{Enter}");
+    await user.click(await screen.findByRole("button", { name: "Got it" }));
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog", { name: "Before you use AI" })).toBeTruthy();
+    held.release();
+    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(1));
   });
 
   it("closes a menu of the composer with Escape without stopping the answer", async () => {
@@ -560,8 +678,161 @@ describe("Ask: asking", () => {
     const { user } = openTurn({ ...TURN, followUps: ["Und im Vorjahr?"] });
     const answer = await answerTo("Umsatz?");
     await user.click(within(answer).getByRole("button", { name: "Und im Vorjahr?" }));
-    const field = screen.getByRole("textbox", { name: QUESTION }) as HTMLTextAreaElement;
-    expect(field.value).toBe("Und im Vorjahr?");
+    expect(fieldText()).toBe("Und im Vorjahr?");
+    // What is written already stays: the suggestion stands below it.
+    await user.type(screen.getByRole("textbox", { name: QUESTION }), " Nur Süd.");
+    await user.click(within(answer).getByRole("button", { name: "Und im Vorjahr?" }));
+    expect(fieldText()).toBe("Und im Vorjahr? Nur Süd.\nUnd im Vorjahr?");
+  });
+});
+
+describe("Ask: which sources a question goes to", () => {
+  const both = (server: ReturnType<typeof installFakeServer>) => {
+    server.areas.aiAdmin.access[PROM_ID] = { readable: true, excludedFields: [] };
+  };
+  const source = (id: string, open = true): AskSource => ({
+    id,
+    name: id,
+    kind: "postgres",
+    open,
+    mayQuery: true,
+  });
+  const choose = (fields: Partial<Parameters<typeof choiceOf>[0]>) =>
+    choiceOf({
+      sources: [source("a"), source("b"), source("c", false)],
+      state: "ready",
+      picked: null,
+      stored: [],
+      isNew: true,
+      ...fields,
+    });
+
+  it("names none only where the person sees that all are asked", () => {
+    expect(choose({})).toMatchObject({ chosen: ["a", "b"], send: [], create: [] });
+    expect(choose({ picked: ["a", "b"] })).toMatchObject({ send: [] });
+    expect(choose({ picked: ["a"] })).toMatchObject({ send: ["a"], create: ["a"] });
+    // What the chat holds stays named, also while it happens to be every open source.
+    expect(choose({ stored: ["a", "b"], isNew: false }).send).toEqual(["a", "b"]);
+    // The only open one, chosen by a link, is no "all".
+    expect(choose({ sources: [source("a")], picked: ["a"] }).send).toEqual(["a"]);
+  });
+
+  it.each(["loading", "failed"] as const)("sends no empty list while the lists are %s", (state) => {
+    const nothing = { sources: [], state };
+    expect(choose(nothing)).toMatchObject({ send: undefined, create: undefined, blocked: state });
+    expect(choose({ ...nothing, isNew: false })).toMatchObject({ send: undefined });
+    expect(choose({ ...nothing, isNew: false }).blocked).toBeUndefined();
+    expect(choose({ ...nothing, picked: ["a"] })).toMatchObject({ send: ["a"], create: ["a"] });
+    expect(choose({ ...nothing, stored: ["a"], isNew: false }).send).toEqual(["a"]);
+    expect(choose({ ...nothing, stored: undefined, isNew: false }).blocked).toBe("loading");
+  });
+
+  it("asks nothing once every chosen source is gone", () => {
+    expect(choose({ stored: ["gone"], isNew: false })).toMatchObject({
+      send: undefined,
+      blocked: "none",
+    });
+    expect(choose({ picked: [] }).blocked).toBe("none");
+    expect(choose({ stored: ["gone", "b"], isNew: false }).send).toEqual(["b"]);
+  });
+
+  it("asks the source of a link, also before the lists are there", async () => {
+    const { server, user } = open(
+      `/ask?source=${PG_ID}&q=Umsatz`,
+      USABLE,
+      "owner",
+      false,
+      (fake) => {
+        both(fake);
+        holdRequests((url, method) => method === "GET" && READS_SOURCES.test(url));
+      },
+    );
+    await user.type(await screen.findByRole("textbox", { name: QUESTION }), "{Enter}");
+    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(1));
+    expect(server.areas.aiChat.asks[0]?.body.datasourceIds).toEqual([PG_ID]);
+    expect(server.areas.aiChat.chats[0]?.datasourceIds).toEqual([PG_ID]);
+  });
+
+  it("waits with a new question until the lists are there", async () => {
+    let held = { release: () => {} };
+    const { server, user } = open("/ask", USABLE, "owner", false, (fake) => {
+      both(fake);
+      held = holdRequests((url, method) => method === "GET" && READS_SOURCES.test(url));
+    });
+    const field = await screen.findByRole("textbox", { name: QUESTION });
+    await user.type(field, "Umsatz?{Enter}");
+    expect(
+      (await screen.findAllByText("The data sources are still loading.")).length,
+    ).toBeGreaterThan(0);
+    expect(fieldText()).toBe("Umsatz?");
+    expect(server.areas.aiChat.chats).toHaveLength(0);
+    held.release();
+    await screen.findByRole("button", { name: "Sources for this chat: All sources open to AI" });
+    await user.type(field, "{Enter}");
+    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(1));
+  });
+
+  it("says that the lists could not be loaded and asks nothing until they are", async () => {
+    let outage = { mend: () => {} };
+    const { server, user } = open("/ask", USABLE, "owner", false, () => {
+      outage = failWhile(READS_SOURCES);
+    });
+    const field = await screen.findByRole("textbox", { name: QUESTION });
+    await screen.findAllByText("The data sources could not be loaded.");
+    await user.type(field, "Umsatz?{Enter}");
+    expect(server.areas.aiChat.chats).toHaveLength(0);
+    outage.mend();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(screen.queryByText("The data sources could not be loaded.")).toBeNull(),
+    );
+    await user.type(field, "{Enter}");
+    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(1));
+    expect(server.areas.aiChat.asks[0]?.body.datasourceIds).toEqual([]);
+  });
+
+  it("does not ask every source when the chosen one is gone and the answer is tried again", async () => {
+    const failed: Turn = {
+      rounds: [],
+      outcome: "failed",
+      error: { code: "ai_error", message: "The provider did not answer." },
+    };
+    const { server, user } = openTurn(failed, "owner", "Umsatz?", (fake, chat) => {
+      both(fake);
+      chat.datasourceIds = ["gone"];
+    });
+    const answer = await answerTo("Umsatz?");
+    await screen.findByRole("button", { name: /^Sources for this chat/ });
+    await user.click(within(answer).getByRole("button", { name: "Try again" }));
+    const note = (await screen.findByText("Not sent: Umsatz?")).closest("[role=alert]");
+    expect(note?.textContent).toContain("Choose at least one source.");
+    expect(server.areas.aiChat.asks).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: /^Sources for this chat/ }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: /Sales DB/ }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Ask again" }));
+    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(1));
+    expect(server.areas.aiChat.asks[0]?.body.datasourceIds).toEqual([PG_ID]);
+  });
+
+  it("keeps the sources of the chat for the next question and after a failure", async () => {
+    const { server, user } = openTurn(TURN, "owner", "Umsatz?", (fake, chat) => {
+      both(fake);
+      chat.datasourceIds = [PG_ID];
+    });
+    await answerTo("Umsatz?");
+    server.areas.aiChat.answer = {
+      events: [],
+      turn: { rounds: [], outcome: "failed", error: { code: "ai_error", message: "no" } },
+    };
+    await user.type(screen.getByRole("textbox", { name: QUESTION }), "Und jetzt?{Enter}");
+    const answer = await answerTo("Und jetzt?");
+    await user.click(await within(answer).findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(2));
+    expect(server.areas.aiChat.asks.map((one) => one.body.datasourceIds)).toEqual([
+      [PG_ID],
+      [PG_ID],
+    ]);
   });
 });
 
@@ -643,6 +914,60 @@ describe("Ask: an answer", () => {
     ).toEqual([]);
     await user.click(within(answer).getByRole("button", { name: "Back to the first 12" }));
     expect(within(answer).queryByText(/not stored, not sent/)).toBeNull();
+  });
+
+  it("leads to the dashboard for the rest of a panel's rows", async () => {
+    openTurn(
+      turnWith({
+        ...rowsRecord(12, true),
+        query: undefined,
+        dashboard: { id: "d1", title: "Vertrieb", panelId: "p1", panelTitle: "Kunden" },
+      }),
+    );
+    const answer = await answerTo("Umsatz?");
+    expect(within(answer).getByText(/First 12 rows, as the model got them/)).toBeTruthy();
+    // Its variables and steps are the dashboard's: run without them it would be another result.
+    expect(within(answer).queryByRole("button", { name: "Load all rows" })).toBeNull();
+    expect(within(answer).getByRole("button", { name: "Open the dashboard" })).toBeTruthy();
+  });
+
+  it("says how many of the loaded rows are drawn, and where all are", async () => {
+    const { user, location } = openTurn(turnWith(rowsRecord(12, true)));
+    const answer = await answerTo("Umsatz?");
+    const answered = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method !== "POST" || !String(input).endsWith("/query")) {
+          return answered(input, init);
+        }
+        const values = Array.from({ length: 1001 }, (_, index) => `Kunde ${index + 1}`);
+        const frame = { fields: [{ name: "kunde", type: "string", values }] };
+        return new Response(
+          JSON.stringify({ results: { A: { result: { shape: "frame", frame } } } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }),
+    );
+    await user.click(within(answer).getByRole("button", { name: "Load all rows" }));
+    expect(await within(answer).findByText(/1,000 of 1,001 rows are shown\./)).toBeTruthy();
+    const result = within(answer).getByRole("figure");
+    expect(within(result).getAllByRole("row")).toHaveLength(1001);
+    await user.click(within(result).getByRole("button", { name: "Open in Explore" }));
+    await waitFor(() => expect(location().pathname).toBe("/explore"));
+  });
+
+  it("keeps the change to a query while its line is closed", async () => {
+    const { user } = openTurn(TURN);
+    const answer = await answerTo("Umsatz?");
+    const how = within(answer).getByRole("button", { name: /How this was answered/ });
+    await user.click(how);
+    await user.click(within(answer).getByRole("button", { name: "Edit the query" }));
+    const editor = await within(answer).findByRole("region", { name: "Edit the query" });
+    await user.click(how);
+    expect(how.getAttribute("aria-expanded")).toBe("false");
+    await user.click(how);
+    expect(within(answer).getByRole("region", { name: "Edit the query" })).toBe(editor);
   });
 
   it("shows a result over time as a time series, or as a table", async () => {
@@ -801,12 +1126,15 @@ describe("Ask: an answer", () => {
   it("offers to ask again after a failure, and admins the settings", async () => {
     const failed: Turn = {
       rounds: [],
+      provider: { name: "Lokal", kind: "openai", model: "modell-1", host: "llm.intern" },
       outcome: "failed",
       error: { code: "ai_error", message: "The provider did not answer." },
     };
     const { server, user } = openTurn(failed);
     const answer = await answerTo("Umsatz?");
     expect(within(answer).getByRole("alert").textContent).toContain("tell an administrator");
+    expect(within(answer).queryByRole("button", { name: "Helpful" })).toBeNull();
+    expect(within(answer).getByRole("button", { name: /What happened/ })).toBeTruthy();
     await user.click(within(answer).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(server.areas.aiChat.asks[0]?.body.text).toBe("Umsatz?"));
   });

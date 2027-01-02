@@ -18,7 +18,7 @@ interface Asked {
 
 /**
  * "Sources of this answer" beside the conversation on a large window (board FullWidth, frame 9):
- * every source and dashboard the last answer asked, and how much came back from it.
+ * every source and dashboard the answer in view asked, and how much came back from it.
  */
 export function AnswerSources({
   steps,
@@ -55,14 +55,12 @@ export function AnswerSources({
     }
     asked.set(place.id, entry);
   }
-  if (asked.size === 0) {
-    return null;
-  }
   return (
     <section className="ask-side" aria-labelledby={headingId}>
       <h2 id={headingId} className="ask-label">
         {t("ai.chat.answerSources")}
       </h2>
+      {asked.size === 0 ? <p className="ask-quiet">{t("ai.chat.noSources")}</p> : null}
       <ul className="ask-plain">
         {[...asked.values()].map((one) => (
           <li key={one.id} className="ask-item">
@@ -80,7 +78,6 @@ export function AnswerSources({
           </li>
         ))}
       </ul>
-      <p className="ask-quiet">{t("ai.chat.rightsText")}</p>
     </section>
   );
 }

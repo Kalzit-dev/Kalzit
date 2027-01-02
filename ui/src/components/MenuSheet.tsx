@@ -18,6 +18,7 @@ export function MenuSheet({
   label,
   icon,
   entries,
+  framed = true,
 }: {
   /** The button's accessible name, and the sheet's title. */
   label: string;
@@ -25,6 +26,8 @@ export function MenuSheet({
   icon: IconName;
   /** The menu's entries, best in groups. */
   entries: readonly MenuEntry[];
+  /** Without its frame (`false`) in a row of bare icon buttons. */
+  framed?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -45,7 +48,7 @@ export function MenuSheet({
   return (
     <>
       <IconButton
-        framed
+        framed={framed}
         icon={icon}
         label={label}
         aria-haspopup="dialog"

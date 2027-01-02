@@ -27,7 +27,7 @@ export function AskComposer({
   compact,
   busy,
   onStop,
-  limitReached,
+  blocked,
   sources,
   chosen,
   onSources,
@@ -44,8 +44,8 @@ export function AskComposer({
   compact: boolean;
   busy: boolean;
   onStop: () => void;
-  /** Why no question can be sent today; the notice above says it in full. */
-  limitReached: string | undefined;
+  /** Why no question can be sent now: today's limit, no source chosen, the lists not there. */
+  blocked: string | undefined;
   sources: readonly AskSource[];
   /** The ids of the sources the next question goes to. */
   chosen: readonly string[];
@@ -82,10 +82,7 @@ export function AskComposer({
       stopShortcut="ask.stop"
       submitDetail={t("ai.chat.newlineHint", { newline: shortcutText("ask.newline") })}
       maxLength={MAX_QUESTION}
-      disabledReason={
-        limitReached ??
-        (open.length > 0 && chosen.length === 0 ? t("ai.chat.chooseSource") : undefined)
-      }
+      disabledReason={blocked}
       controls={
         <>
           {open.length === 0 ? null : (

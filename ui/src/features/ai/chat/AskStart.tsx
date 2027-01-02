@@ -14,8 +14,8 @@ import { useWhen } from "./when";
 import "./ask.css";
 
 /** Questions offered at most, and chats to go on with. */
-const QUESTIONS = 5;
-const RECENT = 2;
+const QUESTIONS = 6;
+const RECENT = 3;
 
 /** Questions that fit what can be asked: the dashboard, then each source after its kind. */
 export function startQuestions(
@@ -25,7 +25,7 @@ export function startQuestions(
 ): string[] {
   const questions =
     context === null ? [] : [t("ai.chat.suggestion.dashboard", { title: context.title })];
-  for (const { name, kind } of sources.slice(0, 2)) {
+  for (const { name, kind } of sources.slice(0, 3)) {
     const family = kindFamily(kind);
     questions.push(t("ai.chat.suggestion.source", { name }));
     questions.push(
@@ -39,8 +39,7 @@ export function startQuestions(
       ),
     );
   }
-  questions.push(t("ai.chat.suggestion.panels"));
-  return questions.slice(0, QUESTIONS);
+  return [...questions.slice(0, QUESTIONS - 1), t("ai.chat.suggestion.panels")];
 }
 
 /**
@@ -51,6 +50,7 @@ export function AskStart({
   orgId,
   sources,
   loaded,
+  recent,
   context,
   onPick,
 }: {
@@ -58,6 +58,8 @@ export function AskStart({
   sources: readonly AskSource[];
   /** The sources are there; before that nothing says that there are none. */
   loaded: boolean;
+  /** Offers the chats of last time; not where the history stands beside it or has no room. */
+  recent: boolean;
   context: ChatContext | null;
   onPick: (question: string) => void;
 }) {
@@ -67,7 +69,7 @@ export function AskStart({
   const chats = useQuery(chatsQuery(orgId));
   const open = sources.filter((source) => source.open);
   const closed = sources.filter((source) => !source.open);
-  const kept = (chats.data?.retentionDays ?? 0) > 0 ? (chats.data?.items ?? []) : [];
+  const kept = recent && (chats.data?.retentionDays ?? 0) > 0 ? (chats.data?.items ?? []) : [];
   return (
     <div className="ask-start">
       <header className="ask-start__head">
@@ -95,10 +97,10 @@ export function AskStart({
       ) : null}
       <section className="ask-start__part" aria-label={t("ai.chat.suggestions")}>
         <h3 className="ask-label">{t("ai.chat.suggestions")}</h3>
-        <ul className="ask-plain ask-plain--rows">
+        <ul className="ask-start__cards">
           {startQuestions(t, open, context).map((question) => (
             <li key={question}>
-              <RowButton icon="ask" onClick={() => onPick(question)}>
+              <RowButton framed icon="ask" onClick={() => onPick(question)}>
                 {question}
               </RowButton>
             </li>
@@ -132,7 +134,7 @@ export function AskStart({
       {kept.length === 0 ? null : (
         <section className="ask-start__part" aria-label={t("ai.chat.recent")}>
           <h3 className="ask-label">{t("ai.chat.recent")}</h3>
-          <ul className="ask-plain">
+          <ul className="ask-start__recent">
             {kept.slice(0, RECENT).map((chat) => (
               <li key={chat.id} className="ask-item">
                 <div className="ask-item__text">

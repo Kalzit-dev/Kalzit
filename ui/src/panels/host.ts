@@ -103,6 +103,12 @@ export interface PanelHost {
    * `exportData.allowed` says the same.
    */
   exportsHeld?: boolean;
+  /**
+   * The panel stands in running text, to be looked at (a result in an answer of Ask): a graph
+   * shows without its toolbar, and with a minimap only where it is large and not on a phone. The
+   * frame around it has the views, and a way to the panel with all of its tools.
+   */
+  reading?: boolean;
   /** In the panel editor: switches the panel to another type ("Show as XY chart"). */
   changeType?: (type: string) => void;
   /**

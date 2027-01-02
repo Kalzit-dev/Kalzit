@@ -150,6 +150,8 @@ function CallStep({
 export interface HowAnsweredProps {
   steps: readonly Step[];
   running: boolean;
+  /** Nothing was answered: the line says what happened. */
+  failed: boolean;
   /** Its words are being written already. */
   writing: boolean;
   provider: ChatProvider | undefined;
@@ -174,6 +176,7 @@ export interface HowAnsweredProps {
 export function HowAnswered({
   steps,
   running,
+  failed,
   writing,
   provider,
   usage,
@@ -192,7 +195,7 @@ export function HowAnswered({
   const calls = callsOf(steps);
   const queries = calls.filter((call) => QUERIES.has(call.name));
   const ran = queries.filter((call) => call.record?.status === "ok");
-  const failed = queries.filter((call) => call.record?.status === "error");
+  const broken = queries.filter((call) => call.record?.status === "error");
   const now = calls.findLast((call) => call.record === undefined);
 
   if (running) {
@@ -256,8 +259,8 @@ export function HowAnswered({
             }),
     sized === undefined ? undefined : words(sized),
     ms === undefined ? undefined : `${number(ms)} ms`,
-    failed.length > 0 && ran.length > 0
-      ? t("ai.chat.how.corrected", { count: failed.length })
+    broken.length > 0 && ran.length > 0
+      ? t("ai.chat.how.corrected", { count: broken.length })
       : undefined,
     excluded > 0 ? t("ai.chat.how.excluded", { count: number(excluded) }) : undefined,
   ].filter((fact) => fact !== undefined);
@@ -302,7 +305,7 @@ export function HowAnswered({
   return (
     <Disclosure
       variant="line"
-      summary={t("ai.chat.how.title")}
+      summary={t(failed ? "ai.chat.how.failed" : "ai.chat.how.title")}
       meta={facts.length === 0 ? undefined : facts.join(" · ")}
       warning={cut === undefined ? undefined : t("ai.chat.how.cut", { count: number(cut.rows) })}
       open={open}

@@ -25,6 +25,7 @@ import { translate, useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { useEscapeLayer } from "../../lib/layers";
 import { matchesShortcut, shortcutSpoken } from "../../shortcuts/registry";
+import { usePhone } from "../../styles/breakpoints";
 import { useLinkValues } from "../DataLinkViews";
 import { isMultiVariable, setVariableFromClick, setVariableValues, usePanelHost } from "../host";
 import {
@@ -193,6 +194,9 @@ import {
   useSameList,
 } from "./GraphPanelParts";
 
+/** From this many nodes on a graph in running text has a minimap. */
+const MINIMAP_READING_FROM = 200;
+
 /**
  * The time bar's code (the bar, its menus, "Als Zeit lesen…", playback) loads after the panel
  * drew, not with it: every graph panel has the Time button, few open the bar, and the panel's
@@ -322,6 +326,7 @@ export function GraphPanelBody({
 }: BodyProps) {
   const { t, language } = useI18n();
   const host = usePanelHost();
+  const phone = usePhone();
   const linkValues = useLinkValues();
   const hintId = useId();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -570,6 +575,11 @@ export function GraphPanelBody({
     held?.view ?? null,
   );
   const { model, parts, view, times, ranks, labelGroup, labelShape } = graph;
+  // In running text the graph is to be looked at: no tools over it, and a minimap only where the
+  // graph is large enough to get lost in, never on a phone.
+  const reading = host.reading === true;
+  const minimapHidden =
+    reading && (phone || minimapSmall || model.nodes.length < MINIMAP_READING_FROM);
   // A held result's detail levels and the frame-rate hint (board Graph087, frames 9 and 10);
   // under 280 px no hint floats over the canvas (frame 15).
   const heldDetail = useHeldDetail(view.edges.length);
@@ -2249,7 +2259,8 @@ export function GraphPanelBody({
         return;
       case "view":
         event.preventDefault();
-        setDisplay("table");
+        // In running text the frame around the graph has the views.
+        if (!reading) setDisplay("table");
         return;
       case "zoom":
         event.preventDefault();
@@ -2459,13 +2470,15 @@ export function GraphPanelBody({
   const keepOut = useMemo<KeepOut[]>(
     () => [
       { corner: "topLeft", width: toolsWidth, height: toolsHeight },
-      ...(minimapOpen
-        ? [{ corner: "bottomRight" as const, width: MINIMAP_WIDTH, height: MINIMAP_HEIGHT }]
-        : foldedWidth > 0
-          ? [{ corner: "bottomRight" as const, width: foldedWidth, height: foldedHeight }]
-          : []),
+      ...(minimapHidden
+        ? []
+        : minimapOpen
+          ? [{ corner: "bottomRight" as const, width: MINIMAP_WIDTH, height: MINIMAP_HEIGHT }]
+          : foldedWidth > 0
+            ? [{ corner: "bottomRight" as const, width: foldedWidth, height: foldedHeight }]
+            : []),
     ],
-    [toolsWidth, toolsHeight, minimapOpen, foldedWidth, foldedHeight],
+    [toolsWidth, toolsHeight, minimapHidden, minimapOpen, foldedWidth, foldedHeight],
   );
 
   const notices: ReactNode[] = [];
@@ -3055,143 +3068,145 @@ export function GraphPanelBody({
 
   return (
     <div className="graph" ref={rootRef}>
-      <GraphToolbar
-        title={title}
-        drawable={DRAWABLE}
-        layout={
-          mode === "force" || layout !== mode
-            ? {
-                settings: choice.settings,
-                availability: plans.availability,
-                properties: plans.properties,
-                resolved: plans.resolved,
-                labels: model.labels,
-                selection: captions(selection),
-                centers: captions(choice.centers),
-                pinned: pinnedPlaces.size,
-                onChange: changeLayout,
-                onRearrange: canRearrange(drawnLayout) ? rearrange : null,
-                onRelease: pinnedPlaces.size > 0 ? releaseAll : null,
-              }
-            : null
-        }
-        direction={
-          drawnLayout === "hierarchy"
-            ? { value: direction, choices: directionChoices, onChange: setDirection }
-            : null
-        }
-        display={display}
-        onDisplay={setDisplay}
-        explorer={
-          explorer === null
-            ? null
-            : {
-                on: explorerOn,
-                disabled: explorer.unavailable !== null,
-                note: explorerNote,
-                onToggle: () => setExploring(!exploring),
-              }
-        }
-        onCloseGroups={open.size > 0 ? closeGroups : null}
-        styleRules={panelStyle.button}
-        filters={
-          held !== null
-            ? undefined
-            : {
-                count: filters.set.filters.length,
-                open: filterBarShown,
-                toggle: () => (filterBarShown ? setFilterBarOpen(false) : openFilters()),
-              }
-        }
-        time={
-          short || held !== null
-            ? undefined
-            : {
-                open: timeBarShown,
-                toggle: () => (timeBarShown ? setTimeBarOpen(false) : openTime()),
-              }
-        }
-        measure={setRow}
-        tools={drawn}
-        wrap={rowWrap}
-      >
-        {drawn ? (
-          <RowTools
-            row={row}
-            onWrap={setRowWrap}
-            title={title}
-            tool={tool.name}
-            locked={tool.locked}
-            onTool={chooseTool}
-            searching={search !== null}
-            onSearch={() => (search === null ? openSearch() : setSearch(null))}
-            // "Most important nodes" stands in the toolbar (board Graph082, frame 8), never over
-            // the drawing.
-            top={quick === null ? undefined : quick.state?.kind === "top"}
-            onTop={() => {
-              if (quick === null) return;
-              if (quick.state?.kind === "top") quick.close();
-              else quick.top("pageRank");
-            }}
-            history={history.history}
-            onUndo={() => undo()}
-            onRedo={() => redo()}
-            onGoTo={(done) => {
-              history.goTo(done);
-              setAnnouncement(t("graphCanvas.announce.restored"));
-            }}
-            onZoom={(factor) => canvasRef.current?.zoom(factor)}
-            onFit={() => canvasRef.current?.reset()}
-            disabled={palette === null}
-          />
-        ) : null}
-        {explorationHost === undefined ? null : (
-          <LazyPiece
-            source={EXPLORATION_MENU}
-            props={{
-              host: explorationHost,
-              onNotes: () => setExplorationDialog("notes"),
-              onShare: (tab) => setExplorationDialog(tab),
-              onDifference: () => setExplorationDialog("difference"),
-            }}
-            // The button's room while it loads: the row folds or wraps once, before it is first
-            // seen, and the drawing below does not move when the button comes.
-            pending={
-              <span className="graph__menu-wait" aria-hidden="true" inert>
-                <ToolbarMenu
-                  label={t("graphCanvas.exploration.menu.label")}
-                  icon="save"
-                  text={t("graphCanvas.exploration.menu.button")}
-                  entries={[]}
-                />
-              </span>
-            }
-          />
-        )}
-        <GraphExport
+      {reading ? null : (
+        <GraphToolbar
           title={title}
-          scene={drawn ? () => canvasRef.current?.scene() ?? null : null}
-          root={rootRef}
-          palette={palette}
-          model={model}
-          view={view}
-          visibility={matchedVisibility}
-          selected={selected}
-          {...(own === undefined ? {} : { own })}
-          open={exportOpen}
-          onOpen={setExportOpen}
-          dataNote={held === null ? undefined : t("graphCanvas.held.noDataExport")}
-          legend={{
-            labels: legend,
-            hidden: hiddenLabels,
-            swatches: options.colorBy === "label",
-            property: graph.property as PropertyPaint | null,
-            ramp: style.ramp,
-            propertyName: options.colorProperty,
-            sizeNote,
-          }}
-        />
-      </GraphToolbar>
+          drawable={DRAWABLE}
+          layout={
+            mode === "force" || layout !== mode
+              ? {
+                  settings: choice.settings,
+                  availability: plans.availability,
+                  properties: plans.properties,
+                  resolved: plans.resolved,
+                  labels: model.labels,
+                  selection: captions(selection),
+                  centers: captions(choice.centers),
+                  pinned: pinnedPlaces.size,
+                  onChange: changeLayout,
+                  onRearrange: canRearrange(drawnLayout) ? rearrange : null,
+                  onRelease: pinnedPlaces.size > 0 ? releaseAll : null,
+                }
+              : null
+          }
+          direction={
+            drawnLayout === "hierarchy"
+              ? { value: direction, choices: directionChoices, onChange: setDirection }
+              : null
+          }
+          display={display}
+          onDisplay={setDisplay}
+          explorer={
+            explorer === null
+              ? null
+              : {
+                  on: explorerOn,
+                  disabled: explorer.unavailable !== null,
+                  note: explorerNote,
+                  onToggle: () => setExploring(!exploring),
+                }
+          }
+          onCloseGroups={open.size > 0 ? closeGroups : null}
+          styleRules={panelStyle.button}
+          filters={
+            held !== null
+              ? undefined
+              : {
+                  count: filters.set.filters.length,
+                  open: filterBarShown,
+                  toggle: () => (filterBarShown ? setFilterBarOpen(false) : openFilters()),
+                }
+          }
+          time={
+            short || held !== null
+              ? undefined
+              : {
+                  open: timeBarShown,
+                  toggle: () => (timeBarShown ? setTimeBarOpen(false) : openTime()),
+                }
+          }
+          measure={setRow}
+          tools={drawn}
+          wrap={rowWrap}
+        >
+          {drawn ? (
+            <RowTools
+              row={row}
+              onWrap={setRowWrap}
+              title={title}
+              tool={tool.name}
+              locked={tool.locked}
+              onTool={chooseTool}
+              searching={search !== null}
+              onSearch={() => (search === null ? openSearch() : setSearch(null))}
+              // "Most important nodes" stands in the toolbar (board Graph082, frame 8), never over
+              // the drawing.
+              top={quick === null ? undefined : quick.state?.kind === "top"}
+              onTop={() => {
+                if (quick === null) return;
+                if (quick.state?.kind === "top") quick.close();
+                else quick.top("pageRank");
+              }}
+              history={history.history}
+              onUndo={() => undo()}
+              onRedo={() => redo()}
+              onGoTo={(done) => {
+                history.goTo(done);
+                setAnnouncement(t("graphCanvas.announce.restored"));
+              }}
+              onZoom={(factor) => canvasRef.current?.zoom(factor)}
+              onFit={() => canvasRef.current?.reset()}
+              disabled={palette === null}
+            />
+          ) : null}
+          {explorationHost === undefined ? null : (
+            <LazyPiece
+              source={EXPLORATION_MENU}
+              props={{
+                host: explorationHost,
+                onNotes: () => setExplorationDialog("notes"),
+                onShare: (tab) => setExplorationDialog(tab),
+                onDifference: () => setExplorationDialog("difference"),
+              }}
+              // The button's room while it loads: the row folds or wraps once, before it is first
+              // seen, and the drawing below does not move when the button comes.
+              pending={
+                <span className="graph__menu-wait" aria-hidden="true" inert>
+                  <ToolbarMenu
+                    label={t("graphCanvas.exploration.menu.label")}
+                    icon="save"
+                    text={t("graphCanvas.exploration.menu.button")}
+                    entries={[]}
+                  />
+                </span>
+              }
+            />
+          )}
+          <GraphExport
+            title={title}
+            scene={drawn ? () => canvasRef.current?.scene() ?? null : null}
+            root={rootRef}
+            palette={palette}
+            model={model}
+            view={view}
+            visibility={matchedVisibility}
+            selected={selected}
+            {...(own === undefined ? {} : { own })}
+            open={exportOpen}
+            onOpen={setExportOpen}
+            dataNote={held === null ? undefined : t("graphCanvas.held.noDataExport")}
+            legend={{
+              labels: legend,
+              hidden: hiddenLabels,
+              swatches: options.colorBy === "label",
+              property: graph.property as PropertyPaint | null,
+              ramp: style.ramp,
+              propertyName: options.colorProperty,
+              sizeNote,
+            }}
+          />
+        </GraphToolbar>
+      )}
       {filterBarShown ? (
         <FilterBar
           model={model}
@@ -3590,13 +3605,15 @@ export function GraphPanelBody({
                   quickBar(true)
                 )}
               </div>
-              <Minimap
-                canvas={canvasRef}
-                ready={canvasReady}
-                open={minimapOpen}
-                measure={minimapSize.measure}
-                onToggle={() => setMinimap(!minimapOpen)}
-              />
+              {minimapHidden ? null : (
+                <Minimap
+                  canvas={canvasRef}
+                  ready={canvasReady}
+                  open={minimapOpen}
+                  measure={minimapSize.measure}
+                  onToggle={() => setMinimap(!minimapOpen)}
+                />
+              )}
             </div>
             {diffCodes === null ? null : (
               <LazyPiece

@@ -14,11 +14,11 @@ import { writeClipboard } from "../../../lib/clipboard";
 import { showErrorToast, showToast } from "../../../lib/toasts";
 import { useLate } from "../../../lib/useLate";
 import { usePhone } from "../../../styles/breakpoints";
-import { handOffToExplore } from "../../explore/handoff";
 import { AnswerResult } from "./AnswerResult";
 import type { ChatError, ChatProvider, Feedback, Outcome, Usage } from "./api";
 import { EditQuery } from "./EditQuery";
 import { ErrorText, HowAnswered, queryLanguage } from "./HowAnswered";
+import { useOpenInExplore } from "./openInExplore";
 import { PANEL_TYPES, queryResultOf, viewsOf } from "./result";
 import type { SourceRights } from "./rights";
 import { SavePanelDialog } from "./SavePanelDialog";
@@ -251,12 +251,13 @@ export function Answer({
             <HowAnswered
               steps={steps}
               running={running}
+              failed={failed}
               writing={words !== ""}
               provider={provider}
               usage={usage}
               last={last}
               changed={changed}
-              open={running ? (stepsOpen ?? late) : open || editing}
+              open={running ? (stepsOpen ?? late) : open}
               onToggle={running ? setStepsOpen : setOpen}
               onEdit={
                 actions !== undefined && !withheld && mayQuery && last?.call.name === "run_query"
@@ -290,7 +291,8 @@ export function Answer({
                   shown.find((one) => one.record.dashboard !== undefined)?.record.dashboard
                 }
                 rights={rights}
-                actions={actions}
+                // Nothing was answered: there is nothing to rate.
+                actions={failed ? undefined : actions}
               />
             )}
             {running || followUps.length === 0 ? null : (
@@ -336,15 +338,13 @@ function AnswerBar({
   const { t } = useI18n();
   const phone = usePhone();
   const navigate = useNavigate();
+  const openInExplore = useOpenInExplore();
   const [saving, setSaving] = useState(false);
   const save = last !== undefined && rights.maySave ? () => setSaving(true) : undefined;
   const explore =
     last === undefined
       ? undefined
-      : () => {
-          handOffToExplore({ datasourceId: last.datasource.id, query: last.query });
-          void navigate({ to: "/explore", search: {} });
-        };
+      : () => openInExplore({ datasourceId: last.datasource.id, query: last.query });
   const openDashboard =
     dashboard === undefined
       ? undefined
@@ -382,9 +382,25 @@ function AnswerBar({
           run: openDashboard,
         } as const),
   ].filter((one) => one !== undefined);
-  const buttons = phone ? worded.slice(0, 1) : worded;
-  const rest: MenuEntry[] = phone
-    ? worded.slice(1).map(({ key, label, icon, run }) => ({ key, label, icon, onSelect: run }))
+  // One line on a phone: the first action in a short word, the others behind "More".
+  const folds = phone && worded.length > 1;
+  const buttons = folds ? worded.slice(0, 1) : worded;
+  const rest: MenuEntry[] = folds
+    ? [
+        ...worded
+          .slice(1)
+          .map(({ key, label, icon, run }) => ({ key, label, icon, onSelect: run })),
+        ...(words === ""
+          ? []
+          : [
+              {
+                key: "copy",
+                label: t("ai.chat.copyAnswer"),
+                icon: "copy" as const,
+                onSelect: () => void copy(),
+              },
+            ]),
+      ]
     : [];
   const result = last?.record.results?.[0];
   const kept = queryResultOf(result?.data, result?.truncated);
@@ -401,12 +417,13 @@ function AnswerBar({
           variant={key === "save" ? "secondary" : "ghost"}
           icon={icon}
           onClick={run}
+          aria-label={phone && key === "save" ? label : undefined}
         >
-          {label}
+          {phone && key === "save" ? t("ai.chat.save.submit") : label}
         </Button>
       ))}
       <span className="ask-bar__icons">
-        {words === "" ? null : (
+        {words === "" || folds ? null : (
           <IconButton icon="copy" label={t("ai.chat.copyAnswer")} onClick={() => void copy()} />
         )}
         {actions === undefined ? null : (
@@ -426,7 +443,7 @@ function AnswerBar({
           </>
         )}
         {rest.length === 0 ? null : (
-          <MenuSheet label={t("ai.chat.more")} icon="more" entries={rest} />
+          <MenuSheet framed={false} label={t("ai.chat.more")} icon="more" entries={rest} />
         )}
       </span>
       {saving && last !== undefined ? (

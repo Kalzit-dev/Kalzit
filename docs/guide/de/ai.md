@@ -224,11 +224,16 @@ Mit einer Antwort kannst du weiterarbeiten:
   zusammenfassen** fragt das Modell nach dem neuen Ergebnis, **Zurück zur ersten Abfrage** zeigt die
   erste.
 - **Alle Zeilen laden** unter einem gekürzten Ergebnis führt die Abfrage noch einmal nur für dich aus:
-  Diese Zeilen werden nicht gespeichert und nicht an ein Modell gesendet.
-- Unter der letzten Antwort stehen bis zu drei Fragen zum Weiterfragen; ein Druck setzt eine ins Feld.
+  Diese Zeilen werden nicht gespeichert und nicht an ein Modell gesendet. Eine Tabelle zeichnet die
+  ersten 1.000 davon und sagt das; den Rest hat Explore. Die übrigen Zeilen eines Panels stehen auf
+  seinem Dashboard, einen Druck entfernt.
+- Unter der letzten Antwort stehen bis zu drei Fragen zum Weiterfragen; ein Druck setzt eine ins Feld,
+  unter das, was du dort schon geschrieben hast.
 
-Auf einem großen Fenster stehen die Quellen der letzten Antwort daneben, auf einem sehr breiten auch
-deine Chats.
+Ein Graph in einer Antwort ist zum Ansehen da, mit Zoom und der Wahl seiner Ansichten; **Groß
+ansehen** und Explore bringen seine Werkzeuge. Auf einem breiten Fenster steht das Ergebnis neben dem
+Text und daneben deine Chats; auf einem sehr breiten auch die Quellen der Antwort, die du gerade
+liest.
 
 Chats gehören nur dir; niemand sonst kann sie lesen, auch Admins nicht. **Verlauf** in der oberen
 Leiste listet sie nach Tagen, und **Alle Chats verwalten** zeigt sie mit den Tagen, bis sie gelöscht

@@ -15,13 +15,13 @@ import {
 } from "../../../components/Table";
 import { useI18n } from "../../../i18n/i18n";
 import { formatValue, isNumeric } from "../../../panels/frame";
-import { PanelHostContext } from "../../../panels/host";
-import { runPanelQuery } from "../../dashboards/api";
+import { type PanelHost, PanelHostContext } from "../../../panels/host";
 import type { PanelModel } from "../../dashboards/model";
 import { PanelBody } from "../../dashboards/PanelCard";
 import { outcomesOf } from "../../dashboards/results";
 import { errorBodyMessage, errorMessage } from "../../dashboards/ui/errors";
 import { runQuery } from "../../datasources/api";
+import { useOpenInExplore } from "./openInExplore";
 import { graphRows, PANEL_TYPES, queryResultOf, sizeOf, type View, viewsOf } from "./result";
 import type { SourceRights } from "./rights";
 import type { ShownResult } from "./turn";
@@ -170,22 +170,15 @@ export function AnswerResult({ shown, rights }: { shown: ShownResult; rights: So
 
   const datasourceId = stored.datasourceId ?? record.datasource?.id;
   const query = record.query ?? stored.query;
-  const panel = record.dashboard;
+  const openInExplore = useOpenInExplore();
   const load = useMutation({
     mutationFn: async (): Promise<Loaded | { problem: string }> => {
       const timeRange = record.timeRange ?? { from: Date.now() - 24 * 3600 * 1000, to: Date.now() };
-      const response =
-        panel === undefined
-          ? await runQuery(rights.orgId, {
-              queries: [{ refId: stored.refId, datasourceId: datasourceId ?? "", query }],
-              timeRange,
-              variables: {},
-            })
-          : await runPanelQuery(rights.orgId, panel.id, panel.panelId, {
-              timeRange,
-              cursors: {},
-              variables: {},
-            });
+      const response = await runQuery(rights.orgId, {
+        queries: [{ refId: stored.refId, datasourceId: datasourceId ?? "", query }],
+        timeRange,
+        variables: {},
+      });
       const [outcome] = outcomesOf(response, [stored.refId]);
       if (outcome === undefined || !("result" in outcome)) {
         return { problem: errorBodyMessage(t, outcome?.error ?? NO_ANSWER) };
@@ -219,10 +212,27 @@ export function AnswerResult({ shown, rights }: { shown: ShownResult; rights: So
   const table = tableOf(result, now);
   const rows = table === undefined ? 0 : rowsOf(table);
   const limit = whole ? ROWS_LARGE : ROWS;
-  const mayLoad =
-    stored.truncated &&
-    (panel !== undefined ||
-      (query !== undefined && datasourceId !== undefined && rights.mayQuery(datasourceId)));
+  // A panel's result came with its dashboard's variables and its own steps: all of it is on the
+  // dashboard, which the line of actions opens.
+  const own =
+    record.dashboard === undefined &&
+    query !== undefined &&
+    datasourceId !== undefined &&
+    rights.mayQuery(datasourceId)
+      ? { datasourceId, query }
+      : undefined;
+  const mayLoad = stored.truncated && own !== undefined;
+  // More rows than a table in running text draws: it says how many show, and where all are.
+  const partly = table !== undefined && rows > ROWS_LARGE;
+  const shownOf = t("ai.chat.result.shownOf", { shown: number(ROWS_LARGE), count: number(rows) });
+  const inExplore =
+    partly && own !== undefined ? (
+      <Button variant="ghost" size="small" onClick={() => openInExplore(own)}>
+        {t("ai.chat.openInExplore")}
+      </Button>
+    ) : null;
+  // In the answer a graph is to be looked at; its tools come with the large view.
+  const host: PanelHost = { orgId: rights.orgId, reading: true };
 
   const body = (all: boolean) =>
     table !== undefined ? (
@@ -232,7 +242,7 @@ export function AnswerResult({ shown, rights }: { shown: ShownResult; rights: So
         title={words(result, now)}
       />
     ) : (
-      <PanelHostContext value={{ orgId: rights.orgId }}>
+      <PanelHostContext value={all ? { orgId: rights.orgId } : host}>
         <div className="ask-panel">
           <PanelBody
             panel={panelOf(PANEL_TYPES[now])}
@@ -251,7 +261,9 @@ export function AnswerResult({ shown, rights }: { shown: ShownResult; rights: So
   const more =
     table !== undefined && rows > limit ? (
       <Button variant="ghost" size="small" onClick={() => setWhole(true)}>
-        {t("ai.chat.result.showAll", { count: number(Math.min(rows, ROWS_LARGE)) })}
+        {partly
+          ? t("ai.chat.result.showMore", { count: number(ROWS_LARGE) })
+          : t("ai.chat.result.showAll", { count: number(rows) })}
       </Button>
     ) : table !== undefined && whole && rows > ROWS && loaded === null ? (
       <Button variant="ghost" size="small" onClick={() => setWhole(false)}>
@@ -266,8 +278,10 @@ export function AnswerResult({ shown, rights }: { shown: ShownResult; rights: So
             count: number(size),
             time: when.time(loaded.at),
           })}{" "}
+          {partly ? `${shownOf} ` : null}
           {t("ai.chat.result.loadedText", { count: number(sizeOf(kept)) })}
         </span>
+        {inExplore}
         <Button
           variant="ghost"
           size="small"
@@ -279,12 +293,14 @@ export function AnswerResult({ shown, rights }: { shown: ShownResult; rights: So
           {t("ai.chat.result.backToFirst", { count: number(sizeOf(kept)) })}
         </Button>
       </>
-    ) : stored.truncated || more !== null || problem !== null ? (
+    ) : stored.truncated || more !== null || partly || problem !== null ? (
       <>
         {stored.truncated ? (
           <span>{t("ai.chat.result.firstRows", { count: number(stored.rows) })}</span>
         ) : null}
+        {partly && whole ? <span>{shownOf}</span> : null}
         {more}
+        {partly && whole ? inExplore : null}
         {mayLoad ? (
           <Button
             variant="ghost"
@@ -323,6 +339,12 @@ export function AnswerResult({ shown, rights }: { shown: ShownResult; rights: So
       {large ? (
         <Dialog size="large" title={words(result, now)} onClose={() => setLarge(false)}>
           <div className={table === undefined ? "ask-large" : undefined}>{body(true)}</div>
+          {partly ? (
+            <div className="ask-note">
+              <span className="ask-quiet">{shownOf}</span>
+              {inExplore}
+            </div>
+          ) : null}
         </Dialog>
       ) : null}
     </>

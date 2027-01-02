@@ -53,6 +53,15 @@ describe("network panel", () => {
     expect(screen.getByText(/4 nodes, 3 edges, 1 component\./)).toBeTruthy();
   });
 
+  it("stands in running text without its tools", async () => {
+    await renderGraph("network", FAKE_GRAPH);
+    expect(screen.getByRole("group", { name: "Graph tools for Shop" })).toBeTruthy();
+    cleanup();
+    await renderGraph("network", FAKE_GRAPH, {}, { reading: true });
+    expect(screen.getByRole("button", { name: "Ada" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Graph tools for Shop" })).toBeNull();
+  });
+
   it("selects a node, shows its metrics and properties, and Escape clears it", async () => {
     const user = userEvent.setup();
     await renderGraph("network", FAKE_GRAPH);

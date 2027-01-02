@@ -374,6 +374,7 @@ function Menus() {
       </Case>
       <Case name="MenuSheet (on a phone, for a long menu)">
         <MenuSheet label={g("kitGallery.more")} icon="more" entries={entries} />
+        <MenuSheet framed={false} label={g("kitGallery.more")} icon="more" entries={entries} />
       </Case>
       <Case name="ContextMenu: right click the row">
         <List label={g("kitGallery.rowsWithAContext")}>

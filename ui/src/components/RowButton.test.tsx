@@ -65,6 +65,17 @@ describe("RowButton", () => {
     expect(screen.getByRole("button", { name: "Load" }).innerHTML).toBe("Load");
   });
 
+  it("stands in a frame of its own where it is asked to", () => {
+    render(
+      <RowButton framed icon="ask">
+        What is in Sales?
+      </RowButton>,
+    );
+    expect(screen.getByRole("button", { name: "What is in Sales?" }).className).toBe(
+      "row-button row-button--icon row-button--framed",
+    );
+  });
+
   it("says in its tone that it removes something", () => {
     render(
       <RowButton layout="entry" tone="danger">
