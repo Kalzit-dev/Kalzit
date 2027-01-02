@@ -7,6 +7,9 @@ import { PageHeader } from "./PageHeader";
 /** Where a page's header actions go, set by Page for the content inside it. */
 const ActionsSlotContext = createContext<HTMLElement | null>(null);
 
+/** How wide a page is (`Page width`). */
+export type PageWidth = "content" | "full" | "reading";
+
 interface PageBase {
   /** The page's one h1. */
   title: string;
@@ -17,10 +20,12 @@ interface PageBase {
   /** A `BackLink` to the page above, over the title. */
   back?: ReactNode;
   /**
-   * The column of content (default), the whole window for a canvas or a gallery of cards (`full`),
-   * or one column of running text in the middle (`reading`).
+   * The whole width (`full`) for lists, tiles and canvases, so header, toolbar and content share
+   * one left and one right edge (board FullWidth); the column of content (default) for settings,
+   * forms and details until they fill the width as well; or one column of running text in the
+   * middle (`reading`).
    */
-  width?: "content" | "full" | "reading";
+  width?: PageWidth;
   /** Stays at the lower edge while the text scrolls: where a person writes. */
   footer?: ReactNode;
   /**
@@ -49,10 +54,10 @@ type PageProps = PageBase & (PageHeading | { titleHidden: true; lead?: never; he
 /**
  * Page body inside the app shell: its `PageHeader` (one h1 with an optional lead line on the left,
  * the page's actions on the right, also from anywhere inside with PageActions), then the content.
- * Header and content share one column that stops at the content width (`--content-max-width`), so
- * on a wide screen the actions stay next to the list or form they belong to; `width="full"` is for
- * what uses the whole window: canvases (Explore) and galleries of cards (the dashboards page with
- * cards).
+ * Header and content share one left and one right edge. `width="full"` is the whole width beside
+ * the sidebar: lists, tiles and canvases. Without it the column stops at the content width
+ * (`--content-max-width`), which settings, forms and details keep until their own parts fill the
+ * width.
  * `width="reading"` is one column of running text in the middle (board Ask091, K1): at least as
  * high as the window, with a `footer` that stays at its lower edge, above a phone's keyboard, and
  * an `aside` beside it. `footer` and `aside` belong to it alone.

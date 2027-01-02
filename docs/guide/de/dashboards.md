@@ -221,6 +221,16 @@ Mit Variablen ändern Betrachter Werte in allen Abfragen, etwa eine Region. Du l
 - **Schalter**: an oder aus in der Filterleiste; schickt seinen **Wert bei „an“** oder **Wert bei
   „aus“**.
 
+Deine Administration kann außerdem erlauben, dass eine Auswahl bis zur Datenquelle reicht
+(**Verwaltung**, **Auswahl an der Quelle**; standardmäßig aus). Die Abfrage eines Panels grenzt
+dann auf das ein, was jemand in einem anderen Panel markiert hat, ohne Filtervariable.
+SQL-Abfragen brauchen dafür `$__filter` in ihrer `WHERE`-Klausel, und das Feld muss eine einfache
+Spalte des Ergebnisses sein. Wer die Quelle des Panels abfragen darf, kann weitere Felder
+freigeben. MongoDB-Abfragen grenzen ohne Änderung ein, wo sie das Feld unverändert weitergeben;
+Cypher- und GSQL-Abfragen brauchen ein freigegebenes Feld mit einem Parameter, der eine Liste
+nimmt. Ein Ergebnis, das sich nicht an der Quelle eingrenzen ließ, ist immer so
+gekennzeichnet.
+
 Der Reiter **Abhängigkeiten** neben der Liste der Variablen zeigt, welche Variable welche braucht
 (die Ladereihenfolge von links nach rechts), wo jede genutzt wird (Panels, Zeilen, Links,
 Anmerkungen, andere Variablen) und was ungenutzt ist, in einem Kreis hängt oder genutzt, aber nicht

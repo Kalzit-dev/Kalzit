@@ -828,11 +828,11 @@ fn a_request_key_changes_with_what_the_panel_reads() {
     .unwrap();
     let range = crate::shapes::TimeRange { from: 1_000, to: 2_000 };
     let variables = BTreeMap::from([("schritt".to_string(), json!("5m"))]);
-    let key = request_key(&panel, &range, &variables);
-    assert_eq!(key, request_key(&panel.clone(), &range, &variables));
+    let key = request_key(&panel, &range, &variables, &[]);
+    assert_eq!(key, request_key(&panel.clone(), &range, &variables, &[]));
     let mut other = panel.clone();
     other.title = "Anders".into();
-    assert_eq!(request_key(&other, &range, &variables), key, "the title reads nothing");
+    assert_eq!(request_key(&other, &range, &variables, &[]), key, "the title reads nothing");
 
     type Change = Box<dyn Fn(&mut crate::dashboards::model::Panel)>;
     let changes: Vec<(&str, Change)> = vec![
@@ -845,9 +845,11 @@ fn a_request_key_changes_with_what_the_panel_reads() {
     for (what, change) in changes {
         let mut other = panel.clone();
         change(&mut other);
-        assert_ne!(request_key(&other, &range, &variables), key, "{what}");
+        assert_ne!(request_key(&other, &range, &variables, &[]), key, "{what}");
     }
-    assert_ne!(request_key(&panel, &crate::shapes::TimeRange { from: 1_000, to: 3_000 }, &variables), key);
+    assert_ne!(request_key(&panel, &crate::shapes::TimeRange { from: 1_000, to: 3_000 }, &variables, &[]), key);
     let five = BTreeMap::from([("schritt".to_string(), json!("1m"))]);
-    assert_ne!(request_key(&panel, &range, &five), key);
+    assert_ne!(request_key(&panel, &range, &five, &[]), key);
+    let filter = serde_json::from_value(json!({ "key": "land", "operator": "=", "value": "DE" })).unwrap();
+    assert_ne!(request_key(&panel, &range, &variables, &[filter]), key);
 }

@@ -29,6 +29,13 @@ describe("the tone of a logo", () => {
     expect(toneOf(pixels(100, 40, [200, 60, 30, 255], CLEAR))).toBe("mixed");
   });
 
+  it("knows a logo with a ground of its own and see-through corners", () => {
+    expect(toneOf(pixels(100, 79, [30, 90, 200, 255], CLEAR))).toBe("solid");
+    expect(toneOf(pixels(100, 69, [30, 90, 200, 255], CLEAR))).toBe("mixed");
+    // A shape of one dark or light tone still vanishes, however much it covers.
+    expect(toneOf(pixels(100, 79, [10, 10, 12, 255], CLEAR))).toBe("dark");
+  });
+
   it("weighs soft edges by how opaque they are", () => {
     // A dark disc whose edge fades out: still a dark mark.
     const data = new Uint8ClampedArray(100 * 4);

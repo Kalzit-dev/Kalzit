@@ -140,6 +140,14 @@ impl DataSourcePlugin for Sqlite {
         true
     }
 
+    async fn filter_key(&self, _conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
+        sql::filter_key(shown, Engine::Sqlite)
+    }
+
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        sql::only_a_value(query, Engine::Sqlite, variable)
+    }
+
     fn shapes(&self) -> &'static [Shape] {
         &[Shape::Frame]
     }

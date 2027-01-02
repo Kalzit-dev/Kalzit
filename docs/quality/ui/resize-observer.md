@@ -5,7 +5,7 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
 
 | Id | Severity | Status |
 |---|---|---|
-| RO-1 | major | partly fixed in 0.9.0 (#918), the rest moves to 0.9.2 |
+| RO-1 | major | partly fixed in 0.9.0 (#918) and 0.9.2, the rest stays open |
 | RO-2 | minor | fixed in 0.9.0 (#918) |
 | RO-3 | minor | not fixed, moves to 0.9.2 (0.9.1 is a patch) |
 
@@ -36,6 +36,12 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   `ui/e2e/size-reports.spec.ts` covers it. The commit inside the callback, the two workarounds and
   a control that really changes its size in that commit stay for 0.9.2: sizes rendered in the next
   frame draw a chart one frame after its panel, which has to be weighed first.
+  In 0.9.2 two more parts are fixed. The panel editor's column, as high as its content on a phone,
+  rendered inside the report of its own height; that render put the query editor in place of its
+  stand-in (825 to 847 px) when a variable's values arrived with it. The column and the cut texts
+  are now watched by `quietResizeObserver` (`ui/src/lib/`), which rests during such a render and
+  reports in the next frame. And the e2e guard names the boxes that could not be reported. Still
+  open: charts that change each other's size in one commit, and the two workarounds.
 
 ## RO-2 Missing unit tests for useElementSize
 

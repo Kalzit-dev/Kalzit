@@ -84,6 +84,36 @@ describe("Explore", () => {
     expect(sent.timeRange.to - sent.timeRange.from).toBe(3_600_000);
   });
 
+  it("keeps the last result until the new one is there, says so, and puts an error in its place", async () => {
+    const { server, user } = open();
+    await screen.findByRole("combobox", { name: "Data source" });
+    await runSql(user, "SELECT * FROM customers");
+    expect(await screen.findByText("Grace")).toBeTruthy();
+    const status = () =>
+      screen.getAllByRole("status").some((one) => one.textContent === "Refreshing the result…");
+    expect(status()).toBe(false);
+
+    let release = server.holdNext("/api/orgs/o1/query");
+    await runSql(user, "SELECT name FROM customers");
+    const region = screen
+      .getAllByRole("region", { name: "Result" })
+      .find((one) => one.hasAttribute("aria-busy")) as HTMLElement;
+    expect(region.getAttribute("aria-busy")).toBe("true");
+    expect(within(region).getByText("Grace")).toBeTruthy();
+    // Said only once it lasts.
+    await waitFor(() => expect(status()).toBe(true));
+    release();
+    await waitFor(() => expect(status()).toBe(false));
+    expect(region.getAttribute("aria-busy")).toBe("false");
+
+    release = server.holdNext("/api/orgs/o1/query");
+    await runSql(user, "DELETE FROM t -- fail:query_rejected");
+    expect(within(region).getByText("Grace")).toBeTruthy();
+    release();
+    expect(await screen.findByText(/rejected because it could change data/)).toBeTruthy();
+    expect(within(region).queryByText("Grace")).toBeNull();
+  });
+
   it("keeps only the latest run's result in the cache", async () => {
     const { app, user } = open();
     await screen.findByRole("combobox", { name: "Data source" });

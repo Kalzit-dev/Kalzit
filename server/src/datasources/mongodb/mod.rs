@@ -14,12 +14,14 @@ pub mod distribution;
 pub mod documents;
 pub mod pipeline;
 pub mod relay;
+mod selection;
 #[cfg(test)]
 pub(crate) mod test_server;
 
+use std::collections::VecDeque;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use bson::{Bson, Document, RawDocumentBuf, doc};
 use futures_util::TryStreamExt;
@@ -221,7 +223,21 @@ struct Shared {
     /// Whether the source has a login (then its privileges must be readable).
     has_user: bool,
     watcher: Watcher,
+    /// Whether a collection has a field, for the filters of a selection; oldest first.
+    fields: std::sync::Mutex<VecDeque<KnownField>>,
 }
+
+struct KnownField {
+    collection: String,
+    path: String,
+    there: bool,
+    read: Instant,
+}
+
+/// How long and how many of them are kept, and how long looking for one may take.
+const FIELD_TTL: Duration = Duration::from_secs(30);
+const MAX_FIELDS: usize = 200;
+const FIELD_TIME: Duration = Duration::from_secs(5);
 
 /// At most this many change streams are open per source; more subscriptions are polled.
 const MAX_STREAMS: usize = 8;
@@ -353,6 +369,31 @@ impl Shared {
             out.push(d);
         }
         Ok(out)
+    }
+
+    /// Whether any document of `collection` has the field `path`. A collection is not described
+    /// anywhere, so this looks for one; without an index that may read all of it, within
+    /// `FIELD_TIME`.
+    async fn has_field(&self, collection: &str, path: &str) -> Result<bool, SourceError> {
+        {
+            let mut fields = self.fields.lock_or_recover();
+            fields.retain(|f| f.read.elapsed() < FIELD_TTL);
+            if let Some(f) = fields.iter().find(|f| f.collection == collection && f.path == path) {
+                return Ok(f.there);
+            }
+        }
+        let find = doc! {
+            "find": collection, "filter": { path: { "$exists": true } }, "projection": { "_id": 1 }, "limit": 1,
+            "maxTimeMS": FIELD_TIME.as_millis() as i64,
+        };
+        let there = !self.cursor_command(find, 1, FIELD_TIME).await?.is_empty();
+        let mut fields = self.fields.lock_or_recover();
+        if fields.len() >= MAX_FIELDS {
+            fields.pop_front();
+        }
+        let (collection, path) = (collection.to_string(), path.to_string());
+        fields.push_back(KnownField { collection, path, there, read: Instant::now() });
+        Ok(there)
     }
 }
 
@@ -550,8 +591,17 @@ async fn build(conn: &Connection, selection_timeout: Duration) -> Result<Shared,
         client: tokio::sync::OnceCell::new(),
         streams: stream_permits(conn.datasource_id()),
     };
-    let shared =
-        Shared { client, relay, database: s.database.clone(), selection, direct, socket_member, has_user, watcher };
+    let shared = Shared {
+        client,
+        relay,
+        database: s.database.clone(),
+        selection,
+        direct,
+        socket_member,
+        has_user,
+        watcher,
+        fields: Default::default(),
+    };
     check_read_only(&shared, selection_timeout).await?;
     shared.guard()?;
     Ok(shared)
@@ -652,6 +702,9 @@ struct Query {
     sort: Option<String>,
     limit: Option<u64>,
     skip: Option<u64>,
+    /// The filters of a dashboard's selection (`SELECTION_FIELD`), put in when a panel runs.
+    #[serde(default)]
+    selection: Vec<crate::shapes::AdhocFilter>,
 }
 
 enum Plan {
@@ -680,14 +733,26 @@ fn plan(req: &SourceQuery, q: &Query, max: u64) -> Result<Plan, SourceError> {
                     "a query is either a pipeline or a find with filter, projection, sort, limit and skip",
                 ));
             }
-            Plan::Aggregate(binder.pipeline(text)?)
+            let mut stages = binder.pipeline(text)?;
+            if let Some(narrowed) = selection::matches(&q.selection)? {
+                stages.insert(selection::place(&stages)?, doc! { "$match": narrowed });
+            }
+            Plan::Aggregate(stages)
         }
         None => {
             let filter = pipeline::parse_document("filter", q.filter.as_deref())?.unwrap_or_default();
             let projection = pipeline::parse_document("projection", q.projection.as_deref())?;
             let sort = pipeline::parse_document("sort", q.sort.as_deref())?;
+            let mut filter = binder.query_document(filter)?;
+            if let Some(narrowed) = selection::matches(&q.selection)? {
+                filter = if filter.is_empty() {
+                    narrowed
+                } else {
+                    doc! { "$and": [filter, narrowed] }
+                };
+            }
             Plan::Find(Box::new(FindPlan {
-                filter: binder.query_document(filter)?,
+                filter,
                 projection: projection.map(|p| binder.projection(p)).transpose()?,
                 sort: sort.map(|s| binder.query_document(s)).transpose()?,
                 // As in MongoDB, a limit of 0 is no limit (the document limit still holds).
@@ -964,6 +1029,31 @@ impl DataSourcePlugin for MongoDb {
 
     fn capabilities(&self) -> &'static [super::Capability] {
         &[super::Capability::CheckOnSave, super::Capability::Watch, super::Capability::Distribution]
+    }
+
+    fn selection_in_query(&self) -> bool {
+        true
+    }
+
+    fn filter_key_asks(&self, released: bool) -> bool {
+        released
+    }
+
+    /// A value may name a field (`$getField`), so only a variable the query does not use is none.
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        !crate::routes::query::mentioned_names(query).contains(variable)
+    }
+
+    async fn filter_key(&self, conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
+        if !shown.released {
+            return selection::plain_field(shown.query, shown.name);
+        }
+        let collection = selection::released_from(shown.query, shown.name)?;
+        if shared(conn).await?.has_field(&collection, shown.name).await? {
+            return Ok(shown.name.to_string());
+        }
+        Err(SourceError::rejected("mongodb.filter_unmapped", "no document of the collection has this field")
+            .with("key", shown.name))
     }
 
     async fn check_on_save(&self, conn: &Connection) -> Result<(), (&'static str, SourceError)> {
@@ -1253,7 +1343,7 @@ impl DataSourcePlugin for MongoDb {
         // Everything is checked before Kalzit connects.
         let shared = shared(conn).await?;
         let timeout = req.limits.timeout;
-        let started = std::time::Instant::now();
+        let started = Instant::now();
         let coll = shared.client.database(&shared.database).collection::<Document>(&q.collection);
         // Both aggregations share the query's time limit.
         let run = |appended: Vec<Document>| {
@@ -1294,6 +1384,13 @@ impl DataSourcePlugin for MongoDb {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// Only a released field is looked up in the collection, so only that takes a query slot.
+    #[test]
+    fn only_a_released_field_asks_the_source() {
+        assert!(!MongoDb.filter_key_asks(false));
+        assert!(MongoDb.filter_key_asks(true));
+    }
 
     #[test]
     fn hosts_are_parsed_and_checked() {

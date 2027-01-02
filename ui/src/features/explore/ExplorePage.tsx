@@ -54,6 +54,7 @@ import { readPreference, writePreference } from "../../lib/storage";
 import { showErrorToast, showToast } from "../../lib/toasts";
 import { useBackGuard } from "../../lib/useBackGuard";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { useLasting } from "../../lib/useLasting";
 import { useSettled } from "../../lib/useSettled";
 import { type LiveSpec, liveClient } from "../../live/client";
 import { liveNote } from "../../live/text";
@@ -518,8 +519,31 @@ function Explore({
   const list = (datasources.data ?? []).filter(
     (source) => sourceAccess(source.access, permissions).query,
   );
+  // The shared state of a link that is in the editor, or was refused.
+  const [shareSeen, setShareSeen] = useState<string | undefined>(undefined);
   // The chosen source (or the last one used), else the organization's default, else the first.
-  const datasource = list.find((d) => d.id === chosen) ?? preferredSource(list);
+  const last = list.find((d) => d.id === chosen);
+  // A source added a moment ago is not in the kept list yet: the fresh list says whether it is
+  // there, before another source opens and is asked for its schema. Once one has opened, the page
+  // never goes back to waiting: what was typed in it would go.
+  // A saved analysis or a shared state in the address names its source itself: until it is in
+  // the editor, none opens.
+  const [opened, setOpened] = useState(false);
+  const listStale = datasources.isFetching && !datasources.isFetchedAfterMount;
+  const addressPending =
+    (analysisId !== undefined &&
+      saved?.analysis.id !== analysisId &&
+      loadError === null &&
+      !requested.isError) ||
+    (share !== undefined && share !== shareSeen);
+  const awaitingSource =
+    !opened &&
+    !datasources.isError &&
+    (addressPending || (chosen !== null && last === undefined && listStale));
+  const datasource = awaitingSource ? undefined : (last ?? preferredSource(list));
+  if (!opened && datasource !== undefined) {
+    setOpened(true);
+  }
   const query =
     datasource === undefined ? null : (queries[datasource.id] ?? emptyQuery(datasource.kind));
   // A field holding something the server would refuse keeps the query from running; a MongoDB
@@ -529,13 +553,28 @@ function Explore({
     pendingText[datasource.id] === true &&
     familyOf(datasource.kind) !== "mongo";
 
-  const result = useQuery({
+  // The run whose result is on screen: the last one until the new one has its own.
+  const [shownRun, setShownRun] = useState<Submitted | null>(null);
+  const streamed = (run: Submitted) => {
+    const kind = list.find((d) => d.id === run.datasourceId)?.kind;
+    return kind !== undefined && GRAPH_STREAM_KINDS.has(kind);
+  };
+  const result = useQuery<TargetOutcome[]>({
     queryKey: [EXPLORE_KEY, orgId, submitted],
     enabled: submitted !== null,
     staleTime: Number.POSITIVE_INFINITY,
     // Each run is a new answer of up to the response size limit; only the latest one stays.
     gcTime: RESULT_GC_MS,
     ...STREAM_RETRY,
+    // A new run keeps the result before it until its own is there; an error takes its place. Not
+    // from another data source, and not for graphs: those show how far they are read, and a held
+    // graph ends with its run.
+    placeholderData: (last) =>
+      submitted !== null &&
+      shownRun?.datasourceId === submitted.datasourceId &&
+      !streamed(submitted)
+        ? last
+        : undefined,
     queryFn: async ({ signal, queryKey }) => {
       const run = submitted as Submitted;
       const timeRange = { from: run.from, to: run.to };
@@ -550,24 +589,27 @@ function Explore({
         explore: true,
       };
       // Graph sources read as a stream (board Graph087, D3), with the reading card in the result.
-      const kind = list.find((d) => d.id === run.datasourceId)?.kind;
-      const response =
-        kind !== undefined && GRAPH_STREAM_KINDS.has(kind)
-          ? await readGraphs(
-              exploreReadingKey(orgId),
-              // Held results live as long as this run's cache entry.
-              heldOwnerOf(client, queryKey),
-              orgId,
-              (options) => runQueryStreamed(orgId, body, options),
-              signal,
-            )
-          : await runQuery(orgId, body, signal);
+      const response = streamed(run)
+        ? await readGraphs(
+            exploreReadingKey(orgId),
+            // Held results live as long as this run's cache entry.
+            heldOwnerOf(client, queryKey),
+            orgId,
+            (options) => runQueryStreamed(orgId, body, options),
+            signal,
+          )
+        : await runQuery(orgId, body, signal);
       setTiming({ run, ms: Math.round(performance.now() - started) });
       void client.invalidateQueries({ queryKey: [HISTORY_KEY, orgId] });
       dropOlderResults(client, [EXPLORE_KEY, orgId], queryKey);
       return outcomesOf(response, [REF_ID]);
     },
   });
+  const outdated = result.isPlaceholderData;
+  if (!outdated && result.data !== undefined && shownRun !== submitted) {
+    setShownRun(submitted);
+  }
+  const lasting = useLasting(result.isFetching);
   // The count query of the logs view runs beside the line query (Loki only, see logsVolume.ts).
   const submittedKind =
     submitted === null ? undefined : list.find((d) => d.id === submitted.datasourceId)?.kind;
@@ -582,7 +624,8 @@ function Explore({
   );
   const stepped = useQuery({
     queryKey: [EXPLORE_STEPS_KEY, orgId, submitted, graphSteps ?? null],
-    enabled: submitted !== null && graphSteps !== undefined && result.data !== undefined,
+    enabled:
+      submitted !== null && graphSteps !== undefined && result.data !== undefined && !outdated,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: RESULT_GC_MS,
     ...BUSY_RETRY,
@@ -712,7 +755,6 @@ function Explore({
   // A shared state from a link goes into the editor once the sources are there, without running:
   // the link may come from anyone, so the person checks the query and runs it themselves. The
   // address then forgets it, so a reload keeps what was changed since.
-  const [shareSeen, setShareSeen] = useState<string | undefined>(undefined);
   const shareArrived =
     share !== undefined && share !== shareSeen && datasources.data !== undefined
       ? share
@@ -828,7 +870,7 @@ function Explore({
     }
   }, [mayCreateAny, datasource, query]);
 
-  if (datasources.isPending) {
+  if (datasources.isPending || awaitingSource) {
     return <Skeleton lines={4} />;
   }
   if (datasources.isError) {
@@ -867,9 +909,12 @@ function Explore({
     );
   }
 
+  // What the drawn result belongs to: its range and its place in the page.
+  const drawnRun = outdated ? shownRun : submitted;
   const current = more.of === submitted ? more : { pages: [], loading: false, error: null };
   const outcomes = appendPages(result.data ?? [], REF_ID, current.pages);
-  const nextCursor = documentsOf(outcomes)[0]?.documents.nextCursor;
+  // The run on its way has no next page yet.
+  const nextCursor = outdated ? undefined : documentsOf(outcomes)[0]?.documents.nextCursor;
 
   async function loadMore(cursor: string) {
     const run = submitted;
@@ -1218,7 +1263,9 @@ function Explore({
   // rest (cut off, more at the source, how long the query took).
   const countOnly = view === "documents";
   const sizeLabel = resultSize(t, language, outcomes, !countOnly && nextCursor !== undefined);
-  const tookMs = timing?.run === submitted ? timing.ms : undefined;
+  // Its time stays with a kept result, so the words above it do not shift for a moment.
+  const timed = timing?.run === submitted || (outdated && timing?.run === drawnRun);
+  const tookMs = timed ? timing?.ms : undefined;
 
   const viewName = (name: ResultTab): string =>
     // With documents, the third view is their table, or the chart picked instead.
@@ -1818,7 +1865,13 @@ function Explore({
       ? null
       : // A step is being added since the window was wider: its dialog belongs to the card.
         (phoneCard ?? (addingStep ? "steps" : null));
-  const barLive = liveText === null ? null : `${liveText.label}: ${liveText.detail}`;
+  // A kept result says that it is on its way to a new one, in the place of the live state.
+  const barLive =
+    lasting && outdated
+      ? t("explore.refreshing")
+      : liveText === null
+        ? null
+        : `${liveText.label}: ${liveText.detail}`;
   /** Each panel is named by its tab, or by itself while the tabs are a select. */
   const panelName = (name: ResultTab) =>
     phone || resultLevel >= TABS_SELECT_FROM
@@ -2137,7 +2190,7 @@ function Explore({
               }
             : undefined
         }
-        running={result.isFetching}
+        running={lasting}
         runDisabled={runDisabled}
         onRun={(withMouse) => {
           if (withMouse) {
@@ -2413,7 +2466,10 @@ function Explore({
                             range={
                               moving && live.at !== undefined && live.at > submitted.to
                                 ? { from: live.at - length, to: live.at }
-                                : { from: submitted.from, to: submitted.to }
+                                : {
+                                    from: (drawnRun ?? submitted).from,
+                                    to: (drawnRun ?? submitted).to,
+                                  }
                             }
                             pending={result.isPending}
                             reading={
@@ -2425,7 +2481,7 @@ function Explore({
                             onRetry={() => void result.refetch()}
                             fetching={result.isFetching}
                             outcomes={outcomes}
-                            revision={`${submitted.run}:${current.pages.length}:${result.dataUpdatedAt}`}
+                            revision={`${(drawnRun ?? submitted).run}:${current.pages.length}:${result.dataUpdatedAt}`}
                             onFilter={
                               isMongoQuery(submitted.query) &&
                               submitted.datasourceId === datasource.id

@@ -1027,6 +1027,8 @@
   "alerting.rules.leadRedesign": "Regeln prüfen deine Daten regelmäßig und melden, wenn eine Bedingung erfüllt ist.",
   "alerting.list.col.since": "Seit",
   "alerting.list.col.checked": "Geprüft",
+  "alerting.list.col.changed": "Geändert",
+  "alerting.list.col.changedBy": "Geändert von",
   "alerting.list.frame": "{fn} je Reihe",
   "alerting.list.documentsCount": "Anzahl der Dokumente",
   "alerting.list.field": "{fn} von {path}",

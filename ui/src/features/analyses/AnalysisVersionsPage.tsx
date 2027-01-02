@@ -9,6 +9,7 @@ import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
+import { ListArea, shareColumns } from "../../components/ListArea";
 import { Page } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
@@ -46,6 +47,7 @@ export function AnalysisVersionsPage() {
     <Page
       title={t("analyses.versions.title")}
       lead={t("analyses.versions.lead")}
+      width="full"
       back={
         // To the analysis's page, as the breadcrumbs. Until it is known, or when it is gone, the
         // list.
@@ -126,77 +128,81 @@ function VersionList({ orgId }: { orgId: string }) {
           {t("analyses.versions.emptyText")}
         </EmptyState>
       ) : (
-        <table className="data-table data-table--stack" {...STACK_ROLES.table}>
-          <thead {...STACK_ROLES.rowgroup}>
-            <tr {...STACK_ROLES.row}>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                {t("analyses.versions.version")}
-              </th>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                {t("analyses.versions.saved")}
-              </th>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                <span className="visually-hidden">{t("analyses.column.actions")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody {...STACK_ROLES.rowgroup}>
-            {items.map((item) => (
-              <tr key={item.version} {...STACK_ROLES.row}>
-                <td {...STACK_ROLES.cell} data-label={t("analyses.versions.version")}>
-                  {item.version}
-                  {item.version === seen ? (
-                    <span className="data-table__muted"> {t("analyses.versions.current")}</span>
-                  ) : null}
-                </td>
-                <td {...STACK_ROLES.cell} data-label={t("analyses.versions.saved")}>
-                  {format.format(item.createdAt)}
-                  {item.authorName === null ? null : (
-                    <span className="data-table__muted">
-                      {" "}
-                      {t("analyses.list.by", { name: item.authorName })}
-                    </span>
-                  )}
-                  {item.restoredFrom === null ? null : (
-                    <span className="data-table__muted">
-                      {" "}
-                      {t("analyses.versions.restoredFrom", { version: item.restoredFrom })}
-                    </span>
-                  )}
-                </td>
-                <td {...STACK_ROLES.cell} className="data-table__actions">
-                  {item.version === seen ? null : (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="small"
-                        aria-expanded={compare === item.version}
-                        aria-label={t("analyses.versions.compareNamed", { version: item.version })}
-                        onClick={() => setCompare(compare === item.version ? null : item.version)}
-                      >
-                        {t("analyses.versions.compare")}
-                      </Button>
-                      {canRestore ? (
+        <ListArea>
+          <table ref={shareColumns} className="data-table data-table--stack" {...STACK_ROLES.table}>
+            <thead {...STACK_ROLES.rowgroup}>
+              <tr {...STACK_ROLES.row}>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("analyses.versions.version")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("analyses.versions.saved")}
+                </th>
+                <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
+                  <span className="visually-hidden">{t("analyses.column.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody {...STACK_ROLES.rowgroup}>
+              {items.map((item) => (
+                <tr key={item.version} {...STACK_ROLES.row}>
+                  <td {...STACK_ROLES.cell} data-label={t("analyses.versions.version")}>
+                    {item.version}
+                    {item.version === seen ? (
+                      <span className="data-table__muted"> {t("analyses.versions.current")}</span>
+                    ) : null}
+                  </td>
+                  <td {...STACK_ROLES.cell} data-label={t("analyses.versions.saved")}>
+                    {format.format(item.createdAt)}
+                    {item.authorName === null ? null : (
+                      <span className="data-table__muted">
+                        {" "}
+                        {t("analyses.list.by", { name: item.authorName })}
+                      </span>
+                    )}
+                    {item.restoredFrom === null ? null : (
+                      <span className="data-table__muted">
+                        {" "}
+                        {t("analyses.versions.restoredFrom", { version: item.restoredFrom })}
+                      </span>
+                    )}
+                  </td>
+                  <td {...STACK_ROLES.cell} className="data-table__actions">
+                    {item.version === seen ? null : (
+                      <>
                         <Button
+                          variant="ghost"
                           size="small"
-                          aria-label={t("analyses.versions.restoreNamed", {
+                          aria-expanded={compare === item.version}
+                          aria-label={t("analyses.versions.compareNamed", {
                             version: item.version,
                           })}
-                          onClick={() => {
-                            restore.reset();
-                            setConfirm(item);
-                          }}
+                          onClick={() => setCompare(compare === item.version ? null : item.version)}
                         >
-                          {t("analyses.versions.restore")}
+                          {t("analyses.versions.compare")}
                         </Button>
-                      ) : null}
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                        {canRestore ? (
+                          <Button
+                            size="small"
+                            aria-label={t("analyses.versions.restoreNamed", {
+                              version: item.version,
+                            })}
+                            onClick={() => {
+                              restore.reset();
+                              setConfirm(item);
+                            }}
+                          >
+                            {t("analyses.versions.restore")}
+                          </Button>
+                        ) : null}
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ListArea>
       )}
       {compare === null || analysis.data?.model === undefined ? null : (
         <VersionCompare

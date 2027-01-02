@@ -1027,6 +1027,8 @@
   "alerting.rules.leadRedesign": "Rules check your data regularly and notify you when a condition is met.",
   "alerting.list.col.since": "Since",
   "alerting.list.col.checked": "Checked",
+  "alerting.list.col.changed": "Changed",
+  "alerting.list.col.changedBy": "Changed by",
   "alerting.list.frame": "{fn} per series",
   "alerting.list.documentsCount": "Number of documents",
   "alerting.list.field": "{fn} of {path}",

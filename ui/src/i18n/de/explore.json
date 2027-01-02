@@ -21,6 +21,7 @@
   "explore.queries.hidden": "Datenquelle für dich nicht verfügbar",
   "explore.queries.staysOne": "{names} bleibt beim Speichern, wie sie ist.",
   "explore.queries.staysMany": "{names} bleiben beim Speichern, wie sie sind.",
+  "explore.refreshing": "Ergebnis wird aktualisiert…",
   "explore.result": "Ergebnis",
   "explore.tab.logs": "Logs",
   "explore.tab.result": "Ergebnis",

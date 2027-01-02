@@ -15,6 +15,7 @@ import { ConfirmDialog, FormDialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { LazyPiece, pieceSource } from "../../../components/LazyPiece";
+import { shareColumns } from "../../../components/ListArea";
 import { LabelledSelect, ListToolbar } from "../../../components/ListToolbar";
 import { STACK_ROLES } from "../../../components/stackTable";
 import { TableScroll } from "../../../components/Table";
@@ -379,6 +380,7 @@ export function MembersPage() {
           <TableScroll title={t("admin.members.cardTitle")}>
             <ContextMenu {...rowMenu.props} />
             <table
+              ref={shareColumns}
               className="admin-table admin-members"
               aria-label={t("admin.members.cardTitle")}
               {...STACK_ROLES.table}
@@ -386,7 +388,7 @@ export function MembersPage() {
             >
               <thead {...STACK_ROLES.rowgroup}>
                 <tr {...STACK_ROLES.row}>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
+                  <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>
                     {t("admin.members.colPerson")}
                   </th>
                   <th scope="col" {...STACK_ROLES.columnheader}>
@@ -404,7 +406,7 @@ export function MembersPage() {
                   <th scope="col" {...STACK_ROLES.columnheader}>
                     {t("admin.members.colActive")}
                   </th>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
+                  <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
                     <span className="visually-hidden">{t("admin.members.colActions")}</span>
                   </th>
                 </tr>

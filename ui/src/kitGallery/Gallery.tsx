@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Avatar } from "../components/Avatar";
 import { Badge, BadgeItem, BadgeList } from "../components/Badge";
 import { Breadcrumbs } from "../components/Breadcrumbs";
@@ -59,11 +59,14 @@ import { ChoiceCards } from "./GalleryChoices";
 import { Comboboxes } from "./GalleryCombobox";
 import { Writings } from "./GalleryComposer";
 import { EditorFrames, Toggles, Toolbars } from "./GalleryExplore";
+import { FocusPoints } from "./GalleryFocusPoint";
 import { Forms } from "./GalleryForms";
 import { IconButtons } from "./GalleryIconButtons";
 import { Colors, Files } from "./GalleryInputs";
 import { Legends } from "./GalleryLegends";
-import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
+import { WideLists } from "./GalleryLists";
+import { NoticeStrips } from "./GalleryNoticeStrip";
+import { Case, CutLines, Entries, Group, Layout, Parts, wholePixels } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
 import { Popovers } from "./GalleryPopovers";
 import { Texts } from "./GalleryProse";
@@ -90,28 +93,6 @@ import "./kitGallery.css";
  * the layout. The e2e step names (the group ids and the labels the steps click) are in
  * e2e/visual/kitGallery.ts.
  */
-
-/** A group of the page: the unit of a picture. */
-function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section id={id} className="kit-gallery__group" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="kit-gallery__title">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-/** One component or state with the name of what it shows. */
-function Case({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div className="kit-gallery__case">
-      <p className="kit-gallery__caption">{name}</p>
-      <div className="kit-gallery__row">{children}</div>
-    </div>
-  );
-}
 
 function Buttons() {
   const g = useGalleryText();
@@ -747,6 +728,11 @@ function Feedback() {
           {g("kitGallery.dashboardsCollectPanelsThat")}
         </EmptyState>
       </Case>
+      <Case name="EmptyState compact: in a box among others">
+        <EmptyState compact icon="search" title={g("kitGallery.noTraces")}>
+          {g("kitGallery.dashboardsCollectPanelsThat")}
+        </EmptyState>
+      </Case>
     </Group>
   );
 }
@@ -1007,7 +993,9 @@ export function Gallery() {
   const g = useGalleryText();
   return (
     <main className="kit-gallery">
-      <h1 className="kit-gallery__heading">{g("kitGallery.kitGallery")}</h1>
+      <h1 ref={wholePixels} className="kit-gallery__heading">
+        {g("kitGallery.kitGallery")}
+      </h1>
       <Buttons />
       <IconButtons />
       <Fields />
@@ -1044,6 +1032,9 @@ export function Gallery() {
       <Toolbars />
       <EditorFrames />
       <Calendars />
+      <WideLists />
+      <FocusPoints />
+      <NoticeStrips />
       <Popovers />
     </main>
   );

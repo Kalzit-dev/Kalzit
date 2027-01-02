@@ -33,7 +33,7 @@ import { DisclosureSection } from "../../components/Disclosure";
 import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
-import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
+import { LazyPiece, type PieceSource, pieceSource, preloadPiece } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Splitter } from "../../components/Splitter";
@@ -41,6 +41,7 @@ import { Switch } from "../../components/Switch";
 import { Tabs } from "../../components/Tabs";
 import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { useEllipsisTitle } from "../../components/useEllipsisTitle";
+import { settleNumberDrafts } from "../../components/useNumberText";
 import { ProjectionEditor } from "../../documents/ProjectionEditor";
 import {
   type FrameProjection,
@@ -87,7 +88,6 @@ import { getPanel, panelName, useExternalPanels } from "../../panels/registry";
 import { type StyleSources, StyleSourcesContext } from "../../panels/styleSources";
 import { useStyleVars } from "../../panels/styleVars";
 import type { PanelField, TableColumn } from "../../panels/types";
-import { useElementSize } from "../../panels/useElementSize";
 import { KEYS_SLOT, KeysInText } from "../../shortcuts/Keys";
 import { matchesShortcut, shortcutAria, shortcutText } from "../../shortcuts/registry";
 import { errorText } from "../admin/errors";
@@ -96,6 +96,7 @@ import { type Analysis, templateParameters } from "../analyses/api";
 import type { LinkedQueries } from "../analyses/LinkedQueries";
 import { PanelCopyPicker, type PanelStart, PanelStartChoice } from "../analyses/PanelSources";
 import { datasourcesQuery, kindsQuery, preferredSource, sourceAccess } from "../datasources/api";
+import { preloadCodeEditor } from "../datasources/editors/CodeEditor";
 import type { PreviewRun } from "../datasources/editors/MongoQueryEditor";
 import { QueryEditor } from "../datasources/editors/QueryEditor";
 import { heldOf } from "../datasources/heldResults";
@@ -126,6 +127,7 @@ import {
   panelDistribution,
   usePanelResults,
 } from "./usePanelResults";
+import { useQuietHeight } from "./useQuietHeight";
 import "./panelEditor.css";
 import { isInsideSelectPopup, Select } from "../../components/Select";
 import { isPhone, usePhone } from "../../styles/breakpoints";
@@ -171,6 +173,8 @@ interface PanelEditorProps {
   panel: PanelModel;
   /** The dashboard's panel, when `panel` was kept from a reload; changes count against it. */
   original?: PanelModel | undefined;
+  /** The panel as a save stored it while the editor stayed open: changes count against it now. */
+  savedAs?: PanelModel | undefined;
   /** Bumped by the dashboard's Refresh: the preview runs again. */
   refresh?: number;
   /** The dashboard's time range and refresh controls, shown in the editor's bar. */
@@ -290,6 +294,12 @@ const INTERPLAY_EDITOR = pieceSource<InterplayEditorProps>(() =>
   }),
 );
 
+/** Starts loading the parts of the editor that come apart from the page, before it opens. */
+export function preloadPanelEditor(): void {
+  void preloadCodeEditor()?.catch(() => undefined);
+  preloadPiece(INTERPLAY_EDITOR);
+}
+
 /**
  * The interplay editor, drawn directly when its code is here (the panel editor fetches it as it
  * opens, together with the panel's own plugin) and through a lazy piece otherwise. The choice is
@@ -333,6 +343,7 @@ export function PanelEditor({
   pickerOpen = false,
   panel: initial,
   original,
+  savedAs,
   refresh = 0,
   toolbar,
   variablesBar,
@@ -362,7 +373,8 @@ export function PanelEditor({
   // Panels saved before the field options existed move their old options to the new place.
   const [opened] = useState(() => upgradePanel(initial));
   // What "changed" is measured against: the dashboard's panel, also after a reload.
-  const [baseline] = useState(() => (original === undefined ? opened : upgradePanel(original)));
+  const [first] = useState(() => (original === undefined ? opened : upgradePanel(original)));
+  const baseline = savedAs ?? first;
   // The preview as a plain table of what the queries return.
   const [tableView, setTableView] = useState(false);
   // The look: everything but the queries and steps, whose copies in it are not read.
@@ -1005,6 +1017,7 @@ export function PanelEditor({
         openLayerCount() === 0
       ) {
         event.preventDefault();
+        settleNumberDrafts();
         backRef.current();
       }
     };
@@ -1026,6 +1039,8 @@ export function PanelEditor({
       }
       event.preventDefault();
       if (!event.repeat && openLayerCount() === 0) {
+        // The focus may still be in a number field whose number waits for it to be left.
+        settleNumberDrafts();
         saveFromView.current?.();
       }
     };
@@ -1535,7 +1550,7 @@ function EditorSplits({
   const ref = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<EditorLayout>(() => readEditorLayout(userId));
-  const { height } = useElementSize(mainRef);
+  const height = useQuietHeight(mainRef);
   const previewMax = Math.max(PREVIEW_MIN, height - LOWER_MIN);
   const previewHeight = Math.min(Math.max(layout.preview ?? height / 2, PREVIEW_MIN), previewMax);
   const optionsWidth = layout.options ?? OPTIONS_DEFAULT;

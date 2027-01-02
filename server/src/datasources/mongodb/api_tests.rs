@@ -736,3 +736,83 @@ async fn distributions_append_reading_stages_to_the_query() {
     assert_eq!(sent_with(&fake, "$facet").len(), before);
     t.finish().await;
 }
+
+/// A dashboard's selection in a MongoDB panel: a field its documents show, and a released one the
+/// collection must have.
+#[tokio::test]
+async fn a_panel_follows_a_selection_by_fields_the_collection_has() {
+    let fake = fake(Behaviour::default()).await;
+    let t = T::new().await;
+    let id = t.create_ok(settings(&fake)).await;
+    let req = Request::builder()
+        .method(Method::PATCH)
+        .uri("/api/admin/settings/cross_filter.enabled")
+        .header(header::HOST, "kalzit.test")
+        .header(header::COOKIE, &t.cookie)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({ "value": true, "version": 0 }).to_string()))
+        .unwrap();
+    assert_eq!(t.app.clone().oneshot(req).await.unwrap().status(), StatusCode::OK);
+    let panel = |id: &str, y: u32, query: Value, source: &str| {
+        json!({ "id": id, "type": "table", "title": id, "grid": { "x": 0, "y": y, "w": 12, "h": 8 },
+                "targets": [{ "refId": "A", "datasourceId": source, "query": query }] })
+    };
+    let find = json!({ "collection": "orders", "filter": "{\"n\": {\"$gte\": 1}}" });
+    let grouped = json!({ "collection": "orders", "pipeline": "[{\"$group\": {\"_id\": \"$n\"}}]" });
+    let follows = json!([{ "field": "betrag" }, { "field": "gibtesnicht" }, { "field": "$where" }]);
+    let (status, dashboard) = t
+        .send(
+            Method::POST,
+            "/dashboards",
+            Some(json!({
+                "model": { "schemaVersion": 2, "title": "Bestellungen", "timeRange": { "from": "now-6h", "to": "now" },
+                           "panels": [panel("p1", 0, find, &id), panel("p2", 8, grouped, &id)] },
+                "selection": { "panels": { "p1": { "follows": [] }, "p2": { "follows": follows } } }
+            })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{dashboard}");
+    let (_, viewer) = t.member("vera", "viewer").await;
+    let run = async |panel: &str, key: &str, values: Value| {
+        let filters = match key {
+            "" => json!([]),
+            _ => json!([{ "key": key, "operator": "in", "value": "", "values": values }]),
+        };
+        let route = format!("/dashboards/{}/panels/{panel}/query", dashboard["id"].as_str().unwrap());
+        let range = json!({ "from": 1_700_000_000_000_i64, "to": 1_800_000_000_000_i64 });
+        let (status, body) = t.send_as(&viewer, &route, json!({ "timeRange": range, "filters": filters })).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let answer = body["results"]["A"].clone();
+        assert!(answer["result"]["documents"].is_object(), "{answer}");
+        let outcome = answer["selection"]["filters"][0].clone();
+        (outcome["status"].as_str().unwrap_or("").to_string(), outcome["reason"].as_str().unwrap_or("").to_string())
+    };
+    let refused = |reason: &str| ("not_applied".to_string(), reason.to_string());
+    let applied = ("applied".to_string(), String::new());
+
+    run("p1", "", json!([])).await;
+    assert_eq!(run("p1", "n", json!(["2", "{\"$gt\": 0}"])).await, applied);
+    let sent = sent_with(&fake, "\"$in\"").pop().expect("the filter reached the server");
+    let text = Bson::Document(sent).into_relaxed_extjson().to_string();
+    assert!(
+        text.contains("\"$gte\"") && text.contains("{\\\"$gt\\\": 0}"),
+        "beside the stored filter, as text: {text}"
+    );
+    assert_eq!(run("p1", "geheim", json!(["2"])).await, refused("selection.field_not_shown"));
+
+    // Released: the grouped result does not show the field, the collection has it or not.
+    assert_eq!(run("p2", "betrag", json!(["2.50"])).await, applied);
+    let sent = sent_with(&fake, "$group").pop().unwrap();
+    assert_eq!(stage_names(&sent)[..2], ["$match", "$group"], "{sent}");
+    let looked = sent_with(&fake, "$exists").len();
+    for _ in 0..2 {
+        assert_eq!(run("p2", "gibtesnicht", json!(["1"])).await, refused("mongodb.filter_unmapped"));
+    }
+    assert_eq!(sent_with(&fake, "$exists").len(), looked + 1, "asked once in a while");
+    assert_eq!(run("p2", "$where", json!(["1"])).await, refused("mongodb.filter_key"));
+    assert!(sent_with(&fake, "$where").is_empty());
+    for name in fake.command_names() {
+        assert!(!WRITE_COMMANDS.contains(&name.as_str()), "{name}");
+    }
+    t.finish().await;
+}

@@ -91,6 +91,7 @@ export function TracePanel({ traces = [], frames, options, title }: PanelProps<T
     }
     return (
       <EmptyState
+        compact
         icon="search"
         title={t("traces.empty.title")}
         actions={

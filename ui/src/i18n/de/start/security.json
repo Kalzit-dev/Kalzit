@@ -1,10 +1,11 @@
 {
+  "security.factor.confirm": "Bestätigen",
+  "security.dialog.confirmTitle": "Mit dem zweiten Faktor bestätigen",
   "security.factor.passkey": "Mit Passkey bestätigen",
   "security.factor.passkeyWaiting": "Warte auf deinen Passkey…",
   "security.factor.or": "oder Code aus der Authenticator-App",
   "security.factor.appFirst": "oder unten mit Passkey bestätigen",
   "security.factor.code": "Sechsstelliger Code",
-  "security.factor.confirm": "Bestätigen",
   "security.factor.useRecovery": "Wiederherstellungscode verwenden",
   "security.factor.recovery": "Wiederherstellungscode",
   "security.factor.recoveryHint": "Format xxxx-xxxx-xxxx-xxxx. Jeder Code gilt genau einmal.",
@@ -33,6 +34,5 @@
   "security.totp.qrLabel": "QR-Code des Schlüssels",
   "security.dialog.cancel": "Abbrechen",
   "security.dialog.confirmFirst": "Bestätige zuerst mit deinem zweiten Faktor.",
-  "security.dialog.confirmTitle": "Mit dem zweiten Faktor bestätigen",
   "security.dialog.settingText": "Wer einen zweiten Faktor braucht und welche Methoden Personen einrichten dürfen, ändert sich für alle auf einmal; deshalb fragt Kalzit zuerst nach deinem eigenen zweiten Faktor."
 }

@@ -8,13 +8,13 @@ import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { useCombobox } from "../../components/useCombobox";
 import { useI18n } from "../../i18n/i18n";
+import { SEARCH_DELAY_MS } from "../../lib/searchDelay";
 import { relativeTime } from "../../shell/startData";
 import { errorMessage } from "../dashboards/ui/errors";
 import { ANALYSES_KEY, type Analysis, fetchAnalyses } from "./api";
 import "../dashboards/ui/shared.css";
 import "./analyses.css";
 
-const SEARCH_DELAY_MS = 150;
 const OPEN_LIMIT = 20;
 
 /**

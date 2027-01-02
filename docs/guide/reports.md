@@ -163,7 +163,8 @@ By default reports go to members only. Organization admins turn on
 public address (`server.public_url`). Add members by their account. A member's address follows the
 rules for members at every run; when it stops being theirs, take it off the report and add it again
 if it should get the report as an outside address. A run shows how many recipients were left out, not
-who or why. Mails to outside addresses contain no link into Kalzit apart from a
+who or why. Members find a button to the dashboard in the mail when the server has a public address.
+Mails to outside addresses contain no link into Kalzit apart from a
 one-click unsubscribe (the link at the bottom and the unsubscribe button of mail programs). After
 unsubscribing, the address is left out of that report's runs. Unsubscribe links keep working after
 the secrets key is rotated.

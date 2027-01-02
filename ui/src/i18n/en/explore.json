@@ -21,6 +21,7 @@
   "explore.queries.hidden": "Data source not available to you",
   "explore.queries.staysOne": "{names} stays as it is when you save.",
   "explore.queries.staysMany": "{names} stay as they are when you save.",
+  "explore.refreshing": "Refreshing the result…",
   "explore.result": "Result",
   "explore.tab.logs": "Logs",
   "explore.tab.result": "Result",

@@ -518,7 +518,6 @@
     "features/provisioning/provisioning.css .prov-json { resize }",
     "features/reports/reports.css .report-banner > .icon { color }",
     "features/security/security.css .security-remove.button--ghost { color }",
-    "features/settings/settings.css .settings-textarea { resize }",
     "features/settings/settings075.css .s75-answer .icon { color }",
     "features/settings/settings075.css .s75-answer--ok .icon { color }",
     "features/settings/settings075.css .s75-checks .icon { color }",

@@ -13,17 +13,27 @@ import {
   remapSources,
   suggestMapping,
 } from "./exportImport";
-import { layoutSections, moveRow, panelValues, placeInSection, sectionBottom } from "./layout";
+import {
+  layoutSections,
+  moveRow,
+  panelValues,
+  placeInSection,
+  putBack,
+  sectionBottom,
+} from "./layout";
 import { fillVariables, isAllowedUrl, linkHref } from "./links";
 import {
+  ALL_VALUE,
+  cleanVariable,
   type DashboardModel,
   emptyModel,
   type PanelModel,
   parseModel,
   SCHEMA_VERSION,
+  type VariableModel,
 } from "./model";
 import { isTimeFrom, isTimeShift, panelRange, timeNote } from "./panelTime";
-import { optionValue } from "./Variables";
+import { carriedVariables, optionValue } from "./Variables";
 
 /** `${name}` as a link writes it. */
 const ref = (name: string) => ["$", "{", name, "}"].join("");
@@ -41,6 +51,89 @@ function panel(id: string, extra: Partial<PanelModel> = {}): PanelModel {
     ...extra,
   };
 }
+
+describe("putting panels back after Undo", () => {
+  const at = (id: string, y: number, x = 0) => panel(id, { grid: { x, y, w: 12, h: 4 } });
+  const before = [at("a", 0), at("b", 4), at("c", 8)];
+  // A copy of "a" came between and pushed the others down.
+  const after = [at("a", 0), at("b", 8), at("c", 12), at("copy", 4)];
+  const places = (panels: PanelModel[]) => panels.map((p) => [p.id, p.grid.x, p.grid.y]);
+
+  it("gives every pushed panel its old place", () => {
+    expect(putBack(after.slice(0, 3), before, after)).toEqual(before);
+  });
+
+  it("leaves a panel arranged since where it is, and others off its place", () => {
+    const now = [at("a", 0), at("b", 8), at("c", 4)];
+    // "c" was moved to where "b" stood: "b" has no old place to go back to.
+    expect(places(putBack(now, before, after))).toEqual([
+      ["a", 0, 0],
+      ["b", 0, 8],
+      ["c", 0, 4],
+    ]);
+  });
+});
+
+describe("values carried over to changed variables", () => {
+  it("keeps what a variable still takes, and starts anew where it does not", () => {
+    const custom = { type: "custom", options: ["gamma", "delta"] } as const;
+    expect(
+      carriedVariables(
+        [
+          { name: "stage", ...custom },
+          { name: "kept", ...custom },
+          { name: "several", ...custom, multi: true },
+          { name: "none", ...custom, multi: true },
+          { name: "text", type: "textbox", current: "start" },
+          { name: "step", type: "interval", options: ["1m", "5m"] },
+          { name: "gone", type: "interval", options: ["1m", "5m"] },
+          { name: "fixed", type: "constant", current: "new" },
+        ],
+        {
+          stage: "alpha",
+          kept: "delta",
+          several: ["alpha", "delta"],
+          none: [],
+          text: "",
+          step: "5m",
+          gone: "1h",
+          fixed: "old",
+          removed: "x",
+        },
+      ),
+    ).toEqual({
+      stage: "gamma",
+      kept: "delta",
+      several: ["delta"],
+      none: [],
+      text: "",
+      step: "5m",
+      gone: "1m",
+      fixed: "new",
+    });
+  });
+});
+
+describe("a stored value after the fixed values changed", () => {
+  const stage: VariableModel = { name: "stage", type: "custom", options: ["gamma", "delta"] };
+  const several: VariableModel = { ...stage, multi: true };
+
+  it("is dropped when it is no choice any more, on opening and on saving", () => {
+    expect(carriedVariables([{ ...stage, current: "alpha" }], {})).toEqual({ stage: "gamma" });
+    expect(cleanVariable({ ...stage, current: "alpha" })).toEqual(stage);
+    expect(cleanVariable({ ...several, current: ["alpha", "delta"] }).current).toEqual(["delta"]);
+  });
+
+  it("stays when the variable takes it", () => {
+    for (const variable of [
+      { ...stage, current: "delta" },
+      { ...stage, current: "typed", allowCustom: true },
+      { ...several, current: [ALL_VALUE], includeAll: true },
+    ]) {
+      expect(cleanVariable(variable).current).toEqual(variable.current);
+    }
+  });
+});
 
 describe("model version 2", () => {
   it("keeps the new parts and leaves them out when empty", () => {

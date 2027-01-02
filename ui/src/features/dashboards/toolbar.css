@@ -225,8 +225,23 @@
       display: contents;
     }
 
-    .dash-toolbar--panel .dash-toolbar__start:has(> .player) {
+    /* A playlist's buttons take a line of their own below it, as under the dashboard's row. */
+    .dash-toolbar--panel:has(.player) {
       flex-wrap: wrap;
+    }
+
+    .dash-toolbar--panel .dash-toolbar__start:has(> .player) {
+      display: contents;
+    }
+
+    .dash-toolbar--panel .player {
+      flex: 1 1 100%;
+      order: 1;
+    }
+
+    /* From nothing up to the room the others leave, so the range never wraps them away. */
+    .dash-toolbar--panel:has(.player) .tip-anchor:has(.time-picker__button) {
+      flex-basis: 0;
     }
 
     .dash-toolbar__filter {

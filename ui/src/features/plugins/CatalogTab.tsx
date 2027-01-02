@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type FormEvent, Fragment, type ReactNode, useDeferredValue, useId, useState } from "react";
+import {
+  type FormEvent,
+  Fragment,
+  type ReactNode,
+  useDeferredValue,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { Dialog } from "../../components/Dialog";
@@ -312,15 +321,25 @@ interface Change {
   version: number;
   /** The value Undo goes back to. */
   undoValue: unknown;
+  /** The change is the Undo of another. */
+  undo?: boolean;
+}
+
+interface ChangeHooks {
+  /** Told of every change that starts, went through or failed, an Undo included. */
+  onStart: (change: Change) => void;
+  onSaved: (change: Change, version: number) => void;
+  onFailed: (change: Change, error: Error) => void;
 }
 
 /** Changes one catalog setting at once, with Undo in the toast. */
-function useSettingChange() {
+function useSettingChange(hooks?: ChangeHooks) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: ({ key, value, version }: Change) =>
       updateServerSetting(CATALOG_SETTING_KEYS[key], value, version),
+    onMutate: (change) => hooks?.onStart(change),
     onSuccess: (setting, change) => {
       void queryClient.invalidateQueries({ queryKey: catalogKeys.all });
       const message: MessageKey =
@@ -343,12 +362,15 @@ function useSettingChange() {
             value: change.undoValue,
             version: setting.version,
             undoValue: change.value,
+            undo: true,
           }),
       });
+      hooks?.onSaved(change, setting.version);
     },
-    onError: (error) => {
+    onError: (error, change) => {
       void queryClient.invalidateQueries({ queryKey: catalogKeys.all });
       showToast({ message: errorMessage(t, error), error: true });
+      hooks?.onFailed(change, error);
     },
   });
   return mutation;
@@ -369,28 +391,73 @@ function SettingsCard({
   const { t } = useI18n();
   const urlId = useId();
   const hoursId = useId();
-  const change = useSettingChange();
   const { url, refreshHours } = view.settings;
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? url.value;
-  const urlError = change.error !== null && change.variables?.key === "url" ? change.error : null;
+  // Whether an address is on its way, an Undo's too, whatever else is saved meanwhile.
+  const sending = useRef(false);
+  // What was entered meanwhile: it goes out on the version stored then.
+  const waiting = useRef<string | null>(null);
+
+  function sendUrl(value: string, version: number, undoValue: unknown) {
+    change.mutate({ key: "url", value, version, undoValue });
+  }
+
+  /** The address is settled: sends the one entered meanwhile, if it is another. */
+  function sendWaiting(settled: unknown, version: number, undoValue: unknown) {
+    sending.current = false;
+    const next = waiting.current;
+    waiting.current = null;
+    if (next !== null && next !== settled) {
+      sendUrl(next, version, undoValue);
+    }
+  }
+
+  const change = useSettingChange({
+    onStart: ({ key }) => {
+      if (key === "url") {
+        sending.current = true;
+      }
+    },
+    onSaved: ({ key, value, undo }, version) => {
+      if (key !== "url") {
+        return;
+      }
+      // Not what was typed since.
+      setDraft((current) => (current?.trim() === value ? null : current));
+      if (undo !== true) {
+        onChanged(view.state !== "off" && value !== "");
+      }
+      sendWaiting(value, version, value);
+    },
+    onFailed: ({ key, value, version, undoValue }, error) => {
+      if (key !== "url") {
+        return;
+      }
+      // A refused address changed nothing, so the one entered after it can still go out.
+      if (!isApiError(error, "validation")) {
+        waiting.current = null;
+      }
+      sendWaiting(value, version, undoValue);
+    },
+  });
+  // Only a refused address is an error of the field; anything else is said in the toast alone.
+  const urlError =
+    change.variables?.key === "url" && isApiError(change.error, "validation") ? change.error : null;
 
   function saveUrl(event?: FormEvent) {
     event?.preventDefault();
     const value = shown.trim();
+    // Enter sends the address and leaving the field asks again: once is enough.
+    if (sending.current) {
+      waiting.current = value;
+      return;
+    }
     if (value === url.value) {
       setDraft(null);
       return;
     }
-    change.mutate(
-      { key: "url", value, version: url.version, undoValue: url.value },
-      {
-        onSuccess: () => {
-          setDraft(null);
-          onChanged(view.state !== "off" && value !== "");
-        },
-      },
-    );
+    sendUrl(value, url.version, url.value);
   }
 
   return (

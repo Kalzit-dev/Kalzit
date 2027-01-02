@@ -343,6 +343,8 @@
   "ai.chat.historyLeadNone": "Nur für dich sichtbar. Chats werden nicht aufbewahrt.",
   "ai.chat.search": "Chats durchsuchen",
   "ai.chat.column.chat": "Unterhaltung",
+  "ai.chat.column.updated": "Geändert",
+  "ai.chat.column.sources": "Datenquellen",
   "ai.chat.column.deletedIn": "Gelöscht in",
   "ai.chat.column.select": "Auswahl",
   "ai.chat.column.actions": "Aktionen",

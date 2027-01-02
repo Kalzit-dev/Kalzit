@@ -99,6 +99,23 @@ after 12 hours (instead of the server's usual session lifetime).
 
 ![The second sign-in step, Confirm it's you: the six-digit code of the authenticator app and the link to use a recovery code instead](../screenshots/two-factor-sign-in-dark.png)
 
+## When signing in does not work (administrators)
+
+The sign-in page always keeps one way in: Kalzit refuses a change that would take the last one off it.
+If you still cannot use the page, for example because a provider is down, you have three ways back:
+
+1. Open `/anmelden/lokal` on your server, for example `https://kalzit.example.com/anmelden/lokal`. It
+   is the password form for local accounts, always in the standard look. While password sign-in is
+   off, only the break-glass admin gets in there.
+2. Run `kalzit signin-page reset` on the server. It puts the design, the texts and the sign-in methods
+   of the page back to the standard. You do not have to sign in, and the server can keep running; it
+   follows within 30 seconds. The background picture is kept, and you can restore it later.
+3. Set `KALZIT_SIGNIN_PAGE=default` in the server's environment and restart it. Kalzit then ignores
+   the settings of the page but keeps them. Remove the variable when you are done, and always before
+   you go back to version 0.9.1 or earlier: those do not start with it.
+
+The audit log shows the reset and every start with the variable.
+
 ## Requiring a second factor (administrators)
 
 Server administrators set the rule for the whole server under **Administration > Server > Sign-in**:

@@ -181,6 +181,11 @@ async fn patch(
         .await
         .map_err(|e| e.with_field("value"))?;
     crate::ai::service::check_switch(state, org_id, key, &body.value).await?;
+    if org_id.is_none() {
+        crate::sign_in_page::check_change(state, &[(def.key, Some(&body.value))])
+            .await
+            .map_err(|e| e.with_field("value"))?;
+    }
     let conflict = |e: Effective| ApiError::version_conflict(json!(view(def, e)));
     if body.version != before.version {
         return Err(conflict(before));
@@ -519,6 +524,11 @@ async fn batch(
         }
         stale |= before.version != change.version;
         checked.push((def, change));
+    }
+    if org_id.is_none() {
+        // Together, since one of them may only fit with another one of the batch.
+        let changes: Vec<_> = checked.iter().map(|(def, change)| (def.key, change.value.as_ref())).collect();
+        crate::sign_in_page::check_change(state, &changes).await.map_err(|e| e.with_field("changes"))?;
     }
     let conflict = async |state: &AppState| -> ApiResult<ApiError> {
         let mut items = Vec::new();

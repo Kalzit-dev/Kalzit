@@ -6,7 +6,7 @@ import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
-import { Page } from "../../components/Page";
+import { Page, type PageWidth } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
@@ -143,6 +143,7 @@ export function ReportsFrame({
   crumbs,
   actions,
   back,
+  width = "content",
   children,
 }: {
   title: string;
@@ -150,6 +151,8 @@ export function ReportsFrame({
   crumbs: readonly Crumb[];
   /** A `BackLink` over the title. */
   back?: ReactNode;
+  /** `full` for the lists; the editor and the preview keep their width until they move too. */
+  width?: PageWidth;
   actions?: ReactNode;
   children: ReactNode;
 }) {
@@ -158,7 +161,7 @@ export function ReportsFrame({
   const orgLoad = useOrgLoadFailure();
   if (permissions.loaded && !permissions.has("reports:read")) {
     return (
-      <Page title={t("reports.title")}>
+      <Page title={t("reports.title")} width={width}>
         <Breadcrumbs crumbs={[{ label: t("reports.title") }]} />
         {orgLoad.failed ? (
           <OrgUnavailable onRetry={orgLoad.retry} />
@@ -171,7 +174,7 @@ export function ReportsFrame({
     );
   }
   return (
-    <Page title={title} back={back} {...(lead === undefined ? {} : { lead })}>
+    <Page title={title} back={back} width={width} {...(lead === undefined ? {} : { lead })}>
       <Breadcrumbs crumbs={crumbs} />
       {actions}
       {/* The page's blocks, one step apart (reports.css). */}

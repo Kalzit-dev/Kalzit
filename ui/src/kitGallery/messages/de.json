@@ -170,6 +170,7 @@
   "kitGallery.showAToast": "Hinweis anzeigen",
   "kitGallery.showAnError": "Fehler anzeigen",
   "kitGallery.noDashboardsYet": "Noch keine Dashboards",
+  "kitGallery.noTraces": "Keine Traces",
   "kitGallery.newDashboard": "Neues Dashboard",
   "kitGallery.dashboardsCollectPanelsThat": "Dashboards sammeln Panels, die deine Daten zeigen.",
   "kitGallery.dataAndLists": "Daten und Listen",
@@ -377,6 +378,8 @@
   "kitGallery.valuesAndSorting": "Werte und Sortierung",
   "kitGallery.legendsAndSliders": "Legenden, Schieberegler und Zahlen",
   "kitGallery.hideOrShow": "Ein- oder ausblenden",
+  "kitGallery.focusPoint": "Schwerpunkt",
+  "kitGallery.noticeStrip": "Meldung als Streifen",
   "kitGallery.pointInTime": "Stand",
   "kitGallery.less": "Eins weniger",
   "kitGallery.oneMore": "Eins mehr",
@@ -455,6 +458,7 @@
   "kitGallery.newAnswer": "Neue Antwort",
   "kitGallery.sources": "Quellen",
   "kitGallery.oneSourceAtMost": "Höchstens eine Quelle.",
+  "kitGallery.moreFor": "Mehr zu",
   "kitGallery.moreSources": "Mehr Quellen",
   "kitGallery.twoSources": "2 Quellen",
   "kitGallery.theOnlySource": "Die einzige Quelle",
@@ -500,5 +504,10 @@
   "kitGallery.openedByHover": "Vom Zeiger geöffnet",
   "kitGallery.theFocusStays": "Der Fokus bleibt, wo er ist, bis du die Schaltfläche drückst.",
   "kitGallery.openTheRow": "Zeile aufklappen",
-  "kitGallery.closeTheRow": "Zeile zuklappen"
+  "kitGallery.closeTheRow": "Zeile zuklappen",
+  "kitGallery.wideLists": "Listen über die ganze Breite",
+  "kitGallery.stepSources": "Verbinde zuerst, woher die Daten kommen.",
+  "kitGallery.stepPanels": "Zeige die Daten als Diagramm, Tabelle oder Graph.",
+  "kitGallery.stepMembers": "Teile das Dashboard mit deinem Team.",
+  "kitGallery.firstDashboard": "Lege dein erstes Dashboard an"
 }

@@ -7,10 +7,11 @@ use serde::{Deserialize, Serialize};
 
 use super::eval::{Event, Labels};
 use super::message::{
-    self, Instance, Links, Message, Organization, RuleInfo, event_word, instance_detail, instance_line, plain_labels,
+    self, Instance, Links, Message, Organization, RuleInfo, event_word, instance_detail, instance_line, instance_row,
+    instance_table, plain_labels,
 };
 use crate::mail::message::Content;
-use crate::mail::templates::{self, Lang};
+use crate::mail::templates::{self, Brand, Details, Lang, Mail, Tone};
 
 /// The webhook payload's version of a group's message.
 pub const VERSION: u32 = 2;
@@ -212,20 +213,29 @@ impl GroupMessage {
         self.alerts.len() + self.omitted_alerts
     }
 
-    /// "[Feuert] 3 Instanzen · Lager-API Latenz p95 · MouseWerk", "[Eskaliert, Stufe 1] …".
-    pub fn subject(&self, lang: Lang) -> String {
-        let word = match (self.group.kind, lang) {
+    /// "Feuert", "Eskaliert, Stufe 1".
+    fn state(&self, lang: Lang) -> String {
+        match (self.group.kind, lang) {
             (Kind::Escalation, Lang::De) => format!("Eskaliert, Stufe {}", self.group.level),
             (Kind::Escalation, Lang::En) => format!("Escalated, step {}", self.group.level),
             _ => event_word(&self.event, lang).to_string(),
-        };
-        let count = match (self.total(), lang) {
+        }
+    }
+
+    /// "3 Instanzen".
+    fn count(&self, lang: Lang) -> String {
+        match (self.total(), lang) {
             (1, Lang::De) => "1 Instanz".to_string(),
             (n, Lang::De) => format!("{n} Instanzen"),
             (1, Lang::En) => "1 instance".to_string(),
             (n, Lang::En) => format!("{n} instances"),
-        };
-        format!("[{word}] {count} · {} · {}", self.group_name(), self.organization.name)
+        }
+    }
+
+    /// "[Feuert] 3 Instanzen · Lager-API Latenz p95 · MouseWerk", "[Eskaliert, Stufe 1] …".
+    pub fn subject(&self, lang: Lang) -> String {
+        let (state, count) = (self.state(lang), self.count(lang));
+        format!("[{state}] {count} · {} · {}", self.group_name(), self.organization.name)
     }
 
     /// The group in short: the values of its labels, or its policy's name.
@@ -300,63 +310,127 @@ impl GroupMessage {
         out.into_iter().map(|(h, a)| (h.to_string(), a)).collect()
     }
 
-    /// The mail in `lang`; times in `zone`, `host` names the sender.
-    pub fn mail(&self, lang: Lang, zone: Option<&str>, host: &str) -> Content {
+    /// The mail in `lang` (board Mails.dc.html, frame 11); times in `zone`. `contact` is the
+    /// contact point's name, which tells people why they get it.
+    pub fn mail(&self, lang: Lang, zone: Option<&str>, brand: &Brand, contact: Option<&str>) -> Content {
         let de = lang == Lang::De;
-        let mut paragraphs = vec![self.context_line(lang, zone)];
-        for (heading, alerts) in self.sections(lang) {
-            paragraphs.push(format!("{}:", heading));
-            for a in alerts {
-                paragraphs.push(format!("{} · {}", a.rule.name, instance_line(&a.rule, &a.instance, lang, zone)));
-            }
-        }
-        if self.omitted_alerts > 0 {
-            paragraphs.push(match lang {
-                Lang::De => format!("Und {} weitere.", self.omitted_alerts),
-                Lang::En => format!("And {} more.", self.omitted_alerts),
-            });
-        }
+        let word = |de_word: &str, en_word: &str| if de { de_word.to_string() } else { en_word.to_string() };
+        let escalated = self.group.kind == Kind::Escalation;
+        let (level, count) = (self.group.level, self.count(lang));
+        let labels = plain_labels(&self.group.labels);
+        let heading = match (escalated, labels.is_empty(), lang) {
+            (true, _, Lang::De) => format!("Stufe {level}: bisher hat niemand reagiert"),
+            (true, _, Lang::En) => format!("Step {level}: nobody has reacted so far"),
+            (false, false, Lang::De) => format!("{count} in der Gruppe {labels}"),
+            (false, false, Lang::En) => format!("{count} in the group {labels}"),
+            (false, true, Lang::De) => format!("{count} in der Richtlinie {}", self.group.policy.name),
+            (false, true, Lang::En) => format!("{count} in the policy {}", self.group.policy.name),
+        };
+        let tables = self
+            .sections(lang)
+            .into_iter()
+            .map(|(heading, alerts)| {
+                let rows = alerts
+                    .iter()
+                    .map(|a| {
+                        let (rule, i) = (&a.rule, &a.instance);
+                        let (over, who) = if i.labels.is_empty() {
+                            (None, rule.name.clone())
+                        } else {
+                            (Some(rule.name.clone()), plain_labels(&i.labels))
+                        };
+                        let text = format!("{} · {}", rule.name, instance_line(rule, i, lang, zone));
+                        let mut row = instance_row(who, text, i, lang, zone, self.sent_at);
+                        row.over = over;
+                        // The rules of a group have conditions of their own.
+                        row.more.push(format!("{}: {}", word("Bedingung", "Condition"), message::limit(rule, lang)));
+                        row
+                    })
+                    .collect();
+                let ended = alerts.iter().all(|a| a.instance.event == Event::Resolved);
+                instance_table(Some(heading), &word("Regel · Instanz", "Rule · instance"), ended, rows, lang)
+            })
+            .collect();
+        let after = match (self.omitted_alerts, lang) {
+            (0, _) => Vec::new(),
+            (n, Lang::De) => vec![format!("Und {n} weitere.")],
+            (n, Lang::En) => vec![format!("And {n} more.")],
+        };
+        // The one button leads to the rule when there is one, else to all alerts.
+        let all = self.links.alerts.clone().map(|url| (word("Alle anzeigen", "Show all"), url));
+        let mut button = all.clone();
         let mut links = Vec::new();
         if let Some(single) = self.single_rule() {
             if let Some(url) = &single.links.rule {
-                links.push(format!("{}: {url}", if de { "Regel öffnen" } else { "Open rule" }));
+                button = Some((word("Regel öffnen", "Open rule"), url.clone()));
+                links.extend(all.filter(|_| self.omitted_alerts > 0));
             }
-            if let Some(url) = &single.links.panel {
-                links.push(format!("{}: {url}", if de { "Panel öffnen" } else { "Open panel" }));
-            }
-            if let Some(url) = &single.rule.runbook_url {
-                links.push(format!("{}: {url}", if de { "Anleitung" } else { "Runbook" }));
-            }
+            links.extend(single.links.panel.clone().map(|url| (word("Panel öffnen", "Open panel"), url)));
+            links.extend(single.rule.runbook_url.clone().map(|url| (word("Anleitung", "Runbook"), url)));
         }
-        if let Some(url) = &self.links.silence {
-            links.push(format!("{}: {url}", if de { "Gruppe stummschalten" } else { "Silence group" }));
-        }
-        if self.omitted_alerts > 0
-            && let Some(url) = &self.links.alerts
-        {
-            links.push(format!("{}: {url}", if de { "Alle anzeigen" } else { "Show all" }));
-        }
-        paragraphs.extend(links);
-        if self.group.kind == Kind::Escalation {
-            paragraphs.push(match lang {
-                Lang::De => format!("Du bekommst diese Mail über die Eskalationsstufe {}.", self.group.level),
-                Lang::En => format!("You get this mail through escalation step {}.", self.group.level),
+        links.extend(self.links.silence.clone().map(|url| (word("Gruppe stummschalten", "Silence group"), url)));
+        let mut note = message::reduced_only(lang).to_string();
+        if self.omitted_alerts > 0 && self.links.alerts.is_some() {
+            note.push_str(&match lang {
+                Lang::De => {
+                    format!(" Höchstens {MAX_ALERTS} Instanzen stehen in der Mail; „Alle anzeigen“ zeigt den Rest.")
+                }
+                Lang::En => format!(" At most {MAX_ALERTS} instances are in the mail; \"Show all\" shows the rest."),
             });
         }
-        let footer = match lang {
-            Lang::De => format!(
-                "Gesendet von Kalzit ({host}). Nur reduzierte Werte, keine Zeilen, Dokumente oder Knoten aus dem \
-                 Ergebnis."
-            ),
-            Lang::En => {
-                format!("Sent by Kalzit ({host}). Reduced values only, no rows, documents or nodes of the result.")
-            }
-        };
-        Content {
-            text: templates::text(&paragraphs, None, &footer),
-            html: templates::html(&paragraphs, None, &footer),
-            images: Vec::new(),
+        if escalated && self.links.silence.is_some() {
+            let silence = word(
+                "Stummschalten gilt als Übernehmen: danach eskaliert die Gruppe nicht weiter. ",
+                "Silencing counts as taking over: after it the group does not escalate any further. ",
+            );
+            note.insert_str(0, &silence);
+        }
+        Mail {
+            lang,
             subject: self.subject(lang),
+            kind: if escalated {
+                word("Alerting · Eskalation", "Alerting · Escalation")
+            } else {
+                word("Alerting · Gruppe", "Alerting · Group")
+            },
+            heading,
+            paragraphs: vec![self.context_line(lang, zone)],
+            facts: Vec::new(),
+            button,
+            note: Some((String::new(), note)),
+            why: if escalated { self.why_escalated(contact, lang) } else { message::why(contact, lang) },
+            org: Some(self.organization.name.clone()),
+        }
+        .render_with(
+            brand,
+            &Details {
+                state: Some((if escalated { Tone::Warn } else { message::tone(&self.event) }, self.state(lang))),
+                tables,
+                after,
+                links,
+                ..Details::default()
+            },
+        )
+    }
+
+    /// Why somebody gets an escalation: the step, its policy and the contact point.
+    fn why_escalated(&self, contact: Option<&str>, lang: Lang) -> String {
+        let (level, policy) = (self.group.level, &self.group.policy.name);
+        match (contact, lang) {
+            (Some(name), Lang::De) => format!(
+                "Du bekommst diese Mail über die Eskalationsstufe {level} der Richtlinie „{policy}“, weil deine \
+                 Adresse im Kontaktpunkt „{name}“ steht."
+            ),
+            (None, Lang::De) => {
+                format!("Du bekommst diese Mail über die Eskalationsstufe {level} der Richtlinie „{policy}“.")
+            }
+            (Some(name), Lang::En) => format!(
+                "You get this mail through escalation step {level} of the policy \"{policy}\", because your address \
+                 is in the contact point \"{name}\"."
+            ),
+            (None, Lang::En) => {
+                format!("You get this mail through escalation step {level} of the policy \"{policy}\".")
+            }
         }
     }
 
@@ -466,10 +540,10 @@ impl Payload {
         }
     }
 
-    pub fn mail(&self, lang: Lang, zone: Option<&str>, host: &str) -> Content {
+    pub fn mail(&self, lang: Lang, zone: Option<&str>, brand: &Brand, contact: Option<&str>) -> Content {
         match self {
-            Payload::Rule(m) => m.mail(lang, zone, host),
-            Payload::Group(m) => m.mail(lang, zone, host),
+            Payload::Rule(m) => m.mail(lang, zone, brand, contact),
+            Payload::Group(m) => m.mail(lang, zone, brand, contact),
         }
     }
 
@@ -621,6 +695,7 @@ impl Digest {
 pub(crate) mod tests {
     use super::*;
     use crate::alerting::eval::State;
+    use crate::alerting::message::tests::flat;
     use crate::alerting::rule::{Condition, Reduce};
     use serde_json::json;
 
@@ -697,11 +772,14 @@ pub(crate) mod tests {
     #[test]
     fn group_mails_put_changes_first_and_name_the_group() {
         let m = sample();
-        let de = m.mail(Lang::De, Some("Europe/Berlin"), "kalzit.example");
+        let brand = Brand::kalzit("kalzit.example");
+        let de = m.mail(Lang::De, Some("Europe/Berlin"), &brand, Some("Bereitschaft"));
         assert_eq!(de.subject, "[Feuert] 3 Instanzen · Lager-API Latenz p95 · MouseWerk");
-        let text = de.text;
+        let text = flat(&de.text);
         assert!(
-            text.starts_with("Richtlinie Standard › Lager › Lager kritisch · Gruppe alertname=Lager-API Latenz p95")
+            text.contains(
+                "Feuert Richtlinie Standard › Lager › Lager kritisch · Gruppe alertname=Lager-API Latenz p95"
+            )
         );
         let new = text.find("Neu seit der letzten Nachricht:").unwrap();
         let still = text.find("Feuert weiter:").unwrap();
@@ -722,11 +800,45 @@ pub(crate) mod tests {
         escalated.group.level = 1;
         escalated.group.stage = "e1".into();
         escalated.event = "escalation".into();
-        let de = escalated.mail(Lang::De, None, "h");
+        let de = escalated.mail(Lang::De, None, &brand, Some("Leitung"));
         assert_eq!(de.subject, "[Eskaliert, Stufe 1] 3 Instanzen · Lager-API Latenz p95 · MouseWerk");
-        assert!(de.text.contains("Du bekommst diese Mail über die Eskalationsstufe 1."));
-        let en = escalated.mail(Lang::En, None, "h");
+        let why = "Du bekommst diese Mail über die Eskalationsstufe 1 der Richtlinie „Lager kritisch“, weil deine \
+                   Adresse im Kontaktpunkt „Leitung“ steht.";
+        assert!(flat(&de.text).contains(why), "{}", de.text);
+        assert!(de.html.contains(">Stufe 1: bisher hat niemand reagiert</h1>"), "{}", de.html);
+        assert!(de.html.contains(">Eskaliert, Stufe 1</td>") && de.html.contains(why), "{}", de.html);
+        let en = escalated.mail(Lang::En, None, &brand, None);
         assert_eq!(en.subject, "[Escalated, step 1] 3 instances · Lager-API Latenz p95 · MouseWerk");
+    }
+
+    /// Board Mails.dc.html, frame 11: the shared frame, a heading and a table per section, and
+    /// one button. At 20 long instances the HTML part stays below what Gmail cuts (102 KB).
+    #[test]
+    fn group_mails_have_the_shared_frame_and_a_table_per_section() {
+        let mut m = sample();
+        m.alerts.push(alert("r2", "lager-api-9", Event::Resolved, State::Ok, 0.4, true));
+        let brand = Brand::kalzit("kalzit.example");
+        let c = m.mail(Lang::De, Some("Europe/Berlin"), &brand, Some("Bereitschaft"));
+        assert!(c.html.contains("class=\"k-card\"") && c.html.contains("src=\"cid:mark@kalzit\""), "{}", c.html);
+        assert!(c.html.contains(">4 Instanzen in der Gruppe alertname=Lager-API Latenz p95</h1>"), "{}", c.html);
+        let at = |needle: &str| c.html.find(needle).unwrap_or_else(|| panic!("{needle}: {}", c.html));
+        assert!(at(">Neu seit der letzten Nachricht</h2>") < at(">Behoben</h2>"));
+        assert!(at(">Behoben</h2>") < at(">Feuert weiter</h2>"));
+        assert!(c.html.contains(">Lager-API Latenz p95<br><span class="), "{}", c.html);
+        assert!(c.html.contains(">instance=lager-api-3</span>"), "{}", c.html);
+        assert!(c.html.contains(">Bedingung: max &gt; 1,5</span>") && c.html.contains(">1,62</td>"), "{}", c.html);
+        // Two rules: the button shows all alerts; one rule: it opens the rule.
+        assert!(c.html.contains("class=\"k-btn\" href=\"https://kalzit.example/alerting\""), "{}", c.html);
+        let c = sample().mail(Lang::De, None, &brand, None);
+        assert!(c.html.contains("class=\"k-btn\" href=\"https://kalzit.example/alerting/rules/r\""), "{}", c.html);
+        assert_eq!(c.html.matches("class=\"k-btn\"").count(), 1);
+
+        let long = alert("r", &"n".repeat(200), Event::Firing, State::Firing, 1.6, true);
+        m.alerts = vec![long; MAX_ALERTS];
+        m.omitted_alerts = 12;
+        let c = m.mail(Lang::De, None, &brand, None);
+        assert!(c.html.contains("Und 12 weitere.") && c.html.contains("Höchstens 20 Instanzen"), "{}", c.html);
+        assert!(c.html.len() < 60 * 1024, "{} bytes", c.html.len());
     }
 
     /// Route table 19 (board Redesign089): the links of a group's message are addresses the UI
@@ -738,9 +850,10 @@ pub(crate) mod tests {
         let body: serde_json::Value = serde_json::from_slice(&m.webhook_body(256 * 1024)).unwrap();
         assert_eq!(body["links"]["alerts"], "https://kalzit.example/alerting");
         m.omitted_alerts = 4;
-        let de = m.mail(Lang::De, None, "kalzit.example").text;
-        let all = de.lines().find(|line| line.starts_with("Alle anzeigen"));
-        assert_eq!(all, Some("Alle anzeigen: https://kalzit.example/alerting"), "{de}");
+        let de = m.mail(Lang::De, None, &Brand::kalzit("kalzit.example"), None).text;
+        // The address stands alone on the line after its words.
+        let all = de.lines().skip_while(|line| *line != "Alle anzeigen:").nth(1);
+        assert_eq!(all, Some("https://kalzit.example/alerting"), "{de}");
         assert_eq!(GroupLinks::new(None, &Labels::new()), GroupLinks::default());
     }
 
