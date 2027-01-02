@@ -373,9 +373,27 @@ test("a narrow trace panel keeps room for its bars (CRAWL-9)", async ({ page }) 
       lane,
       over: ticks.some((box, i) => box.right > (ticks[i + 1]?.left ?? Number.POSITIVE_INFINITY)),
       sideways: el.scrollWidth - el.clientWidth,
+      // The word "Error" ends inside its cell, with some of the service's name before it.
+      flags: [...el.querySelectorAll(".trace-row__flag")].map((flag) => {
+        const cell = flag.parentElement?.getBoundingClientRect().right ?? 0;
+        const service = flag.parentElement?.querySelector(".trace-row__service");
+        return {
+          cut: Math.max(0, flag.getBoundingClientRect().right - cell),
+          service: service?.getBoundingClientRect().width ?? 0,
+        };
+      }),
+      head:
+        (el.querySelector(".trace-grid__label")?.getBoundingClientRect().height ?? 0) /
+        (el.querySelector(".trace-grid__head")?.getBoundingClientRect().height ?? 1),
     };
   });
   expect(room.lane / room.width, JSON.stringify(room)).toBeGreaterThan(0.2);
   expect(room.over, JSON.stringify(room)).toBe(false);
   expect(room.sideways, JSON.stringify(room)).toBeLessThanOrEqual(0);
+  expect(room.flags.length).toBeGreaterThan(0);
+  for (const flag of room.flags) {
+    expect(flag.cut, JSON.stringify(room)).toBeLessThan(1);
+    expect(flag.service, JSON.stringify(room)).toBeGreaterThan(24);
+  }
+  expect(room.head, JSON.stringify(room)).toBeLessThan(1);
 });
