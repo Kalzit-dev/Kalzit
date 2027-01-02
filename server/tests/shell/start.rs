@@ -777,7 +777,12 @@ async fn attention_has_one_kind_per_right(t: TestApp) {
         .await
         .unwrap();
     for (id, name, paused, states) in [
-        ("r1", "Fehlerrate", 0_i64, vec![("firing", now - hour), ("no_data", now - 2 * hour), ("firing", now - 3 * hour)]),
+        (
+            "r1",
+            "Fehlerrate",
+            0_i64,
+            vec![("firing", now - hour), ("no_data", now - 2 * hour), ("firing", now - 3 * hour)],
+        ),
         ("r2", "Umsatz", 0, vec![("error", now)]),
         ("r3", "Ruhig", 0, vec![("ok", now), ("pending", now)]),
         ("r4", "Angehalten", 1, vec![("firing", now)]),

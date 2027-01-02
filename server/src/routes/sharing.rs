@@ -985,12 +985,7 @@ pub(crate) struct OwnLink {
 }
 
 /// The caller's own open links, those that end first, each checked as its visitors would find it.
-pub(crate) async fn own_open_links(
-    state: &AppState,
-    ctx: &OrgCtx,
-    now: i64,
-    limit: usize,
-) -> ApiResult<Vec<OwnLink>> {
+pub(crate) async fn own_open_links(state: &AppState, ctx: &OrgCtx, now: i64, limit: usize) -> ApiResult<Vec<OwnLink>> {
     let rows: Vec<LinkRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{LINK_COLUMNS} WHERE l.org_id = $1 AND l.created_by = $2 AND l.revoked_at IS NULL AND l.expires_at > $3 \
          ORDER BY l.expires_at, l.id LIMIT $4"
