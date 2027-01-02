@@ -166,7 +166,10 @@ const covered = async (toast: Locator, box: Locator) =>
   );
 
 for (const width of [1280, 820, 390]) {
-  test(`a rule is saved twice in a row with the pointer at ${width} px`, async ({ page, world }) => {
+  test(`a rule is saved twice in a row with the pointer at ${width} px`, async ({
+    page,
+    world,
+  }) => {
     const id = await rule(world.sourceId, unique("Kit Regel"));
     await page.setViewportSize({ width, height: 800 });
     await signInPerson(page, "admin");
@@ -179,13 +182,21 @@ for (const width of [1280, 820, 390]) {
     const middle = async () => {
       const box = await save.boundingBox();
       expect(box).not.toBeNull();
-      return [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2] as const;
+      return [
+        (box?.x ?? 0) + (box?.width ?? 0) / 2,
+        (box?.y ?? 0) + (box?.height ?? 0) / 2,
+      ] as const;
     };
+    // On a phone the bar stays for its own action and says that nothing is open.
+    const saved = () =>
+      width < 768
+        ? expect(bar).toContainText(t("common.saveBar.none"))
+        : expect(bar).toHaveCount(0);
     await expect(save).toBeVisible();
     await page.mouse.click(...(await middle()));
     const toast = page.locator(".toaster .toast").first();
     await expect(toast).toBeVisible();
-    await expect(bar).toHaveCount(0);
+    await saved();
     // The pointer rests where Save was pressed, on the notification or not; the next change is typed.
     await threshold.fill("260");
     await expect(save).toBeVisible();
@@ -193,7 +204,7 @@ for (const width of [1280, 820, 390]) {
     expect(await covered(toast, bar)).toBe(0);
     // A bare click where the button is: it does not wait for the notification to go.
     await page.mouse.click(...(await middle()));
-    await expect(bar).toHaveCount(0);
+    await saved();
     const stored = await owner.context.get(org(`/alerting/rules/${id}`));
     expect(((await stored.json()) as { condition: { value: number } }).condition.value).toBe(260);
     if (width < 768) {
@@ -267,7 +278,8 @@ test("a numbered list with blank lines between its points counts on", async ({ p
   await expect(text.locator("ol")).toHaveCount(1);
 });
 
-test("a link that could not be copied is said, as over plain HTTP", async ({ page }) => {
+test("a link that could not be copied is said, as over plain HTTP", async ({ page, glitches }) => {
+  glitches.allow("error-toast", /\/handbook\//, "the test takes the clipboard away");
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, "clipboard", { get: () => undefined });
   });
