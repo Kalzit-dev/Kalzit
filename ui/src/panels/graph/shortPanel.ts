@@ -31,8 +31,14 @@ export function useShortPanel(ref: RefObject<HTMLElement | null>): boolean {
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) measure(entry.contentRect.height);
     });
-    observer.observe(element);
-    return () => observer.disconnect();
+    // From the next frame on: a graph can arrive in a render that runs while sizes are being
+    // delivered, and a box observed then is a "ResizeObserver loop". Its height is measured above,
+    // and the first report reads the one of that frame, so nothing is lost.
+    const frame = requestAnimationFrame(() => observer.observe(element));
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [ref]);
   return short;
 }

@@ -17,7 +17,7 @@ export interface RowPerson {
 }
 
 export interface AvatarRowProps {
-  /** Names the group and the button that opens the list: how many people there are. */
+  /** Names the group and, after its "+n", the button that opens the list: how many there are. */
   label: string;
   /** Everyone to show, the first ones first. */
   people: readonly RowPerson[];
@@ -144,14 +144,9 @@ export function AvatarRow({
             }
           >
             <WithTooltip label={item.name} detail={item.detail}>
-              <button
-                type="button"
-                className="avatar-row__button"
-                aria-label={`${item.name}, ${item.detail}`}
-                {...opens}
-                onClick={onOpen}
-              >
+              <button type="button" className="avatar-row__button" {...opens} onClick={onOpen}>
                 <Face person={item} />
+                <span className="visually-hidden">{`${item.name}, ${item.detail}`}</span>
               </button>
             </WithTooltip>
           </span>
@@ -161,7 +156,7 @@ export function AvatarRow({
         <button
           type="button"
           className="avatar-row__more"
-          aria-label={label}
+          aria-label={`+${more}, ${label}`}
           {...opens}
           onClick={onOpen}
         >
