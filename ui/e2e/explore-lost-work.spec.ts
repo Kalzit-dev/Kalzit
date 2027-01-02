@@ -35,10 +35,8 @@ const model = (title: string, datasourceId: string, sql: string) => ({
 
 const result = (page: Page): Locator =>
   page.getByRole("region", { name: t("explore.result"), exact: true });
-const shown = (page: Page, text: string) =>
-  result(page).getByText(text, { exact: true }).first();
-const runButton = (page: Page) =>
-  page.getByRole("button", { name: t("explore.run"), exact: true });
+const shown = (page: Page, text: string) => result(page).getByText(text, { exact: true }).first();
+const runButton = (page: Page) => page.getByRole("button", { name: t("explore.run"), exact: true });
 const editor = (page: Page) => page.locator(".cm-content").first();
 const sourceSelect = (page: Page) => page.getByLabel(t("explore.datasource"), { exact: true });
 const heading = (page: Page, title: string) =>
@@ -75,7 +73,9 @@ test("Back to another analysis asks before unsaved changes go (DATA-1)", async (
   await write(page, marker("unsaved-work"));
   await expect(page.getByText(t("analyses.explore.changed"), { exact: true })).toBeVisible();
   await page.goBack();
-  await discard(page).getByRole("button", { name: t("analyses.leave.stay") }).click();
+  await discard(page)
+    .getByRole("button", { name: t("analyses.leave.stay") })
+    .click();
   await expect(editor(page)).toContainText("unsaved-work");
   await expect(heading(page, two)).toBeVisible();
 });
@@ -99,7 +99,9 @@ test("the trail to Explore keeps the changes, and Back from there asks (DATA-1)"
   await expect(heading(page, title)).toHaveCount(0);
   await expect(editor(page)).toContainText("unsaved-work");
   await page.goBack();
-  await discard(page).getByRole("button", { name: t("analyses.leave.discard") }).click();
+  await discard(page)
+    .getByRole("button", { name: t("analyses.leave.discard") })
+    .click();
   await expect(heading(page, title)).toBeVisible();
   await expect(editor(page)).toContainText("stored-one");
 });
@@ -113,7 +115,9 @@ test("a panel is named after the source its result came from (DATA-2)", async ({
   await writeAndRun(page, "from-the-first");
   await selectOption(sourceSelect(page), { label: b.name });
   await expect(sourceSelect(page)).toContainText(b.name);
-  await result(page).getByRole("button", { name: t("explore.addToDashboard") }).click();
+  await result(page)
+    .getByRole("button", { name: t("explore.addToDashboard") })
+    .click();
   const dialog = page.getByRole("dialog", { name: t("explore.add.title") });
   await dialog.getByLabel(t("explore.add.new")).check();
   await dialog.getByLabel(t("dashboards.new.titleLabel")).fill(unique("Named board"));
@@ -253,10 +257,7 @@ test.describe("the pattern builder", () => {
     await expect(counted).toHaveText("");
   });
 
-  test("several labels can be typed without a schema (DATA-24)", async ({
-    page,
-    consoleGuard,
-  }) => {
+  test("several labels can be typed without a schema (DATA-24)", async ({ page, consoleGuard }) => {
     // Nothing listens at the source's address.
     consoleGuard.allow(/50[0-9]/);
     const owner = await Api.owner();
