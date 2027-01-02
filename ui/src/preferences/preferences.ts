@@ -2,6 +2,7 @@ import {
   queryOptions,
   useIsMutating,
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -230,28 +231,61 @@ export function usePreferencesSync(userId: string): void {
   }, [query.data, changing, queryClient, userId]);
 }
 
+const changesOf = (userId: string) => [PREFERENCES_KEY, userId];
+
+/**
+ * The preferences with the changes that are still being saved: what a choice shows as chosen, so
+ * it follows the click and not the answer.
+ */
+export function usePreferencesAsChosen(
+  userId: string,
+  preferences: Preferences | undefined,
+): Preferences | undefined {
+  const patches = useMutationState({
+    filters: { mutationKey: changesOf(userId), status: "pending" },
+    select: (mutation) => mutation.state.variables as PreferencesPatch,
+  });
+  return preferences === undefined ? undefined : patches.reduce(withPatch, preferences);
+}
+
+function withPatch(preferences: Preferences, patch: PreferencesPatch): Preferences {
+  const { startDashboard, showTips, seenTips, ...plain } = patch;
+  const next = { ...preferences, ...plain };
+  if (startDashboard !== undefined) {
+    // The title comes with the answer; the list of choices has it already.
+    next.startDashboard = startDashboard === null ? null : { ...startDashboard, title: "" };
+  }
+  if (showTips !== undefined) {
+    next.showTips = showTips !== false;
+  }
+  if (seenTips === null) {
+    next.seenTips = [];
+  }
+  return next;
+}
+
 /**
  * Changes preferences on the server. The change applies in the browser at once (language and
- * theme before the server answers); a refused change is taken back.
+ * theme before the server answers); a refused change is taken back. Changes of one person go out
+ * one after the other, so none is dropped and none overtakes another.
  */
 export function usePreferenceChange(
   userId: string,
   options: {
     onSaved?: (patch: PreferencesPatch, previous: Preferences | undefined) => void;
-    onFailed?: (error: unknown) => void;
+    onFailed?: (error: unknown, patch: PreferencesPatch) => void;
   },
 ) {
   const queryClient = useQueryClient();
   const key = preferencesQuery(userId).queryKey;
-  // While a newer change waits, what it chose stays on screen: this answer does not hold it yet.
-  const isLast = () => queryClient.isMutating({ mutationKey: [PREFERENCES_KEY, userId] }) === 1;
+  const mutationKey = changesOf(userId);
+  // Another change waits behind this one: what it chose is on screen already and stays.
+  const isLast = () => queryClient.isMutating({ mutationKey }) <= 1;
   return useMutation({
-    mutationKey: [PREFERENCES_KEY, userId],
-    // One after the other, in the order they were made: each answer holds all preferences, so the
-    // last one sent is the last one stored and the last one read.
-    scope: { id: `${PREFERENCES_KEY}:${userId}` },
+    mutationKey,
+    scope: { id: mutationKey.join(" ") },
     mutationFn: async (patch: PreferencesPatch) => {
-      // Read when its turn comes: what the changes before it stored is what Undo goes back to.
+      // Read when it is sent: with the changes before this one, as far as they were saved.
       const previous = queryClient.getQueryData(key);
       return { saved: await updatePreferences(patch), previous };
     },
@@ -283,13 +317,12 @@ export function usePreferenceChange(
       }
       options.onSaved?.(patch, previous);
     },
-    onError: (error) => {
-      // Back to what the server holds: a change made before this one may be stored since.
+    onError: (error, patch) => {
       const stored = queryClient.getQueryData(key);
       if (stored !== undefined && isLast()) {
         applyPreferences(stored);
       }
-      options.onFailed?.(error);
+      options.onFailed?.(error, patch);
     },
   });
 }
