@@ -1,13 +1,14 @@
 /**
- * The visual comparison in parts that run at the same time, one job of ci.yml each
- * (`KALZIT_VISUAL_PART`, counted from 1). A part is a list of whole projects of visual.config.ts,
+ * The visual comparison in parts that run at the same time, one job each of ci.yml and of
+ * visual.yml (`KALZIT_VISUAL_PART`, counted from 1). A part is a list of whole projects of visual.config.ts,
  * so a picture is in the part of its width and nowhere else. The projects are shared out by the
- * time their tests take, not by their number: a picture at 3440 takes nearly twice as long as
- * one at 360. Without the variable a run takes every project.
+ * time their tests take (run 53180721807), not by their number: a picture at 3440 takes nearly
+ * twice as long as one at 360. Without the variable a run takes every project.
  */
 export const PARTS: readonly (readonly string[])[] = [
-  ["390", "820", "1280", "3440"],
-  ["360", "2560", "1280@2x", "kit 360", "kit 1280", "kit 1280@2x"],
+  ["820", "1280", "3440"],
+  ["390", "2560", "kit 360"],
+  ["360", "1280@2x", "kit 1280", "kit 1280@2x"],
 ];
 
 /** The project every part needs first: it sets the part's own server up and seeds it. */
