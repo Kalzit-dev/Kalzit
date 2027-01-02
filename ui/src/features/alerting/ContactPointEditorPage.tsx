@@ -364,13 +364,18 @@ function ContactPointFrame({
   const { orgId, canContacts, permissions, status } = useAlerting();
   const mailConfigured = status?.mailConfigured ?? true;
   const [problem, setProblem] = useState<Problem | null>(null);
+  // The Jira form keeps what is typed for its labels itself: another version starts it anew.
+  const [taken, setTaken] = useState(0);
   const form = useStoredForm<ContactPoint, Draft>({
     read: read ?? undefined,
     first: draftOf(read, kind),
     fieldsOf: (stored) => draftOf(stored, stored.kind),
     changed: (from, to) => changedParts(from, to).length > 0,
     unseen: replacesSecret,
-    onTake: () => setProblem(null),
+    onTake: () => {
+      setProblem(null);
+      setTaken((count) => count + 1);
+    },
     keep: keepDraft,
   });
   const { stored, initial, draft, setDraft, conflict } = form;
@@ -631,6 +636,7 @@ function ContactPointFrame({
               </Field>
             ) : draft.kind === "jira" ? (
               <LazyPiece
+                key={taken}
                 source={JIRA_FORM}
                 props={{
                   orgId,

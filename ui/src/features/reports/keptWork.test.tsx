@@ -182,9 +182,7 @@ describe("a report saved while another tab is open", () => {
     await user.type(await description(), "beim Anlegen");
     answer();
     const made = () => server.areas.reports.reports.find((report) => report.id !== "r1");
-    await waitFor(() =>
-      expect(app.router.state.location.pathname).toBe(`/reports/${made()?.id}`),
-    );
+    await waitFor(() => expect(app.router.state.location.pathname).toBe(`/reports/${made()?.id}`));
     expect((await description()).value).toBe("beim Anlegen");
     await user.click(await save());
     await waitFor(() => expect(made()?.description).toBe("beim Anlegen"));

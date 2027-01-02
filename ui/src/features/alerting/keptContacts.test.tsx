@@ -59,7 +59,7 @@ function open(path: string, point: Record<string, unknown> = {}) {
   const lager = () => alerting.policies.find((policy) => policy.id === "p-lager");
   /** Someone else saves the contact point, or the policy. */
   const colleague = {
-    hook: (patch: Partial<typeof WEBHOOK>) => {
+    hook: (patch: Record<string, unknown>) => {
       alerting.contactPoints = [{ ...hook(), ...patch, version: hook().version + 1 }];
     },
     lager: (name: string) => {
@@ -179,6 +179,7 @@ describe("a secret typed for a contact point", () => {
 
   it("is no quiet replacement of a token someone saved meanwhile", async () => {
     const { user, server, readAgain, colleague, hook } = open(PATH, JIRA);
+    await user.click(await screen.findByRole("button", { name: t("alerting.contact.replace") }));
     await user.type(await screen.findByLabelText("Jira personal access token"), "mein-token");
     // Another token was saved: nothing the server answers looks any different.
     colleague.hook({});
@@ -189,6 +190,18 @@ describe("a secret typed for a contact point", () => {
     expect(hook()).not.toHaveProperty("token");
     await user.click(await choice("conflictOverwrite"));
     await waitFor(() => expect(hook()).toHaveProperty("token", "mein-token"));
+  });
+
+  it("goes with the saved version, whose labels the form then shows", async () => {
+    const { user, readAgain, colleague } = open(PATH, JIRA);
+    await user.click(await screen.findByRole("button", { name: t("alerting.contact.replace") }));
+    await user.type(await screen.findByLabelText("Jira personal access token"), "mein-token");
+    colleague.hook({ jira: { ...JIRA.jira, labels: ["lager"] } });
+    await readAgain();
+    await user.click(await choice("conflictLoad"));
+    const labels = await screen.findByLabelText<HTMLInputElement>(t("jira.contact.labels"));
+    expect(labels.value).toBe("lager");
+    expect(screen.queryByLabelText("Jira personal access token")).toBeNull();
   });
 
   it("is no quiet replacement of a chat address someone saved meanwhile", async () => {
@@ -286,9 +299,7 @@ describe("what is typed while something new is created", () => {
     await user.click(await create());
     await waitFor(() => expect(made()).toMatchObject([{ name: "Neu zwei", version: 2 }]));
     await waitFor(() =>
-      expect(app.router.state.location.pathname).toBe(
-        `/alerting/contact-points/${made()[0]?.id}`,
-      ),
+      expect(app.router.state.location.pathname).toBe(`/alerting/contact-points/${made()[0]?.id}`),
     );
   });
 
@@ -300,7 +311,9 @@ describe("what is typed while something new is created", () => {
     await user.type(await name(), " zwei");
     answer();
     const made = () =>
-      server.areas.alerting.policies.filter((one) => !["org-root", "p-lager"].includes(`${one.id}`));
+      server.areas.alerting.policies.filter(
+        (one) => !["org-root", "p-lager"].includes(`${one.id}`),
+      );
     await waitFor(() => expect(made()).toMatchObject([{ name: "Neu", version: 1 }]));
     expect((await name()).value).toBe("Neu zwei");
     await waitFor(async () =>
