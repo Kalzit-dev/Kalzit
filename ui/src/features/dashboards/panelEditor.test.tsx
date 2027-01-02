@@ -6,7 +6,7 @@ import { forgetAccountData } from "../../api/auth";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { defaultOutcome, PG_ID } from "../datasources/test/fakeDatasources";
-import { MAX_KEPT_DRAFTS, readDraft, writeDraft } from "./draftStore";
+import { readDraft, writeDraft } from "./draftStore";
 import { EDITOR_LAYOUT_KEY, readEditorLayout } from "./editorLayout";
 import { type DashboardModel, emptyModel, type PanelModel, placePanel } from "./model";
 import { addDashboard, latest } from "./test/fakeDashboards";

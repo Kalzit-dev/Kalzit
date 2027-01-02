@@ -1,8 +1,8 @@
 import { type QueryClient, type QueryKey, queryOptions } from "@tanstack/react-query";
 import { forgetKeptDrafts } from "../features/comments/keptDrafts";
-import { forgetDrafts } from "../features/dashboards/draftStore";
 import type { Language } from "../i18n/i18n";
 import { withBase } from "../lib/basePath";
+import { forgetAllDrafts, forgetDraftsOfOthers } from "../lib/draftStorage";
 import { resetLiveClients } from "../live/registry";
 import { forgetPrimed } from "../shell/primedOrgs";
 import { endSession, expectShape, isApiError, isRecord, request } from "./client";
@@ -332,8 +332,12 @@ export const meQuery = queryOptions({
  * Drops everything cached for the account that was signed in (preferences, organizations, data),
  * keeping only the session itself and the setup status: after a session ends, or when another
  * account signs in, nothing of the previous one may answer for the new one.
+ *
+ * Unsaved drafts stay in the tab: each is read only for the account and organization that made
+ * it, and the same person goes on with it after signing in again. Whoever signs in then drops
+ * those of others (`keepDraftsOf`); signing out on purpose drops all (`forgetAccountData`).
  */
-export function forgetAccountData(
+export function forgetSessionData(
   queryClient: QueryClient,
   /** What else stays: facts of the server the sign-in page still shows, never an account's. */
   alsoKeep: readonly QueryKey[] = [],
@@ -342,11 +346,21 @@ export function forgetAccountData(
     [meQuery.queryKey, setupStatusQuery.queryKey, ...alsoKeep].map((key) => key[0]),
   );
   queryClient.removeQueries({ predicate: (query) => !keep.has(query.queryKey[0]) });
-  // Unsaved dashboard and comment drafts kept in this tab belong to the account that made them.
-  forgetDrafts();
-  forgetKeptDrafts();
   // The next sign-in loads the sidebar's data before its first frame again.
   forgetPrimed();
   // Live connections ran with the session that ended.
   resetLiveClients();
+}
+
+/** `userId` is signed in: unsaved drafts other accounts left in this tab go. */
+export function keepDraftsOf(userId: string): void {
+  forgetDraftsOfOthers(userId);
+  forgetKeptDrafts(userId);
+}
+
+/** Signing out on purpose: the account's data goes, and with it every unsaved draft in this tab. */
+export function forgetAccountData(queryClient: QueryClient): void {
+  forgetSessionData(queryClient);
+  forgetAllDrafts();
+  forgetKeptDrafts();
 }

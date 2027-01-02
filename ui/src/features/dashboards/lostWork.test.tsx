@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dismissToast } from "../../lib/toasts";
-import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { installFakeServer, TEST_PASSWORD, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 import { readDraft, writeDraft } from "./draftStore";
@@ -92,6 +92,51 @@ const savesOf = (server: ReturnType<typeof setup>["server"]) =>
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+/** On the sign-in page, as the account the server knows. */
+async function signIn(user: Rendered["user"]) {
+  await user.click(await screen.findByLabelText("Email address"));
+  await user.paste(TEST_USER.email);
+  await user.click(screen.getByLabelText("Password"));
+  await user.paste(TEST_PASSWORD);
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
+}
+
+describe("a session that ends while editing (DASH-14, SHELL-6)", () => {
+  async function endedOnSave() {
+    const { server } = setup();
+    const rendered = renderApp("/dashboards/d-main?edit=true");
+    await screen.findByRole("article", { name: "Orders" });
+    await screen.findByRole("button", { name: "Save dashboard" });
+    await deleteStock(rendered.user);
+    server.state.signedIn = false;
+    await submitSave(rendered.user);
+    // No question: the change is kept, as the sign-in page promises.
+    await screen.findByText("Your session has expired.");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(readDraft(OWNER, "d-main")).not.toBeNull();
+    return { ...rendered, server };
+  }
+
+  it("goes on with the change once the same person signed in again", async () => {
+    const { user } = await endedOnSave();
+    await signIn(user);
+    expect(await screen.findByRole("article", { name: "Orders" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("article", { name: "Stock" })).toBeNull());
+    expect(screen.getByRole("button", { name: "Save dashboard" })).toHaveProperty(
+      "disabled",
+      false,
+    );
+  });
+
+  it("is gone when someone else signs in", async () => {
+    const { user, server } = await endedOnSave();
+    server.state.user = { ...server.state.user, id: "u2", name: "Someone else" };
+    await signIn(user);
+    expect(await screen.findByRole("article", { name: "Stock" })).toBeTruthy();
+    expect(readDraft(OWNER, "d-main")).toBeNull();
+  });
 });
 
 const newerNotice = () => screen.queryByText(/There is a newer saved version/);

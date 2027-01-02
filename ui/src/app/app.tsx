@@ -7,7 +7,7 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { type RouterHistory, RouterProvider } from "@tanstack/react-router";
-import { forgetAccountData, meQuery } from "../api/auth";
+import { forgetSessionData, meQuery } from "../api/auth";
 import {
   isApiError,
   isSessionEnded,
@@ -44,7 +44,7 @@ export function createApp(options: AppOptions = {}): KalzitApp {
       return;
     }
     queryClient.setQueryData(meQuery.queryKey, null);
-    forgetAccountData(queryClient);
+    forgetSessionData(queryClient);
     // A request that was on its way when the guard already sent the user to sign in must not
     // send them there again: that would drop the page to return to.
     if (router.state.location.pathname === "/login") {

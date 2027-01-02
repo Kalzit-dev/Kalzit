@@ -37,6 +37,7 @@ import { Notice } from "../../components/Notice";
 import { SaveBar } from "../../components/SaveBar";
 import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { type Translate, useI18n } from "../../i18n/i18n";
+import { signsInAgain } from "../../lib/draftStorage";
 import { useEscapeLayer } from "../../lib/layers";
 import { isMissing, usePageFailure } from "../../lib/loadFailure";
 import { readPreference } from "../../lib/storage";
@@ -52,7 +53,7 @@ import { showErrorToast, showToast } from "../../lib/toasts";
 import { hasBackGuard } from "../../lib/useBackGuard";
 import { useLate } from "../../lib/useLate";
 import { liveClient } from "../../live/client";
-import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { useTogether } from "../../org/useTogether";
 import { CrosshairContext, createCrosshair } from "../../panels/crosshair";
 import { addHeldParams } from "../../panels/graph/held/linkState";
@@ -829,6 +830,8 @@ function DashboardView({
   const locked = isLocked(managed);
   const mayEdit = (dashboard.access?.write ?? permissions.has("dashboards:write")) && !inTrash;
   const canEdit = mayEdit && !locked;
+  // The organization did not answer (an outage, a session that ended): that is no refusal.
+  const rightsUnknown = useOrgLoadFailure().failed;
   // Save as copy: a new dashboard needs the right to write dashboards, or this one to edit.
   const canSaveAs = permissions.has("dashboards:write") || canEdit;
   // The line a Grafana import left for the first visits, until it is put away.
@@ -1036,11 +1039,11 @@ function DashboardView({
       if (kept.fromView !== true) {
         setDraft((current) => current ?? kept.model);
       }
-    } else {
+    } else if (!rightsUnknown) {
       setKeptEditor(undefined);
       writeDraft(owner, dashboard.id, null);
     }
-  }, [kept, permissions.loaded, canEdit, owner, dashboard.id]);
+  }, [kept, permissions.loaded, canEdit, rightsUnknown, owner, dashboard.id]);
 
   // Unsaved work keeps its version on the page: in edit mode, on the settings page with changes,
   // in the view's panel editor, and while a kept draft waits to come back. Saved, the page moves
@@ -2003,6 +2006,14 @@ function DashboardView({
       // holds the navigation); the leave question comes with the next press.
       if ((action === "BACK" || action === "FORWARD") && hasBackGuard()) {
         return false;
+      }
+      // The session ended: what this tab keeps is there again after signing in. Changes on the
+      // settings page are not kept, so they still ask.
+      if (signsInAgain(next) && unsaved() && !settingsDirty.current) {
+        keepDraft();
+        if (readDraft(owner, dashboard.id) !== null) {
+          return false;
+        }
       }
       // The view editor asks wherever the way goes (D13): Back, Esc, the trail, a link.
       if (viewEditingRef.current) {

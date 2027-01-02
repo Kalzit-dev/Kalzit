@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { forgetAccountData, logout, type Me, meQuery, ssoStartUrl } from "../api/auth";
+import {
+  forgetAccountData,
+  forgetSessionData,
+  keepDraftsOf,
+  logout,
+  type Me,
+  meQuery,
+  ssoStartUrl,
+} from "../api/auth";
 import { isApiError } from "../api/client";
 import { useBrand } from "../appearance/brand";
 import { Button, buttonClass, LinkButton } from "../components/Button";
@@ -238,7 +246,8 @@ function useJoined() {
   const router = useRouter();
   return async (me: Me) => {
     forgetToken("invite");
-    forgetAccountData(queryClient);
+    forgetSessionData(queryClient);
+    keepDraftsOf(me.id);
     queryClient.setQueryData(meQuery.queryKey, me);
     await router.navigate({ to: "/", replace: true });
   };
@@ -282,7 +291,7 @@ function Join({ token, head, facts }: { token: string; head: ReactNode; facts: R
     onSuccess: (result) => {
       if ("secondFactor" in result) {
         forgetToken("invite");
-        forgetAccountData(queryClient);
+        forgetSessionData(queryClient);
         queryClient.setQueryData(meQuery.queryKey, null);
         if (isPrompt(result.secondFactor)) {
           setPrompt(result.secondFactor);

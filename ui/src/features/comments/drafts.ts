@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { isRecord } from "../../api/client";
+import { readKept, writeKept } from "../../lib/draftStorage";
 import type { TimeSpan } from "./api";
-import { kept } from "./keptDrafts";
+import { kept, keptKey } from "./keptDrafts";
 import { type MentionDraft, withoutSent } from "./mentionText";
 
 /** One text being written: what was typed, the time that goes with it, and how sending stands. */
@@ -15,6 +17,9 @@ export interface Writing {
   error: unknown;
 }
 
+/** What of it outlives the page. */
+type KeptText = Pick<Writing, "draft" | "span">;
+
 const NOTHING: Writing = { draft: null, span: null, sending: null, error: null };
 
 /** The place of a new thread's text: one per panel, and one for the whole dashboard (`null`). */
@@ -23,11 +28,27 @@ export const newPlace = (panelId: string | null) => `new:${panelId ?? ""}`;
 /**
  * What was typed about one dashboard and not sent, by place (`newPlace`, `answer:<thread>`,
  * `edit:<comment>`). It stands outside the drawer, which goes when it is closed: a text stays until
- * it is sent, and one on its way is not sent again by a drawer opened anew.
+ * it is sent, and one on its way is not sent again by a drawer opened anew. `keep` takes the texts
+ * after each change, for a reload (`keptDrafts`).
  */
 export class CommentDrafts {
-  private readonly writings = new Map<string, Writing>();
+  private readonly writings: Map<string, Writing>;
   private readonly listeners = new Set<() => void>();
+
+  constructor(
+    start: readonly [string, Writing][] = [],
+    private readonly keep?: (texts: Record<string, KeptText>) => void,
+  ) {
+    this.writings = new Map(start);
+  }
+
+  private texts(): Record<string, KeptText> {
+    return Object.fromEntries(
+      [...this.writings]
+        .filter(([, { draft, span }]) => draft !== null || span !== null)
+        .map(([place, { draft, span }]) => [place, { draft, span }]),
+    );
+  }
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -47,6 +68,7 @@ export class CommentDrafts {
     } else {
       this.writings.set(place, next);
     }
+    this.keep?.(this.texts());
     for (const listener of this.listeners) {
       listener();
     }
@@ -96,10 +118,50 @@ export function useWriting<T>(
 /** Whether something is typed, or on its way, at a place. */
 export const isWriting = (writing: Writing) => writing !== NOTHING;
 
-/** A person's drafts on a dashboard, for as long as this tab is open: leaving it loses no text. */
+/** The texts as an earlier page of this tab kept them; whatever does not look like one is left out. */
+function restored(value: unknown): [string, Writing][] {
+  if (!isRecord(value)) {
+    return [];
+  }
+  return Object.entries(value).flatMap(([place, text]): [string, Writing][] => {
+    if (!isRecord(text)) {
+      return [];
+    }
+    const draft = isDraft(text.draft) ? text.draft : null;
+    const span = isSpan(text.span) ? text.span : null;
+    return draft === null && span === null ? [] : [[place, { ...NOTHING, draft, span }]];
+  });
+}
+
+const isDraft = (value: unknown): value is MentionDraft =>
+  isRecord(value) &&
+  typeof value.text === "string" &&
+  Array.isArray(value.mentions) &&
+  value.mentions.every(
+    (mention) =>
+      isRecord(mention) && typeof mention.start === "number" && typeof mention.end === "number",
+  );
+
+const isSpan = (value: unknown): value is TimeSpan =>
+  isRecord(value) && typeof value.from === "number" && typeof value.to === "number";
+
+/**
+ * A person's drafts on a dashboard, for as long as this tab is open: neither leaving it, nor a
+ * reload, nor signing in again after the session ended loses a text (lib/draftStorage.ts).
+ */
 export function keptDrafts(userId: string, orgId: string, dashboardId: string): CommentDrafts {
-  const key = `${userId} ${orgId} ${dashboardId}`;
-  const known = kept.get(key) ?? new CommentDrafts();
+  const key = keptKey(userId, orgId, dashboardId);
+  const owner = { userId, orgId };
+  const known =
+    kept.get(key) ??
+    new CommentDrafts(restored(readKept(owner, "comments", dashboardId)?.texts), (texts) =>
+      writeKept(
+        owner,
+        "comments",
+        dashboardId,
+        Object.keys(texts).length === 0 ? null : { texts },
+      ),
+    );
   kept.set(key, known);
   return known;
 }

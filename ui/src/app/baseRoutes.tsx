@@ -9,7 +9,7 @@ import {
   Outlet,
   redirect,
 } from "@tanstack/react-router";
-import { meQuery, setupStatusQuery, signInProvidersIn } from "../api/auth";
+import { keepDraftsOf, meQuery, setupStatusQuery, signInProvidersIn } from "../api/auth";
 import { isApiError } from "../api/client";
 import { brandingIn } from "../appearance/api";
 import { ownPageIn } from "../auth/ownPageApi";
@@ -393,6 +393,9 @@ export const appRoute = createRoute({
       });
     }
     if (!preload) {
+      // Also for a sign-in that loaded the app anew (through a provider): a draft someone else
+      // left in this tab when their session ended goes.
+      keepDraftsOf(me.id);
       // The sidebar's data before its first frame (cached after the first page load), and the
       // server-admin band, which sits above the page.
       await Promise.all([
