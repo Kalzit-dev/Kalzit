@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { installFakeServer } from "../../../test/fakeServer";
 import { addMongoSource } from "../test/fakeDatasources";
@@ -12,6 +13,14 @@ beforeEach(() => {
   const server = installFakeServer({ signedIn: true });
   addMongoSource(server.areas.datasources);
 });
+
+/** The editor as a page holds it: what it changes comes back to it. */
+function Editor({ kind, start }: { kind: string; start: unknown }) {
+  const [query, setQuery] = useState(start);
+  return (
+    <QueryEditor orgId="o1" datasource={{ id: "ds-1", kind }} query={query} onChange={setQuery} />
+  );
+}
 
 const rendered = (kind: string, query: unknown, restored?: Record<string, string>) => {
   const texts: Record<string, string> = {};
@@ -28,12 +37,7 @@ const rendered = (kind: string, query: unknown, restored?: Record<string, string
           }
         }}
       >
-        <QueryEditor
-          orgId="o1"
-          datasource={{ id: "ds-1", kind }}
-          query={query}
-          onChange={() => undefined}
-        />
+        <Editor kind={kind} start={query} />
       </UnparsedText>
     </QueryClientProvider>,
   );
@@ -71,7 +75,8 @@ describe("text a query cannot take", () => {
 
   it("comes back in the raw view of a pipeline where it was typed", async () => {
     rendered("mongodb", { collection: "orders", pipeline: "[]" }, { pipeline: '[{"$match": ' });
-    expect((await field("Raw pipeline")).value).toBe('[{"$match": ');
+    const raw = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Raw pipeline" });
+    expect(raw.value).toBe('[{"$match": ');
   });
 
   it("has no way back in a stage that is switched off", async () => {

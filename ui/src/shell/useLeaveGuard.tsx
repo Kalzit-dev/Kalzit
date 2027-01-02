@@ -17,7 +17,8 @@ import { hasBackGuard } from "../lib/useBackGuard";
  * way round: a move within the page that drops what was typed (another kind of data source).
  * `kept` keeps the work in the tab (lib/draftStorage.ts) and answers whether it is there: the way
  * to the sign-in page after the session ended then asks nothing. With `unload` off a reload or a
- * closed tab asks nothing either. `holds` is for a page that holds more worth keeping than it asks
+ * closed tab asks nothing either. A session that ended is no way of staying: what could not be
+ * kept is asked about then, whatever `stays` says. `holds` is for a page that holds more worth keeping than it asks
  * about: that is kept as well, and where it cannot be, nobody is asked.
  */
 export function useLeaveGuard(
@@ -41,8 +42,8 @@ export function useLeaveGuard(
   const blocker = useBlocker({
     // Moving within the page (another section of it) keeps what was typed.
     shouldBlockFn: ({ current, next, action }) => {
-      const safe =
-        (dirtyRef.current || holdsRef.current) && signsInAgain(next) && kept?.() === true;
+      const expired = signsInAgain(next);
+      const safe = (dirtyRef.current || holdsRef.current) && expired && kept?.() === true;
       return (
         dirtyRef.current &&
         !safe &&
@@ -50,7 +51,7 @@ export function useLeaveGuard(
         (action === "PUSH" || action === "REPLACE" || !hasBackGuard()) &&
         (current.pathname === next.pathname
           ? leaves?.(current, next) === true
-          : stays?.(current.pathname, next.pathname) !== true)
+          : expired || stays?.(current.pathname, next.pathname) !== true)
       );
     },
     enableBeforeUnload: () => unload && dirtyRef.current,

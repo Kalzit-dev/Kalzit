@@ -374,7 +374,7 @@ describe("a session that ends while a query is written", () => {
     await user.click(screen.getByRole("button", { name: /^Time range: / }));
     const picker = screen.getByRole("dialog", { name: "Time range" });
     await user.click(within(picker).getByRole("button", { name: "Last 7 days" }));
-    await screen.findByText("Grace");
+    await screen.findByRole("button", { name: "Time range: Last 7 days" });
     await end(server, user);
     await signIn(user);
     await expectQuery("SELECT * FROM customers");

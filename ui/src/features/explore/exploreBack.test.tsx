@@ -155,7 +155,7 @@ describe("moving within Explore", () => {
     expect(screen.getByRole("listitem", { name: "Step 1" })).toBeTruthy();
   });
 
-  it("asks before an analysis replaces a query that never ran, and not on leaving", async () => {
+  it("asks before an analysis replaces a query that never ran, and not once it ran", async () => {
     const server = setup();
     const stored = addAnalysis(server.areas.analyses, {
       title: "Stored",
@@ -176,8 +176,14 @@ describe("moving within Explore", () => {
     await screen.findByText("Grace");
     await act(() => app.router.navigate({ to: "/explore", search: { analysis: stored.id } }));
     await screen.findByRole("heading", { level: 1, name: "Stored" });
-    await act(() => app.router.navigate({ to: "/explore" }));
-    await write("SELECT typed FROM customers");
+  });
+
+  it("asks nothing on leaving Explore with a query that is no analysis", async () => {
+    setup();
+    const { app } = await open();
+    fireEvent.change(await screen.findByRole("textbox", { name: "Query" }), {
+      target: { value: "SELECT typed FROM customers" },
+    });
     await act(() => app.router.navigate({ to: "/data-sources" }));
     await waitFor(() => expect(app.router.state.location.pathname).toBe("/data-sources"));
     expect(screen.queryByRole("dialog", { name: "Discard the changes?" })).toBeNull();

@@ -21,15 +21,19 @@ function Editor({ kept }: { kept: boolean }) {
   return leave.dialog;
 }
 
-<<<<<<< HEAD
 /** A page with nothing to ask about that still holds something to keep. */
 function Holder({ kept }: { kept: () => boolean }) {
   const leave = useLeaveGuard(false, "Lost.", undefined, undefined, undefined, kept, true, true);
   return leave.dialog;
 }
 
-=======
->>>>>>> origin/fix/bughunt-shell
+/** A page that asks only on moves within it, and cannot keep what it holds. */
+function Stays() {
+  const stays = () => true;
+  const leave = useLeaveGuard(true, "Lost.", undefined, stays, undefined, () => false);
+  return leave.dialog;
+}
+
 /** A page with unsaved changes and a dialog open on it. */
 function Dirty() {
   const [open, setOpen] = useState(true);
@@ -101,7 +105,23 @@ describe("the leave guard", () => {
       expect(await screen.findByText("Sign in")).toBeTruthy();
     }
   });
-<<<<<<< HEAD
+
+  it("asks on the way to the sign-in page although it stays, where nothing was kept", async () => {
+    const root = createRootRoute({ component: Outlet });
+    const routes = [
+      createRoute({ getParentRoute: () => root, path: "/login", component: () => "Sign in" }),
+      createRoute({ getParentRoute: () => root, path: "/list", component: () => "The list" }),
+      createRoute({ getParentRoute: () => root, path: "/page", component: Stays }),
+    ];
+    const { history, destroy } = browserHistoryAt("/list", "/page");
+    cleanup = destroy;
+    const router = createRouter({ routeTree: root.addChildren(routes), history });
+    render(<RouterProvider router={router} />);
+    await waitFor(() => expect(router.state.status).toBe("idle"));
+    act(() => history.push("/login?expired=true"));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/page");
+  });
 
   it.each([
     { to: "/login?expired=true", calls: 1 },
@@ -126,6 +146,4 @@ describe("the leave guard", () => {
     expect(await screen.findByText("Sign in")).toBeTruthy();
     expect(kept).toHaveBeenCalledTimes(given.calls);
   });
-=======
->>>>>>> origin/fix/bughunt-shell
 });

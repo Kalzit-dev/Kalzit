@@ -978,7 +978,7 @@ function Explore({
     const kept = readExplore(owner, analysis.id);
     const known = list.some((d) => d.id === kept?.source);
     if (kept === null || kept.saved === null || !known) {
-      if (kept !== null && !known && datasources.isFetchedAfterMount && !datasources.isError) {
+      if (kept !== null && !known && !datasources.isFetching && !datasources.isError) {
         forgetExplore(owner, analysis.id);
         showToast({ message: t("explore.kept.noSource"), tone: "info" });
       }
