@@ -57,6 +57,8 @@ export interface FakeAnalysesState {
   emptyFirstPage?: boolean;
   /** A new analysis is refused, as with a query from a source the caller may not query. */
   refuseCreate?: boolean;
+  /** Taking one out of the trash is refused. */
+  refuseRestore?: boolean;
 }
 
 let next = 1;
@@ -326,6 +328,7 @@ export function analysesFake(areas: FakeAreaStates): FakeArea<FakeAnalysesState>
       return new Response(null, { status: 204 });
     }
     if (parts[2] === "restore" && method === "POST") {
+      if (state.refuseRestore === true) return error(403, "forbidden");
       analysis.deletedAt = null;
       return json(200, answer(analysis, permissions));
     }
