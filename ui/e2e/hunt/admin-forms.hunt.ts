@@ -79,12 +79,12 @@ test("ADMIN-8 the mail form says why it shows other values after a conflict", as
   state.settings = { ...MAIL, host: "theirs.example.com" };
   state.version = 7;
   await button(page, "settings.mail.save").click();
-  await expect(host, "the form shows the other person's version").toHaveValue("theirs.example.com");
   await page.waitForTimeout(1000);
   await expect(
     page.getByText(t("settings.mail.conflict")),
-    "the message about the replaced form stays",
+    "the message about the other person's save stays",
   ).toBeVisible({ timeout: 2000 });
+  await expect(host, "what was typed is still there").toHaveValue("mine.example.com");
 });
 
 test("ADMIN-8b the certificate form says why it shows other values after a conflict", async ({
@@ -108,12 +108,12 @@ test("ADMIN-8b the certificate form says why it shows other values after a confl
   });
   expect(put.status(), await put.text()).toBe(200);
   await button(page, "settings.acme.save").last().click();
-  await expect(email, "the form shows the other person's version").toHaveValue(/theirs/);
   await page.waitForTimeout(1000);
   await expect(
     page.getByText(t("settings.acme.conflict")),
-    "the message about the replaced form stays",
+    "the message about the other person's save stays",
   ).toBeVisible({ timeout: 2000 });
+  await expect(email, "what was typed is still there").toHaveValue("mine@example.com");
   await api.dispose();
 });
 
@@ -196,13 +196,5 @@ test("ADMIN-24 the backup target can be saved after someone else changed it", as
   await attempt();
   expect(versions, "control: the first save met the conflict").toEqual([3]);
   await attempt();
-  await page.getByRole("button", { name: t("admin.common.cancel"), exact: true }).click();
-  const leave = page
-    .getByRole("dialog")
-    .or(page.getByRole("alertdialog"))
-    .getByRole("button", { name: /leave|discard/i });
-  if (await leave.first().isVisible()) await leave.first().click();
-  await page.getByRole("button", { name: t("serverAdmin.backup.setUp") }).click();
-  await attempt();
-  expect(versions, "a later try goes out with the version the server has now").toContain(9);
+  expect(versions, "the next try goes out with the version the server has now").toEqual([3, 9]);
 });

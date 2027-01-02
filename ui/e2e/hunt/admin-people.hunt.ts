@@ -399,16 +399,17 @@ test("ADMIN-21 a role being created is not lost on Back without a question", asy
     .first()
     .click();
   await expect(page).toHaveURL(/roles\/new/);
-  await page.getByLabel(t("admin.roles.name"), { exact: true }).fill("A role with many ticks");
+  const name = page.getByLabel(t("admin.roles.name"), { exact: true });
+  await name.fill("A role with many ticks");
   const boxes = page.getByRole("main").locator('input[type="checkbox"]:enabled');
   for (let index = 0; index < 5; index++) await boxes.nth(index).check();
   await page.goBack();
-  await page.waitForTimeout(1000);
-  const asked = await page.getByRole("dialog").or(page.getByRole("alertdialog")).count();
-  expect({ asked: asked > 0, left: !page.url().includes("roles/new") }, "it asks first").toEqual({
-    asked: true,
-    left: false,
-  });
+  const question = page.getByRole("dialog").or(page.getByRole("alertdialog"));
+  await expect(question, "it asks first").toBeVisible();
+  await question.getByRole("button", { name: t("common.cancel"), exact: true }).click();
+  await expect(page).toHaveURL(/roles\/new/);
+  await expect(name, "the role is still there").toHaveValue("A role with many ticks");
+  for (let index = 0; index < 5; index++) await expect(boxes.nth(index)).toBeChecked();
 });
 
 test("ADMIN-22 Newer leads back at once after a double click on Older", async ({ page }) => {

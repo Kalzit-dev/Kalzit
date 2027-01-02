@@ -104,6 +104,7 @@ test("ADMIN-4 undo after a double click on a switch brings the first state back"
   await expect.poll(() => seen.sent.length).toBeGreaterThan(0);
   await page.waitForTimeout(3000);
   const after = (await stored(api, key)).value;
+  const clicks = seen.sent.length;
   await page
     .getByRole("button", { name: t("common.undo") })
     .last()
@@ -112,12 +113,12 @@ test("ADMIN-4 undo after a double click on a switch brings the first state back"
   const undone = (await stored(api, key)).value;
   await resetSetting(api, old);
   expect(
-    { sent: seen.sent.length, after, undone },
+    { sent: clicks, after, undone },
     "two clicks end where they began, or one change whose undo brings the first state back",
   ).toEqual(
     after === was
       ? { sent: 2, after: was, undone: !was }
-      : { sent: seen.sent.length, after: !was, undone: was },
+      : { sent: clicks, after: !was, undone: was },
   );
   await api.dispose();
 });
