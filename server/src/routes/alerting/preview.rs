@@ -336,7 +336,8 @@ pub async fn preview(
             evaluated_at: now,
         };
         let zone = crate::mail::time_zone(&state, Some(&ctx.org_id)).await?;
-        let mail = message.mail(Lang::parse(&body.language), zone.as_deref(), &crate::mail::host(&state));
+        let brand = crate::mail::brand_or_own(&state).await;
+        let mail = message.mail(Lang::parse(&body.language), zone.as_deref(), &brand, None);
         let max = usize::try_from(limits.webhook_max_bytes).unwrap_or(usize::MAX);
         out.message = Some(MessageView {
             subject: mail.subject,

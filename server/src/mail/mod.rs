@@ -154,6 +154,17 @@ pub async fn brand(state: &AppState) -> ApiResult<templates::Brand> {
     Ok(templates::Brand { product, host: host(state), mark, button })
 }
 
+/// `brand`, or Kalzit's own look when the settings cannot be read: a mail still goes out.
+pub async fn brand_or_own(state: &AppState) -> templates::Brand {
+    match brand(state).await {
+        Ok(brand) => brand,
+        Err(e) => {
+            tracing::warn!("the look of mails could not be read, Kalzit's own is used: {}", e.message);
+            templates::Brand::kalzit(&host(state))
+        }
+    }
+}
+
 /// A link to a page of the UI with the token in the fragment, which browsers never send to a
 /// server: it stays out of access logs, proxies and `Referer`.
 pub fn link(public: &str, page: &str, token: &str) -> String {
