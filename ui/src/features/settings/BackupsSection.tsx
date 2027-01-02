@@ -37,6 +37,7 @@ import {
   saveBackupTarget,
   testBackupTarget,
 } from "./backupsApi";
+import { keepTyped } from "../../lib/keepTyped";
 import { SectionActions } from "./SectionActions";
 import { PlainRow, RowsConflict, useServerRows } from "./serverRows";
 import "../dashboards/ui/shared.css";
@@ -428,9 +429,13 @@ function TargetForm({
     )?.focus();
   }, []);
   const [draft, setDraft] = useState(() => toDraft(view.target));
-  const [problem, setProblem] = useState<{ field: BackupField | undefined; text: string } | null>(
-    null,
-  );
+  const [problem, setProblem] = useState<{
+    field: BackupField | undefined;
+    text: string;
+    /** Someone else saved in between: no test failed. */
+    conflict?: boolean;
+  } | null>(null);
+  const [removing, setRemoving] = useState(false);
   /** The values the last passed test ran with. */
   const [passed, setPassed] = useState<string | null>(null);
   const signature = JSON.stringify(draft);
@@ -441,6 +446,19 @@ function TargetForm({
   const leave = useLeaveGuard(changes > 0, unsavedText(t, changes));
   const secret = draft.secret === "" ? undefined : draft.secret;
   const fail = (error: unknown) => {
+    if (isApiError(error, "version_conflict")) {
+      setRemoving(false);
+      setPassed(null);
+      setProblem({ field: undefined, text: t("serverAdmin.backup.conflict"), conflict: true });
+      // With the version the next save needs, and its values where nothing was typed here.
+      void queryClient.invalidateQueries({ queryKey: backupsKey }).then(() => {
+        const fresh = queryClient.getQueryData<BackupsView>(backupsKey);
+        if (fresh !== undefined) {
+          setDraft((typed) => keepTyped(typed, stored, toDraft(fresh.target)));
+        }
+      });
+      return;
+    }
     const field = isApiError(error) ? FIELDS.find((name) => name === error.field) : undefined;
     setProblem({ field, text: failureText(t, error) });
     setPassed(null);
@@ -481,7 +499,6 @@ function TargetForm({
     setDraft((current) => ({ ...current, ...patch }));
     setProblem(null);
   };
-  const [removing, setRemoving] = useState(false);
   const errorFor = (field: BackupField) => (problem?.field === field ? problem.text : undefined);
   const busy = test.isPending || save.isPending || remove.isPending;
   const tested = passed === signature;
@@ -497,8 +514,9 @@ function TargetForm({
         result={
           problem !== null ? (
             <FieldError announce={false}>
-              {t("serverAdmin.backup.testFailed")}
-              {problem.field === undefined ? ` ${problem.text}` : ""}
+              {problem.conflict === true
+                ? problem.text
+                : `${t("serverAdmin.backup.testFailed")}${problem.field === undefined ? ` ${problem.text}` : ""}`}
             </FieldError>
           ) : tested ? (
             <Notice tone="success">{t("serverAdmin.backup.testPassed")}</Notice>

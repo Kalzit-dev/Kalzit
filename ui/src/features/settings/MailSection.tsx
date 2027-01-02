@@ -20,6 +20,7 @@ import { LoadState } from "../admin/components/Section";
 import { errorText } from "../admin/errors";
 import type { Delivered } from "../admin/invitationsApi";
 import { errorReason, reasonText } from "../datasources/reasons";
+import { keepTyped } from "../../lib/keepTyped";
 import {
   getMail,
   type MailField,
@@ -93,6 +94,12 @@ function fromDraft(draft: Draft): MailSettings {
   };
 }
 
+/** Empty is the usual port of the encryption. */
+function isPort(text: string): boolean {
+  const port = text.trim();
+  return port === "" || (/^\d+$/.test(port) && Number(port) > 0 && Number(port) < 65536);
+}
+
 /** The fields whose values differ from the stored ones, in form order. */
 const FIELDS: readonly (keyof MailSettings)[] = [
   "host",
@@ -142,13 +149,21 @@ function MailCards({ view }: { view: MailView }) {
   /** The values the last test mail went out with, and what the server said. */
   const [tested, setTested] = useState<{ settings: string; delivered: Delivered } | null>(null);
   const [removing, setRemoving] = useState(false);
+  /** What was typed beyond this outlives the next stored version: a save ended, or was refused. */
+  const [base, setBase] = useState<Draft | null>(null);
   // Saved here or elsewhere: the form shows what is stored now.
   if (version !== view.version) {
+    const next = toDraft(view.settings);
+    const kept = base === null ? next : keepTyped(draft, base, next);
     setVersion(view.version);
-    setDraft(toDraft(view.settings));
-    setEditing(view.settings !== null);
-    setProblem(null);
+    setDraft(kept);
+    setEditing(view.settings !== null || JSON.stringify(kept) !== JSON.stringify(next));
     setTested(null);
+    setBase(null);
+    // A refused save says so above the new values, until the next change.
+    if (base === null) {
+      setProblem(null);
+    }
   }
   const stored = toDraft(view.settings);
   const current = fromDraft(draft);
@@ -167,13 +182,16 @@ function MailCards({ view }: { view: MailView }) {
   const password = passwordChanged ? draft.password : undefined;
 
   const save = useMutation({
-    mutationFn: () => saveMail(current, password, view.version),
-    onSuccess: (saved) => {
+    mutationFn: (_sent: Draft) => saveMail(current, password, view.version),
+    onSuccess: (saved, sent) => {
+      setBase(sent);
+      setProblem(null);
       queryClient.setQueryData(mailKey, saved);
       notice.show({ message: t("settings.mail.saved") });
     },
     onError: (error) => {
       if (isApiError(error, "version_conflict")) {
+        setBase(stored);
         void queryClient.invalidateQueries({ queryKey: mailKey });
         setProblem({ field: undefined, text: t("settings.mail.conflict") });
         return;
@@ -189,14 +207,15 @@ function MailCards({ view }: { view: MailView }) {
       notice.show({ message: t("settings.mail.removed") });
     },
   });
+  // The test names the values it ran with: a change while it runs is not what was tested.
   const test = useMutation({
-    mutationFn: () =>
+    mutationFn: (_tested: string) =>
       sendTestMail(locked ? null : current, locked ? undefined : password, to.trim()),
     onMutate: () => {
       setTested(null);
       setProblem(null);
     },
-    onSuccess: (delivered) => setTested({ settings: key, delivered }),
+    onSuccess: (delivered, settings) => setTested({ settings, delivered }),
     onError: (error) => setProblem(problemOf(t, error)),
   });
   const busy = save.isPending || test.isPending;
@@ -204,6 +223,15 @@ function MailCards({ view }: { view: MailView }) {
   function change(next: Partial<Draft>) {
     setDraft((now) => ({ ...now, ...next }));
     setProblem(null);
+  }
+  /** Runs it unless the port is none: what cannot be one is never replaced by the usual port. */
+  function checked(run: () => void) {
+    if (busy) return;
+    if (!locked && !isPort(draft.port)) {
+      setProblem({ field: "port", text: t("datasources.reason.mail.port_invalid") });
+      return;
+    }
+    run();
   }
   const errorFor = (field: MailField) => (problem?.field === field ? problem.text : undefined);
 
@@ -246,8 +274,8 @@ function MailCards({ view }: { view: MailView }) {
           ) : null
         }
         onSubmit={() => {
-          if (!busy && !locked && dirty && testedNow) {
-            save.mutate();
+          if (!locked && dirty && testedNow) {
+            checked(() => save.mutate(draft));
           }
         }}
         result={
@@ -479,9 +507,7 @@ function MailCards({ view }: { view: MailView }) {
             />
             <Button
               aria-disabled={busy}
-              onClick={() => {
-                if (!busy) test.mutate();
-              }}
+              onClick={() => checked(() => test.mutate(key))}
             >
               {test.isPending ? t("settings.mail.testing") : t("settings.mail.test")}
             </Button>

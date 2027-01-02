@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   ACCENTS,
   checkAccent,
@@ -27,12 +27,13 @@ import { regionalLabel } from "../../preferences/regionalLabel";
 import { DARK_VARIANTS, LIGHT_VARIANTS, THEMES } from "../../theme/theme";
 import type { Setting } from "../admin/api";
 import { formatValue } from "../admin/components/format";
-import type { useSettingChanges } from "../admin/components/Settings";
+import type { ChangeOutcome, useSettingChanges } from "../admin/components/Settings";
 import { settingText } from "../admin/settingTexts";
 import { rangeLabel } from "../dashboards/rangeLabel";
 import { TimeRangePicker } from "../dashboards/TimeRangePicker";
 import type { TextRange } from "../dashboards/timeRange";
 import { environmentName } from "./environment";
+import { useFieldDraft } from "./useFieldDraft";
 import "../admin/admin.css";
 import "./settings.css";
 
@@ -464,19 +465,15 @@ export function RegistrySettingRow({
         }
         const control = (
           <Control
-            setting={setting}
+            setting={{ ...setting, value: changes.current(setting) }}
+            stored={setting.value}
             inheritable={inheritable}
-            pending={!locked && changes.pending}
             labelled={labelled}
-            discarded={discarded}
+            discarded={discarded + changes.discarded(setting.key)}
             onProblem={(text) =>
               setTyped(text === undefined ? null : { text, value: setting.value, language })
             }
-            onCommit={(value) => {
-              if (!locked) {
-                changes.apply(setting, value);
-              }
-            }}
+            onCommit={async (value) => (locked ? "cancelled" : changes.apply(setting, value))}
             choices={choices}
           />
         );
@@ -507,25 +504,27 @@ export function choiceTitle(choices: readonly Choice[], value: unknown): string 
 }
 
 interface ControlProps {
+  /** With the value it has, or gets with the save on its way: what a control shows as chosen. */
   setting: Setting;
+  /** The stored value, which a field with text follows. */
+  stored: unknown;
   inheritable: boolean;
-  pending: boolean;
   labelled: SettingControlProps;
   /** Goes up when the draft of a field is to give way to the stored value. */
   discarded: number;
   /** What was typed is no value; the row says so. */
   onProblem: (text: string | undefined) => void;
-  onCommit: (value: unknown) => void;
+  onCommit: (value: unknown) => Promise<ChangeOutcome>;
   /** Choices the page knows (the providers for a function), in place of a fixed list. */
   choices?: Choice[] | undefined;
 }
 
 function Control(props: ControlProps) {
   const { t } = useI18n();
-  const { setting, inheritable, pending, labelled, onCommit } = props;
+  const { setting, inheritable, labelled, onCommit } = props;
   const { key, value } = setting;
   // A change while another save is on its way is queued (useSettingChanges), not dropped.
-  const guard = (next: unknown) => onCommit(next);
+  const guard = (next: unknown) => void onCommit(next);
 
   if (key === "appearance.default_theme") {
     return (
@@ -623,7 +622,6 @@ function Control(props: ControlProps) {
               ? t("settings.browserZone")
               : current
         }
-        aria-disabled={pending}
         {...labelled}
         onChange={(next) => guard(next)}
       >
@@ -647,7 +645,6 @@ function Control(props: ControlProps) {
       <Select
         value={String(value)}
         title={value === INHERIT ? t("settings.inherit") : choiceTitle(choices, value)}
-        aria-disabled={pending}
         {...labelled}
         onChange={(next) => {
           const raw = next;
@@ -676,7 +673,6 @@ function Control(props: ControlProps) {
     return (
       <Switch
         checked={value}
-        aria-disabled={pending}
         {...labelled}
         onChange={(event) => guard(event.currentTarget.checked)}
       />
@@ -690,8 +686,8 @@ function Control(props: ControlProps) {
 
 function TextField({
   setting,
+  stored,
   inheritable,
-  pending,
   labelled,
   discarded,
   onProblem,
@@ -713,20 +709,16 @@ function TextField({
       : inherits && value === INHERIT
         ? ""
         : String(value ?? "");
-  const [draft, setDraft] = useState(() => textOf(setting.value));
-  const [shown, setShown] = useState(setting.value);
-  const [shownIn, setShownIn] = useState(language);
-  const [seen, setSeen] = useState(discarded);
-  // A new value or a new language: the field shows the value as that language writes it, so a
-  // draft in the old language's separators is never read in the new one. A discarded draft too.
-  if (shown !== setting.value || shownIn !== language || seen !== discarded) {
-    setShown(setting.value);
-    setShownIn(language);
-    setSeen(discarded);
-    setDraft(textOf(setting.value));
-  }
-  const committed = useRef<string | null>(null);
-  function commit() {
+  // A new language: the field shows the value as that language writes it, so a draft in the old
+  // language's separators is never read in the new one. A discarded draft too.
+  const field = useFieldDraft({
+    stored,
+    current: setting.value,
+    textOf,
+    reset: `${language} ${discarded}`,
+  });
+  const { draft } = field;
+  function commit(entered: boolean) {
     // What the field shows for the stored value is that value, also where it would not read
     // back as typed (1,234,000 bytes shows as "1.234" MB): nothing to check or send.
     if (draft === textOf(setting.value)) {
@@ -750,10 +742,12 @@ function TextField({
       next = INHERIT;
     }
     onProblem(undefined);
-    const textValue = JSON.stringify(next);
-    if (textValue !== JSON.stringify(setting.value) && committed.current !== textValue) {
-      committed.current = textValue;
-      onCommit(next);
+    if (field.commit(next, entered)) {
+      void onCommit(next).then((outcome) => {
+        if (outcome === "failed") {
+          field.retry();
+        }
+      });
     }
   }
   const input = (
@@ -762,17 +756,13 @@ function TextField({
       inputMode={integer ? "numeric" : numeric ? "decimal" : undefined}
       value={draft}
       placeholder={inherits ? t("settings.inherit") : undefined}
-      readOnly={pending}
       {...labelled}
-      onChange={(event) => {
-        committed.current = null;
-        setDraft(event.currentTarget.value);
-      }}
-      onBlur={commit}
+      onChange={(event) => field.type(event.currentTarget.value)}
+      onBlur={() => commit(false)}
       onKeyDown={(event) => {
         if (event.key === "Enter" && !event.nativeEvent.isComposing) {
           event.preventDefault();
-          commit();
+          commit(true);
         }
       }}
     />
@@ -788,35 +778,38 @@ function TextField({
 }
 
 /** A list of texts (folders, hosts), one per line. */
-function ListField({ setting, pending, labelled, discarded, onCommit }: ControlProps) {
+function ListField({ setting, stored, labelled, discarded, onCommit }: ControlProps) {
   const { t } = useI18n();
-  const items = Array.isArray(setting.value) ? (setting.value as unknown[]).map(String) : [];
-  const [draft, setDraft] = useState(items.join("\n"));
-  const [shown, setShown] = useState(setting.value);
-  const [seen, setSeen] = useState(discarded);
-  if (shown !== setting.value || seen !== discarded) {
-    setShown(setting.value);
-    setSeen(discarded);
-    setDraft(items.join("\n"));
-  }
+  const textOf = (value: unknown) =>
+    Array.isArray(value) ? (value as unknown[]).map(String).join("\n") : "";
+  const field = useFieldDraft({
+    stored,
+    current: setting.value,
+    textOf,
+    reset: String(discarded),
+  });
+  const count = Array.isArray(setting.value) ? setting.value.length : 0;
   function commit() {
-    const next = draft
+    const next = field.draft
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line !== "");
-    if (JSON.stringify(next) !== JSON.stringify(items)) {
-      onCommit(next);
+    if (field.commit(next, false)) {
+      void onCommit(next).then((outcome) => {
+        if (outcome === "failed") {
+          field.retry();
+        }
+      });
     }
   }
   return (
     <>
       <Textarea
         mono
-        value={draft}
-        readOnly={pending}
-        rows={Math.min(6, Math.max(2, items.length + 1))}
+        value={field.draft}
+        rows={Math.min(6, Math.max(2, count + 1))}
         {...labelled}
-        onChange={(event) => setDraft(event.currentTarget.value)}
+        onChange={(event) => field.type(event.currentTarget.value)}
         onBlur={commit}
       />
       <span className="settings-hint">{t("settings.listHint")}</span>

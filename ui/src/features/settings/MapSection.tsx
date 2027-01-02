@@ -18,6 +18,7 @@ import { useNotice } from "../admin/components/Notice";
 import { LoadState } from "../admin/components/Section";
 import { errorText } from "../admin/errors";
 import { errorReason, type Reason, reasonText } from "../datasources/reasons";
+import { keepTyped } from "../../lib/keepTyped";
 import {
   getMapAdmin,
   type MapAdminView,
@@ -126,6 +127,8 @@ function mapReasonText(t: Translate, reason: Reason): string | undefined {
 interface Problem {
   field: MapField | undefined;
   text: string;
+  /** Someone else saved in between: no test failed. */
+  conflict?: boolean;
 }
 
 function problemOf(t: Translate, error: unknown): Problem {
@@ -168,13 +171,21 @@ function MapCards({ view }: { view: MapAdminView }) {
   const [draft, setDraft] = useState(() => toDraft(view.source));
   const [problem, setProblem] = useState<Problem | null>(null);
   const [tested, setTested] = useState<{ values: string; result: MapTestResult } | null>(null);
+  /** What was typed beyond this outlives the next stored version: a save ended, or was refused. */
+  const [base, setBase] = useState<Draft | null>(null);
   // Saved or switched, here or elsewhere: the form shows what is stored now.
   if (version !== view.version) {
+    const next = toDraft(view.source);
+    const kept = base === null ? next : keepTyped(draft, base, next);
     setVersion(view.version);
-    setDraft(toDraft(view.source));
-    setEditing(on);
-    setProblem(null);
+    setDraft(kept);
+    setEditing(on || JSON.stringify(kept) !== JSON.stringify(next));
     setTested(null);
+    setBase(null);
+    // A refused save says so above the new values, until the next change.
+    if (base === null) {
+      setProblem(null);
+    }
   }
   const current = fromDraft(draft);
   const stored = fromDraft(toDraft(view.source));
@@ -193,27 +204,31 @@ function MapCards({ view }: { view: MapAdminView }) {
   };
   const failed = (error: unknown) => {
     if (isApiError(error, "version_conflict")) {
+      setBase(toDraft(view.source));
       void queryClient.invalidateQueries({ queryKey: mapAdminKey });
-      setProblem({ field: undefined, text: t("map.admin.conflict") });
+      setProblem({ field: undefined, text: t("map.admin.conflict"), conflict: true });
       return;
     }
     setProblem(problemOf(t, error));
   };
   const save = useMutation({
-    mutationFn: () => saveMapSource(current, key, view.version),
-    onSuccess: (saved) => {
+    mutationFn: (_sent: Draft) => saveMapSource(current, key, view.version),
+    onSuccess: (saved, sent) => {
+      setBase(sent);
+      setProblem(null);
       apply(saved);
       notice.show({ message: t("map.admin.saved") });
     },
     onError: failed,
   });
+  // The test names the values it ran with: a change while it runs is not what was tested.
   const test = useMutation({
-    mutationFn: () => testMapSource(current, key),
+    mutationFn: (_tested: string) => testMapSource(current, key),
     onMutate: () => {
       setTested(null);
       setProblem(null);
     },
-    onSuccess: (result) => setTested({ values, result }),
+    onSuccess: (result, tested) => setTested({ values: tested, result }),
     onError: (error) => setProblem(problemOf(t, error)),
   });
   const turn = useMutation({
@@ -297,14 +312,16 @@ function MapCards({ view }: { view: MapAdminView }) {
       <FormCard
         title={t("map.admin.way.source")}
         onSubmit={() => {
-          if (dirty) checked(() => save.mutate());
+          if (dirty) checked(() => save.mutate(draft));
         }}
         result={
           problem !== null ? (
             <FieldError announce={false}>
-              {problem.field === undefined
-                ? `${t("map.admin.testFailed")} ${problem.text} ${t("map.admin.nothingSaved")}`
-                : t("map.admin.checkField")}
+              {problem.conflict === true
+                ? problem.text
+                : problem.field === undefined
+                  ? `${t("map.admin.testFailed")} ${problem.text} ${t("map.admin.nothingSaved")}`
+                  : t("map.admin.checkField")}
             </FieldError>
           ) : tested !== null && tested.values === values ? (
             <Notice tone="success">
@@ -321,7 +338,7 @@ function MapCards({ view }: { view: MapAdminView }) {
         }
         actions={
           <>
-            <Button aria-disabled={busy} onClick={() => checked(() => test.mutate())}>
+            <Button aria-disabled={busy} onClick={() => checked(() => test.mutate(values))}>
               {test.isPending ? t("map.admin.testing") : t("map.admin.test")}
             </Button>
             <Button

@@ -250,11 +250,15 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
     reset: async (key, version) =>
       refreshStatus(await resetSetting({ kind: "server" }, key, version)),
   });
-  const settingOf = (key: string) => settings.data?.find((s) => s.key === key);
+  // With the value it has, or gets with the save on its way.
+  const settingOf = (key: string) => {
+    const setting = settings.data?.find((s) => s.key === key);
+    return setting === undefined ? undefined : { ...setting, value: changes.current(setting) };
+  };
   const change = (key: string, value: unknown) => {
     const setting = settingOf(key);
     if (setting !== undefined && !isLockedSetting(setting)) {
-      changes.apply(setting, value);
+      void changes.apply(setting, value);
     }
   };
   /** Where a locked setting is set; undefined while it can be changed (or is still loading). */

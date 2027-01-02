@@ -31,6 +31,7 @@ import {
   saveAcme,
   testAcme,
 } from "./acmeApi";
+import { keepTyped } from "../../lib/keepTyped";
 import "./acme.css";
 
 /**
@@ -135,26 +136,35 @@ function AcmeCards({ view }: { view: AcmeView }) {
   const [draft, setDraft] = useState(() => toDraft(view.settings));
   const [problem, setProblem] = useState<Problem | null>(null);
   const [checked, setChecked] = useState<AcmeChecked | null>(null);
+  /** What was typed beyond this outlives the next stored version: a save ended, or was refused. */
+  const [base, setBase] = useState<Draft | null>(null);
   // Saved here or elsewhere: the form shows what is stored now.
   if (version !== view.version) {
+    const next = toDraft(view.settings);
     setVersion(view.version);
-    setDraft(toDraft(view.settings));
-    setProblem(null);
+    setDraft(base === null ? next : keepTyped(draft, base, next));
+    setBase(null);
+    // A refused save says so above the new values.
+    if (base === null) {
+      setProblem(null);
+    }
   }
   const changes = changesOf(draft, toDraft(view.settings));
   const dirty = changes > 0;
   const leave = useLeaveGuard(dirty, unsavedText(t, changes));
 
   const save = useMutation({
-    mutationFn: () => saveAcme(fromDraft(draft), view.version),
-    onSuccess: (saved) => {
+    mutationFn: (sent: Draft) => saveAcme(fromDraft(sent), view.version),
+    onSuccess: (saved, sent) => {
+      setBase(sent);
       queryClient.setQueryData(acmeKey, saved);
       setProblem(null);
       notice.show({ message: t("settings.acme.saved") });
     },
     onError: (error) => {
       if (isApiError(error, "version_conflict")) {
-        // Another administrator saved meanwhile; their values replace the form.
+        // Another administrator saved meanwhile; their values fill the fields nobody changed here.
+        setBase(toDraft(view.settings));
         void queryClient.invalidateQueries({ queryKey: acmeKey });
         setProblem({ field: undefined, text: t("settings.acme.conflict") });
         return;
@@ -194,7 +204,7 @@ function AcmeCards({ view }: { view: AcmeView }) {
         title={t("settings.acme.title")}
         onSubmit={() => {
           if (!busy) {
-            save.mutate();
+            save.mutate(draft);
           }
         }}
         result={

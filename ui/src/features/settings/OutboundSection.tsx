@@ -5,7 +5,7 @@ import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
-import { Dialog } from "../../components/Dialog";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { Field, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { List, Row } from "../../components/List";
@@ -15,6 +15,7 @@ import { Select } from "../../components/Select";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { switchOrg, useCurrentOrg } from "../../org/useOrg";
+import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { listOrgs } from "../admin/api";
 import { LoadState } from "../admin/components/Section";
 import { errorText } from "../admin/errors";
@@ -511,21 +512,27 @@ function ProfileEditor({
     cert?: string | undefined;
   } | null>(null);
   const [replacing, setReplacing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const locked = profile?.locked === true || profile?.origin === "file";
   const lockNote =
     locked && profile !== undefined ? lockText(t, profile.origin, profile.lockedBy) : null;
   const standard = profile?.id === STANDARD;
   const values = connectionOf(draft);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+  const changes = (Object.keys(initial) as (keyof ProfileDraft)[]).filter(
+    (field) => JSON.stringify(draft[field]) !== JSON.stringify(initial[field]),
+  ).length;
+  const leave = useLeaveGuard(changes > 0, unsavedText(t, changes));
   const passed = tested !== null && tested.values === values && tested.result.proxyOk;
   const change = (patch: Partial<ProfileDraft>) => {
     setDraft((before) => ({ ...before, ...patch }));
     setProblem(null);
   };
   const test = useMutation({
-    mutationFn: () => testProfile(bodyOf(draft), profile?.id, target),
+    // Named by the values it ran with: a change while it runs is not what was tested.
+    mutationFn: (_tested: string) => testProfile(bodyOf(draft), profile?.id, target),
     onMutate: () => setProblem(null),
-    onSuccess: (result) => setTested({ values, result }),
+    onSuccess: (result, tested) => setTested({ values: tested, result }),
     onError: (error) => setProblem({ field: errorFieldOf(error), text: failure(t, error) }),
   });
   const save = useMutation({
@@ -567,8 +574,20 @@ function ProfileEditor({
       : t("serverAdmin.outbound.profileTitle", { name: profileName(t, profile) });
   return (
     <div className="s75-wrap outbound">
+      {leave.dialog}
+      {/* Back to the list is no navigation, so the page asks itself. */}
+      {leaving ? (
+        <ConfirmDialog
+          title={t("dashboards.leave.title")}
+          confirmLabel={t("dashboards.leave.confirm")}
+          onCancel={() => setLeaving(false)}
+          onConfirm={onClose}
+        >
+          {unsavedText(t, changes)}
+        </ConfirmDialog>
+      ) : null}
       <div className="outbound__back">
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="ghost" onClick={() => (changes > 0 ? setLeaving(true) : onClose())}>
           <Icon name="back" />
           {t("serverAdmin.outbound.back")}
         </Button>
@@ -856,7 +875,7 @@ function ProfileEditor({
                   aria-disabled={test.isPending || locked}
                   disabled={locked}
                   onClick={() => {
-                    if (!test.isPending) test.mutate();
+                    if (!test.isPending) test.mutate(values);
                   }}
                 >
                   {test.isPending
