@@ -159,7 +159,8 @@ impl Person<'_> {
     /// The parts of the block they may use, empty for a block without parts.
     pub fn parts(&self, kind: BlockKind) -> Vec<&'static str> {
         let all = kind.parts().unwrap_or_default().iter();
-        let mut parts: Vec<&str> = all.filter(|(_, any)| any.iter().any(|p| self.reads(*p))).map(|(name, _)| *name).collect();
+        let mut parts: Vec<&str> =
+            all.filter(|(_, any)| any.iter().any(|p| self.reads(*p))).map(|(name, _)| *name).collect();
         if kind == BlockKind::Attention && self.ctx.user.is_server_admin != 0 {
             parts.push("server");
         }
