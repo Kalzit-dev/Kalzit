@@ -537,7 +537,9 @@ function ProfileEditor({
     // Named by the values it ran with: a change while it runs is not what was tested.
     mutationFn: (_tested: string) => testProfile(bodyOf(draft), profile?.id, target),
     ...forgetsTyped,
-    onSettled: () => test.reset(),
+    onSettled: () => {
+      test.reset();
+    },
     onMutate: () => setProblem(null),
     onSuccess: (result, tested) => setTested({ values: tested, result }),
     onError: (error) => setProblem({ field: errorFieldOf(error), text: failure(t, error) }),

@@ -215,7 +215,9 @@ function MapCards({ view }: { view: MapAdminView }) {
   const save = useMutation({
     mutationFn: (_sent: Draft) => saveMapSource(current, key, view.version),
     ...forgetsTyped,
-    onSettled: () => save.reset(),
+    onSettled: () => {
+      save.reset();
+    },
     onSuccess: (saved, sent) => {
       setBase(sent);
       setProblem(null);
@@ -228,7 +230,9 @@ function MapCards({ view }: { view: MapAdminView }) {
   const test = useMutation({
     mutationFn: (_tested: string) => testMapSource(current, key),
     ...forgetsTyped,
-    onSettled: () => test.reset(),
+    onSettled: () => {
+      test.reset();
+    },
     onMutate: () => {
       setTested(null);
       setProblem(null);
