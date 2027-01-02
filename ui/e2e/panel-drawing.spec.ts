@@ -344,16 +344,11 @@ test("a narrow trace panel keeps room for its bars (CRAWL-9)", async ({ page }) 
   });
   await owner.dispose();
   // No Tempo runs beside the tests: its answer is given here.
-  await page.route(/\/api\/orgs\/[^/]+\/.*query$/, async (route) => {
-    const body = route.request().postDataJSON() as {
-      queries?: { refId: string; datasourceId: string }[];
-    } | null;
-    const item = body?.queries?.[0];
-    if (item === undefined || item.datasourceId !== tempo) return route.continue();
-    return route.fulfill({
-      json: { results: { [item.refId]: { result: { shape: "trace", trace: checkoutTrace() } } } },
-    });
-  });
+  await page.route(/\/api\/orgs\/[^/]+\/dashboards\/[^/]+\/panels\/trace\/query$/, (route) =>
+    route.fulfill({
+      json: { results: { A: { result: { shape: "trace", trace: checkoutTrace() } } } },
+    }),
+  );
   const id = await dashboard([
     {
       title: "trace",
