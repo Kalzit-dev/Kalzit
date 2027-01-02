@@ -673,15 +673,15 @@
   }
 
   /*
-   * A panel about a quarter of a dashboard wide, narrower than on a phone: the names give the bars
-   * their room, with a small indent. A failed span keeps its service and the whole word "Error"; its
+   * A panel about a quarter of a dashboard wide, or a phone: the names give the bars their room,
+   * with a small indent. A failed span keeps its service and the whole word "Error"; its
    * operation is in the row's tooltip. Only the last tick is named, so the two ends of the axis never
    * lie on each other.
    */
-  @container (width < 18rem) {
+  @container (width < 20rem) {
     .trace-grid__head,
     .trace-row {
-      grid-template-columns: minmax(0, calc(38% + var(--trace-flag) / 2)) minmax(0, 1fr);
+      grid-template-columns: minmax(0, calc(38% + var(--trace-flag) * 0.75)) minmax(0, 1fr);
     }
 
     .trace-axis__tick:first-child:not(:last-child) {
