@@ -392,9 +392,7 @@ function RuleFrame({ rule, children }: { rule: Rule; children: ReactNode }) {
           remove.reset();
         }}
       >
-        <p>
-          {ruleDeleteText(t, instances, status?.limits.historyRetentionDays ?? 90)}
-        </p>
+        <p>{ruleDeleteText(t, instances, status?.limits.historyRetentionDays ?? 90)}</p>
         <p className="rule-overview__muted">{t("alerting.rules.deleteHint")}</p>
       </ConfirmDialog>
       {/* On a phone the two main actions stand in the bar at the lower edge (frame 18). */}

@@ -194,7 +194,8 @@ export function draftFromRule(rule: Rule, language: string = getLanguage()): Rul
     draft.graphProperty = reduce.property ?? "";
     draft.graphFunction = reduce.function ?? "max";
     draft.graphBeyond = reduce.beyond ?? "above";
-    draft.graphThreshold = reduce.threshold === undefined ? "" : numberText(reduce.threshold, language);
+    draft.graphThreshold =
+      reduce.threshold === undefined ? "" : numberText(reduce.threshold, language);
   }
   const condition = rule.condition;
   if (isRange(condition)) {
@@ -441,7 +442,10 @@ export function validateDraft(draft: RuleDraft, bounds: Bounds): DraftErrors {
     if (fittingSteps(draft.graphMeasure, draft.steps).every((s) => s.step.id !== draft.graphStep)) {
       errors.graphStep = { key: "alerting.reason.alerts.measure_step_missing" };
     }
-    if (draft.graphMeasure === "nodesBeyond" && parseNumber(draft.graphThreshold, draft.language) === null) {
+    if (
+      draft.graphMeasure === "nodesBeyond" &&
+      parseNumber(draft.graphThreshold, draft.language) === null
+    ) {
       errors.graphThreshold = numberError(draft.graphThreshold, draft.language);
     }
   }
@@ -698,7 +702,11 @@ export function withStepFor(draft: RuleDraft, max: number): RuleDraft {
 /** The condition of a draft; numbers that do not parse count as 0 (validation stops those). */
 export function conditionOf(draft: RuleDraft): Condition {
   if (draft.op === "outside" || draft.op === "inside") {
-    return { op: draft.op, low: parseNumber(draft.low, draft.language) ?? 0, high: parseNumber(draft.high, draft.language) ?? 0 };
+    return {
+      op: draft.op,
+      low: parseNumber(draft.low, draft.language) ?? 0,
+      high: parseNumber(draft.high, draft.language) ?? 0,
+    };
   }
   return { op: draft.op, value: parseNumber(draft.value, draft.language) ?? 0 };
 }

@@ -78,11 +78,7 @@ const PATH = "/api/orgs/o1/alerting/rules/r1";
 
 type Server = ReturnType<typeof installFakeServer>;
 
-function open(
-  path = "/alerting/rules/r1/edit",
-  setup?: (server: Server) => void,
-  role = "editor",
-) {
+function open(path = "/alerting/rules/r1/edit", setup?: (server: Server) => void, role = "editor") {
   const server = installFakeServer({
     signedIn: true,
     user: {

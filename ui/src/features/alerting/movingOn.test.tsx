@@ -135,7 +135,9 @@ describe("one is not many (CRAWL-6)", () => {
   it("deletes the rule and its one instance", async () => {
     const { user } = open("/alerting");
     await user.click(
-      await screen.findByRole("button", { name: t("alerting.rules.menu.label", { name: RULE.name }) }),
+      await screen.findByRole("button", {
+        name: t("alerting.rules.menu.label", { name: RULE.name }),
+      }),
     );
     await user.click(
       await screen.findByRole("menuitem", { name: t("alerting.rules.menu.delete") }),
@@ -227,6 +229,23 @@ describe("the dialog for a silence", () => {
     expect(within(dialog).getByText(/region=west/)).toBeTruthy();
   });
 
+  it("saves what it filled in itself for an instance without labels of its own (ALERTS-20)", async () => {
+    const { user, server } = open("/alerting/silences?rule=r1&fingerprint=fp-plain", (s) => {
+      s.areas.alerting.instances = {
+        r1: [instance("plain", "firing", { labels: { __field__: "amount" } })],
+      };
+    });
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox", { name: WHY }), "Wartung");
+    await user.click(within(dialog).getByRole("button", { name: t("alerting.silences.save") }));
+    await waitFor(() =>
+      expect(server.areas.alerting.silences[0]?.matchers).toEqual([
+        { label: "alertname", op: "=", value: RULE.name },
+        { label: "__field__", op: "=", value: "amount" },
+      ]),
+    );
+  });
+
   it("does not widen a link to one instance to the whole rule (ALERTS-29)", async () => {
     const { user, server } = open("/alerting/silences?rule=r1&fingerprint=fp-gone", (s) => {
       s.areas.alerting.instances = { r1: [instance("west", "firing")] };
@@ -282,8 +301,8 @@ describe("the history", () => {
     const timeline = await screen.findByRole("region", { name: t("alerting.history.timeline") });
     expect(within(timeline).getAllByRole("listitem")).toHaveLength(1);
     expect(within(timeline).getByText("Umsatz West · west")).toBeTruthy();
-    const tones = [...container.querySelectorAll(".alert-timeline__rows [data-tone]")].map(
-      (part) => part.getAttribute("data-tone"),
+    const tones = [...container.querySelectorAll(".alert-timeline__rows [data-tone]")].map((part) =>
+      part.getAttribute("data-tone"),
     );
     expect(tones).toHaveLength(3);
     expect(tones[0]).toBe(tones[2]);

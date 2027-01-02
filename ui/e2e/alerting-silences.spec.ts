@@ -1,5 +1,15 @@
 import type { Page } from "@playwright/test";
-import { alerting, blip, body, PLAIN_QUERY, quiet, rule, silence, source, untilState } from "./support/alerting";
+import {
+  alerting,
+  blip,
+  body,
+  PLAIN_QUERY,
+  quiet,
+  rule,
+  silence,
+  source,
+  untilState,
+} from "./support/alerting";
 import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { expect, signInOwner, test } from "./support/test";
@@ -48,7 +58,9 @@ test("ALERTS-20 a firing instance is silenced from its row", async ({ page }) =>
     dialogOf(page).getByLabel(t("alerting.silences.valueNamed", { index: 1 })),
   ).toHaveValue(made.name);
   await why(page).fill("Wartung");
-  await dialogOf(page).getByRole("button", { name: t("alerting.silences.save") }).click();
+  await dialogOf(page)
+    .getByRole("button", { name: t("alerting.silences.save") })
+    .click();
   await expect(
     dialogOf(page),
     "the dialog that the page itself filled in is refused: its conditions are invalid",
@@ -148,7 +160,7 @@ test("ALERTS-27 the panel's alert names the instance without an empty part", asy
   });
   const line = dialog.getByText(/= 7 \(/);
   await expect(line, "control: the firing instances are listed").toBeVisible();
-  expect(await line.innerText(), "the name of an instance begins with a stray comma").not.toMatch(
+  expect(await line.textContent(), "the name of an instance begins with a stray comma").not.toMatch(
     /(^|· )\s*,/,
   );
 });
@@ -190,7 +202,9 @@ test("ALERTS-29 a link to an instance that is gone does not offer the whole rule
     dialogOf(page).getByText(t("alerting.silences.instanceGone", { rule: made.name })),
   ).toBeVisible();
   await expect(why(page), "nothing is silenced without a word").toHaveCount(0);
-  await dialogOf(page).getByRole("button", { name: t("alerting.silences.wholeRule") }).click();
+  await dialogOf(page)
+    .getByRole("button", { name: t("alerting.silences.wholeRule") })
+    .click();
   await expect(
     dialogOf(page).getByText(t("alerting.silences.affectsNowMany", { count: 2 })),
   ).toBeVisible();

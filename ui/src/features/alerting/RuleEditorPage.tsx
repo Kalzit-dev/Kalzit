@@ -21,11 +21,11 @@ import { Switch } from "../../components/Switch";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
-import { keepTyped, sameValue } from "../../lib/keepTyped";
 import { isMissing, type LoadFailure, loadFailure } from "../../lib/loadFailure";
 import { fill } from "../../lib/sentence";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { useStoredForm } from "../../lib/useStoredForm";
 import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { usePhone } from "../../styles/breakpoints";
@@ -365,13 +365,17 @@ function RuleEditor({
   const phone = usePhone();
   const [sheet, setSheet] = useState(false);
   useDocumentTitle(read === undefined ? "alerting.editor.newTitle" : "alerting.editor.title");
-  // The rule the form was started from, and its fields: what the changes are counted from.
-  const [stored, setStored] = useState(read);
-  const [initial, setInitial] = useState(first);
-  const [draft, setDraft] = useState(first);
   const [shown, setShown] = useState<DraftErrors>({});
-  const [conflict, setConflict] = useState<Rule | null>(null);
-  const [seen, setSeen] = useState(read);
+  // The language the form's numbers are written in stays, whatever the page is switched to.
+  const [written] = useState(first.language);
+  const form = useStoredForm<Rule, RuleDraft>({
+    read,
+    first,
+    fieldsOf: (rule) => draftFromRule(rule, written),
+    changed: (from, to) => changedRuleParts(from, to).length > 0,
+    onTake: () => setShown({}),
+  });
+  const { stored, initial, draft, setDraft, conflict } = form;
   const paused = (conflict ?? stored)?.paused ?? false;
   const version = stored?.version ?? 0;
   const sources = useQuery({ ...alertingSourcesQuery(orgId), enabled: orgId !== "" });
@@ -407,14 +411,7 @@ function RuleEditor({
       return updateRule(orgId, stored.id, input, over);
     },
     onSuccess: async (saved, { sent }) => {
-      setConflict(null);
-      if (stored !== undefined) {
-        // What was typed while it was saved stays, as the next unsaved change.
-        const kept = draftFromRule(saved, sent.language);
-        setStored(saved);
-        setInitial(kept);
-        setDraft((current) => keepTyped(current, sent, kept));
-      }
+      if (stored !== undefined) form.onSaved(saved, sent);
       showToast({ message: t("alerting.editor.saved", { name: saved.name }) });
       queryClient.setQueryData([ALERTING_KEY, orgId, "rule", saved.id], saved);
       // Not the editor's own route check: a saved rule changes no policy, and the answer for its
@@ -432,9 +429,9 @@ function RuleEditor({
     onError: (error) => {
       if (isApiError(error, "version_conflict") && error.current !== undefined) {
         try {
-          setConflict(parseRule(error.current));
+          form.setConflict(parseRule(error.current));
         } catch {
-          setConflict(null);
+          form.setConflict(null);
         }
       }
     },
@@ -442,7 +439,7 @@ function RuleEditor({
   const pause = useMutation({
     mutationFn: (next: boolean) => setRulePaused(orgId, stored?.id ?? "", next),
     onSuccess: async (saved) => {
-      meet(saved);
+      form.meet(saved);
       showToast({
         message: t(saved.paused ? "alerting.rules.paused" : "alerting.rules.resumed", {
           name: saved.name,
@@ -453,44 +450,14 @@ function RuleEditor({
     onError: (error) => showToast({ message: alertingErrorText(t, error), error: true }),
   });
 
-  /** The form as `rule` is stored; what was changed goes. */
-  function take(rule: Rule) {
-    const fields = draftFromRule(rule, draft.language);
-    setStored(rule);
-    setInitial(fields);
-    setDraft(fields);
-    setShown({});
-    setConflict(null);
-  }
-
-  /** The same at the person's word ("Gespeicherte Fassung laden", Discard). */
+  /** The form as `rule` is stored, at the person's word (load the saved version, discard). */
   function startOver(rule: Rule) {
-    take(rule);
+    form.startOver(rule);
     save.reset();
   }
 
-  /**
-   * A newer version of the rule (read again, or answered to pausing). Pausing and resuming change
-   * no field: the next save just counts from it. Other fields come in while the person changed
-   * nothing; otherwise theirs stay and they choose.
-   */
-  function meet(rule: Rule) {
-    if (stored === undefined || rule.version <= version) return;
-    const fields = draftFromRule(rule, draft.language);
-    if (sameValue(fields, initial)) {
-      setStored(rule);
-    } else if (changes.length === 0) {
-      take(rule);
-    } else {
-      setConflict(rule);
-    }
-  }
-
   // Not while a save runs: the version read then may be its own.
-  if (read !== seen && !save.isPending && !pause.isPending) {
-    setSeen(read);
-    if (read !== undefined) meet(read);
-  }
+  if (!save.isPending && !pause.isPending) form.follow(read);
 
   function update(patch: Partial<RuleDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
@@ -513,7 +480,9 @@ function RuleEditor({
     // An answer to another query says nothing about this one.
     const answered = preview.shape;
     if (!readOnly && (answered === "frame" || answered === "documents" || answered === "graph")) {
-      setDraft((current) => (sameQuery(asked, current) ? { ...current, shape: answered } : current));
+      setDraft((current) =>
+        sameQuery(asked, current) ? { ...current, shape: answered } : current,
+      );
     }
   }
 
@@ -1319,9 +1288,7 @@ function RuleEditor({
           onSave={() => !save.isPending && submit(version)}
           // On a phone the bar holds two buttons, "Jetzt auswerten" and Save (frame 18).
           onDiscard={
-            stored === undefined || phone
-              ? undefined
-              : () => startOver(conflict ?? stored)
+            stored === undefined || phone ? undefined : () => startOver(conflict ?? stored)
           }
         />
       )}

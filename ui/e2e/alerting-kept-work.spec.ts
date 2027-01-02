@@ -1,8 +1,3 @@
-import { Api, unique } from "./support/api";
-import { t } from "./support/i18n";
-import { expectSelectValue, selectOption } from "./support/select";
-import { expect, signInOwner, test } from "./support/test";
-import { fillQuery } from "./support/ui";
 import {
   alerting,
   bar,
@@ -18,6 +13,11 @@ import {
   source,
   threshold,
 } from "./support/alerting";
+import { Api, unique } from "./support/api";
+import { t } from "./support/i18n";
+import { expectSelectValue, selectOption } from "./support/select";
+import { expect, signInOwner, test } from "./support/test";
+import { fillQuery } from "./support/ui";
 
 /**
  * What is typed in the rule editor stays, and what the editor shows belongs to it, whatever the
@@ -207,9 +207,7 @@ test("ALERTS-6 a rule from a panel of a document source reduces documents", asyn
   await expect(threshold(page)).toBeVisible();
   await expectSelectValue(page.getByLabel(t("alerting.editor.source"), { exact: true }), mongo);
   await expect(
-    page.getByText(
-      t("alerting.editor.yields", { what: t("alerting.editor.shapeWord.documents") }),
-    ),
+    page.getByText(t("alerting.editor.yields", { what: t("alerting.editor.shapeWord.documents") })),
     "a rule made from a document panel starts as one for tables",
   ).toBeVisible();
 });
@@ -259,9 +257,10 @@ test("ALERTS-8 the preview does not show an old result beside a new threshold", 
   await expect(side.getByText(t("alerting.preview.outdated"))).toHaveCount(0);
   await threshold(page).fill("1000");
   await expect(side.getByText(t("alerting.preview.outdated"))).toBeVisible();
-  await expect(side.getByRole("table"), "the values keep the condition they were held to").toContainText(
-    "Firing",
-  );
+  await expect(
+    side.getByRole("table"),
+    "the values keep the condition they were held to",
+  ).toContainText("Firing");
   await expect(side).not.toContainText("1,000");
   await page.getByRole("button", { name: t("alerting.preview.run") }).click();
   await expect(side.getByText(t("alerting.preview.outdated"))).toHaveCount(0);

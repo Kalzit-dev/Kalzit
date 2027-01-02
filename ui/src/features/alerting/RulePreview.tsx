@@ -107,9 +107,7 @@ export function RulePreview({
               <FieldError announce={false}>{alertingErrorText(t, run.error)}</FieldError>
             )
           ) : null}
-          {outdated && !run.isPending ? (
-            <Notice>{t("alerting.preview.outdated")}</Notice>
-          ) : null}
+          {outdated && !run.isPending ? <Notice>{t("alerting.preview.outdated")}</Notice> : null}
           {preview === undefined || asked === undefined ? (
             run.isIdle ? (
               <p className="alert-hint">{t("alerting.preview.idle")}</p>
