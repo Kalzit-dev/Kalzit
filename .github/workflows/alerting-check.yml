@@ -1,0 +1,132 @@
+name: Alerting check (throwaway)
+on:
+  push:
+    branches: ["check/bhunt-alerting-*"]
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: never
+  NO_COLOR: "1"
+  RUSTFLAGS: -D warnings
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            ui/package-lock.json
+            site/ui/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+        if: ${{ !cancelled() }}
+      - run: npm run format:check
+        if: ${{ !cancelled() }}
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+      - run: npm run check
+        if: ${{ !cancelled() }}
+      - run: node scripts/i18n-split.mjs --check
+        if: ${{ !cancelled() }}
+      - name: What the tools would write
+        if: ${{ !cancelled() }}
+        run: node scripts/i18n-split.mjs; npx biome check --write . >/dev/null 2>&1 || true; git diff > /tmp/split.patch; git diff --stat; git checkout -- ..
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: split-patch
+          path: /tmp/split.patch
+      - run: node scripts/kit-baseline.mjs && node scripts/raw-baseline.mjs && node scripts/cascade-baseline.mjs && node scripts/breakpoint-baseline.mjs && git diff --exit-code -- "*aseline.json"
+        if: ${{ !cancelled() }}
+      - run: npm run build && npm run budget
+        if: ${{ !cancelled() }}
+      - name: Red without the fix
+        if: ${{ !cancelled() }}
+        run: |
+          git fetch -q origin 19ef5848b59a953137248074243d4723dcc88239
+          git checkout -q 19ef5848b59a953137248074243d4723dcc88239 -- src/features/alerting/HistoryPage.tsx src/features/alerting/RuleEditorPage.tsx src/features/alerting/SilenceList.tsx src/features/alerting/SilencesPage.tsx src/features/alerting/ruleEditorModel.ts src/features/alerting/ruleModel.ts src/features/alerting/ruleOverview.ts src/features/alerting/silenceModel.ts
+          npx vitest run src/features/alerting/movingOn.test.tsx src/features/alerting/keptWork.test.tsx src/features/alerting/ruleOverview.test.tsx src/features/alerting/alerting.test.tsx 2>&1 | grep -E "✓|×|✗|FAIL|Tests|Test Files" | sort -u || true
+          git checkout -q HEAD -- ..
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+      - run: npx vitest run --shard=1/4
+        if: ${{ !cancelled() }}
+      - run: npx vitest run --shard=2/4
+        if: ${{ !cancelled() }}
+      - run: npx vitest run --shard=3/4
+        if: ${{ !cancelled() }}
+      - run: npx vitest run --shard=4/4
+        if: ${{ !cancelled() }}
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
+      KALZIT_E2E_PLUGIN_BINARY: ${{ github.workspace }}/target/e2e/kalzit-test-plugin
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
+      KALZIT_E2E_BROWSERS: chromium
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Start MongoDB, OpenSearch, Neo4j and Memgraph
+        timeout-minutes: 5
+        run: .github/scripts/e2e-services.sh start
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: ./.github/actions/rust
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: e2e-profile-2
+          save-if: false
+      - run: npm ci
+        working-directory: ui
+      - run: npm run build
+        working-directory: ui
+        env:
+          KALZIT_KIT_GALLERY: "1"
+      - run: cargo build --profile e2e --locked -p kalzit -p kalzit-test-plugin
+      - run: npx playwright install chromium && npx playwright install-deps chromium
+        working-directory: ui
+        timeout-minutes: 10
+      - run: .github/scripts/e2e-services.sh ready
+        timeout-minutes: 10
+      - run: npx playwright test -c e2e/playwright.config.ts --project=chromium alerting-kept-work.spec alerting-silences.spec alerting.spec alerting-redesign.spec alerting-layout.spec alerting-routing.spec
+        working-directory: ui
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: e2e-results
+          path: ui/e2e/.output
+          include-hidden-files: true
+          retention-days: 3
+      - run: cat ui/e2e/.output/glitches.md
+        if: ${{ !cancelled() }}
