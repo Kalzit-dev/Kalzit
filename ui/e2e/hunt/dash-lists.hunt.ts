@@ -449,7 +449,7 @@ test("DASH-19 an import names its data sources although they load slowly", async
   await expect(confirm).toBeVisible();
   await later(6_000);
   await expect(
-    dialog.getByRole("combobox").first(),
+    dialog.getByRole("combobox", { name: /Sales/ }),
     "the very same data source is chosen once the list is there",
   ).toHaveAttribute("value", world.sourceId);
 });
