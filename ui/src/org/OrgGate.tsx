@@ -11,7 +11,8 @@ import { fetchSecurity, securityKeys } from "../features/security/api";
 import type { ConfirmFactorDialogProps } from "../features/security/ConfirmFactorDialog";
 import { useI18n } from "../i18n/i18n";
 import { withBase, withoutBase } from "../lib/basePath";
-import { showErrorToast } from "../lib/toasts";
+import { isStaleBuildError } from "../lib/staleBuild";
+import { showErrorToast, showToast } from "../lib/toasts";
 import { isOrgGateCode, type OrgGateCode } from "./gateCodes";
 import { useCurrentOrg } from "./useOrg";
 
@@ -142,9 +143,21 @@ export function OrgGatePage({ code, orgName }: { code: OrgGateCode; orgName: str
         {status !== undefined && hasFactor && confirming ? (
           <LazyPiece
             source={CONFIRM_FACTOR}
-            onLoadError={() => {
+            onLoadError={(failure) => {
               setConfirming(false);
-              showErrorToast(t("errors.network"));
+              // A tab older than an update: the dialog's file is gone, and asking again does not help.
+              if (isStaleBuildError(failure)) {
+                showToast({
+                  message: t("errorPage.updated.text"),
+                  error: true,
+                  action: {
+                    label: t("errorPage.updated.reload"),
+                    run: () => window.location.reload(),
+                  },
+                });
+              } else {
+                showErrorToast(t("errors.network"));
+              }
             }}
             props={{
               open: true,
