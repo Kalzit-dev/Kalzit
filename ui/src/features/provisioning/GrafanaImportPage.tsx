@@ -206,17 +206,20 @@ export function GrafanaImportPage() {
     dryRun,
   });
 
+  // Counts the steps back: a report asked for before one is of values that may have changed.
+  const turn = useRef(0);
   const preview = useMutation({
-    mutationFn: () => importGrafana(orgId, request(true)),
-    onSuccess: (answer) => {
+    mutationFn: (_turn: number) => importGrafana(orgId, request(true)),
+    onSuccess: (answer, asked) => {
+      if (asked !== turn.current) return;
       setReport(answer.report);
       setPrevious(answer.previous);
       setReplace(answer.previous?.canReplace === true);
       setStep("report");
     },
-    onError: (error) => {
+    onError: (error, asked) => {
       const reason = errorReason(error);
-      if (reason?.reason === "dashboards.import_unreadable") {
+      if (asked === turn.current && reason?.reason === "dashboards.import_unreadable") {
         setProblem("unreadable");
         setDetail(reason.params ?? null);
         setStep("file");
@@ -239,8 +242,14 @@ export function GrafanaImportPage() {
     },
   });
 
-  /** A step back; what failed is asked again the next time, not shown again. */
+  /**
+   * A step back. The report is asked for again the next time: the name, a constant, the folder or
+   * the mapping may be another then.
+   */
   function back(to: Step) {
+    turn.current += 1;
+    setReport(null);
+    setPrevious(null);
     preview.reset();
     create.reset();
     setStep(to);
@@ -573,7 +582,7 @@ export function GrafanaImportPage() {
             <span className="prov-card__summary">
               {t("provisioning.import.mapped", { mapped, total: read.sources.length, left })}
             </span>
-            <Button variant="primary" disabled={preview.isPending} onClick={() => preview.mutate()}>
+            <Button variant="primary" disabled={preview.isPending} onClick={() => preview.mutate(turn.current)}>
               {t("provisioning.import.showReport")}
             </Button>
           </div>
@@ -593,11 +602,11 @@ export function GrafanaImportPage() {
                   {failure(preview.error)}
                 </Notice>
                 <div>
-                  <Button onClick={() => preview.mutate()}>{t("common.retry")}</Button>
+                  <Button onClick={() => preview.mutate(turn.current)}>{t("common.retry")}</Button>
                 </div>
               </>
             ) : (
-              <ReportLoader run={() => preview.mutate()} pending={preview.isPending} />
+              <ReportLoader run={() => preview.mutate(turn.current)} pending={preview.isPending} />
             )
           ) : (
             <ReportView report={report} />

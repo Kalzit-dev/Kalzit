@@ -771,6 +771,31 @@ describe("the Grafana import", () => {
     expect(screen.queryByText(/server is busy/)).toBeNull();
   });
 
+  it("asks for the report again when a value was changed after Back", async () => {
+    const { user, server } = await openAdmin("/dashboards/import/grafana", { permissions: ADMIN });
+    await user.click(await screen.findByRole("radio", { name: "Paste JSON" }));
+    const input = { name: "VAR_SITE", label: "Site", type: "constant", value: "Nord" };
+    await paste(user, JSON.stringify({ ...JSON.parse(noSources("Eins")), __inputs: [input] }));
+    await user.click(screen.getByRole("button", { name: "Read JSON" }));
+    const ready = () =>
+      waitFor(() =>
+        expect(screen.getByRole("button", { name: "Import" })).toHaveProperty("disabled", false),
+      );
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await ready();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    const site = screen.getByLabelText(t("provisioning.import.constant", { name: "Site" }));
+    await user.clear(site);
+    await user.type(site, "Süd");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await ready();
+    const asked = server.areas.provisioning.requests.map(
+      (request) =>
+        (request.body.dashboard as { __inputs: { value: string }[] }).__inputs[0]?.value,
+    );
+    expect(asked).toEqual(["Nord", "Süd"]);
+  });
+
   it("proposes the data sources although their list arrives after the file was read", async () => {
     const { user, server } = await openAdmin("/dashboards/import/grafana", {
       permissions: ADMIN,
