@@ -267,7 +267,8 @@ describe("XY chart", () => {
     const rows = frame(["a", "number", [0, 5, 10]], ["b", "number", [0, 5, 10]]);
     expect(plotted(draw("xy", [rows])).map((p) => p.whole)).toEqual([true, true, true]);
     cleanup();
-    const sized = draw("xy", [rows], { x: "a", y: "b", sizeBy: "b", sizeMin: 4, sizeMax: 40 });
+    const withSize = { fields: [...rows.fields, ...frame(["n", "number", [1, 2, 3]]).fields] };
+    const sized = draw("xy", [withSize], { sizeBy: "n", sizeMin: 4, sizeMax: 40 });
     expect(plotted(sized).map((p) => p.whole)).toEqual([true, true, true]);
   });
 
