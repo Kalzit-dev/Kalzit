@@ -40,6 +40,8 @@ const USABLE = {
   maxRowsToModel: 200,
 };
 
+const QUESTION = "Question about your data";
+
 const QUERY_RECORD: ToolRecord = {
   status: "ok",
   datasource: { id: PG_ID, name: "Sales DB", kind: "postgres" },
@@ -83,7 +85,7 @@ function open(
   status: Record<string, unknown> | null,
   role = "owner",
   isServerAdmin = false,
-  setup?: () => void,
+  fill?: (server: ReturnType<typeof installFakeServer>) => void,
 ) {
   const server = installFakeServer({
     signedIn: true,
@@ -95,11 +97,11 @@ function open(
   server.areas.aiAdmin.access = {
     [PG_ID]: { readable: true, excludedFields: ["kunden.email"] },
   };
-  setup?.();
+  fill?.(server);
   return { server, ...renderApp(path) };
 }
 
-describe("Fragen: parts", () => {
+describe("Ask: parts", () => {
   it("builds the same steps from a stored answer and from streamed events", () => {
     const stored = stepsOf(TURN);
     expect(stored.map((step) => step.kind)).toEqual(["call", "text"]);
@@ -121,7 +123,77 @@ describe("Fragen: parts", () => {
   });
 });
 
-describe("Fragen", () => {
+/** What the provider streams for `TURN`. */
+const EVENTS = [
+  { event: "meta", data: { chatId: "chat-1", provider: USABLE.provider } },
+  { event: "tool", data: { id: "c1", name: "run_query", arguments: { datasourceId: PG_ID } } },
+  { event: "toolResult", data: { id: "c1", record: QUERY_RECORD } },
+  { event: "text", data: { text: "Süd liegt " } },
+  { event: "text", data: { text: "vorn." } },
+  { event: "done", data: { usage: TURN.usage, outcome: "ok", toolCalls: 1 } },
+];
+
+/** A promise that is resolved by hand. */
+function gate() {
+  let open = () => {};
+  const until = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { until, open };
+}
+
+/** An answer as stored, opened at its address. */
+function openTurn(turn: Turn, role = "owner", question = "Umsatz?") {
+  return open("/ask?chat=c-old", USABLE, role, false, (server) => {
+    server.areas.aiChat.chats = [
+      fakeChat({
+        id: "c-old",
+        title: "Umsatz",
+        messages: chatMessages(question, structuredClone(turn)),
+      }),
+    ];
+  });
+}
+
+const answerTo = (question: string) =>
+  screen.findByRole("article", { name: `Answer to: ${question}` });
+
+/** A result of `count` rows of which the model got the first `sent`. */
+function rowsRecord(count: number, truncated = false): ToolRecord {
+  return {
+    ...QUERY_RECORD,
+    results: [
+      {
+        refId: "A",
+        datasourceId: PG_ID,
+        rows: count,
+        truncated,
+        excludedValues: 0,
+        data: {
+          shape: "frame",
+          fields: [
+            {
+              name: "kunde",
+              type: "string",
+              values: Array.from({ length: count }, (_, index) => `Kunde ${index + 1}`),
+            },
+          ],
+        },
+      },
+    ],
+  };
+}
+
+const turnWith = (record: ToolRecord, extra: Partial<Turn> = {}): Turn => ({
+  rounds: [
+    { text: "", calls: [{ id: "c1", name: "run_query", arguments: {}, record }] },
+    { text: "So ist es.", calls: [] },
+  ],
+  outcome: "ok",
+  ...extra,
+});
+
+describe("Ask: the page", () => {
   it("has no entry and no page while AI is off", async () => {
     const { server } = open("/ask", null);
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
@@ -131,213 +203,386 @@ describe("Fragen", () => {
     expect(screen.queryByRole("link", { name: /^Ask/ })).toBeNull();
   });
 
-  it("shows the entry with Beta, the provider, today's requests and the allowed sources", async () => {
-    open("/ask", USABLE);
+  it("starts with what can be asked, of which sources, and the last chats", async () => {
+    const { user } = open("/ask", USABLE, "owner", false, (server) => {
+      server.areas.aiChat.chats = [fakeChat({ id: "c-old", title: "Umsatz je Region" })];
+    });
     const nav = await screen.findByRole("navigation", { name: "Main navigation" });
     expect(await within(nav).findByRole("link", { name: "Ask Beta" })).toBeTruthy();
-    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
-    expect(within(pane).getByText("Lokal · modell-1")).toBeTruthy();
-    // The endpoint is one line, never broken inside the host; the whole value in its tooltip.
-    const endpoint = within(pane).getByText("llm.intern:11434");
-    expect(endpoint.classList).toContain("truncate");
-    expect(endpoint.getAttribute("title")).toBe("llm.intern:11434");
-    expect(within(pane).getByText("Last check passed")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Ask", level: 1 })).toBeTruthy();
+    const sources = await screen.findByRole("region", { name: "Sources you can ask" });
+    expect(within(sources).getByText("Sales DB")).toBeTruthy();
+    expect(within(sources).getByText(/^AI may not read/)).toBeTruthy();
     expect(
-      within(pane).getByText("By its address in the own network; a gateway there may forward"),
+      within(await screen.findByRole("region", { name: "Recent" })).getByRole("link", {
+        name: "Umsatz je Region",
+      }),
     ).toBeTruthy();
-    const open_ = await within(pane).findByRole("checkbox", { name: "Allow Sales DB" });
-    // None chosen asks every open source, so it is checked, as the composer shows it (UIP-28).
-    // The only open one cannot be taken off, and says why.
-    expect((open_ as HTMLInputElement).checked).toBe(true);
-    expect(open_.getAttribute("aria-disabled")).toBe("true");
-    expect(open_.getAttribute("aria-describedby")).toBeTruthy();
-    expect(within(pane).getByText("Always asked: the only source open to AI")).toBeTruthy();
-    const closed = within(pane)
-      .getAllByRole("checkbox")
-      .find((box) => box.getAttribute("aria-describedby")?.endsWith(PROM_ID));
-    expect((closed as HTMLInputElement).disabled).toBe(true);
-    expect(within(pane).getByText("AI may not read")).toBeTruthy();
-    // None chosen asks every open source: one of the two listed.
-    expect(
-      within(pane).getByText(`1 of ${within(pane).getAllByRole("checkbox").length}`),
-    ).toBeTruthy();
-    expect(screen.getByText("Today 46 of 200 requests")).toBeTruthy();
+    // A suggestion goes into the field to be read first; nothing is sent.
+    await user.click(screen.getByRole("button", { name: "What is in Sales DB?" }));
+    const field = screen.getByRole("textbox", { name: QUESTION }) as HTMLTextAreaElement;
+    expect(field.value).toBe("What is in Sales DB?");
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("says where to open a source when none is, only to who may", async () => {
+    open("/ask", USABLE, "owner", false, (server) => {
+      server.areas.aiAdmin.access = {};
+    });
+    const none = await screen.findByRole("region", { name: "No source is open to AI yet" });
+    expect(within(none).getByRole("link", { name: "To the data sources" })).toBeTruthy();
+  });
+
+  it("shows no history where chats are not kept", async () => {
+    open("/ask", USABLE, "owner", false, (server) => {
+      server.areas.aiChat.retentionDays = 0;
+    });
+    await screen.findByRole("textbox", { name: QUESTION });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "History" })).toBeNull());
+  });
+
+  it("offers New chat in the top bar and the chats by day in a drawer", async () => {
+    const { user } = open("/ask", USABLE, "owner", false, (server) => {
+      server.areas.aiChat.chats = [
+        fakeChat({ id: "now", title: "Heute gefragt", updatedAt: Date.now() }),
+        fakeChat({ id: "old", title: "Lange her" }),
+      ];
+    });
+    await screen.findByRole("textbox", { name: QUESTION });
+    const bar = document.querySelector(".top-bar") as HTMLElement;
+    expect(within(bar).getByRole("link", { name: "New chat" }).getAttribute("href")).toBe("/ask");
+    await user.click(await within(bar).findByRole("button", { name: "History" }));
+    const drawer = await screen.findByRole("dialog", { name: "History" });
+    const today = await within(drawer).findByRole("region", { name: "Today" });
+    expect(within(today).getByRole("link", { name: "Heute gefragt" })).toBeTruthy();
+    const older = within(drawer).getByRole("region", { name: "Older" });
+    expect(within(older).getByRole("link", { name: "Lange her" })).toBeTruthy();
+    await user.type(within(drawer).getByRole("searchbox", { name: "Search chats" }), "lange");
+    await waitFor(() => expect(within(drawer).queryByText("Heute gefragt")).toBeNull());
+    await user.click(await within(drawer).findByRole("link", { name: "Lange her" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "History" })).toBeNull());
   });
 
   it("says that the chats could not be loaded, not that there are none", async () => {
-    let mend = () => {};
-    const { user } = open("/ask", USABLE, "owner", false, () => {
-      mend = failWhile(/\/ai\/chats(\?|$)/).mend;
-    });
-    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
-    expect(await within(pane).findByText("The chats could not be loaded.")).toBeTruthy();
-    expect(within(pane).queryByText("No chats yet.")).toBeNull();
-    mend();
-    await user.click(within(pane).getByRole("button", { name: "Try again" }));
-    expect(await within(pane).findByText("No chats yet.")).toBeTruthy();
+    const { user } = open("/ask", USABLE);
+    await screen.findByRole("textbox", { name: QUESTION });
+    const outage = failWhile(/\/ai\/chats\?q=/);
+    await user.click(await screen.findByRole("button", { name: "History" }));
+    const drawer = await screen.findByRole("dialog", { name: "History" });
+    await user.type(within(drawer).getByRole("searchbox"), "x");
+    expect(await within(drawer).findByText("The chats could not be loaded.")).toBeTruthy();
+    expect(within(drawer).queryByText("No chats yet.")).toBeNull();
+    outage.mend();
+    await user.click(within(drawer).getByRole("button", { name: "Try again" }));
+    expect(await within(drawer).findByText("No chat matches the search.")).toBeTruthy();
+  });
+});
+
+describe("Ask: the composer", () => {
+  async function facts(user: ReturnType<typeof open>["user"]) {
+    await user.click(await screen.findByRole("button", { name: /modell-1 · in the own network/ }));
+    return screen.findByRole("dialog", { name: "Model and data" });
+  }
+  const ownProvider = { ...USABLE, provider: { ...USABLE.provider, scope: "org" } };
+
+  it("names the model and where data goes, with the whole of it on demand", async () => {
+    const { user } = open("/ask", USABLE);
+    const box = await facts(user);
+    expect(within(box).getByText("Lokal · modell-1")).toBeTruthy();
+    expect(within(box).getByText("llm.intern:11434")).toBeTruthy();
+    expect(within(box).getByText("Last check passed")).toBeTruthy();
+    expect(
+      within(box).getByText("By its address in the own network; a gateway there may forward"),
+    ).toBeTruthy();
   });
 
-  it("links organization admins only to pages they can open", async () => {
+  it.each([
     // Under the server's provider: who chooses it, and the organization's own page.
-    open("/ask", USABLE, "admin");
-    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
-    expect(
-      await within(pane).findByText(/Server administrators choose model and provider\. You can/),
-    ).toBeTruthy();
-    expect(
-      within(pane)
-        .getByRole("link", { name: "Settings > AI of the organization" })
-        .getAttribute("href"),
-    ).toBe("/admin/org/ai");
-    expect(within(pane).queryByRole("link", { name: "Settings > AI" })).toBeNull();
-  });
-
-  it("only names the server admins when organizations may not add a provider", async () => {
-    open("/ask", { ...USABLE, orgProvidersAllowed: false }, "admin");
-    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
-    expect(
-      await within(pane).findByText("Server administrators choose model and provider."),
-    ).toBeTruthy();
-    expect(within(pane).queryByRole("link", { name: /^Settings > AI/ })).toBeNull();
-  });
-
-  it("links organization admins to the organization's page for its own provider", async () => {
-    const ownProvider = { ...USABLE, provider: { ...USABLE.provider, scope: "org" } };
-    open("/ask", ownProvider, "admin");
-    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
-    expect(
-      (
-        await within(pane).findByRole("link", { name: "Settings > AI of the organization" })
-      ).getAttribute("href"),
-    ).toBe("/admin/org/ai");
-  });
-
-  it("links server admins to the server's AI page under the server's provider", async () => {
+    ["an organization admin", USABLE, "admin", false, "/admin/org/ai"],
+    ["an organization admin with an own provider", ownProvider, "admin", false, "/admin/org/ai"],
     // Also without the right to change the organization's settings.
-    open("/ask", USABLE, "viewer", true);
-    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
-    expect(
-      (await within(pane).findByRole("link", { name: "Settings > AI" })).getAttribute("href"),
-    ).toBe("/admin/server/ai");
-    expect(
-      within(pane).queryByRole("link", { name: "Settings > AI of the organization" }),
-    ).toBeNull();
+    ["a server admin", USABLE, "viewer", true, "/admin/server/ai"],
+    ["a server admin who runs the organization", ownProvider, "owner", true, "/admin/org/ai"],
+  ] as const)("links %s only to the page they can open", async (_, status, role, root, href) => {
+    const { user } = open("/ask", status, role, root);
+    const links = within(await facts(user)).getAllByRole("link", { name: /^Settings > AI/ });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([href]);
   });
 
-  it("names the organization's admins to a server admin who cannot change its own provider", async () => {
-    const ownProvider = { ...USABLE, provider: { ...USABLE.provider, scope: "org" } };
-    open("/ask", ownProvider, "viewer", true);
-    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
+  it.each([
+    [
+      { ...USABLE, orgProvidersAllowed: false },
+      "admin",
+      false,
+      "Server administrators choose model and provider.",
+    ],
+    [ownProvider, "viewer", true, "This organization’s administrators choose its provider."],
+    [USABLE, "viewer", false, undefined],
+  ] as const)(
+    "says who chooses the provider where there is no page to open",
+    async (status, role, root, text) => {
+      const { user } = open("/ask", status, role, root);
+      const box = await facts(user);
+      expect(within(box).queryByRole("link", { name: /^Settings > AI/ })).toBeNull();
+      if (text === undefined) {
+        expect(within(box).queryByText(/choose/)).toBeNull();
+      } else {
+        expect(within(box).getByText(text)).toBeTruthy();
+      }
+    },
+  );
+
+  it("asks all open sources, or those chosen; a closed one says why it cannot be", async () => {
+    const { server, user } = open("/ask", USABLE, "owner", false, (fake) => {
+      fake.areas.aiAdmin.access[PROM_ID] = { readable: true, excludedFields: [] };
+    });
+    const sources = await screen.findByRole("button", {
+      name: "Sources for this chat: All sources open to AI",
+    });
+    await user.click(sources);
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: /Metrics/ }));
+    await user.keyboard("{Escape}");
     expect(
-      await within(pane).findByText("This organization’s administrators choose its provider."),
+      await screen.findByRole("button", { name: "Sources for this chat: Sales DB" }),
     ).toBeTruthy();
-    expect(within(pane).queryByRole("link", { name: /^Settings > AI/ })).toBeNull();
+    await user.type(screen.getByRole("textbox", { name: QUESTION }), "Frage{Enter}");
+    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(1));
+    expect(server.areas.aiChat.asks[0]?.body.datasourceIds).toEqual([PG_ID]);
   });
 
-  it("links a server admin who also administers the organization to its own provider's page", async () => {
-    const ownProvider = { ...USABLE, provider: { ...USABLE.provider, scope: "org" } };
-    open("/ask", ownProvider, "owner", true);
-    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
-    expect(
-      (
-        await within(pane).findByRole("link", { name: "Settings > AI of the organization" })
-      ).getAttribute("href"),
-    ).toBe("/admin/org/ai");
-    expect(within(pane).queryByRole("link", { name: "Settings > AI" })).toBeNull();
+  it("does not send a question to no source at all", async () => {
+    const { server, user } = open("/ask", USABLE, "owner", false, (fake) => {
+      fake.areas.aiAdmin.access[PROM_ID] = { readable: true, excludedFields: [] };
+    });
+    await user.click(await screen.findByRole("button", { name: /^Sources for this chat/ }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: /Metrics/ }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: /Sales DB/ }));
+    await user.keyboard("{Escape}");
+    await user.type(screen.getByRole("textbox", { name: QUESTION }), "Frage{Enter}");
+    expect((await screen.findAllByText("Choose at least one source.")).length).toBeGreaterThan(0);
+    expect(server.areas.aiChat.asks).toHaveLength(0);
   });
 
-  it("shows members who cannot change settings no settings link", async () => {
-    open("/ask", USABLE, "viewer");
-    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
-    await within(pane).findByText("Lokal · modell-1");
-    expect(within(pane).queryByRole("link", { name: /^Settings > AI/ })).toBeNull();
-    expect(within(pane).queryByText(/choose model and provider/)).toBeNull();
-  });
-
-  it("asks for the notice, then streams every tool call and the answer, and keeps the chat", async () => {
-    const { server, user, location } = open("/ask", { ...USABLE, noticeAcknowledged: false });
-    server.areas.aiAdmin.access[PROM_ID] = { readable: true, excludedFields: [] };
-    server.areas.aiChat.answer = {
-      events: [
-        { event: "meta", data: { chatId: "chat-1", provider: USABLE.provider } },
-        {
-          event: "tool",
-          data: { id: "c1", name: "run_query", arguments: { datasourceId: PG_ID } },
-        },
-        { event: "toolResult", data: { id: "c1", record: QUERY_RECORD } },
-        { event: "text", data: { text: "Süd liegt " } },
-        { event: "text", data: { text: "vorn." } },
-        { event: "done", data: { usage: TURN.usage, outcome: "ok", toolCalls: 1 } },
-      ],
-      turn: TURN,
+  it("asks about a dashboard chosen as context, and takes it off again", async () => {
+    const { server, user } = open("/ask", USABLE);
+    addDashboard(server.areas.dashboards, "d-region", emptyModel("Umsatz nach Region"));
+    const pick = async () => {
+      await user.click(await screen.findByRole("button", { name: "Context" }));
+      const box = await screen.findByRole("dialog", { name: "Choose a context" });
+      expect(document.activeElement).toBe(within(box).getByRole("searchbox"));
+      await user.click(await within(box).findByRole("button", { name: "Umsatz nach Region" }));
     };
-    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
-    // Two open sources, both asked while none is chosen: taking Metrics off chooses Sales DB.
-    await user.click(await within(pane).findByRole("checkbox", { name: "Allow Metrics" }));
-    const question = screen.getByRole("textbox", { name: "Question about your data" });
-    await user.type(question, "Wie entwickelt sich der Umsatz je Region?{Enter}");
+    await pick();
+    await user.click(screen.getByRole("button", { name: "Remove the dashboard context" }));
+    expect(screen.queryByText("Umsatz nach Region")).toBeNull();
+    await pick();
+    await user.type(screen.getByRole("textbox", { name: QUESTION }), "Was fällt auf?{Enter}");
+    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(1));
+    expect(server.areas.aiChat.asks[0]?.body.dashboardId).toBe("d-region");
+  });
+
+  it("says that the dashboards to choose from could not be loaded, and loads them", async () => {
+    const { server, user } = open("/ask", USABLE);
+    addDashboard(server.areas.dashboards, "d-region", emptyModel("Umsatz nach Region"));
+    const button = await screen.findByRole("button", { name: "Context" });
+    const outage = failWhile(/\/dashboards(\?|$)/);
+    await user.click(button);
+    const box = await screen.findByRole("dialog", { name: "Choose a context" });
+    expect(await within(box).findByText("The dashboards could not be loaded.")).toBeTruthy();
+    expect(within(box).queryByText("No dashboard matches.")).toBeNull();
+    outage.mend();
+    await user.click(within(box).getByRole("button", { name: "Try again" }));
+    expect(await within(box).findByRole("button", { name: "Umsatz nach Region" })).toBeTruthy();
+  });
+
+  it("says how many requests are left only when few are", async () => {
+    open("/ask", { ...USABLE, usage: { ...USABLE.usage, requests: 188 } });
+    expect(await screen.findByText("12 requests left today")).toBeTruthy();
+  });
+
+  it("sends nothing once the daily limit is used up, and says why", async () => {
+    const { server, user } = open("/ask", {
+      ...USABLE,
+      usage: { ...USABLE.usage, requests: 200 },
+    });
+    await user.type(await screen.findByRole("textbox", { name: QUESTION }), "Frage{Enter}");
+    expect(
+      (await screen.findAllByText(/You used your 200 AI calls for today/)).length,
+    ).toBeGreaterThan(0);
+    expect(server.areas.aiChat.asks).toHaveLength(0);
+  });
+});
+
+describe("Ask: asking", () => {
+  it("asks for the notice, then shows words, result and one line, and keeps the chat", async () => {
+    const { server, user, location } = open("/ask", { ...USABLE, noticeAcknowledged: false });
+    server.areas.aiChat.answer = { events: EVENTS, turn: TURN };
+    const field = (await screen.findByRole("textbox", { name: QUESTION })) as HTMLTextAreaElement;
+    await user.type(field, "Umsatz je Region?{Enter}");
     const notice = await screen.findByRole("dialog", { name: "Before you use AI" });
     expect(within(notice).getByText(/For “Ask”, your questions/)).toBeTruthy();
+    // Closing it sends nothing and keeps the question.
+    await user.keyboard("{Escape}");
+    expect(field.value).toBe("Umsatz je Region?");
     expect(server.areas.aiChat.asks).toHaveLength(0);
-    await user.click(within(notice).getByRole("button", { name: "Got it" }));
+    await user.type(field, "{Enter}");
+    await user.click(await screen.findByRole("button", { name: "Got it" }));
 
-    const answer = await screen.findByRole("article", { name: "Answer of the assistant" });
+    const answer = await answerTo("Umsatz je Region?");
     expect(await within(answer).findByText("Süd liegt vorn.")).toBeTruthy();
-    expect(within(answer).getByText("Data used and query")).toBeTruthy();
-    expect(within(answer).getAllByText("Table bestellungen")).toHaveLength(2);
-    // The result is a card of its own, and the words after the query sum it up.
-    expect(within(answer).getByRole("region", { name: "Table bestellungen" })).toBeTruthy();
-    expect(within(answer).getByRole("heading", { name: "In short" })).toBeTruthy();
-    expect(within(answer).getByText(/1 query, read-only/)).toBeTruthy();
-    expect(within(answer).getByRole("cell", { name: "Süd" })).toBeTruthy();
-    expect(within(answer).getByText("Excluded values: 1.")).toBeTruthy();
-    expect(within(answer).getByText(/SELECT region, sum\(betrag\)/)).toBeTruthy();
-    expect(within(answer).getByRole("button", { name: "Open in Explore" })).toBeTruthy();
-    expect(within(answer).getByText("1,234 tokens")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Umsatz je Region?", level: 2 })).toBeTruthy();
+    const result = within(answer).getByRole("figure", { name: "Result: Table, 2 rows" });
+    expect(within(result).getByRole("cell", { name: "Süd" })).toBeTruthy();
+    // The query is there, one press away.
+    const how = await within(answer).findByRole("button", { name: /How this was answered/ });
+    expect(how.getAttribute("aria-expanded")).toBe("false");
+    expect(how.textContent).toContain("Sales DB · 1 query, read-only");
+    await user.click(how);
+    expect(within(answer).getByRole("button", { name: "Copy the query" })).toBeTruthy();
+    expect(answer.textContent).toContain("SELECT region, sum(betrag)");
+    expect(answer.textContent).toContain("2 rows, 1 values excluded");
+    expect(answer.textContent).toContain("1,234 tokens");
     expect(server.areas.aiChat.asks).toEqual([
       {
         chatId: "chat-1",
-        body: {
-          text: "Wie entwickelt sich der Umsatz je Region?",
-          datasourceIds: [PG_ID],
-          language: "en",
-        },
+        body: { text: "Umsatz je Region?", datasourceIds: [], language: "en" },
       },
     ]);
-    // The new chat gets its address and shows what the server stored.
+    // The new chat gets its address, and the answer stays the same element.
     await waitFor(() => expect(location().search).toEqual({ chat: "chat-1" }));
-    expect(
-      await screen.findByText("Wie entwickelt sich der Umsatz je Region?", {
-        selector: ".ask-question__text",
-      }),
-    ).toBeTruthy();
-    expect(await screen.findByText("Süd liegt vorn.")).toBeTruthy();
+    expect(answer.isConnected).toBe(true);
+    expect(await within(answer).findByRole("button", { name: "Helpful" })).toBeTruthy();
   });
 
-  it("opens a query of an answer in Explore without running it", async () => {
-    const { server, user, location } = open("/ask?chat=c-old", USABLE);
-    server.areas.aiChat.chats = [
-      fakeChat({ id: "c-old", title: "Umsatz", messages: chatMessages("Umsatz?", TURN) }),
-    ];
-    const answer = await screen.findByRole("article", { name: "Answer of the assistant" });
+  it("keeps what is typed while the first answer of a new chat comes (DATA-30)", async () => {
+    const { server, user, location } = open("/ask", USABLE);
+    const { until, open: finish } = gate();
+    server.areas.aiChat.answer = { events: EVENTS, turn: TURN, until };
+    const field = (await screen.findByRole("textbox", { name: QUESTION })) as HTMLTextAreaElement;
+    await user.type(field, "Erste Frage{Enter}");
+    await screen.findByRole("button", { name: "Stop" });
+    await user.type(field, "Und die zweite");
+    finish();
+    await waitFor(() => expect(location().search).toEqual({ chat: "chat-1" }));
+    await screen.findByRole("button", { name: "Helpful" });
+    const now = screen.getByRole("textbox", { name: QUESTION }) as HTMLTextAreaElement;
+    expect(now.value).toBe("Und die zweite");
+    expect(document.activeElement).toBe(now);
+  });
+
+  it("starts over for another chat and for a new one, without the draft", async () => {
+    const { server, user } = openTurn(TURN);
+    server.areas.aiChat.chats.push(fakeChat({ id: "c-2", title: "Anderer" }));
+    await answerTo("Umsatz?");
+    await user.type(screen.getByRole("textbox", { name: QUESTION }), "Entwurf");
+    await user.click(screen.getByRole("link", { name: "New chat" }));
+    await screen.findByRole("heading", { name: "Ask your data" });
+    expect((screen.getByRole("textbox", { name: QUESTION }) as HTMLTextAreaElement).value).toBe("");
+  });
+
+  const REFUSAL = {
+    status: 429,
+    code: "rate_limited",
+    reason: "ai.limit_user_requests",
+    params: { max: "200" },
+  };
+
+  it("gives a refused question back to the field with the reason", async () => {
+    const { server, user } = open("/ask", USABLE);
+    server.areas.aiChat.answer = { refusal: REFUSAL };
+    const field = (await screen.findByRole("textbox", { name: QUESTION })) as HTMLTextAreaElement;
+    await user.type(field, "Noch eine Frage{Enter}");
+    expect(await screen.findByText(/You used your 200 AI calls for today/)).toBeTruthy();
+    expect(field.value).toBe("Noch eine Frage");
+  });
+
+  it("never writes over what was typed when a question is refused (DATA-31)", async () => {
+    const { server, user } = open("/ask", USABLE);
+    const { until, open: refuse } = gate();
+    server.areas.aiChat.answer = { refusal: REFUSAL, until };
+    const field = (await screen.findByRole("textbox", { name: QUESTION })) as HTMLTextAreaElement;
+    await user.type(field, "Erste Frage{Enter}");
+    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(1));
+    await user.type(field, "Schon die zweite");
+    refuse();
+    expect(await screen.findByText("Not sent: Erste Frage")).toBeTruthy();
+    expect(field.value).toBe("Schon die zweite");
+    // The refused one is asked again from the notice; the field stays as it is.
+    server.areas.aiChat.answer = { events: EVENTS, turn: TURN };
+    await user.click(screen.getByRole("button", { name: "Ask again" }));
+    await answerTo("Erste Frage");
+    expect(field.value).toBe("Schon die zweite");
+  });
+
+  it("begins a new chat when the server deleted this one", async () => {
+    const { server, user, location } = openTurn(TURN);
+    await answerTo("Umsatz?");
+    server.areas.aiChat.chats = [];
+    server.areas.aiChat.answer = { events: EVENTS, turn: TURN };
+    await user.type(screen.getByRole("textbox", { name: QUESTION }), "Und jetzt?{Enter}");
+    await answerTo("Und jetzt?");
+    expect(screen.getByText("This chat was deleted. Your question starts a new one.")).toBeTruthy();
+    await waitFor(() => expect(location().search).toEqual({ chat: "chat-1" }));
+    expect(screen.queryByRole("heading", { name: "Umsatz?" })).toBeNull();
+  });
+
+  it("stops with Escape and keeps what came", async () => {
+    const { server, user } = open("/ask", USABLE);
+    server.areas.aiChat.answer = {
+      events: EVENTS.slice(0, 4),
+      turn: { ...TURN, outcome: "stopped" },
+      hang: true,
+    };
+    const field = await screen.findByRole("textbox", { name: QUESTION });
+    await user.type(field, "Umsatz?{Enter}");
+    expect(await screen.findByText(/Süd liegt/)).toBeTruthy();
+    await user.type(field, "{Escape}");
+    expect(await screen.findByText("Stopped. What arrived until then is kept.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Ask again" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  });
+
+  it("closes a menu of the composer with Escape without stopping the answer", async () => {
+    const { server, user } = open("/ask", USABLE);
+    server.areas.aiChat.answer = { events: [], turn: TURN, hang: true };
+    await user.type(await screen.findByRole("textbox", { name: QUESTION }), "Frage{Enter}");
+    expect(await screen.findByRole("button", { name: "Stop" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Context" }));
+    await screen.findByRole("dialog", { name: "Choose a context" });
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Choose a context" })).toBeNull(),
+    );
+    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+  });
+
+  it("offers questions to go on with under the last answer, into the field", async () => {
+    const { user } = openTurn({ ...TURN, followUps: ["Und im Vorjahr?"] });
+    const answer = await answerTo("Umsatz?");
+    await user.click(within(answer).getByRole("button", { name: "Und im Vorjahr?" }));
+    const field = screen.getByRole("textbox", { name: QUESTION }) as HTMLTextAreaElement;
+    expect(field.value).toBe("Und im Vorjahr?");
+  });
+});
+
+describe("Ask: an answer", () => {
+  it("opens its query in Explore without running it", async () => {
+    const { server, user, location } = openTurn(TURN);
+    const answer = await answerTo("Umsatz?");
     const before = server.areas.datasources.queries.length;
     await user.click(within(answer).getByRole("button", { name: "Open in Explore" }));
     await waitFor(() => expect(location().pathname).toBe("/explore"));
     expect(server.areas.datasources.queries.length).toBe(before);
   });
 
-  it("rates a stored answer, and a second press takes the rating back", async () => {
-    const { server, user } = open("/ask?chat=c-old", USABLE);
-    server.areas.aiChat.chats = [
-      fakeChat({ id: "c-old", title: "Umsatz", messages: chatMessages("Umsatz?", TURN) }),
-    ];
-    const answer = await screen.findByRole("article", { name: "Answer of the assistant" });
-    const rating = within(answer).getByRole("group", { name: "Rate the answer" });
-    const helpful = within(rating).getByRole("button", { name: "Helpful" });
+  it("is rated, and a second press takes the rating back", async () => {
+    const { server, user } = openTurn(TURN);
+    const answer = await answerTo("Umsatz?");
+    const helpful = within(answer).getByRole("button", { name: "Helpful" });
     await user.click(helpful);
     await waitFor(() => expect(helpful.getAttribute("aria-pressed")).toBe("true"));
-    await user.click(within(rating).getByRole("button", { name: "Not helpful" }));
-    await user.click(within(rating).getByRole("button", { name: "Not helpful" }));
+    await user.click(within(answer).getByRole("button", { name: "Not helpful" }));
+    await user.click(within(answer).getByRole("button", { name: "Not helpful" }));
     await waitFor(() =>
       expect(server.areas.aiChat.ratings).toEqual([
         { chatId: "c-old", seq: 2, rating: "helpful" },
@@ -349,7 +594,7 @@ describe("Fragen", () => {
   });
 
   it("shows the model's Markdown as text and elements, never as HTML", async () => {
-    const markdownTurn: Turn = {
+    openTurn({
       rounds: [
         {
           text: '**Süd** liegt vorn.\n\n- Nord stabil\n- Ost fällt\n\n<img src="x" onerror="alert(1)">\n\nSiehe [Bericht](https://evil.example/x?d=1) und [Start](/dashboards).',
@@ -357,12 +602,8 @@ describe("Fragen", () => {
         },
       ],
       outcome: "ok",
-    };
-    const { server } = open("/ask?chat=c-md", USABLE);
-    server.areas.aiChat.chats = [
-      fakeChat({ id: "c-md", title: "Md", messages: chatMessages("Wie?", markdownTurn) }),
-    ];
-    const answer = await screen.findByRole("article", { name: "Answer of the assistant" });
+    });
+    const answer = await answerTo("Umsatz?");
     expect((await within(answer).findByText("Süd")).tagName).toBe("STRONG");
     expect(within(answer).getAllByRole("listitem")).toHaveLength(2);
     expect(answer.querySelector("img")).toBeNull();
@@ -375,65 +616,133 @@ describe("Fragen", () => {
     );
   });
 
-  it("offers New chat in the top bar and every open source as a chip while none is chosen", async () => {
-    open("/ask", USABLE);
-    const composer = await screen.findByRole("form", { name: "Ask a question" });
-    expect(await within(composer).findByText("Sales DB")).toBeTruthy();
-    expect(within(composer).queryByText("All sources open to AI")).toBeNull();
-    const bar = document.querySelector(".top-bar") as HTMLElement;
-    expect(within(bar).getByRole("link", { name: "New chat" }).getAttribute("href")).toBe("/ask");
+  it("shows ten rows first, then all the model got", async () => {
+    const { user } = openTurn(turnWith(rowsRecord(25)));
+    const answer = await answerTo("Umsatz?");
+    expect(within(answer).getAllByRole("row")).toHaveLength(11);
+    await user.click(within(answer).getByRole("button", { name: "Show all 25 rows" }));
+    expect(within(answer).getAllByRole("row")).toHaveLength(26);
   });
 
-  it("marks only the conversation as a scroller of its own, not the whole page", async () => {
-    // Final UI run FR-57: a wider mark would quietly allow every nested scroller on the page.
-    open("/ask", USABLE);
-    await screen.findByRole("form", { name: "Ask a question" });
-    const marked = [...document.querySelectorAll("[data-scroll-nested]")];
-    expect(marked.map((element) => element.className)).toEqual(["ask__main"]);
+  it("loads all rows for reading only: nothing goes to a model or into the chat", async () => {
+    const { server, user } = openTurn(turnWith(rowsRecord(12, true)));
+    const answer = await answerTo("Umsatz?");
+    expect(within(answer).getByText(/First 12 rows, as the model got them/)).toBeTruthy();
+    const queries = server.areas.datasources.queries.length;
+    const before = server.calls.length;
+    await user.click(within(answer).getByRole("button", { name: "Load all rows" }));
+    expect(await within(answer).findByText(/not stored, not sent to a model/)).toBeTruthy();
+    expect(server.areas.datasources.queries.length).toBe(queries + 1);
+    expect(server.areas.datasources.queries.at(-1)?.queries).toEqual([
+      { refId: "A", datasourceId: PG_ID, query: QUERY_RECORD.query },
+    ]);
+    expect(
+      server.calls
+        .slice(before)
+        .filter((call) => call.path.includes("/ai/") && call.method !== "GET"),
+    ).toEqual([]);
+    await user.click(within(answer).getByRole("button", { name: "Back to the first 12" }));
+    expect(within(answer).queryByText(/not stored, not sent/)).toBeNull();
   });
 
-  it("chooses sources with + Source and leaves out one that is gone", async () => {
-    const { server, user } = open("/ask?chat=c-gone", USABLE);
-    server.areas.aiAdmin.access[PROM_ID] = { readable: true, excludedFields: [] };
-    server.areas.aiChat.chats = [
-      fakeChat({ id: "c-gone", title: "Alt", datasourceIds: ["ds-deleted"] }),
-    ];
-    const composer = await screen.findByRole("form", { name: "Ask a question" });
-    expect(await within(composer).findByText("All sources open to AI")).toBeTruthy();
-    await user.click(within(composer).getByRole("button", { name: "+ Source" }));
-    // Two open sources, both asked while none is chosen: taking Metrics off chooses Sales DB.
-    await user.click(within(composer).getByRole("checkbox", { name: "Allow Metrics" }));
-    expect(within(composer).getByRole("button", { name: "Remove Sales DB" })).toBeTruthy();
-    await user.type(within(composer).getByRole("textbox"), "Frage{Enter}");
-    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(1));
-    expect(server.areas.aiChat.asks[0]?.body.datasourceIds).toEqual([PG_ID]);
+  it("shows a result over time as a time series, or as a table", async () => {
+    const { user } = openTurn(
+      turnWith({
+        ...QUERY_RECORD,
+        results: [
+          {
+            refId: "A",
+            rows: 3,
+            truncated: false,
+            excludedValues: 0,
+            data: {
+              shape: "frame",
+              fields: [
+                { name: "tag", type: "time", values: [CHAT_T0, CHAT_T0 + 1000, CHAT_T0 + 2000] },
+                { name: "umsatz", type: "number", values: [1, 3, 2] },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const answer = await answerTo("Umsatz?");
+    expect(
+      within(answer).getByRole("figure", { name: "Result: Time series, 3 rows" }),
+    ).toBeTruthy();
+    await user.click(within(answer).getByRole("radio", { name: "Table" }));
+    const table = within(answer).getByRole("table");
+    // Number columns are marked to be end-aligned; the others are not.
+    const numeric = (name: string) =>
+      within(table).getByRole("columnheader", { name }).classList.contains("table__number");
+    expect(numeric("umsatz")).toBe(true);
+    expect(numeric("tag")).toBe(false);
   });
 
-  it("gives a refused question back to the composer with the reason", async () => {
-    const { server, user } = open("/ask", USABLE);
-    server.areas.aiChat.answer = {
-      refusal: {
-        status: 429,
-        code: "rate_limited",
-        reason: "ai.limit_user_requests",
-        params: { max: "200" },
+  it("runs a changed query without asking the model, and says whose text it is", async () => {
+    const { server, user } = openTurn(TURN);
+    server.areas.aiChat.changeAnswer = rowsRecord(3);
+    const answer = await answerTo("Umsatz?");
+    await user.click(within(answer).getByRole("button", { name: /How this was answered/ }));
+    await user.click(within(answer).getByRole("button", { name: "Edit the query" }));
+    const editor = await within(answer).findByRole("region", { name: "Edit the query" });
+    await user.click(within(editor).getByRole("button", { name: "Run" }));
+    expect(await within(answer).findByText("The text belongs to the first query.")).toBeTruthy();
+    expect(server.areas.aiChat.changes).toEqual([
+      { chatId: "c-old", seq: 2, callId: "c1", query: QUERY_RECORD.query },
+    ]);
+    expect(server.areas.aiChat.asks).toHaveLength(0);
+    expect(within(answer).getByRole("cell", { name: "Kunde 3" })).toBeTruthy();
+    expect(answer.textContent).toContain("changed by you, read-only");
+    // Back and forth between the two, and a new answer about the changed result.
+    await user.click(within(answer).getByRole("button", { name: "Back to the first query" }));
+    expect(within(answer).getByRole("cell", { name: "Süd" })).toBeTruthy();
+    await user.click(within(answer).getByRole("button", { name: "To the changed query" }));
+    await user.click(within(answer).getByRole("button", { name: "Summarize again" }));
+    await waitFor(() =>
+      expect(server.areas.aiChat.asks).toEqual([
+        { chatId: "c-old", body: { resultId: "r1", language: "en" } },
+      ]),
+    );
+    expect(await answerTo("Summarize again: result of the changed query")).toBeTruthy();
+  });
+
+  it("becomes a panel of a dashboard without leaving the chat", async () => {
+    const { server, user, location } = openTurn(TURN, "owner", "Umsatz je Region?");
+    addDashboard(server.areas.dashboards, "d-region", emptyModel("Umsatz nach Region"));
+    const answer = await answerTo("Umsatz je Region?");
+    await user.click(within(answer).getByRole("button", { name: "Save as panel…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Save as panel" });
+    expect((within(dialog).getByLabelText("Title") as HTMLInputElement).value).toBe(
+      "Umsatz je Region",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByText("Choose a dashboard.")).toBeTruthy();
+    await user.click(await within(dialog).findByRole("combobox", { name: "Dashboard" }));
+    await user.click(await screen.findByRole("option", { name: "Umsatz nach Region" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Panel saved")).toBeTruthy();
+    expect(location().pathname).toBe("/ask");
+    const stored = server.areas.dashboards.dashboards.find((one) => one.id === "d-region");
+    expect(stored?.versions.at(-1)?.model.panels).toMatchObject([
+      {
+        type: "table",
+        title: "Umsatz je Region",
+        targets: [{ refId: "A", datasourceId: PG_ID, query: QUERY_RECORD.query }],
       },
-    };
-    const question = await screen.findByRole("textbox", { name: "Question about your data" });
-    await user.type(question, "Noch eine Frage{Enter}");
-    expect(await screen.findByText(/You used your 200 AI calls for today/)).toBeTruthy();
-    expect((question as HTMLTextAreaElement).value).toBe("Noch eine Frage");
+    ]);
   });
 
-  it("locks Send with the reason when the daily limit is used up", async () => {
-    open("/ask", { ...USABLE, usage: { ...USABLE.usage, requests: 200 } });
-    const send = await screen.findByRole("button", { name: "Send" });
-    expect((send as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/You used your 200 AI calls for today/)).toBeTruthy();
+  it("offers viewers neither saving nor changing nor Explore", async () => {
+    openTurn(TURN, "viewer");
+    const answer = await answerTo("Umsatz?");
+    expect(within(answer).queryByRole("button", { name: /^Save as panel/ })).toBeNull();
+    expect(within(answer).queryByRole("button", { name: "Open in Explore" })).toBeNull();
+    expect(within(answer).getByRole("button", { name: "Copy the answer" })).toBeTruthy();
   });
 
-  it("shows a withheld result and a stopped call as such", async () => {
-    const stopped: Turn = {
+  it("shows a withheld result and a stopped answer as such", async () => {
+    openTurn({
       rounds: [
         {
           text: "",
@@ -449,18 +758,15 @@ describe("Fragen", () => {
         },
       ],
       outcome: "stopped",
-    };
-    const { server } = open("/ask?chat=c-w", USABLE);
-    server.areas.aiChat.chats = [
-      fakeChat({ id: "c-w", title: "Alt", messages: chatMessages("Alt?", stopped) }),
-    ];
-    expect(await screen.findByText(/No longer available/)).toBeTruthy();
+    });
+    const result = await screen.findByRole("figure", { name: "Result: hidden" });
+    expect(within(result).getByText(/No longer available/)).toBeTruthy();
     expect(screen.getByText("Stopped. What arrived until then is kept.")).toBeTruthy();
     expect(screen.queryByText(/Answer withheld/)).toBeNull();
   });
 
   it("shows a failed call in plain words with the code as a technical detail", async () => {
-    const failed: Turn = {
+    openTurn({
       rounds: [
         {
           text: "",
@@ -483,21 +789,30 @@ describe("Fragen", () => {
         },
       ],
       outcome: "ok",
+    });
+    const answer = await answerTo("Umsatz?");
+    // Said beside the words; the closed steps below name it once more.
+    const [text] = within(answer).getAllByText(/^The data source reported an error\. /);
+    expect(text?.textContent).not.toContain("query_failed");
+    const [code] = within(answer).getAllByText("postgres.query_failed · datasource_error");
+    expect(code?.parentElement?.textContent).toMatch(/^Technical details: /);
+  });
+
+  it("offers to ask again after a failure, and admins the settings", async () => {
+    const failed: Turn = {
+      rounds: [],
+      outcome: "failed",
+      error: { code: "ai_error", message: "The provider did not answer." },
     };
-    const { server } = open("/ask?chat=c-e", USABLE);
-    server.areas.aiChat.chats = [
-      fakeChat({ id: "c-e", title: "Alt", messages: chatMessages("Alt?", failed) }),
-    ];
-    const answer = await screen.findByRole("article", { name: "Answer of the assistant" });
-    const alert = within(answer).getByRole("alert");
-    expect(alert.textContent).toMatch(/^The data source reported an error\. /);
-    expect(alert.textContent).not.toContain("query_failed");
-    const code = within(answer).getByText("postgres.query_failed · datasource_error");
-    expect(code.parentElement?.textContent).toMatch(/^Technical details: /);
+    const { server, user } = openTurn(failed);
+    const answer = await answerTo("Umsatz?");
+    expect(within(answer).getByRole("alert").textContent).toContain("tell an administrator");
+    await user.click(within(answer).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(server.areas.aiChat.asks[0]?.body.text).toBe("Umsatz?"));
   });
 
   it("says why the words of an answer are withheld and offers none of its queries", async () => {
-    const withheld: Turn = {
+    openTurn({
       rounds: [
         {
           text: "",
@@ -514,12 +829,8 @@ describe("Fragen", () => {
       ],
       outcome: "ok",
       withheld: true,
-    };
-    const { server } = open("/ask?chat=c-h", USABLE);
-    server.areas.aiChat.chats = [
-      fakeChat({ id: "c-h", title: "Alt", messages: chatMessages("Alt?", withheld) }),
-    ];
-    const answer = await screen.findByRole("article", { name: "Answer of the assistant" });
+    });
+    const answer = await answerTo("Umsatz?");
     expect(
       within(answer).getByText(
         "Answer withheld because access to its data changed. The remaining results are shown as the rules apply now.",
@@ -527,179 +838,11 @@ describe("Fragen", () => {
     ).toBeTruthy();
     // The result as the rules allow now stays; nothing of the model's is offered to save.
     expect(within(answer).getByText("Süd")).toBeTruthy();
-    expect(within(answer).queryByRole("button", { name: "Save as panel" })).toBeNull();
+    expect(within(answer).queryByRole("button", { name: /^Save as panel/ })).toBeNull();
   });
 });
 
-describe("Fragen: from the board", () => {
-  it("offers the answer's query as a panel, on a dashboard and to adjust, never run here", async () => {
-    const { server, user, location } = open("/ask?chat=c-act", USABLE);
-    server.areas.aiChat.chats = [
-      fakeChat({ id: "c-act", title: "Umsatz", messages: chatMessages("Umsatz?", TURN) }),
-    ];
-    const answer = await screen.findByRole("article", { name: "Answer of the assistant" });
-    await user.click(within(answer).getByRole("button", { name: "Add to dashboard" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add to dashboard" });
-    // The query is shown again in full, read-only, before anything is saved.
-    const shown = within(dialog).getByLabelText("Query (read-only)");
-    expect(shown.textContent).toBe(
-      "SELECT region, sum(betrag) AS umsatz FROM bestellungen GROUP BY region",
-    );
-    expect(shown.querySelector("pre")).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    const before = server.areas.datasources.queries.length;
-    await user.click(within(answer).getByRole("button", { name: "Save as panel" }));
-    await waitFor(() => expect(location().pathname).toBe("/explore"));
-    const save = await screen.findByRole("dialog", { name: "Save analysis" });
-    expect(within(save).getByLabelText("Query (read-only)").textContent).toBe(
-      "SELECT region, sum(betrag) AS umsatz FROM bestellungen GROUP BY region",
-    );
-    expect(server.areas.datasources.queries.length).toBe(before);
-  });
-
-  it("switches a result over time between table and time series", async () => {
-    const series: Turn = {
-      rounds: [
-        {
-          text: "",
-          calls: [
-            {
-              id: "c1",
-              name: "run_query",
-              arguments: {},
-              record: {
-                ...QUERY_RECORD,
-                results: [
-                  {
-                    refId: "A",
-                    rows: 3,
-                    truncated: false,
-                    excludedValues: 0,
-                    data: {
-                      shape: "frame",
-                      fields: [
-                        {
-                          name: "tag",
-                          type: "time",
-                          values: [CHAT_T0, CHAT_T0 + 1000, CHAT_T0 + 2000],
-                        },
-                        { name: "umsatz", type: "number", values: [1, 3, 2] },
-                      ],
-                    },
-                  },
-                ],
-              },
-            },
-          ],
-        },
-      ],
-      outcome: "ok",
-    };
-    const { server, user } = open("/ask?chat=c-ts", USABLE);
-    server.areas.aiChat.chats = [
-      fakeChat({ id: "c-ts", title: "Verlauf", messages: chatMessages("Verlauf?", series) }),
-    ];
-    const answer = await screen.findByRole("article", { name: "Answer of the assistant" });
-    const table = within(answer).getByRole("table");
-    // Number columns are marked to be end-aligned; the others are not.
-    expect(within(table).getByRole("columnheader", { name: "umsatz" }).dataset.numeric).toBe(
-      "true",
-    );
-    expect(
-      within(table).getByRole("columnheader", { name: "tag" }).dataset.numeric,
-    ).toBeUndefined();
-    await user.click(within(answer).getByRole("button", { name: "Time series" }));
-    expect(within(answer).getByRole("img", { name: /^umsatz from / })).toBeTruthy();
-    expect(within(answer).queryByRole("table")).toBeNull();
-  });
-
-  it("asks about a dashboard chosen as context", async () => {
-    const { server, user } = open("/ask", USABLE);
-    addDashboard(server.areas.dashboards, "d-region", emptyModel("Umsatz nach Region"));
-    const composer = await screen.findByRole("form", { name: "Ask a question" });
-    await user.click(within(composer).getByRole("button", { name: "Dashboard as context" }));
-    await user.click(await within(composer).findByRole("button", { name: "Umsatz nach Region" }));
-    expect(within(composer).getByText("Context: Umsatz nach Region")).toBeTruthy();
-    await user.click(
-      within(composer).getByRole("button", { name: "Remove the dashboard context" }),
-    );
-    expect(within(composer).queryByText("Context: Umsatz nach Region")).toBeNull();
-    await user.click(within(composer).getByRole("button", { name: "Dashboard as context" }));
-    await user.click(await within(composer).findByRole("button", { name: "Umsatz nach Region" }));
-    await user.type(within(composer).getByRole("textbox"), "Was fällt auf?{Enter}");
-    await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(1));
-    expect(server.areas.aiChat.asks[0]?.body.dashboardId).toBe("d-region");
-  });
-
-  it("says that the dashboards to choose from could not be loaded, and loads them", async () => {
-    const { server, user } = open("/ask", USABLE);
-    addDashboard(server.areas.dashboards, "d-region", emptyModel("Umsatz nach Region"));
-    const composer = await screen.findByRole("form", { name: "Ask a question" });
-    const outage = failWhile(/\/dashboards(\?|$)/);
-    await user.click(within(composer).getByRole("button", { name: "Dashboard as context" }));
-    const failed = "The dashboards could not be loaded.";
-    expect(await within(composer).findByText(failed)).toBeTruthy();
-    expect(within(composer).queryByText("No dashboard matches.")).toBeNull();
-    outage.mend();
-    await user.click(within(composer).getByRole("button", { name: "Try again" }));
-    expect(
-      await within(composer).findByRole("button", { name: "Umsatz nach Region" }),
-    ).toBeTruthy();
-    expect(within(composer).queryByText(failed)).toBeNull();
-  });
-
-  it("moves into the pickers and Escape hands the focus back to their buttons", async () => {
-    const { server, user } = open("/ask", USABLE);
-    addDashboard(server.areas.dashboards, "d-region", emptyModel("Umsatz nach Region"));
-    const composer = await screen.findByRole("form", { name: "Ask a question" });
-    const contextButton = within(composer).getByRole("button", { name: "Dashboard as context" });
-    await user.click(contextButton);
-    // The search takes the focus; Escape on a dashboard of the list closes the picker too.
-    expect(document.activeElement).toBe(within(composer).getByRole("searchbox"));
-    (await within(composer).findByRole("button", { name: "Umsatz nach Region" })).focus();
-    await user.keyboard("{Escape}");
-    expect(within(composer).queryByRole("searchbox")).toBeNull();
-    expect(document.activeElement).toBe(contextButton);
-    expect(contextButton.getAttribute("aria-expanded")).toBe("false");
-
-    const sourceButton = await within(composer).findByRole("button", { name: "+ Source" });
-    await user.click(sourceButton);
-    within(composer).getByRole("checkbox", { name: "Allow Sales DB" }).focus();
-    await user.keyboard("{Escape}");
-    expect(within(composer).queryByRole("checkbox", { name: "Allow Sales DB" })).toBeNull();
-    expect(document.activeElement).toBe(sourceButton);
-  });
-
-  it("closes a picker with Escape on its button without stopping the answer that runs", async () => {
-    const { server, user } = open("/ask", USABLE);
-    server.areas.aiChat.answer = { events: [], turn: TURN, hang: true };
-    const composer = await screen.findByRole("form", { name: "Ask a question" });
-    await user.type(within(composer).getByRole("textbox"), "Frage{Enter}");
-    expect(await screen.findByRole("button", { name: "Stop" })).toBeTruthy();
-
-    const sourceButton = await within(composer).findByRole("button", { name: "+ Source" });
-    await user.click(sourceButton);
-    // The picker starts at its first source.
-    expect(document.activeElement).toBe(
-      within(composer).getByRole("checkbox", { name: "Allow Sales DB" }),
-    );
-    sourceButton.focus();
-    await user.keyboard("{Escape}");
-    expect(sourceButton.getAttribute("aria-expanded")).toBe("false");
-
-    const contextButton = within(composer).getByRole("button", { name: "Dashboard as context" });
-    await user.click(contextButton);
-    contextButton.focus();
-    await user.keyboard("{Escape}");
-    expect(contextButton.getAttribute("aria-expanded")).toBe("false");
-
-    // The answer still runs: Escape reached neither the conversation nor its Stop.
-    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
-    expect(screen.queryByText("Stopped. What arrived until then is kept.")).toBeNull();
-  });
-});
-
-describe("Fragen: history", () => {
+describe("Ask: all chats", () => {
   it("lists the chats with when they are deleted, and deletes one after a confirmation", async () => {
     const { server, user } = open("/ask/history", USABLE);
     const day = 24 * 3600 * 1000;
@@ -717,8 +860,8 @@ describe("Fragen: history", () => {
       await screen.findByText(/Chats are deleted 30 days after their last message/),
     ).toBeTruthy();
     expect(await screen.findByRole("link", { name: "Umsatz je Region" })).toBeTruthy();
-    expect(screen.getByText("30 days left")).toBeTruthy();
-    expect(screen.getByText("3 days left")).toBeTruthy();
+    expect(screen.getByText(/ · Sales DB · 30 days left$/)).toBeTruthy();
+    expect(screen.getByText(/ · 3 days left$/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Delete Retouren im September" }));
     const confirm = await screen.findByRole("dialog", { name: "Delete the chat?" });
     await user.click(within(confirm).getByRole("button", { name: "Delete" }));

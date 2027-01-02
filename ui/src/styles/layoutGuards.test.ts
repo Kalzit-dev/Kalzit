@@ -96,39 +96,15 @@ describe("layout guards", () => {
     expect(value("features/settings/settings.css", list, "max-width")).toEqual(["none"]);
   });
 
-  it("fits Ask to the window on desktop, so the composer stays in view", () => {
-    expect(
-      value(
-        "features/ai/chat/chat.css",
-        ".shell__main:has(.ask)",
-        "height",
-        /not \(max-width: 64rem\)/,
-      ),
-    ).toContain("100dvh");
-    expect(
-      value(
-        "features/ai/chat/chat.css",
-        ".ask__messages",
-        "overflow-y",
-        /not \(max-width: 64rem\)/,
-      ),
-    ).toContain("auto");
-    // The page keeps a least height, below which a short window scrolls it.
-    expect(
-      value("features/ai/chat/chat.css", ".ask", "min-height", /not \(max-width: 64rem\)/),
-    ).toContain("var(--size-result)");
-    // The side pane grows with its content and the page scrolls it (final UI run FR-57, which
-    // replaces GS-13's main area without a scroll); the conversation holds below the top bar,
-    // a window high, so the composer stays in view while the page scrolls.
-    for (const property of ["overflow", "overflow-y"]) {
-      expect(value("features/ai/chat/chat.css", ".shell__main:has(.ask)", property)).toEqual([]);
-      expect(value("features/ai/chat/chat.css", ".ask-context", property)).toEqual([]);
+  it("keeps a reading page a window high and its footer in view, without a scroller of its own", () => {
+    // Ask (boards Ask091 and FullWidth, frame 9): the page scrolls, the composer stays below it.
+    expect(value("styles/components.css", ".page--reading", "min-height")).toContain(
+      "var(--page-room)",
+    );
+    expect(value("styles/components.css", ".page__footer", "position")).toContain("sticky");
+    for (const property of ["overflow", "overflow-y", "height"]) {
+      expect(value("features/ai/chat/ask.css", ".ask", property)).toEqual([]);
     }
-    const main = (property: string) =>
-      value("features/ai/chat/chat.css", ".ask__main", property, /not \(max-width: 64rem\)/);
-    expect(main("position")).toContain("sticky");
-    expect(main("height").join(" ")).toContain("100dvh");
-    expect(main("overflow-y")).toContain("auto");
   });
 
   it("keeps ids and keys in the plugin table on one line instead of crushing the name column", () => {

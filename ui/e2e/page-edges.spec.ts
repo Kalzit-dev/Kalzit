@@ -44,9 +44,8 @@ const EXCEPTIONS: readonly Exception[] = [
   { path: /^\/alerting\/(rules|contact-points|policies)\/.+$/, part: 2, what: "alerting forms" },
   { path: /^\/reports\/(?!.*\/runs$).+$/, part: 2, what: "a report and its preview" },
   { path: /^\/dashboards\/[^/]+\/settings$/, part: 2, what: "a dashboard's settings" },
-  // Text and conversations.
+  // Text.
   { path: /^\/apps\/.+$/, part: 3, what: "an app that is not available" },
-  { path: /^\/ask$/, part: 3, what: "the chat" },
   { path: /^\/$/, part: 3, what: "Start, which gets its own board" },
 ];
 
