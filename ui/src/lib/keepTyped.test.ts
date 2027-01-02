@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keepTyped } from "./keepTyped";
+import { followStored, keepTyped } from "./keepTyped";
 
 interface Form {
   name: string;
@@ -21,5 +21,16 @@ describe("a form after its save came back", () => {
       note: "neu",
       tags: ["a", "b"],
     });
+  });
+});
+
+describe("a text field whose stored value changed under it", () => {
+  it("follows while nothing else was typed", () => {
+    expect(followStored("Lager ", "Lager", "Lager Nord")).toBe("Lager Nord");
+    expect(followStored(" Lager Nord", "Lager", "Lager Nord")).toBe("Lager Nord");
+  });
+
+  it("keeps what was typed", () => {
+    expect(followStored("Lager Ost", "Lager", "Lager Nord")).toBe("Lager Ost");
   });
 });

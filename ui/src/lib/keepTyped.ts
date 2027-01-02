@@ -15,3 +15,12 @@ export function keepTyped<T extends object>(current: T, sent: T, stored: T): T {
 export function sameValue(a: unknown, b: unknown): boolean {
   return Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b);
 }
+
+/**
+ * A text field whose stored value changed under it: it follows, unless something else was typed
+ * meanwhile.
+ */
+export function followStored(typed: string, was: string, stored: string): string {
+  const text = typed.trim();
+  return text === was || text === stored ? stored : typed;
+}
