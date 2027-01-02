@@ -163,12 +163,12 @@ export function countShares(headers: ArrayLike<HTMLElement>, controls = 0.5): nu
 const counts = new WeakMap<HTMLTableElement, () => void>();
 
 /**
- * The ref of a table whose columns share its width: `<table ref={shareColumns}>` with
- * `data-share` on its headers (the kit's `Table` does it for `shared`). The count follows the
+ * The ref of a table whose columns share its width: `<table ref={shareColumns} data-columns="">`
+ * with `data-share` on its headers (the kit's `Table` does it for `shared`). The count follows the
  * header row, as a column may come and go with the room and with what the person may see.
  *
- * In a box without room for columns nothing is written: no rule reads it there, and a value on the
- * table makes the browser work out the style of every row again, in the middle of showing it.
+ * In a box without room for columns the count is not written: no rule reads it there, and a value
+ * on the table makes the browser work out the style of every row again, in the middle of showing it.
  */
 export const shareColumns: RefCallback<HTMLTableElement> = (table) => {
   const head = table?.tHead;
@@ -181,7 +181,6 @@ export const shareColumns: RefCallback<HTMLTableElement> = (table) => {
       return;
     }
     // A table with fixed columns of its own (`data-columns="own"`) takes only the count.
-    table.dataset.columns ??= "";
     const controls = table.dataset.columns === "own" ? 0 : 0.5;
     table.style.setProperty("--columns", String(countShares(head.rows[0]?.cells ?? [], controls)));
   };

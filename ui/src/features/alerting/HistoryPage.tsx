@@ -276,7 +276,7 @@ export function HistoryView({
       {entries.length === 0 ? null : (
         <div className="alert-card alert-table-wrap">
           <TableScroll title={t("alerting.tab.history")}>
-            <table ref={shareColumns} className="alert-table">
+            <table ref={shareColumns} data-columns="" className="alert-table">
               <caption className="visually-hidden">{t("alerting.history.tableCaption")}</caption>
               <thead>
                 <tr>
