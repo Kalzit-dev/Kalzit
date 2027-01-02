@@ -161,6 +161,14 @@ import { ExploreFrame, ExplorePlace } from "./ExploreTrail";
 import { HistoryPanel } from "./HistoryPanel";
 import { clearExploreHandoff, peekExploreHandoff } from "./handoff";
 import { HISTORY_KEY, type HistoryEntry } from "./history";
+import {
+  forgetExplore,
+  type KeptExplore,
+  keepExplore,
+  readExplore,
+  type SavedState,
+  type ViewLook,
+} from "./keptExplore";
 import { LAST_DATASOURCE_KEY } from "./lastSource";
 import { useLogsVolume } from "./logsVolume";
 import { OtherQueries } from "./OtherQueries";
@@ -175,6 +183,7 @@ import {
   SpokenSize,
   TABS_SELECT_FROM,
 } from "./ResultBar";
+import type { ExploreSearch } from "./routes";
 import { decodeShare, encodeShare, MAX_SHARE_CHARS, type SharedExplore, shareUrl } from "./share";
 import { useSavedHere } from "./useSavedHere";
 import { WorkBar } from "./WorkBar";
@@ -209,17 +218,8 @@ export const GRAPH_STEPS_SETTLE_MS = 600;
 const exploreRoute = getRouteApi("/_app/explore");
 const appRoute = getRouteApi("/_app");
 
-/** The saved analysis open in Explore, as last loaded or saved. */
-interface SavedState {
-  analysis: Analysis & { model: AnalysisModel };
-  /**
-   * The editor's queries, steps, look and kept range when it last matched the saved version;
-   * worked out on the first render after loading. "Changed" compares against it.
-   */
-  baseline: string | null;
-  /** When it was opened, for the conflict dialog. */
-  openedAt: number;
-}
+/** What Explore opens with, and with it a saved analysis that keeps no range of its own. */
+const START_RANGE: TextRange = { from: "now-1h", to: "now" };
 
 /** What "Changed" compares: everything but the name and description, which save on their own. */
 function editedPart(model: AnalysisModel): string {
@@ -385,11 +385,26 @@ function Explore({
   // A query another page handed over (a graph panel's exploration) opens in the editor, unrun.
   const [handoff] = useState(peekExploreHandoff);
   useEffect(() => clearExploreHandoff(), []);
+  // A query without an analysis that was being written when the session ended comes back; the
+  // work on an analysis does once that one is read (onArrived).
+  const [comeBack] = useState(() =>
+    handoff === null && analysisId === undefined && share === undefined
+      ? readExplore({ userId: meId, orgId }, undefined)
+      : null,
+  );
   const [chosen, setChosen] = useState<string | null>(
-    () => handoff?.datasourceId ?? startSource ?? readPreference(LAST_DATASOURCE_KEY),
+    () =>
+      handoff?.datasourceId ??
+      comeBack?.source ??
+      startSource ??
+      readPreference(LAST_DATASOURCE_KEY),
   );
   const [queries, setQueries] = useState<Record<string, unknown>>(() =>
-    handoff === null ? {} : { [handoff.datasourceId]: handoff.query },
+    handoff !== null
+      ? { [handoff.datasourceId]: handoff.query }
+      : comeBack !== null
+        ? { [comeBack.source]: comeBack.query }
+        : {},
   );
   // Per data source: the sample values of pattern parameters, and the parameters last drawn
   // (their types still count once the pattern became text).
@@ -402,7 +417,7 @@ function Explore({
     loading: boolean;
     error: string | null;
   }>({ of: null, pages: [], loading: false, error: null });
-  const [range, setRange] = useState<TextRange>({ from: "now-1h", to: "now" });
+  const [range, setRange] = useState<TextRange>(comeBack?.range ?? START_RANGE);
   const [submitted, setSubmitted] = useState<Submitted | null>(null);
   // Live: the submitted query runs again whenever its data changes, pushed by the server.
   const [liveOn, setLiveOn] = useState(false);
@@ -416,7 +431,7 @@ function Explore({
   const [filterError, setFilterError] = useState<string | null>(null);
   // Per data source: whether its editor holds text that does not parse yet.
   const [pendingText, setPendingText] = useState<Record<string, boolean>>({});
-  const [panelType, setPanelType] = useState<string | null>(null);
+  const [panelType, setPanelType] = useState<string | null>(comeBack?.panelType ?? null);
   const [tab, setTab] = useState<"result" | "inspect" | "graphSchema" | "plan">("result");
   // Logs or another view, as picked for the data source shown; without a pick, log sources open
   // on "Logs" and other document sources on "Documents" (board Logs.dc.html, frame 7).
@@ -426,19 +441,20 @@ function Explore({
   const [adding, setAdding] = useState(false);
   const [exporting, setExporting] = useState(false);
   // Analysis steps on the result; they go with the panel when it is added to a dashboard.
-  const [steps, setSteps] = useState<Step[]>([]);
+  const [steps, setSteps] = useState<Step[]>(comeBack?.steps ?? []);
   // The result and the steps editor share one run, a moment behind typing.
   const deferredSteps = useDeferredValue(steps);
   const tabsId = useId();
   // The saved analysis this editor holds, with the dialogs around saving it.
   const [saved, setSaved] = useState<SavedState | null>(null);
+  // The analysis the editor held when its address was left for plain Explore: what was changed on
+  // it is still in the editor, and nowhere else.
+  const [detached, setDetached] = useState<SavedState | null>(comeBack?.saved ?? null);
+  // The query last put into the editor from a place that still has it (the history, a link).
+  const [keptQuery, setKeptQuery] = useState<unknown>(null);
   // Options the view keeps itself (a graph's filter bar), for its type and the analysis open
   // when it set them; they travel with the analysis when it is saved (Graph084, decision 10).
-  const [viewLook, setViewLook] = useState<{
-    type: string;
-    analysis: string | null;
-    options: Record<string, unknown>;
-  } | null>(null);
+  const [viewLook, setViewLook] = useState<ViewLook | null>(comeBack?.viewLook ?? null);
   const [saveDialog, setSaveDialog] = useState<SaveMode | null>(null);
   // The graph panel's exploration (board Graph084, frames 11 to 13): what saving reads from it,
   // the keys chosen per label, and whether the dialog open saves one.
@@ -459,10 +475,10 @@ function Explore({
     compareOnly: boolean;
     retry?: ((version: number) => void) | undefined;
   } | null>(null);
-  // Another analysis to open, waiting for "discard" while the editor has unsaved changes.
-  const [switchTo, setSwitchTo] = useState<Analysis | null>(null);
   const [confirmLoad, setConfirmLoad] = useState<Analysis | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // The analysis in the address that cannot be opened here, so the page no longer waits for it.
+  const [refused, setRefused] = useState<string | null>(null);
   // The editor holds a query from a share link that has not run yet: anyone can craft such a
   // link, so it waits for an explicit Run under the signed-in person's name.
   const [fromLink, setFromLink] = useState(false);
@@ -470,11 +486,22 @@ function Explore({
     ...foldersQuery(orgId),
     enabled: permissions.has("folders:read"),
   });
-  // The analysis named in the address, loaded once into the editor.
+  // The analysis named in the address, loaded once into the editor: as it is stored now, never the
+  // version the cache still holds from an earlier visit. That one opens only where asking fails.
   const requested = useQuery({
     ...analysisQuery(orgId, analysisId ?? ""),
     enabled: analysisId !== undefined && saved?.analysis.id !== analysisId,
+    staleTime: 0,
   });
+  const gone = requested.isError && isMissing(requested.error);
+  const found =
+    requested.data !== undefined &&
+    requested.data.id === analysisId &&
+    saved?.analysis.id !== analysisId &&
+    requested.isFetchedAfterMount &&
+    !gone
+      ? requested.data
+      : undefined;
   // The open analysis, read again now and then: a newer version saved elsewhere shows at once.
   const watched = useQuery({
     ...analysisQuery(orgId, saved?.analysis.id ?? ""),
@@ -501,7 +528,11 @@ function Explore({
   const [lastId, setLastId] = useState(analysisId);
   if (lastId !== analysisId) {
     setLastId(analysisId);
+    // What could not be opened belonged to the address before.
+    setLoadError(null);
+    setRefused(null);
     if (analysisId === undefined && saved !== null) {
+      setDetached(saved);
       setSaved(null);
     }
   }
@@ -533,7 +564,7 @@ function Explore({
   const addressPending =
     (analysisId !== undefined &&
       saved?.analysis.id !== analysisId &&
-      loadError === null &&
+      refused !== analysisId &&
       !requested.isError) ||
     (share !== undefined && share !== shareSeen);
   const awaitingSource =
@@ -544,6 +575,13 @@ function Explore({
   if (!opened && datasource !== undefined) {
     setOpened(true);
   }
+  // Kept until it is in the editor: its source may still be on its way.
+  const isBack = comeBack !== null && datasource?.id === comeBack.source;
+  useEffect(() => {
+    if (isBack) {
+      forgetExplore({ userId: meId, orgId }, undefined);
+    }
+  }, [isBack, meId, orgId]);
   const query =
     datasource === undefined ? null : (queries[datasource.id] ?? emptyQuery(datasource.kind));
   // A field holding something the server would refuse keeps the query from running; a MongoDB
@@ -699,8 +737,10 @@ function Explore({
     ) {
       return;
     }
-    // A new run leaves an old filter refusal behind, and shows its result.
+    // A new run leaves an old refusal behind, of a filter or of what could not be opened, and
+    // shows its result.
     setFilterError(null);
+    setLoadError(null);
     setPhoneCard(null);
     const resolved = resolveRange(nextRange, Date.now());
     if (!resolved.ok) {
@@ -731,6 +771,7 @@ function Explore({
       target === undefined ? undefined : list.find((d) => d.id === target.datasourceId);
     if (full === null || target === undefined || source === undefined) {
       setLoadError(t("analyses.explore.noSource"));
+      setRefused(analysis.id);
       return;
     }
     setLoadError(null);
@@ -746,11 +787,37 @@ function Explore({
     setFilterError(null);
     setLoads((n) => n + 1);
     setSaved({ analysis: full, baseline: null, openedAt: Date.now() });
+    setDetached(null);
     setConflict(null);
     client.setQueryData(analysisQuery(orgId, full.id).queryKey, full);
     // For the list's "last opened" order; a failure there changes nothing here.
     recordOpen(orgId, full.id).catch(() => undefined);
     run(nextRange, target.query, source, true);
+  }
+  /**
+   * Puts the work kept when the session ended back into the editor, unrun and still unsaved. On a
+   * version that is no longer the stored one it stays a change of that one, so the page names the
+   * newer version and saving asks.
+   */
+  function putBack(kept: KeptExplore & { saved: SavedState }, stored: Analysis) {
+    const full = withModel(stored);
+    const before = kept.saved.analysis;
+    setLoadError(null);
+    setChosen(kept.source);
+    setQueries((current) => ({ ...current, [kept.source]: kept.query }));
+    setSteps(kept.steps);
+    setPanelType(kept.panelType);
+    setViewLook(kept.viewLook);
+    setRange(kept.range);
+    setLoads((n) => n + 1);
+    setSaved({
+      ...kept.saved,
+      analysis:
+        full !== null && full.version === before.version
+          ? full
+          : { ...before, access: stored.access },
+    });
+    setDetached(null);
   }
   // A shared state from a link goes into the editor once the sources are there, without running:
   // the link may come from anyone, so the person checks the query and runs it themselves. The
@@ -763,9 +830,9 @@ function Explore({
           share,
           PANELS.map((p) => p.type),
         )?.datasourceId
-      : requested.data?.id === analysisId && saved?.analysis.id !== analysisId
-        ? requested.data && withModel(requested.data)?.model.targets[0]?.datasourceId
-        : undefined;
+      : found === undefined
+        ? undefined
+        : withModel(found)?.model.targets[0]?.datasourceId;
   const [lookedFor, setLookedFor] = useState<string | undefined>(undefined);
   const unlisted = named !== undefined && named !== lookedFor && !list.some((d) => d.id === named);
   const loaded = datasources.data !== undefined;
@@ -805,6 +872,8 @@ function Explore({
       // The link's query is not the open analysis: saving it makes a new one, never overwrites.
       // (Leaving the analysis's address detaches it as well; this does not depend on that.)
       setSaved(null);
+      setDetached(null);
+      setKeptQuery(state.query);
       setConflict(null);
     }
     void navigate({ to: "/explore", search: {}, replace: true });
@@ -824,33 +893,38 @@ function Explore({
     }
   }, [shareArrived]);
   // The analysis from the address goes into the editor once both it and the fresh sources are there.
-  const arrived =
-    requested.data !== undefined &&
-    requested.data.id === analysisId &&
-    saved?.analysis.id !== analysisId &&
-    listFresh
-      ? requested.data
-      : undefined;
-  const onArrived = useEffectEvent((analysis: Analysis) => load(analysis));
+  const arrived = listFresh ? found : undefined;
+  const onArrived = useEffectEvent((analysis: Analysis) => {
+    const owner = { userId: meId, orgId };
+    const kept = readExplore(owner, analysis.id);
+    if (kept === null || kept.saved === null || !list.some((d) => d.id === kept.source)) {
+      load(analysis);
+      return;
+    }
+    putBack({ ...kept, saved: kept.saved }, analysis);
+    forgetExplore(owner, analysis.id);
+  });
   useEffect(() => {
     if (arrived !== undefined) {
       onArrived(arrived);
     }
   }, [arrived]);
 
-  // "Summarize" at the result: the source and query of the run shown (board frame 9).
-  const summarySource =
+  // The source of the run shown, which another one chosen since does not change.
+  const submittedSource =
     submitted === null ? undefined : list.find((source) => source.id === submitted.datasourceId);
+  // "Summarize" at the result: the source and query of the run shown (board frame 9).
   const summary = useExploreAiSummary(
     orgId,
     {
-      id: summarySource?.id ?? "",
-      kind: summarySource?.kind ?? "",
-      name: summarySource?.name ?? "",
+      id: submittedSource?.id ?? "",
+      kind: submittedSource?.kind ?? "",
+      name: submittedSource?.name ?? "",
     },
-    submitted === null || summarySource === undefined
+    submitted === null || submittedSource === undefined
       ? null
       : {
+          id: submitted.run,
           query: submitted.query,
           timeRange: { from: submitted.from, to: submitted.to },
           intervalMs: intervalFor({ from: submitted.from, to: submitted.to }),
@@ -986,21 +1060,61 @@ function Explore({
     if (target === undefined) {
       return undefined;
     }
+    const from = datasource?.id;
     setChosen(target.id);
     setFilterError(null);
     writePreference(LAST_DATASOURCE_KEY, target.id);
     setQueries((current) => ({ ...current, [target.id]: entry.query }));
+    setKeptQuery(entry.query);
     setPendingText((current) => ({ ...current, [target.id]: false }));
     setLoads((n) => n + 1);
+    offerUndo(target, queries[target.id] ?? null, entry.query, () => {
+      if (from !== undefined && from !== target.id) {
+        setChosen(from);
+        writePreference(LAST_DATASOURCE_KEY, from);
+      }
+    });
     return target;
   }
-  /** Copies a link to what is on screen: the saved analysis when unchanged, else the state. */
+  /** Offers to put back the query `value` replaced, where there was another one. */
+  function offerUndo(
+    target: DatasourceSummary,
+    before: unknown,
+    value: unknown,
+    // Puts back what else the change took.
+    restore?: () => void,
+  ) {
+    if (
+      before === null ||
+      !hasQuery(before, target.kind) ||
+      JSON.stringify(before) === JSON.stringify(value)
+    ) {
+      return;
+    }
+    showToast({
+      message: t("explore.guide.replaced"),
+      undo: () => {
+        setQueries((current) => ({ ...current, [target.id]: before }));
+        setPendingText((current) => ({ ...current, [target.id]: false }));
+        setLoads((n) => n + 1);
+        restore?.();
+      },
+    });
+  }
+  /**
+   * Copies a link to what is on screen: the saved analysis where it opens the same for everyone,
+   * else the state. An analysis without a range of its own opens with the one Explore starts with.
+   */
   function shareCurrent() {
     if (datasource === undefined) {
       return;
     }
+    const opensAlike =
+      saved !== null &&
+      (saved.analysis.model.timeRange !== null ||
+        (range.from === START_RANGE.from && range.to === START_RANGE.to));
     let url: string;
-    if (saved !== null && !dirty) {
+    if (saved !== null && !dirty && opensAlike) {
       url = shareUrl(window.location.origin, { analysis: saved.analysis.id });
     } else {
       const value = encodeShare({
@@ -1046,20 +1160,7 @@ function Explore({
       run(range, value, target, true);
     }
     // Whatever was written before can come back, whether the new query runs or not.
-    if (
-      before !== null &&
-      hasQuery(before, target.kind) &&
-      JSON.stringify(before) !== JSON.stringify(value)
-    ) {
-      showToast({
-        message: t("explore.guide.replaced"),
-        undo: () => {
-          setQueries((current) => ({ ...current, [target.id]: before }));
-          setLoads((n) => n + 1);
-          restore?.();
-        },
-      });
-    }
+    offerUndo(target, before, value, restore);
     if (noCode) {
       setStartedNoCode(true);
       if (phone) {
@@ -1395,6 +1496,15 @@ function Explore({
           datasource,
           query,
         );
+  const mineDetached =
+    detached === null
+      ? null
+      : currentModel(
+          detached.analysis.model,
+          detached.analysis.model.timeRange !== null,
+          datasource,
+          query,
+        );
   // The first render after loading is what "unchanged" means.
   if (saved !== null && saved.baseline === null && mine !== null) {
     setSaved({ ...saved, baseline: editedPart(mine) });
@@ -1404,6 +1514,38 @@ function Explore({
     saved.baseline !== null &&
     mine !== null &&
     editedPart(mine) !== saved.baseline;
+  // Without an open analysis: what was changed on the one before, or a query that gave no result
+  // yet and that no other place has. Opening an analysis puts its query in place of it.
+  const ranHere =
+    submitted !== null &&
+    submitted.datasourceId === datasource.id &&
+    result.data !== undefined &&
+    !outdated &&
+    JSON.stringify(submitted.query) === JSON.stringify(normalizeQuery(query, datasource.kind));
+  const loose =
+    saved === null &&
+    (detached === null || mineDetached === null
+      ? hasQuery(query, datasource.kind) &&
+        !ranHere &&
+        [emptyQuery(datasource.kind), keptQuery].every(
+          (known) => JSON.stringify(known) !== JSON.stringify(query),
+        )
+      : detached.baseline !== null && editedPart(mineDetached) !== detached.baseline);
+  /** Keeps the unsaved work in this tab for the sign-in after a session that ended. */
+  function keepWork(): boolean {
+    return (
+      datasource !== undefined &&
+      keepExplore({ userId: meId, orgId }, saved?.analysis.id, {
+        saved: saved ?? detached,
+        source: datasource.id,
+        query,
+        range,
+        steps,
+        panelType,
+        viewLook,
+      })
+    );
+  }
   const allFolders = folders.data ?? [];
   const mayWrite = saved?.analysis.access.write ?? false;
   const mayCreate =
@@ -1441,11 +1583,18 @@ function Explore({
       baseline,
       openedAt: current?.analysis.id === full.id ? current.openedAt : Date.now(),
     }));
+    setDetached(null);
     setConflict(null);
     client.setQueryData(analysisQuery(orgId, full.id).queryKey, full);
     void client.invalidateQueries({ queryKey: [ANALYSES_KEY, orgId, "list"] });
     if (analysisId !== full.id) {
-      void navigate({ to: "/explore", search: { analysis: full.id }, replace: true });
+      // The editor holds what was just saved: nothing to ask about.
+      void navigate({
+        to: "/explore",
+        search: { analysis: full.id },
+        replace: true,
+        ignoreBlocker: true,
+      });
     }
   }
 
@@ -1844,18 +1993,20 @@ function Explore({
         ? undefined
         : list.find((source) => source.id === submitted.datasourceId)?.kind,
   };
-  const stepsQuery = (
-    <StepsQuery
-      kind={datasource.kind}
-      steps={steps}
-      query={submitted?.query ?? query}
-      onTakeOver={(value, stepId) => {
-        const kept = steps;
-        setSteps((all) => all.filter((step) => step.id !== stepId));
-        applyGuideQuery(value, "run", false, () => setSteps(kept));
-      }}
-    />
-  );
+  // Made from the query that ran, so there is none for another source chosen since.
+  const stepsQuery =
+    submitted !== null && submitted.datasourceId !== datasource.id ? null : (
+      <StepsQuery
+        kind={datasource.kind}
+        steps={steps}
+        query={submitted?.query ?? query}
+        onTakeOver={(value, stepId) => {
+          const kept = steps;
+          setSteps((all) => all.filter((step) => step.id !== stepId));
+          applyGuideQuery(value, "run", false, () => setSteps(kept));
+        }}
+      />
+    );
   const start = (
     <ExploreStart
       state={guide}
@@ -2113,7 +2264,10 @@ function Explore({
   );
   const resultBar = phone ? phoneBar : wideBar;
   // Until the asked for analysis is in the editor, the page has no name of its own.
-  const analysisPending = requested.isLoading || (arrived !== undefined && loadError === null);
+  const analysisPending =
+    saved?.analysis.id !== analysisId &&
+    refused !== analysisId &&
+    (requested.isFetching || found !== undefined);
 
   return (
     <div className="explore">
@@ -2139,7 +2293,16 @@ function Explore({
         }}
         onOpen={permissions.has("analyses:read") ? () => setOpening(true) : undefined}
       />
-      <LeaveGuard dirty={dirty} title={saved?.analysis.title ?? ""} />
+      <LeaveGuard
+        dirty={dirty}
+        loose={loose}
+        text={
+          saved === null
+            ? t("analyses.leave.textUnnamed")
+            : t("analyses.leave.text", { title: saved.analysis.title })
+        }
+        keep={keepWork}
+      />
       <SpokenSize
         run={submitted?.run}
         text={
@@ -2151,7 +2314,9 @@ function Explore({
       <SpokenLive text={barLive} />
       {loadError === null ? null : <FormAlert>{loadError}</FormAlert>}
       {fromLink ? <Notice role="status">{t("explore.share.review")}</Notice> : null}
-      {requested.isError ? <FormAlert>{errorMessage(t, requested.error)}</FormAlert> : null}
+      {requested.isError && (requested.data === undefined || gone) ? (
+        <FormAlert>{errorMessage(t, requested.error)}</FormAlert>
+      ) : null}
       {newer !== null && conflict === null && saved !== null ? (
         <ConflictNotice
           newer={{ analysis: newer, authorName: newerAuthor.data ?? null }}
@@ -2664,7 +2829,7 @@ function Explore({
                 format: choice.format,
                 language: choice.language,
                 ...(choice.frame === undefined ? {} : { frame: choice.frame }),
-                title: datasource.name,
+                title: submittedSource?.name ?? datasource.name,
               },
               signal,
             );
@@ -2687,7 +2852,7 @@ function Explore({
                 }
               : {
                   ...panel,
-                  title: saved?.analysis.title ?? datasource.name,
+                  title: saved?.analysis.title ?? submittedSource?.name ?? datasource.name,
                   transformations: storableTransformations(steps),
                 }
           }
@@ -2703,11 +2868,7 @@ function Explore({
             if (analysis.id === saved?.analysis.id) {
               return;
             }
-            // Unsaved changes are not dropped by opening another analysis without asking.
-            if (dirty) {
-              setSwitchTo(analysis);
-              return;
-            }
+            // The leave guard asks first while the editor holds unsaved changes.
             void navigate({ to: "/explore", search: { analysis: analysis.id } });
           }}
           onClose={() => setOpening(false)}
@@ -2793,21 +2954,6 @@ function Explore({
           onClose={() => setConflict(null)}
         />
       )}
-      {switchTo === null ? null : (
-        <ConfirmDialog
-          title={t("analyses.leave.title")}
-          confirmLabel={t("analyses.leave.discard")}
-          cancelLabel={t("analyses.leave.stay")}
-          onCancel={() => setSwitchTo(null)}
-          onConfirm={() => {
-            const target = switchTo;
-            setSwitchTo(null);
-            void navigate({ to: "/explore", search: { analysis: target.id } });
-          }}
-        >
-          {t("analyses.leave.text", { title: saved?.analysis.title ?? "" })}
-        </ConfirmDialog>
-      )}
       {confirmLoad === null ? null : (
         <ConfirmDialog
           title={
@@ -2834,15 +2980,44 @@ function Explore({
   );
 }
 
-/** Asks before leaving Explore (a link, the browser's back button) with unsaved changes. */
-function LeaveGuard({ dirty, title }: { dirty: boolean; title: string }) {
+/**
+ * Asks before the editor's content is lost: with unsaved changes to an analysis (`dirty`) on every
+ * way out, and with a query no analysis and no run holds (`loose`) before an analysis or a shared
+ * state from the address takes its place. A session that ended asks nothing: the work is kept.
+ */
+function LeaveGuard({
+  dirty,
+  loose,
+  text,
+  keep,
+}: {
+  dirty: boolean;
+  loose: boolean;
+  text: string;
+  keep: () => boolean;
+}) {
   const { t } = useI18n();
-  const leave = useLeaveGuard(dirty, t("analyses.leave.text", { title }), {
-    title: t("analyses.leave.title"),
-    confirm: t("analyses.leave.discard"),
-    cancel: t("analyses.leave.stay"),
-  });
+  const leave = useLeaveGuard(
+    dirty || loose,
+    text,
+    {
+      title: t("analyses.leave.title"),
+      confirm: t("analyses.leave.discard"),
+      cancel: t("analyses.leave.stay"),
+    },
+    () => !dirty,
+    replacesEditor,
+    keep,
+    dirty,
+  );
   return leave.dialog;
+}
+
+/** Whether a move within Explore puts something else into the editor; plain Explore keeps it. */
+function replacesEditor(current: { search: object }, next: { search: object }): boolean {
+  const from: ExploreSearch = current.search;
+  const to: ExploreSearch = next.search;
+  return to.share !== undefined || (to.analysis !== undefined && to.analysis !== from.analysis);
 }
 
 /** The cards beside the result. */

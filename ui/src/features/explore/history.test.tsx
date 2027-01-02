@@ -56,6 +56,13 @@ describe("Explore history", () => {
     ).toBe(true);
   });
 
+  it("counts one row as one", async () => {
+    const { user } = open([entry(1), entry(2)]);
+    const panel = await openPanel(user);
+    expect(await within(panel).findByText("1 row")).toBeTruthy();
+    expect(within(panel).getByText("2 rows")).toBeTruthy();
+  });
+
   it("keeps a run from Explore and lists it with its source, query and row count", async () => {
     const { server, user } = open();
     const editor = await screen.findByRole("textbox", { name: "Query" });

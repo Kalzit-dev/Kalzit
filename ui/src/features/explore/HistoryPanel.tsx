@@ -188,7 +188,12 @@ export function HistoryPanel({
                       {relativeTime(format, entry.createdAt, now, t("explore.history.justNow"))}
                     </span>
                     {entry.rowCount === null ? null : (
-                      <span>{t("explore.history.rows", { count: entry.rowCount })}</span>
+                      <span>
+                        {t(
+                          entry.rowCount === 1 ? "explore.size.rowsOne" : "explore.size.rowsMany",
+                          { count: entry.rowCount },
+                        )}
+                      </span>
                     )}
                   </span>
                 </RowButton>

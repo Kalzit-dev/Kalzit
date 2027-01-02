@@ -83,6 +83,73 @@ async function addStep(user: ReturnType<typeof userEvent.setup>) {
 }
 const stepsCard = () => screen.queryByRole("button", { name: "Close steps" });
 
+describe("moving within Explore", () => {
+  const asks = () => screen.findByRole("dialog", { name: "Discard the changes?" });
+  const text = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Query" }).value;
+
+  it("asks before Back puts another analysis in place of unsaved changes", async () => {
+    const server = setup();
+    const add = (title: string, sql: string) =>
+      addAnalysis(server.areas.analyses, { title, datasourceId: PG_ID, query: { sql } });
+    const one = add("One", "SELECT 1 FROM customers");
+    const two = add("Two", "SELECT 2 FROM customers");
+    const { app, user } = await open(`/explore?analysis=${one.id}`);
+    await screen.findByRole("heading", { level: 1, name: "One" });
+    await act(() => app.router.navigate({ to: "/explore", search: { analysis: two.id } }));
+    await screen.findByRole("heading", { level: 1, name: "Two" });
+    fireEvent.change(await screen.findByRole("textbox", { name: "Query" }), {
+      target: { value: "SELECT unsaved FROM customers" },
+    });
+    await screen.findByText("Changed");
+    act(back);
+    await user.click(within(await asks()).getByRole("button", { name: "Stay" }));
+    expect(text()).toBe("SELECT unsaved FROM customers");
+    expect(screen.getByRole("heading", { level: 1, name: "Two" })).toBeTruthy();
+  });
+
+  it("asks before Back reloads the analysis the editor was taken from", async () => {
+    const { app, user } = await openChanged();
+    // The trail's "Explore" leaves the analysis and keeps the editor: no question.
+    await act(() => app.router.navigate({ to: "/explore" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { level: 1, name: "Orders by day" })).toBeNull(),
+    );
+    expect(text()).toBe("SELECT name FROM customers");
+    act(back);
+    await user.click(within(await asks()).getByRole("button", { name: "Discard" }));
+    await screen.findByRole("heading", { level: 1, name: "Orders by day" });
+    await waitFor(() => expect(text()).toBe("SELECT * FROM customers"));
+  });
+
+  it("asks before an analysis replaces a query that never ran, and not on leaving", async () => {
+    const server = setup();
+    const stored = addAnalysis(server.areas.analyses, {
+      title: "Stored",
+      datasourceId: PG_ID,
+      query: { sql: "SELECT 1 FROM customers" },
+    });
+    const { app, user } = await open();
+    const write = async (value: string) =>
+      fireEvent.change(await screen.findByRole("textbox", { name: "Query" }), {
+        target: { value },
+      });
+    await write("SELECT typed FROM customers");
+    act(() => void app.router.navigate({ to: "/explore", search: { analysis: stored.id } }));
+    await user.click(within(await asks()).getByRole("button", { name: "Stay" }));
+    expect(text()).toBe("SELECT typed FROM customers");
+    // Run, it is in the history.
+    await user.click(screen.getByRole("button", { name: "Run query" }));
+    await screen.findByText("Grace");
+    await act(() => app.router.navigate({ to: "/explore", search: { analysis: stored.id } }));
+    await screen.findByRole("heading", { level: 1, name: "Stored" });
+    await act(() => app.router.navigate({ to: "/explore" }));
+    await write("SELECT typed FROM customers");
+    await act(() => app.router.navigate({ to: "/data-sources" }));
+    await waitFor(() => expect(app.router.state.location.pathname).toBe("/data-sources"));
+    expect(screen.queryByRole("dialog", { name: "Discard the changes?" })).toBeNull();
+  });
+});
+
 describe("Back in Explore on a phone", () => {
   beforeEach(asPhone);
 

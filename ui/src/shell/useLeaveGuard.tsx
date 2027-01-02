@@ -16,7 +16,8 @@ import { hasBackGuard } from "../lib/useBackGuard";
  * report share its unsaved changes, so moving between them asks nothing. `leaves` is the other
  * way round: a move within the page that drops what was typed (another kind of data source).
  * `kept` keeps the work in the tab (lib/draftStorage.ts) and answers whether it is there: the way
- * to the sign-in page after the session ended then asks nothing.
+ * to the sign-in page after the session ended then asks nothing. With `unload` off a reload or a
+ * closed tab asks nothing either.
  */
 export function useLeaveGuard(
   dirty: boolean,
@@ -25,6 +26,7 @@ export function useLeaveGuard(
   stays?: (current: string, next: string) => boolean,
   leaves?: (current: { search: object }, next: { search: object }) => boolean,
   kept?: () => boolean,
+  unload = true,
 ) {
   const { t } = useI18n();
   // Read when a navigation starts, so a save that just cleared it lets the move through.
@@ -42,7 +44,7 @@ export function useLeaveGuard(
       (current.pathname === next.pathname
         ? leaves?.(current, next) === true
         : stays?.(current.pathname, next.pathname) !== true),
-    enableBeforeUnload: () => dirtyRef.current,
+    enableBeforeUnload: () => unload && dirtyRef.current,
     withResolver: true,
   });
   const release = () => {

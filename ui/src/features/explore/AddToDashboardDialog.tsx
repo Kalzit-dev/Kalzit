@@ -74,10 +74,12 @@ export function AddToDashboardDialog({
     placeholderData: keepPreviousData,
   });
   const choices = dashboards.data?.pages.flatMap((page) => page.items) ?? [];
+  // Only a dashboard the field shows is chosen: one a later search left out is not.
+  const chosenId = choices.some((d) => d.id === dashboardId) ? dashboardId : "";
   const folders = useQuery(foldersQuery(orgId));
 
   const add = useMutation({
-    mutationFn: async (): Promise<string> => {
+    mutationFn: async (existingId: string): Promise<string> => {
       const newPanel = { ...structuredClone(panel), id: newPanelId() };
       if (target === "new") {
         const model = emptyModel(title.trim());
@@ -89,9 +91,9 @@ export function AddToDashboardDialog({
         });
         return created.id;
       }
-      const existing = await fetchDashboard(orgId, dashboardId);
+      const existing = await fetchDashboard(orgId, existingId);
       const y = bottomRow(existing.model.panels);
-      await saveDashboard(orgId, dashboardId, {
+      await saveDashboard(orgId, existingId, {
         model: {
           ...existing.model,
           panels: [...existing.model.panels, { ...newPanel, grid: { ...PANEL_GRID, y } }],
@@ -99,7 +101,7 @@ export function AddToDashboardDialog({
         version: existing.version,
         message: t("explore.add.message"),
       });
-      return dashboardId;
+      return existingId;
     },
     onSuccess: async (id) => {
       await queryClient.invalidateQueries({ queryKey: [DASHBOARDS_KEY, orgId] });
@@ -128,12 +130,12 @@ export function AddToDashboardDialog({
             setProblem(t("dashboards.new.titleRequired"));
             return;
           }
-          if (target === "existing" && dashboardId === "") {
+          if (target === "existing" && chosenId === "") {
             setProblem(t("explore.add.pickRequired"));
             return;
           }
           setProblem(undefined);
-          add.mutate();
+          add.mutate(chosenId);
         }}
       >
         <FormAlert>{add.isError ? errorMessage(t, add.error) : null}</FormAlert>
@@ -161,7 +163,7 @@ export function AddToDashboardDialog({
             </Field>
             <Field label={t("explore.add.dashboard")} error={problem}>
               <Select
-                value={dashboardId}
+                value={chosenId}
                 onChange={(next) => {
                   setDashboardId(next);
                   setProblem(undefined);

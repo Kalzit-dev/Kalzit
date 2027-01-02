@@ -253,6 +253,7 @@
   "analyses.view.readOnly": "View only: the query runs as saved. People who may query its data source can change it.",
   "analyses.leave.title": "Discard the changes?",
   "analyses.leave.text": "“{title}” has changes that are not saved. If you discard them, only queries you ran stay in the Explore history.",
+  "analyses.leave.textUnnamed": "The query in the editor is not saved. If you discard it, only queries you ran stay in the Explore history.",
   "analyses.leave.discard": "Discard",
   "analyses.leave.stay": "Stay",
   "analyses.export.missing": "{count} panels show an analysis you cannot read. They stay linked in the file and run only where that analysis exists.",

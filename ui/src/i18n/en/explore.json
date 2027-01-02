@@ -79,7 +79,6 @@
   "explore.history.load": "Load into the editor:",
   "explore.history.run": "Run again: {query}",
   "explore.history.delete": "Delete from history: {query}",
-  "explore.history.rows": "{count} rows",
   "explore.history.justNow": "just now",
   "explore.history.clear": "Clear history",
   "explore.history.clearConfirm": "Delete all",
