@@ -17,6 +17,7 @@
 - The count axis of a histogram has lines at whole counts only.
 - A map over documents was empty when the first document had no coordinates.
 - XY charts draw the points at their edges whole, and a single point stands in the middle.
+- A trend over a single row, or with a value between two gaps, draws its point.
 - The last names below a histogram and a status history are no longer cut.
 - A pie chart over negative numbers says that it needs numbers above zero.
 - A small graph that is grouped by label by choice no longer says it has more than 2,000 nodes.

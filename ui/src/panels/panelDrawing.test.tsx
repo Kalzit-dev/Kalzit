@@ -282,6 +282,25 @@ describe("XY chart", () => {
   });
 });
 
+describe("a trend's points without a neighbour", () => {
+  const trend = (values: unknown[]) =>
+    frame(["n", "number", values.map((_, i) => i + 1)], ["v", "number", values]);
+  const points = (container: HTMLElement) => [
+    ...container.querySelectorAll(".ts__svg .ts__points circle"),
+  ];
+
+  it("are drawn: the one of a single row, and one between two gaps", () => {
+    const [only, ...more] = points(draw("trend", [trend([7])]));
+    expect(more).toEqual([]);
+    expect(Number(only?.getAttribute("cx")) / WIDTH).toBeGreaterThan(0.3);
+    expect(Number(only?.getAttribute("cx")) / WIDTH).toBeLessThan(0.75);
+    cleanup();
+    expect(points(draw("trend", [trend([1, null, 3, null, 5, 6])]))).toHaveLength(2);
+    cleanup();
+    expect(points(draw("trend", [trend([1, 2, 3])]))).toEqual([]);
+  });
+});
+
 describe("pie chart without a slice", () => {
   it("says that it needs numbers above zero where there are numbers", () => {
     const label: [string, string, unknown[]] = ["name", "string", ["a", "b"]];
