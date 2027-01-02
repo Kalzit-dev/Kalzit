@@ -71,7 +71,9 @@ export function WideLists() {
             <Row
               title={ADMIN.name}
               facts={["Admin", g("kitGallery.twoSources"), ADMIN.mail]}
-              actions={<IconButton icon="more" label={`${g("kitGallery.moreFor")} ${ADMIN.name}`} />}
+              actions={
+                <IconButton icon="more" label={`${g("kitGallery.moreFor")} ${ADMIN.name}`} />
+              }
             />
             <Row title={VIEWER.name} facts={["Viewer", null, VIEWER.mail]} />
           </List>
