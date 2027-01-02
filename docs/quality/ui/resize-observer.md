@@ -42,7 +42,8 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   are now watched by `quietResizeObserver` (`ui/src/lib/`), which rests during such a render and
   reports in the next frame. And the e2e guard names the boxes that could not be reported. What
   arrives on the page with such a render is observed from the next frame on (`sizeObserver`, same
-  file, which every observer of the app uses): a table's first size had graphs rendered with it,
+  file, used by all observers but the tooltip, which has its own answer, and those on pages without
+  charts; a unit test holds the list): a table's first size had graphs rendered with it,
   whose parts were then observed too late for that frame (`graph-style.spec.ts`, run 53287258471).
   Still open: charts that change each other's size in one commit, and the two workarounds. They
   move to 0.9.3, because sizes rendered in the next frame draw a chart one frame after its panel.

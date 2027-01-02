@@ -106,7 +106,8 @@ function release(element: Element, measure: Measure): void {
  * later than the hook (inside a render prop, or once the first rows arrive after an empty
  * state), and a box measured only on mount would keep the fallback size for good. The observer
  * also reports the box once its layout has settled (the dashboard grid places panels in its own
- * layout effects, after the charts inside them measured), so a stale first size lasts no frame.
+ * layout effects, after the charts inside them measured), so a stale first size lasts no frame, or
+ * one where the chart came with a render inside a size report (`sizeObserver`).
  */
 export function useElementSize(ref: RefObject<HTMLElement | null>): ElementSize {
   const [size, setSize] = useState<ElementSize>({ ...FALLBACK_SIZE, rem: FALLBACK_REM });

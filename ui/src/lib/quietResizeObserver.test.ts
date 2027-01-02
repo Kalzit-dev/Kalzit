@@ -33,6 +33,7 @@ describe("quietResizeObserver", () => {
     vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => frames.push(run));
   });
   afterEach(() => {
+    nextFrame();
     vi.unstubAllGlobals();
   });
 
@@ -73,7 +74,8 @@ describe("quietResizeObserver", () => {
     nextFrame();
     expect(watched.size).toBe(0);
     commitSizes(() => undefined);
-    expect(frames).toHaveLength(0);
+    nextFrame();
+    expect(watched.size).toBe(0);
   });
 });
 
