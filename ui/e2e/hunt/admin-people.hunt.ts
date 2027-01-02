@@ -78,7 +78,10 @@ test("ADMIN-12b time zone and language chosen right after each other are both ke
   await format.focus();
   await page.keyboard.press("Enter");
   await page.waitForTimeout(300);
-  const choice = page.locator('[role="option"]').filter({ hasText: /German|Deutsch/ }).first();
+  const choice = page
+    .locator('[role="option"]')
+    .filter({ hasText: /German|Deutsch/ })
+    .first();
   const offered = await choice.isVisible();
   if (offered) await choice.click({ force: true });
   await page.waitForTimeout(5000);
@@ -137,9 +140,9 @@ test("ADMIN-13b name and contact address of a team filled in one after the other
   await contact.press("Tab");
   await page.waitForTimeout(5500);
   expect(seen.sent.length, "the name was saved").toBeGreaterThan(0);
-  const teams = (await (
-    await api.context.get(`/api/orgs/${api.orgId}/teams/${id}`)
-  ).json()) as { contactEmail?: string | null };
+  const teams = (await (await api.context.get(`/api/orgs/${api.orgId}/teams/${id}`)).json()) as {
+    contactEmail?: string | null;
+  };
   const said = await page.getByRole("alert").filter({ hasText: /\S/ }).count();
   expect(
     { stored: teams.contactEmail ?? null, shown: await contact.inputValue(), said },
@@ -259,7 +262,9 @@ test("ADMIN-18 copying a new token says so where a sighted person sees it", asyn
   await expect(copy).toBeVisible();
   const before = await shown.screenshot();
   await copy.click();
-  await expect(shown.locator('[role="status"]').first()).toHaveText(t("admin.serviceAccounts.copied"));
+  await expect(shown.locator('[role="status"]').first()).toHaveText(
+    t("admin.serviceAccounts.copied"),
+  );
   const visible = await page.evaluate((word) => {
     return [...document.querySelectorAll("body *")].some((element) => {
       const box = element.getBoundingClientRect();
@@ -309,7 +314,11 @@ test("ADMIN-19 a failed removal of an expired invitation says so", async ({ page
     name: t("admin.invitations.removeNamed", { email: "late@example.com" }),
   });
   if (!(await remove.isVisible().catch(() => false))) {
-    await page.getByRole("tab", { name: /invit/i }).or(page.getByRole("link", { name: /invitations/i })).first().click();
+    await page
+      .getByRole("tab", { name: /invit/i })
+      .or(page.getByRole("link", { name: /invitations/i }))
+      .first()
+      .click();
   }
   await remove.click();
   await expect.poll(() => seen.sent.length, "the removal was sent").toBe(1);
@@ -372,7 +381,10 @@ test("ADMIN-20b the search of a big team finds a member of a later page", async 
   await search.fill(`${tag} 00`);
   await page.waitForTimeout(2000);
   expect(
-    await main.getByRole("listitem").filter({ hasText: `${tag} 00` }).count(),
+    await main
+      .getByRole("listitem")
+      .filter({ hasText: `${tag} 00` })
+      .count(),
     "the member is found",
   ).toBeGreaterThan(0);
   await api.dispose();
@@ -381,7 +393,11 @@ test("ADMIN-20b the search of a big team finds a member of a later page", async 
 test("ADMIN-21 a role being created is not lost on Back without a question", async ({ page }) => {
   await signInOwner(page);
   await page.goto("/admin/org/roles");
-  await page.getByRole("link", { name: t("admin.roles.create") }).or(page.getByRole("button", { name: t("admin.roles.create") })).first().click();
+  await page
+    .getByRole("link", { name: t("admin.roles.create") })
+    .or(page.getByRole("button", { name: t("admin.roles.create") }))
+    .first()
+    .click();
   await expect(page).toHaveURL(/roles\/new/);
   await page.getByLabel(t("admin.roles.name"), { exact: true }).fill("A role with many ticks");
   const boxes = page.getByRole("main").locator('input[type="checkbox"]:enabled');

@@ -104,14 +104,21 @@ test("ADMIN-4 undo after a double click on a switch brings the first state back"
   await expect.poll(() => seen.sent.length).toBeGreaterThan(0);
   await page.waitForTimeout(3000);
   const after = (await stored(api, key)).value;
-  await page.getByRole("button", { name: t("common.undo") }).last().click();
+  await page
+    .getByRole("button", { name: t("common.undo") })
+    .last()
+    .click();
   await page.waitForTimeout(2500);
   const undone = (await stored(api, key)).value;
   await resetSetting(api, old);
   expect(
     { sent: seen.sent.length, after, undone },
     "two clicks end where they began, or one change whose undo brings the first state back",
-  ).toEqual(after === was ? { sent: 2, after: was, undone: !was } : { sent: seen.sent.length, after: !was, undone: was });
+  ).toEqual(
+    after === was
+      ? { sent: 2, after: was, undone: !was }
+      : { sent: seen.sent.length, after: !was, undone: was },
+  );
   await api.dispose();
 });
 
@@ -133,13 +140,12 @@ test("ADMIN-5 a refused settings value is not lost silently when the page is lef
   await row(page, key).getByRole("textbox").fill("999999999");
   // A click on the next section leaves the field, which saves, and the page.
   await page.getByRole("link", { name: t("settings.section.cors.label"), exact: true }).click();
-  await expect(page.locator("#settings-section-title")).toHaveText(t("settings.section.cors.label"));
+  await expect(page.locator("#settings-section-title")).toHaveText(
+    t("settings.section.cors.label"),
+  );
   await expect.poll(() => answers.length, "the save was answered").toBe(1);
   expect(answers[0], "the server refused the value").toBeGreaterThanOrEqual(400);
-  const said = page
-    .getByRole("alert")
-    .or(page.getByRole("dialog"))
-    .filter({ hasText: /\S/ });
+  const said = page.getByRole("alert").or(page.getByRole("dialog")).filter({ hasText: /\S/ });
   await page.waitForTimeout(1500);
   const told = await said.count();
   await resetSetting(api, old);
@@ -220,7 +226,9 @@ test("ADMIN-27 a choice taken back while it is being saved ends as it was", asyn
   const radios = row(page, key).getByRole("radio");
   await expect(radios.first()).toBeVisible();
   const states = await radios.evaluateAll((all) =>
-    all.map((one) => (one as HTMLInputElement).checked || one.getAttribute("aria-checked") === "true"),
+    all.map(
+      (one) => (one as HTMLInputElement).checked || one.getAttribute("aria-checked") === "true",
+    ),
   );
   const current = states.indexOf(true);
   const other = current === 0 ? 1 : 0;

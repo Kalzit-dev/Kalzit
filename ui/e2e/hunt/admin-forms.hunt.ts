@@ -1,7 +1,7 @@
+import type { Page } from "@playwright/test";
 import { Api } from "../support/api";
 import { t } from "../support/i18n";
 import { expect, signInOwner, test } from "../support/test";
-import type { Page } from "@playwright/test";
 
 test.beforeEach(({ consoleGuard }) => consoleGuard.allow(/Failed to load resource/));
 
@@ -91,10 +91,11 @@ test("ADMIN-8b the certificate form says why it shows other values after a confl
   page,
 }) => {
   const api = await Api.owner();
-  const read = async () => (await (await api.context.get("/api/admin/acme")).json()) as {
-    settings: Record<string, unknown>;
-    version: number;
-  };
+  const read = async () =>
+    (await (await api.context.get("/api/admin/acme")).json()) as {
+      settings: Record<string, unknown>;
+      version: number;
+    };
   await signInOwner(page);
   await page.goto("/admin/server/network");
   const email = page.getByLabel(t("settings.acme.email.label"), { exact: true });
@@ -184,7 +185,9 @@ test("ADMIN-24 the backup target can be saved after someone else changed it", as
   await page.goto("/admin/server/backups");
   await page.getByRole("button", { name: t("serverAdmin.backup.setUp") }).click();
   const attempt = async () => {
-    await page.getByRole("textbox", { name: t("dashboards.column.folder"), exact: true }).fill("/srv/backups");
+    await page
+      .getByRole("textbox", { name: t("dashboards.column.folder"), exact: true })
+      .fill("/srv/backups");
     await page.getByRole("button", { name: t("datasources.drawer.test"), exact: true }).click();
     await page.getByRole("button", { name: t("admin.common.save"), exact: true }).click();
     await page.waitForTimeout(1200);
@@ -194,7 +197,10 @@ test("ADMIN-24 the backup target can be saved after someone else changed it", as
   expect(versions, "control: the first save met the conflict").toEqual([3]);
   await attempt();
   await page.getByRole("button", { name: t("admin.common.cancel"), exact: true }).click();
-  const leave = page.getByRole("dialog").or(page.getByRole("alertdialog")).getByRole("button", { name: /leave|discard/i });
+  const leave = page
+    .getByRole("dialog")
+    .or(page.getByRole("alertdialog"))
+    .getByRole("button", { name: /leave|discard/i });
   if (await leave.first().isVisible()) await leave.first().click();
   await page.getByRole("button", { name: t("serverAdmin.backup.setUp") }).click();
   await attempt();
