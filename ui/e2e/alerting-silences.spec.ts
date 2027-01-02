@@ -3,17 +3,17 @@ import {
   alerting,
   blip,
   body,
+  ownOrg,
   PLAIN_QUERY,
   quiet,
   rule,
   silence,
   source,
-  tidy,
   untilState,
 } from "./support/alerting";
-import { Api, unique } from "./support/api";
+import { type Api, unique } from "./support/api";
 import { t } from "./support/i18n";
-import { expect, signInOwner, test } from "./support/test";
+import { expect, test } from "./support/test";
 
 /**
  * Silences, the history and the panel's alert while rules fire, silences overlap and instances go
@@ -21,13 +21,13 @@ import { expect, signInOwner, test } from "./support/test";
  */
 
 let owner: Api;
+let enter: (page: Page) => Promise<void>;
 let sourceId: string;
 test.beforeAll(async () => {
-  owner = await Api.owner();
+  ({ api: owner, enter } = await ownOrg());
   sourceId = await source(owner);
 });
 test.afterAll(async () => {
-  await tidy(owner);
   await owner.dispose();
 });
 test.beforeEach(({ consoleGuard }) => {
@@ -44,7 +44,7 @@ const why = (page: Page) =>
 test("ALERTS-20 a firing instance is silenced from its row", async ({ page }) => {
   const made = await rule(owner, sourceId);
   await untilState(owner, made.id, "firing");
-  await signInOwner(page);
+  await enter(page);
   await page.goto("/alerting");
   await page.getByRole("searchbox", { name: t("alerting.rules.search") }).fill(made.name);
   await page
@@ -81,7 +81,7 @@ test("ALERTS-21 two silences at once: the rule is silenced until the later end",
   await untilState(owner, made.id, "firing");
   const matchers = [{ label: "alertname", op: "=", value: made.name }];
   await silence(owner, matchers, 5 * 3_600_000);
-  await signInOwner(page);
+  await enter(page);
   await page.goto("/alerting");
   await page.getByRole("searchbox", { name: t("alerting.rules.search") }).fill(made.name);
   const row = page.getByRole("row").filter({ hasText: made.name });
@@ -103,7 +103,7 @@ test("ALERTS-24 a failed look-up of the affected instances is not 'affects no in
 }) => {
   const made = await rule(owner, sourceId);
   await untilState(owner, made.id, "firing");
-  await signInOwner(page);
+  await enter(page);
   await page.route(/\/alerting\/silences\/preview/, (route) =>
     route.fulfill({
       status: 500,
@@ -124,7 +124,7 @@ test("ALERTS-24 a failed look-up of the affected instances is not 'affects no in
 });
 
 test("ALERTS-26 Back takes the label filter out of its box too", async ({ page }) => {
-  await signInOwner(page);
+  await enter(page);
   await page.goto("/alerting");
   await page.goto("/alerting/history");
   const box = page.getByRole("searchbox", { name: t("alerting.history.labelLabel") });
@@ -154,7 +154,7 @@ test("ALERTS-27 the panel's alert names the instance without an empty part", asy
   });
   const made = await rule(owner, sourceId, { dashboardId: dashboard, panelId: "p1" });
   await untilState(owner, made.id, "firing");
-  await signInOwner(page);
+  await enter(page);
   await page.goto(`/dashboards/${dashboard}`);
   await page.getByRole("button", { name: /^Alert/ }).click();
   const dialog = page.getByRole("dialog", {
@@ -173,7 +173,7 @@ test("ALERTS-28 a reconnect while an instance is silenced keeps what is typed", 
   const made = await rule(owner, sourceId, { query: { query: { sql: PLAIN_QUERY }, steps: [] } });
   const state = await untilState(owner, made.id, "firing");
   const print = state.instances?.[0]?.fingerprint ?? "";
-  await signInOwner(page);
+  await enter(page);
   let gone = false;
   await page.route(new RegExp(`/alerting/rules/${made.id}$`), async (route) => {
     const answer = await route.fetch();
@@ -198,7 +198,7 @@ test("ALERTS-29 a link to an instance that is gone does not offer the whole rule
 }) => {
   const made = await rule(owner, sourceId);
   await untilState(owner, made.id, "firing");
-  await signInOwner(page);
+  await enter(page);
   await page.goto(`/alerting/silences?rule=${made.id}&fingerprint=0123456789abcdef`);
   await expect(
     dialogOf(page).getByText(t("alerting.silences.instanceGone", { rule: made.name })),

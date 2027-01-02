@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import {
   alerting,
   bar,
@@ -5,6 +6,7 @@ import {
   changeRule,
   openRule,
   optIn,
+  ownOrg,
   quiet,
   readRule,
   rule,
@@ -12,12 +14,11 @@ import {
   saveButton,
   source,
   threshold,
-  tidy,
 } from "./support/alerting";
-import { Api, unique } from "./support/api";
+import { type Api, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { expectSelectValue, selectOption } from "./support/select";
-import { expect, signInOwner, test } from "./support/test";
+import { expect, test } from "./support/test";
 import { fillQuery } from "./support/ui";
 
 /**
@@ -27,13 +28,13 @@ import { fillQuery } from "./support/ui";
  */
 
 let owner: Api;
+let enter: (page: Page) => Promise<void>;
 let sourceId: string;
 test.beforeAll(async () => {
-  owner = await Api.owner();
+  ({ api: owner, enter } = await ownOrg());
   sourceId = await source(owner);
 });
 test.afterAll(async () => {
-  await tidy(owner);
   await owner.dispose();
 });
 test.beforeEach(({ consoleGuard }) => quiet(consoleGuard));
@@ -42,7 +43,7 @@ test("ALERTS-1 a colleague's save and a short loss of the connection keep the ty
   page,
 }) => {
   const made = await rule(owner, sourceId);
-  await signInOwner(page);
+  await enter(page);
   await openRule(page, made.id);
   await threshold(page).fill("4321");
   await expect(bar(page)).toBeVisible();
@@ -63,7 +64,7 @@ test("ALERTS-1b pausing a rule in its editor and a short loss of the connection 
   page,
 }) => {
   const made = await rule(owner, sourceId);
-  await signInOwner(page);
+  await enter(page);
   await openRule(page, made.id);
   await threshold(page).fill("4321");
   await page.getByRole("switch", { name: t("alerting.editor.active") }).click();
@@ -80,7 +81,7 @@ test("ALERTS-2 after a conflict, 'Load the saved version' lets the next save thr
   page,
 }) => {
   const made = await rule(owner, sourceId);
-  await signInOwner(page);
+  await enter(page);
   await openRule(page, made.id);
   await threshold(page).fill("11");
   await changeRule(owner, made.id, { description: "von jemand anderem" });
@@ -100,7 +101,7 @@ test("ALERTS-2 after a conflict, 'Load the saved version' lets the next save thr
 
 test("ALERTS-3 a failed 'Save mine anyway' says that it failed", async ({ page }) => {
   const made = await rule(owner, sourceId);
-  await signInOwner(page);
+  await enter(page);
   await openRule(page, made.id);
   await threshold(page).fill("11");
   await changeRule(owner, made.id, { description: "von jemand anderem" });
@@ -124,7 +125,7 @@ test("ALERTS-3 a failed 'Save mine anyway' says that it failed", async ({ page }
 
 test("ALERTS-4 what is typed while a rule is being saved stays", async ({ page }) => {
   const made = await rule(owner, sourceId);
-  await signInOwner(page);
+  await enter(page);
   await openRule(page, made.id);
   await page.route(new RegExp(`/alerting/rules/${made.id}$`), async (route) => {
     if (route.request().method() === "PUT") await new Promise((r) => setTimeout(r, 2_500));
@@ -154,7 +155,7 @@ test("ALERTS-5 a late preview of the old source leaves the new source's result k
     {},
   );
   await optIn(owner, mongo);
-  await signInOwner(page);
+  await enter(page);
   await page.goto("/alerting/rules/new");
   const pick = page.getByLabel(t("alerting.editor.source"), { exact: true });
   await selectOption(pick, { value: sourceId });
@@ -204,7 +205,7 @@ test("ALERTS-6 a rule from a panel of a document source reduces documents", asyn
       },
     ],
   });
-  await signInOwner(page);
+  await enter(page);
   await page.goto(`/alerting/rules/new?dashboard=${dashboard}&panel=p1`);
   await expect(threshold(page)).toBeVisible();
   await expectSelectValue(page.getByLabel(t("alerting.editor.source"), { exact: true }), mongo);
@@ -232,7 +233,7 @@ test("ALERTS-7 a rule from a panel with a constant variable can be evaluated", a
       },
     ],
   });
-  await signInOwner(page);
+  await enter(page);
   await page.goto(`/dashboards/${dashboard}`);
   await expect(
     page.getByRole("article", { name: "Konstante" }).getByText("Nord").first(),
@@ -251,7 +252,7 @@ test("ALERTS-8 the preview does not show an old result beside a new threshold", 
   page,
 }) => {
   const made = await rule(owner, sourceId);
-  await signInOwner(page);
+  await enter(page);
   await openRule(page, made.id);
   await page.getByRole("button", { name: t("alerting.preview.run") }).click();
   const side = page.getByRole("complementary", { name: t("alerting.preview.title") });
@@ -273,7 +274,7 @@ test("ALERTS-9 a threshold with a thousands separator is not stored as another n
   page,
 }) => {
   const made = await rule(owner, sourceId);
-  await signInOwner(page);
+  await enter(page);
   await openRule(page, made.id);
   await threshold(page).fill("250");
   await saveButton(page).click();
@@ -300,16 +301,19 @@ test("ALERTS-13 a rule from files can be paused where the page says so", async (
     uid: `${set}-regel`,
     spec: input,
   });
-  const apply = (files: { path: string; content: string }[]) =>
-    owner.context.post(`/api/orgs/${owner.orgId}/provisioning/apply`, {
-      data: { set, prune: files.length === 0, secretValues: {}, files },
-    });
-  const applied = await apply([{ path: "rules/regel.json", content }]);
+  const applied = await owner.context.post(`/api/orgs/${owner.orgId}/provisioning/apply`, {
+    data: {
+      set,
+      prune: false,
+      secretValues: {},
+      files: [{ path: "rules/regel.json", content }],
+    },
+  });
   expect(applied.ok(), await applied.text()).toBe(true);
   const list = await owner.context.get(alerting(owner, "/rules"));
   const { items } = (await list.json()) as { items: { id: string; name: string }[] };
   const id = items.find((item) => item.name === input.name)?.id ?? "";
-  await signInOwner(page);
+  await enter(page);
   await openRule(page, id);
   await page.getByRole("button", { name: t("provisioning.badge.managed") }).click();
   await expect(
@@ -320,7 +324,4 @@ test("ALERTS-13 a rule from files can be paused where the page says so", async (
     page.getByRole("switch", { name: t("alerting.editor.active") }),
     "the switch to pause it is off limits all the same",
   ).toBeEnabled();
-  // Only the files take their rule away again.
-  const pruned = await apply([]);
-  expect(pruned.ok(), await pruned.text()).toBe(true);
 });

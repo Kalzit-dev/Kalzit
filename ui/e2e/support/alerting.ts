@@ -1,8 +1,8 @@
 import { join } from "node:path";
 import type { APIResponse, Locator, Page } from "@playwright/test";
-import { type Api, fixturesDir, unique } from "./api";
+import { Api, fixturesDir, unique } from "./api";
 import { t } from "./i18n";
-import { type ConsoleGuard, expect } from "./test";
+import { type ConsoleGuard, expect, signIn } from "./test";
 
 /** Seeds and shorthands of the alerting specs about what is kept while things move on. */
 
@@ -13,6 +13,33 @@ export const PLAIN_QUERY = "SELECT 5 AS amount";
 /** These specs provoke refused and lost requests; the browser logs each one. */
 export function quiet(guard: ConsoleGuard): void {
   guard.allow(/Failed to load resource|ERR_|status of/);
+}
+
+/**
+ * An organization of its own with its owner. Rules of these specs fire, and in the shared one the
+ * count beside "Alerting" and the list of rules are what other files look at meanwhile.
+ */
+export async function ownOrg(): Promise<{ api: Api; enter: (page: Page) => Promise<void> }> {
+  const admin = await Api.owner();
+  const email = `${unique("alma.alert").replace(/[^a-z0-9.]+/g, ".")}@kalzit.test`;
+  const password = `pw-${Math.random().toString(36).slice(2)}-e2e`;
+  const person = await body<{ id: string }>(
+    await admin.context.post("/api/admin/users", {
+      data: { name: "Alma Alert", email, password },
+    }),
+    "create user",
+  );
+  await body(
+    await admin.context.post("/api/admin/orgs", {
+      data: { name: unique("Alarmwerk"), ownerUserId: person.id },
+    }),
+    "create organization",
+  );
+  await admin.dispose();
+  return {
+    api: await Api.signIn(email, password),
+    enter: (page) => signIn(page, email, password),
+  };
 }
 
 export async function body<T>(answer: APIResponse, what: string): Promise<T> {
@@ -70,22 +97,13 @@ export function ruleInput(sourceId: string, patch: Record<string, unknown> = {})
 
 /** What a spec made, taken away again in `tidy`: other files share the organization. */
 const made = {
-  rules: [] as string[],
-  silences: [] as string[],
   points: [] as string[],
   policies: [] as string[],
   reports: [] as string[],
 };
 
-/** For afterAll: a firing rule left behind counts in the navigation and fills the list. */
+/** For afterAll. */
 export async function tidy(api: Api): Promise<void> {
-  // A silence cannot be deleted; ended, it leaves the list of active ones.
-  for (const id of made.silences.splice(0)) {
-    await api.context.post(alerting(api, `/silences/${id}/expire`));
-  }
-  for (const id of made.rules.splice(0)) {
-    await api.context.delete(alerting(api, `/rules/${id}`));
-  }
   for (const id of made.policies.splice(0)) {
     await api.context.delete(alerting(api, `/policies/${id}`));
   }
@@ -102,12 +120,10 @@ export async function rule(
   sourceId: string,
   patch: Record<string, unknown> = {},
 ): Promise<StoredRule> {
-  const created = await body<StoredRule>(
+  return body(
     await api.context.post(alerting(api, "/rules"), { data: ruleInput(sourceId, patch) }),
     "create rule",
   );
-  made.rules.push(created.id);
-  return created;
 }
 
 export async function readRule(api: Api, id: string): Promise<StoredRule> {
@@ -166,7 +182,6 @@ export async function silence(
     }),
     "create silence",
   );
-  made.silences.push(id);
   return id;
 }
 
