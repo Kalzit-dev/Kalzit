@@ -1,4 +1,4 @@
-import type { MessageKey, Translate } from "../../i18n/i18n";
+import { getLanguage, type MessageKey, type Translate } from "../../i18n/i18n";
 import { familyOf } from "../datasources/queryKinds";
 import type {
   AlertState,
@@ -62,6 +62,11 @@ export interface RuleDraft {
   graphBeyond: Beyond;
   graphThreshold: string;
   op: ConditionOp;
+  /**
+   * The language the numbers below are written in and read by: that of the page when the draft
+   * was made, so a switch of the language does not turn "1,255" into another number.
+   */
+  language: string;
   /** Typed numbers, as text: the field keeps what is typed until it is a number. */
   value: string;
   low: string;
@@ -93,8 +98,9 @@ export const FOR_CHOICES = [0, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14_400,
 export const RANGE_CHOICES = [300, 600, 900, 1800, 3600, 10_800, 21_600, 43_200, 86_400] as const;
 export const REMINDER_CHOICES = [0, 3600, 14_400, 43_200, 86_400] as const;
 
-export function emptyDraft(): RuleDraft {
+export function emptyDraft(language: string = getLanguage()): RuleDraft {
   return {
+    language,
     name: "",
     description: "",
     runbookUrl: "",
@@ -133,12 +139,23 @@ export function emptyDraft(): RuleDraft {
   };
 }
 
-const numberText = (value: number) => String(value);
+/** How a language writes a number's decimals and groups: "1.000,5" in German. */
+function separators(language: string): { group: string; decimal: string } {
+  const parts = new Intl.NumberFormat(language).formatToParts(12345.6);
+  const of = (type: string, otherwise: string) =>
+    parts.find((part) => part.type === type)?.value ?? otherwise;
+  return { group: of("group", ","), decimal: of("decimal", ".") };
+}
+
+/** A stored number for its field: every digit, no groups, decimals as the language writes them. */
+function numberText(value: number, language: string): string {
+  return String(value).replace(".", separators(language).decimal);
+}
 
 /** The draft of a stored rule. */
-export function draftFromRule(rule: Rule): RuleDraft {
+export function draftFromRule(rule: Rule, language: string = getLanguage()): RuleDraft {
   const draft: RuleDraft = {
-    ...emptyDraft(),
+    ...emptyDraft(language),
     name: rule.name,
     description: rule.description,
     runbookUrl: rule.runbookUrl ?? "",
@@ -177,14 +194,15 @@ export function draftFromRule(rule: Rule): RuleDraft {
     draft.graphProperty = reduce.property ?? "";
     draft.graphFunction = reduce.function ?? "max";
     draft.graphBeyond = reduce.beyond ?? "above";
-    draft.graphThreshold = reduce.threshold === undefined ? "" : numberText(reduce.threshold);
+    draft.graphThreshold =
+      reduce.threshold === undefined ? "" : numberText(reduce.threshold, language);
   }
   const condition = rule.condition;
   if (isRange(condition)) {
-    draft.low = numberText(condition.low);
-    draft.high = numberText(condition.high);
+    draft.low = numberText(condition.low, language);
+    draft.high = numberText(condition.high, language);
   } else {
-    draft.value = numberText(condition.value);
+    draft.value = numberText(condition.value, language);
   }
   return draft;
 }
@@ -228,13 +246,15 @@ export interface PanelSource {
   variables: readonly { name: string; type: string; current?: unknown }[];
 }
 
-/** The query of a panel as a rule keeps it: a copy, with the variables fixed to their values. */
+/**
+ * The query of a panel as a rule keeps it: a copy, with the variables fixed to their values. A
+ * constant's too: a rule has no dashboard to ask for it.
+ */
 export function panelQuery(
   source: PanelSource,
 ): Pick<RuleDraft, "datasourceId" | "query" | "variables"> {
   const variables: Record<string, unknown> = {};
   for (const variable of source.variables) {
-    if (variable.type === "constant") continue;
     const current = variable.current;
     if (
       typeof current === "string" ||
@@ -260,11 +280,15 @@ function isValueRecord(value: unknown): value is { value: string | string[] } {
   );
 }
 
-/** A new rule from a panel ("Alert-Regel erstellen" in the panel menu). */
-export function draftFromPanel(source: PanelSource): RuleDraft {
+/**
+ * A new rule from a panel ("Alert-Regel erstellen" in the panel menu). `kind` is that of the
+ * panel's data source: it says what the query yields until an evaluation does.
+ */
+export function draftFromPanel(source: PanelSource, kind = ""): RuleDraft {
   return {
     ...emptyDraft(),
     ...panelQuery(source),
+    shape: shapeForKind(kind),
     name: source.title,
     rangeSecs: rangeSecsOf(source.timeFrom),
     dashboardId: source.dashboardId,
@@ -307,14 +331,49 @@ export type DraftErrors = Partial<
 const LABEL_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PATH = /^\$(\.[A-Za-z_][A-Za-z0-9_-]*(\[\d+\])*)+$/;
 
-/** A number as people type it: a comma or a point for decimals. */
-export function parseNumber(text: string): number | null {
-  const trimmed = text.trim().replace(",", ".");
-  if (trimmed === "" || !/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(trimmed)) {
+const PLAIN_NUMBER = /^[-+]?(\d+[.,]?\d*|[.,]\d+)(e[-+]?\d+)?$/i;
+
+/**
+ * A number as people type it in `language`: groups of three digits as the language writes them
+ * ("10,000" in English, "10.000" in German), and a comma or a point for decimals where it can
+ * mean nothing else ("1,5" in English too). Null for what is no number, and for what has two
+ * readings: "10.000" in English is ten to the page and ten thousand to many who type it. Nobody
+ * ends decimals in 0 by themselves and no stored number does, so "1.255" is read. The language's
+ * own group sign before three or more digits is never taken for the decimals of a number that
+ * could have groups: "1000,000" in English is no thousand.
+ */
+export function parseNumber(text: string, language: string = getLanguage()): number | null {
+  const trimmed = text.trim();
+  const { group, decimal } = separators(language);
+  const grouped = new RegExp(`^[-+]?[1-9]\\d{0,2}([${group}]\\d{3})+([${decimal}]\\d+)?$`);
+  let plain = trimmed;
+  if (grouped.test(trimmed)) {
+    plain = trimmed.split(group).join("");
+  } else if (hasTwoReadings(trimmed, language) || !PLAIN_NUMBER.test(trimmed)) {
     return null;
   }
-  const value = Number(trimmed);
+  const value = Number(plain.replace(",", "."));
   return Number.isFinite(value) ? value : null;
+}
+
+function hasTwoReadings(trimmed: string, language: string): boolean {
+  const { group, decimal } = separators(language);
+  const twoWays = `^[-+]?[1-9](\\d{0,2}[${decimal}]\\d{2}0|\\d*[${group}]\\d{3,})$`;
+  return new RegExp(twoWays).test(trimmed);
+}
+
+/** Why a field holds no number: what it could mean, where it has two readings. */
+function numberError(text: string, language: string): NonNullable<DraftErrors["value"]> {
+  const trimmed = text.trim();
+  if (!hasTwoReadings(trimmed, language)) return { key: "alerting.editor.error.number" };
+  const { decimal } = separators(language);
+  return {
+    key: "alerting.editor.error.numberTwoWays",
+    params: {
+      large: trimmed.replace(/[.,]/, ""),
+      small: trimmed.replace(/0+$/, "").replace(/[.,]$/, "").replace(/[.,]/, decimal),
+    },
+  };
 }
 
 /** Whether a label name may be used in a rule (and in a silence's condition). */
@@ -386,20 +445,23 @@ export function validateDraft(draft: RuleDraft, bounds: Bounds): DraftErrors {
     if (fittingSteps(draft.graphMeasure, draft.steps).every((s) => s.step.id !== draft.graphStep)) {
       errors.graphStep = { key: "alerting.reason.alerts.measure_step_missing" };
     }
-    if (draft.graphMeasure === "nodesBeyond" && parseNumber(draft.graphThreshold) === null) {
-      errors.graphThreshold = { key: "alerting.editor.error.number" };
+    if (
+      draft.graphMeasure === "nodesBeyond" &&
+      parseNumber(draft.graphThreshold, draft.language) === null
+    ) {
+      errors.graphThreshold = numberError(draft.graphThreshold, draft.language);
     }
   }
   if (draft.op === "outside" || draft.op === "inside") {
-    const low = parseNumber(draft.low);
-    const high = parseNumber(draft.high);
-    if (low === null) errors.low = { key: "alerting.editor.error.number" };
-    if (high === null) errors.high = { key: "alerting.editor.error.number" };
+    const low = parseNumber(draft.low, draft.language);
+    const high = parseNumber(draft.high, draft.language);
+    if (low === null) errors.low = numberError(draft.low, draft.language);
+    if (high === null) errors.high = numberError(draft.high, draft.language);
     if (low !== null && high !== null && !(low < high)) {
       errors.high = { key: "alerting.editor.error.lowBelowHigh" };
     }
-  } else if (parseNumber(draft.value) === null) {
-    errors.value = { key: "alerting.editor.error.number" };
+  } else if (parseNumber(draft.value, draft.language) === null) {
+    errors.value = numberError(draft.value, draft.language);
   }
   if (draft.intervalSecs < bounds.minIntervalSecs || draft.intervalSecs > MAX_INTERVAL_SECS) {
     errors.intervalSecs = {
@@ -495,7 +557,7 @@ export function reduceOf(draft: RuleDraft): Reduce {
       measure,
       step: draft.graphStep,
       beyond: draft.graphBeyond,
-      threshold: parseNumber(draft.graphThreshold) ?? 0,
+      threshold: parseNumber(draft.graphThreshold, draft.language) ?? 0,
       ...property,
     };
   }
@@ -643,12 +705,15 @@ export function withStepFor(draft: RuleDraft, max: number): RuleDraft {
 /** The condition of a draft; numbers that do not parse count as 0 (validation stops those). */
 export function conditionOf(draft: RuleDraft): Condition {
   if (draft.op === "outside" || draft.op === "inside") {
-    return { op: draft.op, low: parseNumber(draft.low) ?? 0, high: parseNumber(draft.high) ?? 0 };
+    return {
+      op: draft.op,
+      low: parseNumber(draft.low, draft.language) ?? 0,
+      high: parseNumber(draft.high, draft.language) ?? 0,
+    };
   }
-  return { op: draft.op, value: parseNumber(draft.value) ?? 0 };
+  return { op: draft.op, value: parseNumber(draft.value, draft.language) ?? 0 };
 }
 
-/** The request body of a draft (`POST`/`PUT` without `version`). */
 /**
  * The request body of a rule. With `routing` (a server that has policies) it says how the rule
  * is routed, and only a direct rule names contact points; without, it is the body of 0.7.0.
@@ -714,8 +779,17 @@ const SYMBOLS: Record<Comparison, string> = {
   ne: "≠",
 };
 
+/**
+ * A number with at most six decimals. Below 0.0001 it keeps its first digits instead of reading
+ * as 0, and below 1e-9 a power of ten says it: the rule of the panels' numbers (panels/frame.ts).
+ */
 export function formatNumber(value: number, language: string): string {
-  return new Intl.NumberFormat(language, { maximumFractionDigits: 6 }).format(value);
+  const size = Math.abs(value);
+  const digits: Intl.NumberFormatOptions =
+    size === 0 || size >= 1e-4
+      ? { maximumFractionDigits: 6 }
+      : { maximumSignificantDigits: 6, notation: size < 1e-9 ? "scientific" : "standard" };
+  return new Intl.NumberFormat(language, digits).format(value);
 }
 
 /** "> 1,5", "außerhalb von 10 bis 20". */
@@ -817,6 +891,13 @@ export function scheduleText(t: Translate, intervalSecs: number, forSecs: number
       });
 }
 
+/** What deleting a rule with so many instances does. */
+export function ruleDeleteText(t: Translate, count: number, days: number): string {
+  return count === 1
+    ? t("alerting.rules.deleteTextOne", { days })
+    : t("alerting.rules.deleteText", { count, days });
+}
+
 /** Most severe first: the order of the list and of an instance count. */
 export const STATE_ORDER: readonly AlertState[] = ["firing", "error", "no_data", "pending", "ok"];
 
@@ -865,22 +946,52 @@ export function labelValues(labels: Readonly<Record<string, string>>): string[] 
   return field === undefined ? values : [field, ...values];
 }
 
+/**
+ * An instance by its label values alone, as the panel's alert names it: the field name only where
+ * it tells something, that is without other labels or beside instances of other fields.
+ */
+export function instanceName(
+  labels: Readonly<Record<string, string>>,
+  all: readonly Readonly<Record<string, string>>[],
+): string {
+  const { [FIELD_LABEL]: _field, ...rest } = labels;
+  const others = labelValues(rest);
+  const fields = new Set(all.map((one) => one[FIELD_LABEL]));
+  return (others.length > 0 && fields.size < 2 ? others : labelValues(labels)).join(", ");
+}
+
 export interface Segment {
   state: AlertState;
   from: number;
   to: number;
 }
 
-/** The states of each instance over the range, from its changes, oldest first. */
+/** The instance a history entry is about, as one key. */
+export function instanceKey(entry: Pick<HistoryEntry, "ruleId" | "fingerprint">): string {
+  return `${entry.ruleId}:${entry.fingerprint ?? ""}`;
+}
+
+/** An instance's line over a range. */
+export interface TimelineRow {
+  key: string;
+  title: string;
+  segments: Segment[];
+}
+
+/**
+ * The states of each instance over the range, from its changes, oldest first. `within` names a
+ * shorter stretch for an instance of which only that is known.
+ */
 export function timelineRows(
   entries: readonly HistoryEntry[],
-  from: number,
-  to: number,
-): { key: string; title: string; segments: Segment[] }[] {
+  rangeFrom: number,
+  rangeTo: number,
+  within?: ReadonlyMap<string, { from: number; to: number }>,
+): TimelineRow[] {
   const byInstance = new Map<string, HistoryEntry[]>();
   for (const entry of entries) {
     if (entry.kind !== "transition" || entry.toState === null) continue;
-    const key = `${entry.ruleId}:${entry.fingerprint ?? ""}`;
+    const key = instanceKey(entry);
     const list = byInstance.get(key) ?? [];
     list.push(entry);
     byInstance.set(key, list);
@@ -889,6 +1000,7 @@ export function timelineRows(
     const sorted = [...list].sort((a, b) => a.at - b.at);
     const first = sorted[0] as HistoryEntry;
     const segments: Segment[] = [];
+    const { from, to } = within?.get(key) ?? { from: rangeFrom, to: rangeTo };
     let state: AlertState = first.fromState ?? "ok";
     let at = from;
     for (const entry of sorted) {
@@ -902,6 +1014,40 @@ export function timelineRows(
     const instance = values.length === 0 ? "" : ` · ${values.join(", ")}`;
     return { key, title: `${first.ruleName}${instance}`, segments };
   });
+}
+
+/**
+ * The timeline of a history read in several answers, each newest first and the newest answer
+ * first. The id of an instance with hidden data holds within one answer only: each answer gives it
+ * a line of its own, which spans what that answer covers. With `wanted` (ids of entries, the same
+ * in every answer) only the instances that hold one of them are drawn.
+ */
+export function timelineOfAnswers(
+  answers: readonly (readonly HistoryEntry[])[],
+  from: number,
+  to: number,
+  wanted?: ReadonlySet<string>,
+): TimelineRow[] {
+  const within = new Map<string, { from: number; to: number }>();
+  const entries = answers.flatMap((answer, index) =>
+    answer.map((entry) => {
+      if (entry.dataHidden !== true) return entry;
+      const own = { ...entry, fingerprint: `${entry.fingerprint ?? ""}/${index}` };
+      within.set(instanceKey(own), {
+        from: index === answers.length - 1 ? from : (answer.at(-1)?.at ?? from),
+        to: answers[index - 1]?.at(-1)?.at ?? to,
+      });
+      return own;
+    }),
+  );
+  if (wanted === undefined) return timelineRows(entries, from, to, within);
+  const named = new Set(entries.filter((entry) => wanted.has(entry.id)).map(instanceKey));
+  return timelineRows(
+    entries.filter((entry) => named.has(instanceKey(entry))),
+    from,
+    to,
+    within,
+  );
 }
 
 /** Whether a silence's conditions all match an instance (its labels and the rule's name). */
@@ -921,7 +1067,10 @@ export function silenceMatches(
   });
 }
 
-/** When the first active silence that holds back this instance ends; null when none does. */
+/**
+ * Until when the active silences hold this instance back: the latest of their ends, since it
+ * stays silenced while one of them lasts. Null when none does.
+ */
 export function silenceEnd(
   silences: readonly Pick<Silence, "matchers" | "endsAt" | "status">[],
   ruleName: string,
@@ -931,5 +1080,5 @@ export function silenceEnd(
   const ends = silences
     .filter((silence) => silence.status === "active" && silenceMatches(silence.matchers, all))
     .map((silence) => silence.endsAt);
-  return ends.length === 0 ? null : Math.min(...ends);
+  return ends.length === 0 ? null : Math.max(...ends);
 }

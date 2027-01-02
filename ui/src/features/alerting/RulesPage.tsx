@@ -27,7 +27,7 @@ import {
 import { RuleList } from "./RuleList";
 import { alertingErrorText } from "./reasons";
 import type { RulesSearch } from "./routes";
-import { labelPairs, STATE_ORDER, sortRules } from "./ruleModel";
+import { labelPairs, ruleDeleteText, STATE_ORDER, sortRules } from "./ruleModel";
 import { AlertingLayout, stateKey, useAlerting } from "./shared";
 
 type Filter = AlertState | "paused" | "all";
@@ -138,10 +138,11 @@ export function RulesPage() {
       }}
     >
       <p>
-        {t("alerting.rules.deleteText", {
-          count: Object.values(deleting?.instanceCounts ?? {}).reduce((a, b) => a + (b ?? 0), 0),
-          days: status?.limits.historyRetentionDays ?? 90,
-        })}
+        {ruleDeleteText(
+          t,
+          Object.values(deleting?.instanceCounts ?? {}).reduce((a, b) => a + (b ?? 0), 0),
+          status?.limits.historyRetentionDays ?? 90,
+        )}
       </p>
       <p className="alert-muted">{t("alerting.rules.deleteHint")}</p>
     </ConfirmDialog>

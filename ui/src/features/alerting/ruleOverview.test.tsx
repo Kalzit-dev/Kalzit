@@ -160,6 +160,26 @@ describe("the parts of a rule's overview (board Redesign089, frame 11)", () => {
     expect(segments.get("f-nord")).toEqual([{ state: "ok", from: 0, to }]);
   });
 
+  it("never takes the changes of another instance with hidden data for an instance's own", () => {
+    // `hidden-0` counts within one answer: here the rule's first instance, there the last changed.
+    const segments = instanceSegments(
+      [
+        entry({
+          at: 10 * HOUR,
+          fromState: "ok",
+          toState: "firing",
+          fingerprint: "hidden-0",
+          labels: {},
+          dataHidden: true,
+        }),
+      ],
+      [{ fingerprint: "hidden-0", state: "ok", stateSince: -5 * HOUR }],
+      0,
+      24 * HOUR,
+    );
+    expect(segments.get("hidden-0")).toEqual([{ state: "ok", from: 0, to: 24 * HOUR }]);
+  });
+
   it("lists the last changes newest first, each with the deliveries that followed it", () => {
     const sent = (at: number, fingerprint: string | null) =>
       entry({ kind: "delivery", at, fingerprint, fromState: null, toState: null });

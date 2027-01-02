@@ -53,7 +53,14 @@ import {
 import { detailText, HistoryView, STATE_TONES } from "./HistoryPage";
 import { alertingErrorText, evalErrorText } from "./reasons";
 import type { RuleHistorySearch } from "./routes";
-import { durationText, formatNumber, labelPairs, type Segment, STATE_ORDER } from "./ruleModel";
+import {
+  durationText,
+  formatNumber,
+  labelPairs,
+  ruleDeleteText,
+  type Segment,
+  STATE_ORDER,
+} from "./ruleModel";
 import { instanceSegments, OVERVIEW_HOURS, recentActivity } from "./ruleOverview";
 import {
   CHECK_SENTENCE_STRONG,
@@ -385,12 +392,7 @@ function RuleFrame({ rule, children }: { rule: Rule; children: ReactNode }) {
           remove.reset();
         }}
       >
-        <p>
-          {t("alerting.rules.deleteText", {
-            count: instances,
-            days: status?.limits.historyRetentionDays ?? 90,
-          })}
-        </p>
+        <p>{ruleDeleteText(t, instances, status?.limits.historyRetentionDays ?? 90)}</p>
         <p className="rule-overview__muted">{t("alerting.rules.deleteHint")}</p>
       </ConfirmDialog>
       {/* On a phone the two main actions stand in the bar at the lower edge (frame 18). */}

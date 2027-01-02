@@ -25,7 +25,7 @@ import { evalErrorText } from "./reasons";
 import {
   conditionText,
   formatNumber,
-  labelPairs,
+  instanceName,
   STATE_ORDER,
   silenceEnd,
   sortRules,
@@ -345,9 +345,10 @@ function BadgeRuleItem({ rule }: { rule: BadgeRule }) {
             .map((instance) => {
               const who = hidden
                 ? t("alerting.dataHidden.labels")
-                : labelPairs(instance.labels)
-                    .map((pair) => pair.split("=").slice(1).join("="))
-                    .join(", ") || rule.name;
+                : instanceName(
+                    instance.labels,
+                    all.map((one) => one.labels),
+                  ) || rule.name;
               if (instance.error !== null) {
                 return t("alerting.badge.instanceError", {
                   who,

@@ -28,6 +28,8 @@ export interface FakeAlertingState {
   instances: Record<string, Record<string, unknown>[]>;
   contactPoints: Record<string, unknown>[];
   silences: Record<string, unknown>[];
+  /** The instances `POST /silences/preview` answers with. */
+  affected: Record<string, unknown>[];
   history: Record<string, unknown>[];
   /** Entries per answer of the history; all of them by default. */
   historyPageSize: number;
@@ -57,6 +59,18 @@ export interface FakeAlertingState {
   contactSaves: Record<string, unknown>[];
   /** Bodies of tests of the form as it stands (D14), saved or not. */
   contactFormTests: Record<string, unknown>[];
+}
+
+/** Entries with `dataHidden` as the server sends them: their instance is an id of this answer only. */
+function withHiddenIds(entries: Record<string, unknown>[]): Record<string, unknown>[] {
+  const ids = new Map<string, string>();
+  return entries.map((entry) => {
+    if (entry.dataHidden !== true) return entry;
+    const instance = `${entry.ruleId}:${entry.fingerprint}`;
+    const fingerprint = ids.get(instance) ?? `hidden-${ids.size}`;
+    ids.set(instance, fingerprint);
+    return { ...entry, fingerprint, labels: {} };
+  });
 }
 
 /** The root "Standard" as the update to 0.7.2 makes it. */
@@ -196,6 +210,7 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
     instances: {},
     contactPoints: [],
     silences: [],
+    affected: [],
     history: [],
     historyPageSize: Number.POSITIVE_INFINITY,
     sources: [],
@@ -533,7 +548,7 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
         }
         if (!permissions.has("alerts:write")) return refusal(403, "forbidden");
         if (item === "preview" && method === "POST") {
-          return json(200, { items: [], nextCursor: null });
+          return json(200, { items: state.affected, nextCursor: null });
         }
         if (item === undefined && method === "POST") {
           const active = state.silences.filter((s) => s.status !== "expired").length;
@@ -565,11 +580,18 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
       }
       if (area === "history" && method === "GET") {
         const ruleId = search.get("ruleId");
-        const found = state.history.filter((entry) => ruleId === null || entry.ruleId === ruleId);
+        const wanted = search.get("state");
+        const kind = search.get("kind");
+        const found = state.history.filter(
+          (entry) =>
+            (ruleId === null || entry.ruleId === ruleId) &&
+            (wanted === null || entry.toState === wanted) &&
+            (kind === null || entry.kind === kind),
+        );
         const start = Number(search.get("cursor") ?? 0);
         const end = start + state.historyPageSize;
         return json(200, {
-          items: found.slice(start, end),
+          items: withHiddenIds(found.slice(start, end)),
           nextCursor: end < found.length ? String(end) : null,
         });
       }

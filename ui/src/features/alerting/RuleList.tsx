@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Fragment, memo, type ReactNode, useState } from "react";
+import { Fragment, memo, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Provisioned } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -32,6 +32,7 @@ import {
   type AlertingSource,
   type AlertState,
   type ContactPoint,
+  REFRESH_MS,
   type Rule,
   ruleQuery,
   type Silence,
@@ -311,16 +312,28 @@ export function RuleList(props: RuleListProps) {
 
 /**
  * The rule's detail with its instances, only for an opened row: the "since" column comes with the
- * list. One try: a failure says so quietly in the row and the next opening asks again.
+ * list. It is read again with the list (for a silence, which changes nothing in the row) and at
+ * once when the row above it changed, so both say the same. One try: a failure says so quietly
+ * while there is nothing to show.
  */
 function useRuleDetail(orgId: string, rule: Rule, wanted: boolean) {
-  return useQuery({
+  const detail = useQuery({
     ...ruleQuery(orgId, rule.id),
     enabled: wanted && orgId !== "",
-    // As fresh as the list it stands in; the list refreshes itself.
+    // As fresh as the list it stands in.
     staleTime: 10_000,
+    refetchInterval: REFRESH_MS,
     retry: false,
   });
+  const { refetch } = detail;
+  const row = `${rule.version}:${rule.state}:${JSON.stringify(rule.instanceCounts)}`;
+  const read = useRef(row);
+  useEffect(() => {
+    if (read.current === row) return;
+    read.current = row;
+    if (wanted) void refetch();
+  }, [row, wanted, refetch]);
+  return detail;
 }
 
 /**
@@ -439,7 +452,9 @@ const RuleRow = memo(function RuleRow({
               <span>{checked}</span>
               {rule.skippedEvaluations > 0 ? (
                 <span className="rule-list__sub">
-                  {t("alerting.rules.skipped", { count: rule.skippedEvaluations })}
+                  {rule.skippedEvaluations === 1
+                    ? t("alerting.rules.skippedOne")
+                    : t("alerting.rules.skipped", { count: rule.skippedEvaluations })}
                 </span>
               ) : null}
             </span>
@@ -636,9 +651,10 @@ function Instances({
       </p>
     );
   }
-  if (detail.isPending) return <Skeleton lines={2} />;
-  if (detail.isError) {
-    return (
+  if (detail.data === undefined) {
+    return detail.isPending ? (
+      <Skeleton lines={2} />
+    ) : (
       <p className="rule-list__sub">
         {`${t("alerting.list.instancesUnavailable")} ${alertingErrorText(t, detail.error)}`}
       </p>
