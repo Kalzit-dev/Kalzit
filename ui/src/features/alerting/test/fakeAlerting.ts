@@ -61,6 +61,18 @@ export interface FakeAlertingState {
   contactFormTests: Record<string, unknown>[];
 }
 
+/** Entries with `dataHidden` as the server sends them: their instance is an id of this answer only. */
+function withHiddenIds(entries: Record<string, unknown>[]): Record<string, unknown>[] {
+  const ids = new Map<string, string>();
+  return entries.map((entry) => {
+    if (entry.dataHidden !== true) return entry;
+    const instance = `${entry.ruleId}:${entry.fingerprint}`;
+    const fingerprint = ids.get(instance) ?? `hidden-${ids.size}`;
+    ids.set(instance, fingerprint);
+    return { ...entry, fingerprint, labels: {} };
+  });
+}
+
 /** The root "Standard" as the update to 0.7.2 makes it. */
 export function fakeRoot(patch: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -579,7 +591,7 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
         const start = Number(search.get("cursor") ?? 0);
         const end = start + state.historyPageSize;
         return json(200, {
-          items: found.slice(start, end),
+          items: withHiddenIds(found.slice(start, end)),
           nextCursor: end < found.length ? String(end) : null,
         });
       }
