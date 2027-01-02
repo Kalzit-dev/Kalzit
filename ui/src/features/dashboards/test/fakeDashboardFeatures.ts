@@ -32,6 +32,8 @@ export interface StoredPlaylist {
   name: string;
   intervalSeconds: number;
   items: ({ type: "dashboard"; dashboardId: string } | { type: "tag"; tag: string })[];
+  /** The titles the server sends along; a test that leaves them out has an entry without one. */
+  titles?: Record<string, string>;
   version: number;
 }
 
