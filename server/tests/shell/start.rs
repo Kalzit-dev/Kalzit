@@ -769,10 +769,7 @@ async fn attention_has_one_kind_per_right(t: TestApp) {
     let now = t.clock.now_ms();
     let hour = 3_600_000;
     let vera = t.member("Vera", "viewer").await;
-    let owner_id: String = {
-        let r = t.get("/auth/me", &t.owner).await;
-        r.body["user"]["id"].as_str().or(r.body["id"].as_str()).unwrap().to_string()
-    };
+    let owner_id = t.user_id("Jörg Müller").await;
     assert_eq!(t.get("~/start/attention", &vera).await.body, json!({ "rows": [], "more": false }));
 
     let source = t.datasource("Lagerdatenbank").await;
