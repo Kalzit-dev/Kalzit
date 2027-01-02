@@ -220,6 +220,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | FR-93 | ui/final-run-089 | Graphs hold the page for up to 3 s after an answer: no algorithm runs in the browser, the time goes into drawing (found in #753); profiled in performance/graph-drawing-090.md, fixed in part (GD-1 to GD-4); GD-5, very large graphs without a graphics card, moved to a later release (decided 2026-12-28) | medium | L | yes | 0.9.0 (#839), GD-5 later |
 | 811-5 | review of #811 | A panel whose refresh was left out loses its data when it is opened alone (View) and on the way back: the card starts with the latest run; the run a panel shows has to live above the card | low | M | yes | 0.9.x |
 | SEN-11 | ui/sentinels | Long frames on first load and in Explore | low | M | no | 0.9.2 (not done for 0.9.0) |
+| SN-1 to SN-14 | performance/snappy-092 | How fast the UI answers a person: first opening of dialogs and the panel editor, the session check before each page, alert rules, first visits, sign-in, search, flashes; with limits and a guard | high | L | yes | measured for 0.9.2; done in #1067 (e18d03850): SN-1, 2, 5, 7, 8, and in part SN-3 (parts 1 and 2) and SN-9; open: SN-4, 6, 10 to 14, the rest of SN-3 and SN-9, and the list of 300 over its guard limit |
 
 ## Reliability
 
