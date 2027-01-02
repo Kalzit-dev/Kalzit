@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { isRecord } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Field, FieldError, FieldHint, Textarea } from "../../../components/Field";
@@ -16,6 +16,7 @@ import "../../dashboards/ui/shared.css";
 import { Select } from "../../../components/Select";
 import { TextEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
+import { useFieldText, useReportUnparsed } from "./unparsedText";
 
 /**
  * Where the graph's name goes when the source's settings cannot be read (members who may only
@@ -86,10 +87,12 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
   const settings = useQuery({ ...datasourceQuery(orgId, datasource.id), retry: false });
   const value = parseGsqlQuery(query);
   const installed = "installed" in value;
-  const [paramsText, setParamsText] = useState(
+  const [paramsText, setParamsText] = useFieldText(
+    "params",
     value.params === undefined ? "" : JSON.stringify(value.params, null, 2),
   );
   const parsed = parseParams(paramsText);
+  useReportUnparsed("params", parsed.error === true ? paramsText : null);
   const queries = schema.data?.kind === "graph" ? schema.data.queries : [];
   // The picked query's declared parameters, when the server could read them.
   const declared =

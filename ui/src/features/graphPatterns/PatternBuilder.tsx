@@ -77,6 +77,11 @@ export interface PatternBuilderProps {
   onSaveTemplate?: (() => void) | undefined;
 }
 
+type MatchCount =
+  | { state: "busy" }
+  | { state: "done"; n: number }
+  | { state: "failed"; message: string };
+
 /**
  * The pattern builder (board Graph083, frames 1 to 9): draw nodes and edges, pick their types,
  * conditions, direction, lengths and optional parts; the sentence and the generated query stand
@@ -188,11 +193,16 @@ export function PatternBuilder({
   }, [compiled.data?.text, t]);
 
   // "Treffer zählen": a second, counting query, only on request (decision 8).
-  const [counted, setCounted] = useState<
-    { state: "busy" } | { state: "done"; n: number } | { state: "failed"; message: string } | null
-  >(null);
+  // It counts the pattern and values it was asked for, and shows beside no other.
+  const countKey = JSON.stringify([pattern, variables]);
+  const [answer, setAnswer] = useState<{ of: string; count: MatchCount } | null>(null);
+  const counted = answer?.of === countKey ? answer.count : null;
   async function countMatches() {
-    setCounted({ state: "busy" });
+    const of = countKey;
+    setAnswer({ of, count: { state: "busy" } });
+    // An answer that comes after another count was asked for is dropped.
+    const setCounted = (count: MatchCount) =>
+      setAnswer((current) => (current?.of === of ? { of, count } : current));
     try {
       const now = Date.now();
       const response = await runQuery(orgId, {

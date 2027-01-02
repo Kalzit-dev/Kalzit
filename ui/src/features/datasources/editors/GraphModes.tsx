@@ -81,12 +81,26 @@ export function GraphModes({
     | { state: "failed"; message: string }
     | null
   >(null);
+  // The query in the editor now; none once the editor is gone. An answer that took a while counts
+  // only for the query it was asked for, so what was typed since stays.
+  const queryNow = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    queryNow.current = JSON.stringify(props.query);
+    return () => {
+      queryNow.current = null;
+    };
+  }, [props.query]);
   const textChanged = drawn !== null && drawn.text !== text;
 
   async function openAsPattern() {
+    const asked = JSON.stringify(props.query);
     setBack({ state: "busy" });
     try {
       const parsed = await parsePattern(props.orgId, props.datasource.id, text, textParams ?? {});
+      if (queryNow.current !== asked) {
+        setBack(null);
+        return;
+      }
       if (parsed.representable && parsed.pattern !== undefined) {
         setBack(null);
         setStaleShown(false);
@@ -104,6 +118,10 @@ export function GraphModes({
           }) ?? "",
       });
     } catch (error) {
+      if (queryNow.current !== asked) {
+        setBack(null);
+        return;
+      }
       setBack({ state: "failed", message: errorMessage(t, error) });
     }
   }
@@ -127,7 +145,9 @@ export function GraphModes({
     if (pattern === undefined) return;
     // Into the text with the query the pattern writes, as "In Cypher bearbeiten" does.
     const variables = sampleVariables(pattern.parameters ?? [], props.samples ?? {});
+    const asked = JSON.stringify(props.query);
     const toText = (generated: string, params?: Record<string, unknown>) => {
+      if (queryNow.current !== asked) return;
       setDrawn({ pattern, text: generated });
       setSwitched(true);
       props.onPendingText?.(false);

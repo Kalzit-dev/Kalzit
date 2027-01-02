@@ -9,7 +9,7 @@ import { rulesQuery, statusQuery } from "./api";
  * Shown with `alerts:read` while alerting is on for the organization; otherwise no entry.
  * Undefined while the permissions or the status are on their way.
  */
-function useAlertingGranted(): boolean | undefined {
+export function useAlertingGranted(): boolean | undefined {
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
   const allowed = org !== undefined && permissions.has("alerts:read");

@@ -229,6 +229,11 @@ describe("AI, server section", () => {
     await user.click(within(dialog).getByRole("button", { name: "Test connection" }));
     expect(await within(dialog).findByText("Connection OK.")).toBeTruthy();
     expect(within(dialog).getByText(/210 ms · reply: “OK”/)).toBeTruthy();
+    // It speaks for the address it tested, not for one typed since.
+    await user.type(url, "/v2");
+    expect(within(dialog).queryByText("Connection OK.")).toBeNull();
+    await user.type(url, "{Backspace}{Backspace}{Backspace}");
+    expect(within(dialog).getByText("Connection OK.")).toBeTruthy();
     expect(server.areas.aiAdmin.serverProviders).toHaveLength(0);
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

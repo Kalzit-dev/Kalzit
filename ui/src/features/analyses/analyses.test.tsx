@@ -315,6 +315,39 @@ describe("the list of saved analyses", () => {
     expect(location().pathname).toBe("/explore/saved");
   });
 
+  it("takes a search from outside into its field, and keeps what is typed meanwhile", async () => {
+    const server = setup();
+    addAnalysis(server.areas.analyses, { title: "Customers", datasourceId: PG_ID, query: {} });
+    const { app, user, location } = renderApp("/explore/saved?q=nothing");
+    const field = await screen.findByRole<HTMLInputElement>("searchbox", {
+      name: "Search analyses",
+    });
+    expect(field.value).toBe("nothing");
+    // "Saved analyses" in the menu: the list without a search.
+    await act(() => app.router.navigate({ to: "/explore/saved", search: {} }));
+    await act(() => new Promise((done) => setTimeout(done, 400)));
+    expect(field.value).toBe("");
+    expect(location().search).toEqual({});
+    await user.type(field, "Cust");
+    await waitFor(() => expect(location().search).toEqual({ q: "Cust" }));
+    expect(field.value).toBe("Cust");
+  });
+
+  it("says when Undo could not take an analysis out of the trash", async () => {
+    const server = setup();
+    addAnalysis(server.areas.analyses, { title: "Customers", datasourceId: PG_ID, query: {} });
+    server.areas.analyses.refuseRestore = true;
+    const { user } = renderApp("/explore/saved");
+    await user.click(await screen.findByRole("button", { name: "Actions for Customers" }));
+    await user.click(screen.getByRole("menuitem", { name: "Move to trash" }));
+    const confirm = await screen.findByRole("dialog", { name: "Move to the trash?" });
+    await user.click(within(confirm).getByRole("button", { name: "Move to trash" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() =>
+      expect(screen.getAllByRole("alert").some((alert) => alert.textContent !== "")).toBe(true),
+    );
+  });
+
   it("stays on an analysis opened before the search's pause ended", async () => {
     const server = setup();
     const payments = addAnalysis(server.areas.analyses, {

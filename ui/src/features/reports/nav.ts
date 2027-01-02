@@ -9,7 +9,7 @@ export function useReportsShown(): boolean {
 }
 
 /** `useReportsShown`, undefined while the permissions or the status are on their way. */
-function useReportsGranted(): boolean | undefined {
+export function useReportsGranted(): boolean | undefined {
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
   const allowed = org !== undefined && permissions.has("reports:read");

@@ -1,5 +1,5 @@
 import type { IconName } from "../components/Icon";
-import { NAV_ITEMS } from "../features/nav";
+import { NAV_ITEMS, type NavGrants, seesEntry } from "../features/nav";
 import { frameSectionAt, mayOpen } from "../features/settings/frame";
 import type { OrgPermissions } from "../org/useOrg";
 
@@ -23,6 +23,7 @@ export function appLinkAccess(
   target: string,
   permissions: OrgPermissions,
   orgId: string | undefined,
+  grants: NavGrants = {},
 ): { allowed: boolean; icon: IconName } {
   const path = pathOf(target);
   // A section of Konto or Verwaltung, or a page below one: by the rule of its section list.
@@ -33,7 +34,7 @@ export function appLinkAccess(
   // The entry of the main navigation the path lies under, and its sub-page if it has one.
   let best: { allowed: boolean; icon: IconName; length: number } | undefined;
   for (const item of NAV_ITEMS) {
-    const itemAllowed = item.visible?.(permissions) ?? true;
+    const itemAllowed = seesEntry(item, permissions, grants);
     const candidates = [
       { to: String(item.to), allowed: itemAllowed },
       ...(item.children ?? []).map((child) => ({

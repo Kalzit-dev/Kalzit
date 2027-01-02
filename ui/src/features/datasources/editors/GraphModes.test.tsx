@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, queryOptions } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadAllPieces } from "../../../components/LazyPiece";
@@ -107,7 +107,54 @@ beforeEach(() => {
   api.compile.mockReset();
 });
 
+/** The editor over a text someone goes on writing. */
+function WrittenEditor() {
+  const [query, setQuery] = useState<unknown>({ cypher: "MATCH (k:Kunde) RETURN k" });
+  const { cypher = "" } = query as { cypher?: string };
+  return (
+    <GraphModes
+      orgId="org"
+      datasource={{ id: "ds", kind: "neo4j" }}
+      query={query}
+      onChange={setQuery}
+      language="Cypher"
+      text={cypher}
+      textQuery={(text) => ({ cypher: text })}
+      drawable
+    >
+      <textarea
+        aria-label="Text"
+        value={cypher}
+        onChange={(event) => setQuery({ cypher: event.currentTarget.value })}
+      />
+    </GraphModes>
+  );
+}
+
 describe("the two forms of a graph query", () => {
+  it("keeps what was typed while the text was read back into a pattern", async () => {
+    let answer: (parsed: object) => void = () => undefined;
+    api.parse.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <WrittenEditor />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: t("datasources.editor.pattern.open") }));
+    await waitFor(() => expect(api.parse).toHaveBeenCalledTimes(1));
+    const typed = "MATCH (p:Produkt) WHERE p.preis > 5 RETURN p";
+    fireEvent.change(screen.getByRole("textbox", { name: "Text" }), { target: { value: typed } });
+    await act(async () =>
+      answer({ representable: true, pattern: { nodes: [{ id: "k", labels: ["Kunde"] }] } }),
+    );
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Text" }).value).toBe(typed);
+  });
+
   it("opens the empty builder from an empty text", () => {
     const onChange = renderModes({ cypher: "" });
     expect(screen.getByText("text editor")).toBeTruthy();

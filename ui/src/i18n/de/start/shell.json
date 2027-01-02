@@ -81,6 +81,7 @@
   "shell.org.members": "Mitglieder",
   "shell.org.teams": "Teams",
   "shell.org.switch": "Organisation wechseln",
+  "shell.org.switchNotStored": "Der Wechsel geht nicht: Dieser Browser lässt Kalzit die Auswahl nicht speichern. Erlaube Websitedaten für diese Adresse und versuche es noch einmal.",
   "shell.org.serverAdminAccess": "Server-Admin-Zugriff",
   "shell.org.customRole": "{name} (eigene Rolle)",
   "shell.org.openedVia": "Als Server-Admin geöffnet",

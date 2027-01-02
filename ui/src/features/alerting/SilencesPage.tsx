@@ -124,7 +124,7 @@ export function SilencesPage() {
       <SilenceList
         load={{
           pending: silences.isPending,
-          error: silences.isError ? silences.error : null,
+          error: silences.data === undefined ? silences.error : null,
           retry: () => void silences.refetch(),
         }}
         expired={expired}

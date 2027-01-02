@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider, queryOptions } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Compiled, Pattern } from "../../api/generated/shapes";
@@ -8,6 +9,13 @@ import { SHOP_SCHEMA, t } from "./test/fixtures";
 
 const api = vi.hoisted(() => ({
   compile: vi.fn(),
+  schema: vi.fn(),
+  run: vi.fn(),
+}));
+
+vi.mock("../datasources/api", async (original) => ({
+  ...(await original<typeof import("../datasources/api")>()),
+  runQuery: api.run,
 }));
 
 vi.mock("./api", () => ({
@@ -15,7 +23,7 @@ vi.mock("./api", () => ({
   graphSchemaQuery: (orgId: string, id: string) =>
     queryOptions({
       queryKey: ["graphPatterns", orgId, "schema", id],
-      queryFn: async () => SHOP_SCHEMA,
+      queryFn: () => api.schema(),
     }),
   compilePattern: api.compile,
   fetchGraphSchema: vi.fn(async () => SHOP_SCHEMA),
@@ -93,6 +101,69 @@ function renderBuilder(props: Parameters<typeof Harness>[0]) {
 beforeEach(() => {
   api.compile.mockReset();
   api.compile.mockResolvedValue(COMPILED);
+  api.schema.mockReset();
+  api.schema.mockResolvedValue(SHOP_SCHEMA);
+  api.run.mockReset();
+});
+
+describe("the count of matches", () => {
+  const KUNDE: Pattern = { nodes: [{ id: "k", labels: ["Kunde"] }], edges: [] };
+  const done = (count: string) => t("graphPatterns.count.done", { count });
+  const press = () =>
+    fireEvent.click(screen.getByRole("button", { name: t("graphPatterns.count.button") }));
+  const choose = async () => {
+    fireEvent.click(screen.getByRole("radio", { name: t("graphPatterns.bar.list") }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Node Kunde k/ }));
+    return screen.findByRole("combobox", { name: t("graphPatterns.panel.type") });
+  };
+  const answerOf = (n: number) => ({
+    results: {
+      A: {
+        result: {
+          shape: "frame",
+          frame: { fields: [{ name: "n", type: "int64", values: [String(n)] }] },
+        },
+      },
+    },
+  });
+
+  it("stands beside no other pattern, also when it comes late", async () => {
+    api.run.mockResolvedValueOnce(answerOf(5));
+    renderBuilder({ initial: KUNDE });
+    await screen.findByText(/MATCH kz_p0/);
+    press();
+    expect(await screen.findByText(done("5"))).toBeTruthy();
+    chooseOption(await choose(), "Produkt");
+    expect(screen.queryByText(done("5"))).toBeNull();
+
+    let late: (answer: unknown) => void = () => undefined;
+    api.run.mockReturnValueOnce(new Promise((resolve) => (late = resolve)));
+    press();
+    await waitFor(() => expect(api.run).toHaveBeenCalledTimes(2));
+    chooseOption(
+      screen.getByRole("combobox", { name: t("graphPatterns.panel.type") }),
+      "Lieferant",
+    );
+    await act(async () => late(answerOf(6)));
+    expect(screen.queryByText(done("6"))).toBeNull();
+  });
+});
+
+describe("a source whose schema cannot be read", () => {
+  it("lets several labels be typed, with the commas between them", async () => {
+    api.schema.mockRejectedValue(new Error("unreachable"));
+    const onPattern = vi.fn();
+    renderBuilder({ initial: { nodes: [{ id: "k" }], edges: [] }, onPattern });
+    fireEvent.click(screen.getByRole("radio", { name: t("graphPatterns.bar.list") }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Node .*\bk\b/ }));
+    const type = await screen.findByRole<HTMLInputElement>("textbox", {
+      name: t("graphPatterns.panel.type"),
+    });
+    const user = userEvent.setup();
+    await user.type(type, "Person, Company");
+    expect(type.value).toBe("Person, Company");
+    expect(onPattern.mock.lastCall?.[0].nodes[0].labels).toEqual(["Person", "Company"]);
+  });
 });
 
 describe("pattern builder", () => {

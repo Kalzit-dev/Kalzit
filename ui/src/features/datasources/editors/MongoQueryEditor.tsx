@@ -31,6 +31,7 @@ import "../../dashboards/ui/shared.css";
 import { Select } from "../../../components/Select";
 import { FormEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
+import { useFieldText, useReportUnparsed, useRestoredText } from "./unparsedText";
 
 /** Documents a stage preview asks for: enough to see the shape, cheap to run. */
 export const PREVIEW_LIMIT = 20;
@@ -260,8 +261,29 @@ interface Stages {
   synced: string;
 }
 
-function initialStages(pipeline: string): Stages {
+/** Kept stages with those switched off among them; null where they are not this pipeline's. */
+function keptStages(kept: string | undefined, texts: readonly string[]): Entry[] | null {
+  try {
+    const stages: unknown = kept === undefined ? null : JSON.parse(kept);
+    if (!Array.isArray(stages)) {
+      return null;
+    }
+    const entries = stages.map(
+      (stage, id): Entry => ({ id, text: String(stage?.text), enabled: stage?.enabled === true }),
+    );
+    const enabled = entries.filter((entry) => entry.enabled).map((entry) => entry.text.trim());
+    return JSON.stringify(enabled) === JSON.stringify(texts) ? entries : null;
+  } catch {
+    return null;
+  }
+}
+
+function initialStages(pipeline: string, kept: string | undefined): Stages {
   const texts = splitPipeline(pipeline) ?? [];
+  const entries = keptStages(kept, texts);
+  if (entries !== null) {
+    return { entries, next: entries.length, synced: pipeline };
+  }
   return {
     entries: texts.map((text, id) => ({ id, text, enabled: true })),
     next: texts.length,
@@ -316,19 +338,28 @@ function PipelineEditor({
   const baseId = useId();
   const addId = useId();
   const pipeline = query.pipeline ?? "[]";
-  // A stored pipeline that is not an array of stages opens in the raw view, where it can be fixed.
+  const restoredRaw = useRestoredText("pipeline");
+  // A stored pipeline that is not an array of stages opens in the raw view, where it can be fixed;
+  // so does raw text that was kept half-written.
   const [view, setView] = useState<"stages" | "raw">(() =>
-    splitPipeline(pipeline) === null ? "raw" : "stages",
+    splitPipeline(pipeline) === null || restoredRaw !== undefined ? "raw" : "stages",
   );
   const [toAdd, setToAdd] = useState<string>("$match");
   // Disabled stages are the editor's own: the server's query form has no place for them.
-  const [stages, setStages] = useState<Stages>(() => initialStages(pipeline));
+  const restoredStages = useRestoredText("stages");
+  const [stages, setStages] = useState<Stages>(() => initialStages(pipeline, restoredStages));
   const [focus, setFocus] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   if (pipeline !== stages.synced) {
     setStages(mergeStages(stages, pipeline));
   }
   const { entries } = stages;
+  useReportUnparsed(
+    "stages",
+    entries.every((entry) => entry.enabled)
+      ? null
+      : JSON.stringify(entries.map(({ text, enabled }) => ({ text, enabled }))),
+  );
 
   useEffect(() => {
     if (focus === null) {
@@ -395,6 +426,7 @@ function PipelineEditor({
       {view === "raw" ? (
         <JsonField
           label={t("documents.pipeline.raw")}
+          field="pipeline"
           value={pipeline}
           rows={10}
           describedBy={hintId}
@@ -439,6 +471,7 @@ function PipelineEditor({
                 <StageItem
                   key={entry.id}
                   domId={`${baseId}-${entry.id}`}
+                  field={`stage:${index}`}
                   index={index}
                   count={entries.length}
                   entry={entry}
@@ -508,6 +541,7 @@ function PipelineEditor({
 
 interface StageItemProps {
   domId: string;
+  field: string;
   index: number;
   count: number;
   entry: Entry;
@@ -526,6 +560,7 @@ interface StageItemProps {
 
 function StageItem({
   domId,
+  field,
   index,
   count,
   entry,
@@ -603,6 +638,7 @@ function StageItem({
       </div>
       <JsonField
         label={t("documents.pipeline.stageLabel", { number })}
+        field={field}
         value={entry.text}
         describedBy={hintId}
         validate={(value) => stageProblem(t, value)}
@@ -754,6 +790,7 @@ function FindEditor({
       </span>
       <JsonField
         label={t(`documents.find.${name}`)}
+        field={name}
         value={query[name] ?? ""}
         optional
         rows={3}
@@ -778,6 +815,7 @@ function FindEditor({
   const number = (name: "skip" | "limit", min: number) => (
     <NumberField
       id={`${baseId}-${name}`}
+      field={name}
       label={t(`documents.find.${name}`)}
       error={t(min === 0 ? "documents.find.skipInvalid" : "documents.find.limitInvalid", {
         max: new Intl.NumberFormat(language).format(MAX_FIND_NUMBER),
@@ -810,6 +848,7 @@ function FindEditor({
 
 function NumberField({
   id,
+  field,
   label,
   error,
   value,
@@ -817,14 +856,16 @@ function NumberField({
   onChange,
 }: {
   id: string;
+  field: string;
   label: string;
   error: string;
   value: number | undefined;
   min: number;
   onChange: (value: number | undefined) => void;
 }) {
-  const [text, setText] = useState(value === undefined ? "" : String(value));
+  const [text, setText] = useFieldText(field, value === undefined ? "" : String(value));
   const valid = text.trim() === "" || wholeIn(text, min) !== null;
+  useReportUnparsed(field, valid ? null : text);
   return (
     <Field id={id} label={label} className="pipeline__limit">
       <Input

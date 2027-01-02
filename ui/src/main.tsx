@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { App, createApp } from "./app/app";
 import { dismissBootWhenRendered } from "./app/boot";
 import { loadInitialLanguage, loadLanguage } from "./i18n/i18n";
+import { dropEndedDrafts } from "./lib/draftStorage";
 import { hasUnsavedChanges, installStaleBuildReload, watchLeaving } from "./lib/staleBuild";
 import { removeRetiredPreferences } from "./lib/storage";
 
@@ -17,6 +18,7 @@ if (container === null) {
 }
 
 removeRetiredPreferences();
+dropEndedDrafts();
 const app = createApp();
 // A tab opened before an update: a page whose code is gone loads the new version (lib/staleBuild.ts).
 const stay = watchLeaving();

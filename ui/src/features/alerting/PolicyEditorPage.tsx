@@ -1117,7 +1117,7 @@ function ActiveGroups({ orgId, policyId }: { orgId: string; policyId: string }) 
       <h2 className="alert-step__title">
         {t("alerting.policies.groups")} <span className="tabs__count">{list.length}</span>
       </h2>
-      {groups.isError ? (
+      {groups.isError && groups.data === undefined ? (
         <FieldError announce={false}>{alertingErrorText(t, groups.error)}</FieldError>
       ) : list.length === 0 ? (
         <p className="alert-hint">{t("alerting.policies.noGroups")}</p>

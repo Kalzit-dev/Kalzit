@@ -36,7 +36,7 @@ import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { openLayerCount } from "../../lib/layers";
 import { SEARCH_DELAY_MS } from "../../lib/searchDelay";
 import { stillOnRoute } from "../../lib/stillOnRoute";
-import { showToast } from "../../lib/toasts";
+import { showErrorToast, showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useTeamContext } from "../../org/teamContext";
@@ -163,11 +163,23 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
     enabled: teams.settled,
   });
   const [query, setQuery] = useState(search.q ?? "");
+  // The search in the address as this field last wrote or read it: another one came from outside
+  // (the menu, Back) and goes into the field, instead of being replaced by the old text.
+  const [known, setKnown] = useState(search.q ?? "");
+  const [seen, setSeen] = useState(search.q);
+  if (seen !== search.q) {
+    setSeen(search.q);
+    if ((search.q ?? "") !== known) {
+      setKnown(search.q ?? "");
+      setQuery(search.q ?? "");
+    }
+  }
   useEffect(() => {
     const timer = window.setTimeout(() => {
       // An analysis opened within the pause leaves the list while it still shows (its page is
       // loading); the search must not take the person back to the list then.
       if (query !== (search.q ?? "") && stillOnRoute(router, listRoute.id)) {
+        setKnown(query);
         void navigate({
           search: (prev) => ({ ...prev, q: query === "" ? undefined : query }),
           replace: true,
@@ -566,6 +578,8 @@ export function AnalysisList({
   const refresh = () => queryClient.invalidateQueries({ queryKey: [ANALYSES_KEY, orgId] });
   const restore = useMutation({
     mutationFn: (id: string) => restoreAnalysis(orgId, id),
+    // Undo is offered in a toast, away from the row: its failure is said in one too.
+    onError: (error) => showErrorToast(errorMessage(t, error)),
     onSettled: refresh,
   });
   const duplicate = useMutation({

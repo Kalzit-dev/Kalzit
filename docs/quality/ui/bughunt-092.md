@@ -18,7 +18,7 @@ Six areas were hunted by hand-written tests and random series, and a crawler (`u
 
 As found; what has been fixed since says so, and "State of the findings" has every entry.
 
-1. SHELL-1 (ALERTS-10, DATA-8): a change without a connection says nothing and is stored later, even after Cancel.
+1. SHELL-1 (ALERTS-10, DATA-8): a change without a connection says nothing and is stored later, even after Cancel. Fixed (#1086).
 2. DASH-1: unsaved dashboard changes vanish when the page reads a newer version. Fixed (#1075).
 3. DATA-10: a data source opened from the search keeps the form of the one before, so one source can get the other's settings. Fixed (#1076).
 4. PANELS-8: values that lie very close together freeze the browser tab.
@@ -26,7 +26,7 @@ As found; what has been fixed since says so, and "State of the findings" has eve
 6. ALERTS-20: "Silence" on a firing instance is refused with the conditions the page filled in.
 7. ALERTS-41: saving a report whose dashboard did not load turns several values into one.
 8. PANELS-5 and PANELS-22: wrong values in tooltip and legend for rows in falling order; a gauge that cuts digits off.
-9. SHELL-24: switching the organization in one tab switches the other tabs.
+9. SHELL-24: switching the organization in one tab switches the other tabs. Fixed (#1086).
 10. ADMIN-1, 6, 13: settings that are not saved, without a word.
 
 ## Fix pull requests
@@ -53,7 +53,7 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 
 ## State of the findings (2027-01-02)
 
-29 fixed, 127 open (26 high, 71 medium, 30 low). All open ones are planned for 0.9.2; the package is the one under "Fix pull requests". A fixed entry was checked by reading the code with that pull request in it. An open entry has no fix on main as far as read: where its files changed since feebb6ac0, the code of the cause was read again; none was run again. The entries below are kept as found, so their line numbers and "Actual" describe feebb6ac0.
+59 fixed, 97 open (20 high, 50 medium, 27 low). All open ones are planned for 0.9.2; the package is the one under "Fix pull requests". A fixed entry was checked by reading the code with that pull request in it. An open entry has no fix on main as far as read: where its files changed since feebb6ac0, the code of the cause was read again; none was run again. The entries below are kept as found, so their line numbers and "Actual" describe feebb6ac0.
 
 | Id | Severity | State | Note |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | DASH-11 | low | open, 0.9.2, G4 | |
 | DASH-12 | low | fixed, #1075 (0960088c2) | |
 | DASH-13 | medium | open, 0.9.2, G4 | |
-| DASH-14 | high | open, 0.9.2, G1 | with SHELL-6 |
+| DASH-14 | high | fixed, #1086 (in with #1088) | with SHELL-6 |
 | DASH-15 | medium | open, 0.9.2, G4 | |
 | DASH-16 | low | open, 0.9.2, G4 | |
 | DASH-17 | low | open, 0.9.2, G4 | |
@@ -101,8 +101,8 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | PANELS-26 | low | open, 0.9.2, G11 | |
 | PANELS-27 | low | open, 0.9.2, G11 | |
 | DATA-10 | high | fixed, #1076 (f8ffdadfd) | |
-| DATA-1 | high | open, 0.9.2, G8 | |
-| DATA-22 | high | open, 0.9.2, G8 | |
+| DATA-1 | high | fixed, #1088 | |
+| DATA-22 | high | fixed, #1088 | |
 | DATA-14 | high | fixed, #1076 (f8ffdadfd) | |
 | DATA-15 | high | fixed, #1076 (f8ffdadfd) | |
 | DATA-11 | medium | fixed, #1076 (f8ffdadfd) | |
@@ -110,23 +110,23 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | DATA-16 | medium | fixed, #1076 (f8ffdadfd) | |
 | DATA-18 | medium | fixed, #1076 (f8ffdadfd) | |
 | DATA-12 | medium | fixed, #1076 (f8ffdadfd) | |
-| DATA-3 | medium | open, 0.9.2, G8 | |
-| DATA-2 | medium | open, 0.9.2, G8 | |
-| DATA-4 | medium | open, 0.9.2, G8 | |
-| DATA-7 | medium | open, 0.9.2, G8 | |
-| DATA-8 | medium | open, 0.9.2, G1 | with SHELL-1 |
-| DATA-9 | medium | open, 0.9.2, G8 | |
-| DATA-25 | medium | open, 0.9.2, G8 | |
-| DATA-23 | medium | open, 0.9.2, G8 | |
-| DATA-24 | medium | open, 0.9.2, G8 | |
+| DATA-3 | medium | fixed, #1088 | |
+| DATA-2 | medium | fixed, #1088 | |
+| DATA-4 | medium | fixed, #1088 | |
+| DATA-7 | medium | fixed, #1088 | |
+| DATA-8 | medium | fixed, #1086 (in with #1088) | with SHELL-1 |
+| DATA-9 | medium | fixed, #1088 | |
+| DATA-25 | medium | fixed, #1088 | |
+| DATA-23 | medium | fixed, #1088 | |
+| DATA-24 | medium | fixed, #1088 | |
 | DATA-30 | medium | open, 0.9.2, G8 | |
 | DATA-31 | low | open, 0.9.2, G8 | |
-| DATA-32 | medium | open, 0.9.2, G8 | |
-| DATA-33 | medium | open, 0.9.2, G8 | |
-| DATA-20 | low | open, 0.9.2, G8 | |
-| DATA-21 | medium | open, 0.9.2, G8 | |
-| DATA-6 | low | open, 0.9.2, G8 | |
-| DATA-5 | low | open, 0.9.2, G8 | |
+| DATA-32 | medium | fixed, #1088 | |
+| DATA-33 | medium | fixed, #1088 | |
+| DATA-20 | low | fixed, #1088 | |
+| DATA-21 | medium | fixed, #1088 | |
+| DATA-6 | low | fixed, #1088 | |
+| DATA-5 | low | fixed, #1088 | |
 | DATA-26 | medium | fixed, #1076 (f8ffdadfd) | |
 | ALERTS-1 | high | open, 0.9.2, G5 | |
 | ALERTS-1b | high | open, 0.9.2, G5 | |
@@ -138,7 +138,7 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | ALERTS-7 | medium | open, 0.9.2, G5 | |
 | ALERTS-8 | medium | open, 0.9.2, G5 | |
 | ALERTS-9 | high | open, 0.9.2, G5 | |
-| ALERTS-10 | high | open, 0.9.2, G1 | with SHELL-1 |
+| ALERTS-10 | high | fixed, #1086 (in with #1088) | with SHELL-1 |
 | ALERTS-12 | medium | open, 0.9.2, G2 | |
 | ALERTS-13 | low | open, 0.9.2, G5 | |
 | ALERTS-20 | high | open, 0.9.2, G5 | |
@@ -186,19 +186,19 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | ADMIN-16 | low | open, 0.9.2, G7 | |
 | ADMIN-22 | low | open, 0.9.2, G7 | |
 | ADMIN-25 | low | fixed, #1067 (e18d03850) | the route guard now names the ended session |
-| SHELL-1 | high | open, 0.9.2, G1 | |
-| SHELL-24 | high | open, 0.9.2, G1 | |
-| SHELL-2 | medium | open, 0.9.2, G1 | |
-| SHELL-3 | medium | open, 0.9.2, G1 | |
-| SHELL-4 | medium | open, 0.9.2, G1 | in part: a change of only the search or hash of the address no longer asks the server (#1067, e18d03850); a move to another page still shows the error page |
-| SHELL-6 | medium | open, 0.9.2, G1 | |
-| SHELL-21 | medium | open, 0.9.2, G1 | |
-| SHELL-12 | medium | open, 0.9.2, G1 | |
+| SHELL-1 | high | fixed, #1086 (in with #1088) | |
+| SHELL-24 | high | fixed, #1086 (in with #1088) | |
+| SHELL-2 | medium | fixed, #1086 (in with #1088) | |
+| SHELL-3 | medium | fixed, #1086 (in with #1088) | |
+| SHELL-4 | medium | fixed, #1086 (in with #1088) | |
+| SHELL-6 | medium | fixed, #1086 (in with #1088) | |
+| SHELL-21 | medium | fixed, #1086 (in with #1088) | |
+| SHELL-12 | medium | fixed, #1086 (in with #1088) | |
 | SHELL-16 | medium | open, 0.9.2, G2 | |
-| SHELL-14 | medium | open, 0.9.2, G1 | |
+| SHELL-14 | medium | fixed, #1086 (in with #1088) | |
 | SHELL-18 | medium | open, 0.9.2, G2 | |
-| SHELL-22 | medium | open, 0.9.2, G1 | |
-| SHELL-10 | medium | open, 0.9.2, G1 | |
+| SHELL-22 | medium | fixed, #1086 (in with #1088) | |
+| SHELL-10 | medium | fixed, #1086 (in with #1088) | |
 | SHELL-13 | low | open, 0.9.2, G2 | |
 | SHELL-17 | low | open, 0.9.2, G2 | |
 | SHELL-19 | low | open, 0.9.2, G2 | |
@@ -207,7 +207,7 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | CRAWL-3 | medium | open, 0.9.2, G2 | |
 | CRAWL-4 | medium | open, 0.9.2, G12 | |
 | CRAWL-5 | medium | open, 0.9.2, G2 | |
-| CRAWL-6 | low | open, 0.9.2, G5 | |
+| CRAWL-6 | low | open, 0.9.2, G5 | the history in Explore is fixed (#1088) |
 | CRAWL-7 | low | open, 0.9.2, G7 | |
 | CRAWL-8 | low | open, 0.9.2, G7 | |
 | CRAWL-9 | low | open, 0.9.2, G11 | |

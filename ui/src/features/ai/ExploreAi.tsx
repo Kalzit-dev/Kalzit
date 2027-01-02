@@ -1,5 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import type { TimeRange } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
 import { Textarea } from "../../components/Field";
@@ -344,8 +352,8 @@ export function ExploreAiFrame({
 export function useExploreAiSummary(
   orgId: string,
   source: AiSource,
-  /** The query that gave the result shown, and its range. */
-  run: { query: unknown; timeRange: TimeRange; intervalMs?: number } | null,
+  /** The query that gave the result shown, and its range; `id` is another one for each run. */
+  run: { id: number; query: unknown; timeRange: TimeRange; intervalMs?: number } | null,
 ): {
   card: ReactNode;
   /** For the row above the result: an icon, its entry in "More", and the first-use notice. */
@@ -363,6 +371,11 @@ export function useExploreAiSummary(
   const readable = useAiReadableSources(orgId).has(source.id);
   const reason =
     limitText ?? (readable ? undefined : t("ai.call.closedSource", { name: source.name }));
+  // A summary tells about the run it was asked for: the next one ends it, also while it is written.
+  const runId = run?.id;
+  const forget = useEffectEvent(() => call.reset());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it forgets the summary of the run before
+  useEffect(() => forget(), [runId]);
 
   function summarize() {
     if (run === null) {

@@ -7,7 +7,8 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { type RouterHistory, RouterProvider } from "@tanstack/react-router";
-import { forgetAccountData, meQuery } from "../api/auth";
+import { useEffect } from "react";
+import { forgetSessionData, meQuery } from "../api/auth";
 import {
   isApiError,
   isSessionEnded,
@@ -19,6 +20,7 @@ import { retryDelayMs, shouldRetryMutation, shouldRetryQuery } from "../api/retr
 import { safeRedirect } from "../auth/redirect";
 import { staleTimeOf } from "./primePage";
 import { type AppRouter, createAppRouter } from "./router";
+import { followSignOut, watchSignOut } from "./tabSession";
 
 export interface AppOptions {
   history?: RouterHistory;
@@ -43,8 +45,12 @@ export function createApp(options: AppOptions = {}): KalzitApp {
     if (!isApiError(error, "unauthenticated") || router === undefined) {
       return;
     }
+    // Signed out in another tab: no session that ended by itself.
+    if (followSignOut(queryClient)) {
+      return;
+    }
     queryClient.setQueryData(meQuery.queryKey, null);
-    forgetAccountData(queryClient);
+    forgetSessionData(queryClient);
     // A request that was on its way when the guard already sent the user to sign in must not
     // send them there again: that would drop the page to return to.
     if (router.state.location.pathname === "/login") {
@@ -82,13 +88,21 @@ export function createApp(options: AppOptions = {}): KalzitApp {
     queryCache: new QueryCache({ onError: onQueryError }),
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
+      // `networkMode`: a request is sent whatever the browser believes about the connection. Left
+      // at its default, one made "offline" waits without a word and is sent once the connection is
+      // back, even after Cancel; and a server on this machine or in the local network is not asked
+      // at all. Sent at once it is answered, or fails with the message every failure has.
       queries: {
+        networkMode: "always",
+        // Off by default with "always": what is on screen is still read again on a reconnect.
+        refetchOnReconnect: true,
         retry: options.retry === false ? false : shouldRetryQuery,
         retryDelay: retryDelayMs,
         refetchOnWindowFocus: false,
         staleTime: staleTimeOf,
       },
       mutations: {
+        networkMode: "always",
         retry: options.retry === false ? false : shouldRetryMutation,
         retryDelay: retryDelayMs,
       },
@@ -107,6 +121,7 @@ export function createApp(options: AppOptions = {}): KalzitApp {
 }
 
 export function App({ app }: { app: KalzitApp }) {
+  useEffect(() => watchSignOut(app.queryClient), [app]);
   return (
     <QueryClientProvider client={app.queryClient}>
       <RouterProvider router={app.router} />

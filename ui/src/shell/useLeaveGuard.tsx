@@ -2,6 +2,7 @@ import { useBlocker } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
 import { ConfirmDialog } from "../components/Dialog";
 import { type Translate, useI18n } from "../i18n/i18n";
+import { signsInAgain } from "../lib/draftStorage";
 import { hasBackGuard } from "../lib/useBackGuard";
 
 /**
@@ -14,6 +15,11 @@ import { hasBackGuard } from "../lib/useBackGuard";
  * `dirty` and `unsavedText` as `text`. `stays` widens what counts as staying: the tabs of one
  * report share its unsaved changes, so moving between them asks nothing. `leaves` is the other
  * way round: a move within the page that drops what was typed (another kind of data source).
+ * `kept` keeps the work in the tab (lib/draftStorage.ts) and answers whether it is there: the way
+ * to the sign-in page after the session ended then asks nothing. With `unload` off a reload or a
+ * closed tab asks nothing either. A session that ended is no way of staying: what could not be
+ * kept is asked about then, whatever `stays` says. `holds` is for a page that holds more worth
+ * keeping than it asks about: that is kept as well, and where it cannot be, nobody is asked.
  */
 export function useLeaveGuard(
   dirty: boolean,
@@ -21,27 +27,39 @@ export function useLeaveGuard(
   labels?: { title: string; confirm: string; cancel: string },
   stays?: (current: string, next: string) => boolean,
   leaves?: (current: { search: object }, next: { search: object }) => boolean,
+  kept?: () => boolean,
+  unload = true,
+  holds = dirty,
 ) {
   const { t } = useI18n();
   // Read when a navigation starts, so a save that just cleared it lets the move through.
   const dirtyRef = useRef(dirty);
+  const holdsRef = useRef(holds);
   useLayoutEffect(() => {
     dirtyRef.current = dirty;
-  }, [dirty]);
+    holdsRef.current = holds;
+  }, [dirty, holds]);
   const blocker = useBlocker({
     // Moving within the page (another section of it) keeps what was typed.
-    shouldBlockFn: ({ current, next, action }) =>
-      dirtyRef.current &&
-      // Back closes what lies on the page first (useBackGuard); a link still asks.
-      (action === "PUSH" || action === "REPLACE" || !hasBackGuard()) &&
-      (current.pathname === next.pathname
-        ? leaves?.(current, next) === true
-        : stays?.(current.pathname, next.pathname) !== true),
-    enableBeforeUnload: () => dirtyRef.current,
+    shouldBlockFn: ({ current, next, action }) => {
+      const expired = signsInAgain(next);
+      const safe = (dirtyRef.current || holdsRef.current) && expired && kept?.() === true;
+      return (
+        dirtyRef.current &&
+        !safe &&
+        // Back closes what lies on the page first (useBackGuard); a link still asks.
+        (action === "PUSH" || action === "REPLACE" || !hasBackGuard()) &&
+        (current.pathname === next.pathname
+          ? leaves?.(current, next) === true
+          : expired || stays?.(current.pathname, next.pathname) !== true)
+      );
+    },
+    enableBeforeUnload: () => unload && dirtyRef.current,
     withResolver: true,
   });
   const release = () => {
     dirtyRef.current = false;
+    holdsRef.current = false;
   };
   if (blocker.status !== "blocked") {
     return { dialog: null, release };

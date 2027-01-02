@@ -261,6 +261,13 @@ describe("AI in Explore", () => {
       query: { refId: "A", datasourceId: PG_ID, query: { sql: "SELECT * FROM customers" } },
       language: "en",
     });
+
+    // The next run has another result: the summary of this one goes.
+    await typeSql("SELECT name FROM customers");
+    await user.click(screen.getByRole("button", { name: "Run query" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Summary of the result" })).toBeNull(),
+    );
   });
 });
 

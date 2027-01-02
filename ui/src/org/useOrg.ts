@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
+import { useEffect } from "react";
 import type { Me, OrgMembership } from "../api/auth";
 import { isApiError } from "../api/client";
 import type { Permission } from "../api/generated/shapes";
 import { orgQuery } from "../api/orgs";
+import { getLanguage, translate } from "../i18n/i18n";
 import { withBase } from "../lib/basePath";
-import { readPreference, writePreference } from "../lib/storage";
+import { readPreference, readTabChoice, writePreference, writeTabChoice } from "../lib/storage";
+import { showErrorToast } from "../lib/toasts";
 import { isOrgGateCode } from "./gateCodes";
 
 const appRoute = getRouteApi("/_app");
@@ -21,6 +24,21 @@ function orgNameKey(userId: string): string {
 }
 
 /**
+ * The organization this tab works in, `null` for the first membership. A tab keeps it from its
+ * first look on: another tab that switches moves only itself and the tabs opened after it, never
+ * one where somebody works. Without session storage every tab follows the last switch.
+ */
+function chosenOrg(userId: string): string | null {
+  const own = readTabChoice(orgKey(userId));
+  if (own !== null) {
+    return own === "" ? null : own;
+  }
+  const last = readPreference(orgKey(userId));
+  writeTabChoice(orgKey(userId), last ?? "");
+  return last;
+}
+
+/**
  * The organization the UI works in: the one last picked in the workspace menu while the user is
  * still a member of it, else the first membership from /api/me; a server admin may belong to none.
  * A server admin also works in an organization they opened through their reach, without a
@@ -31,7 +49,7 @@ function orgNameKey(userId: string): string {
 const viaServerAdmin = new Map<string, OrgMembership>();
 
 export function currentOrgOf(me: Me): OrgMembership | undefined {
-  const chosen = readPreference(orgKey(me.id));
+  const chosen = chosenOrg(me.id);
   const member = me.orgs.find((org) => org.id === chosen);
   if (member !== undefined) {
     return member;
@@ -39,6 +57,7 @@ export function currentOrgOf(me: Me): OrgMembership | undefined {
   if (me.isServerAdmin && chosen !== null) {
     const name =
       me.serverAdminOrgs?.find((org) => org.id === chosen)?.name ??
+      readTabChoice(orgNameKey(me.id)) ??
       readPreference(orgNameKey(me.id));
     if (name !== null && name !== "") {
       // The same object while id and name stay, so hooks and memos that depend on it do not see
@@ -65,14 +84,43 @@ export function currentOrgOf(me: Me): OrgMembership | undefined {
  * Works in another organization from now on. Every page reads its organization when it loads, so
  * the app starts over: on the start page of the new one, or on `to` (a path of the app, such as
  * a data source to change there). `name` names an organization the server admin opens without a
- * membership.
+ * membership. The choice travels through the browser's storage; where neither of the two takes it,
+ * the app says so and stays, instead of starting over in the same organization.
  */
 export function switchOrg(me: Me, orgId: string, name?: string, to = "/"): void {
-  writePreference(orgKey(me.id), orgId);
-  if (name !== undefined) {
-    writePreference(orgNameKey(me.id), name);
+  // Both, always: this tab's own, and the one the next new tab starts with.
+  const kept = [writeTabChoice, writePreference].map((write) => {
+    if (name !== undefined) {
+      write(orgNameKey(me.id), name);
+    }
+    return write(orgKey(me.id), orgId);
+  });
+  if (!kept.includes(true)) {
+    showErrorToast(translate(getLanguage(), "shell.org.switchNotStored"));
+    return;
   }
   window.location.assign(withBase(to));
+}
+
+/**
+ * A link opened in a new tab starts in the organization of the tab it came from: the tab in use
+ * names its own as the one new tabs start with.
+ */
+export function useOrgForNewTabs(me: Me): void {
+  useEffect(() => {
+    const tell = () => {
+      const org = currentOrgOf(me);
+      if (document.visibilityState !== "visible" || org === undefined) return;
+      if (org.viaServerAdmin === true) writePreference(orgNameKey(me.id), org.name);
+      writePreference(orgKey(me.id), org.id);
+    };
+    window.addEventListener("focus", tell);
+    document.addEventListener("visibilitychange", tell);
+    return () => {
+      window.removeEventListener("focus", tell);
+      document.removeEventListener("visibilitychange", tell);
+    };
+  }, [me]);
 }
 
 export function useCurrentOrg(): OrgMembership | undefined {

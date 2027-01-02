@@ -39,6 +39,7 @@ import "../../dashboards/ui/shared.css";
 import { Checkbox } from "../../../components/Checkbox";
 import { TextEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
+import { useFieldText, useReportUnparsed } from "./unparsedText";
 
 // Jira's query form loads with the Jira texts (area jira).
 const JIRA_EDITOR = pieceSource<QueryEditorProps>(() =>
@@ -167,6 +168,7 @@ function JsonQueryEditor({ query, onChange, onRun, label }: QueryEditorProps) {
     >
       <JsonField
         label={label ?? t("datasources.editor.label")}
+        field="query"
         value={value}
         rows={6}
         describedBy={hintId}
@@ -350,8 +352,9 @@ function PromqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }:
   const { schema, failed } = useSchema(orgId, datasource.id);
   const promSchema = schema?.kind === "metrics" ? schema : undefined;
   const value = parsePromQuery(query);
-  const [step, setStep] = useState(stepText(value.minStepMs));
+  const [step, setStep] = useFieldText("minStep", stepText(value.minStepMs));
   const stepValid = step.trim() === "" || /^\d+(\.\d+)?$/.test(step.trim());
+  useReportUnparsed("minStep", stepValid ? null : step);
 
   function update(patch: Partial<PromQuery>) {
     const next: PromQuery = { ...value, ...patch };

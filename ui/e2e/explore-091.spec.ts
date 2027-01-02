@@ -96,9 +96,18 @@ for (const variant of [
       await expect(scroller).toBeVisible();
       expect(await lines()).toBe(2);
       const query = (count: number) => Array.from({ length: count }, () => "SELECT 1").join("\n");
-      await text.fill(query(5));
+      // Selected with the keyboard, as a person does. `fill` selects by script; most likely CodeMirror
+      // hears of that a moment later: text that comes first is typed over a selection the editor
+      // does not know of yet, is left to the browser (editorInput.ts), and Chrome styles it inline,
+      // which the server's CSP refuses.
+      const write = async (value: string) => {
+        await text.click();
+        await page.keyboard.press("ControlOrMeta+A");
+        await page.keyboard.insertText(value);
+      };
+      await write(query(5));
       await expect.poll(lines).toBe(5);
-      await text.fill(query(20));
+      await write(query(20));
       await expect.poll(lines).toBe(12);
       // A press below: the editor gets smaller only after it, so the click arrives.
       const macros = page

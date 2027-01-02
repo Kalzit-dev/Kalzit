@@ -124,6 +124,38 @@ export function ElementPanel(props: ElementPanelProps) {
   return edge === undefined ? null : <EdgeFields {...props} edge={edge} />;
 }
 
+/** The names in a text with commas between them. */
+function namesIn(text: string): string[] {
+  return text
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "");
+}
+
+/**
+ * Labels or types typed by name, without a schema to choose from. The field keeps the text as it
+ * is typed, a comma at its end included, as long as it stands for `names`.
+ */
+function NamesInput({
+  names,
+  onChange,
+}: {
+  names: readonly string[];
+  onChange: (names: string[]) => void;
+}) {
+  const [text, setText] = useState(names.join(", "));
+  const typed = namesIn(text).join(",") === names.join(",");
+  return (
+    <Input
+      value={typed ? text : names.join(", ")}
+      onChange={(event) => {
+        setText(event.currentTarget.value);
+        onChange(namesIn(event.currentTarget.value));
+      }}
+    />
+  );
+}
+
 function NodeFields({
   pattern,
   schema,
@@ -148,15 +180,11 @@ function NodeFields({
         hint={t(several ? "graphPatterns.panel.typeHint" : "graphPatterns.panel.typeHintGsql")}
       >
         {schema === undefined ? (
-          <Input
-            value={labels.join(", ")}
-            onChange={(event) => {
-              const next = event.currentTarget.value
-                .split(",")
-                .map((l) => l.trim())
-                .filter((l) => l !== "");
-              onChange(updateNode(pattern, node.id, { labels: several ? next : next.slice(0, 1) }));
-            }}
+          <NamesInput
+            names={labels}
+            onChange={(next) =>
+              onChange(updateNode(pattern, node.id, { labels: several ? next : next.slice(0, 1) }))
+            }
           />
         ) : (
           <Select
@@ -404,18 +432,9 @@ function EdgeFields({
         id={`${id}-type`}
       >
         {schema === undefined ? (
-          <Input
-            value={types.join(", ")}
-            onChange={(event) =>
-              onChange(
-                updateEdge(pattern, edge.id, {
-                  types: event.currentTarget.value
-                    .split(",")
-                    .map((v) => v.trim())
-                    .filter((v) => v !== ""),
-                }),
-              )
-            }
+          <NamesInput
+            names={types}
+            onChange={(next) => onChange(updateEdge(pattern, edge.id, { types: next }))}
           />
         ) : (
           <Select

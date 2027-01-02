@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Field, FieldError, Input } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { schemaQuery } from "../api";
@@ -28,6 +28,7 @@ import { Checkbox } from "../../../components/Checkbox";
 import { Select } from "../../../components/Select";
 import { TextEditorShell, useInFrame } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
+import { useFieldText, useReportUnparsed } from "./unparsedText";
 
 /**
  * InfluxDB: one language per query. Flux answers on 1.8 and 2.x, InfluxQL everywhere, SQL on 3.x;
@@ -159,10 +160,15 @@ export function LokiQueryEditor({
   const schema = useQuery(schemaQuery(orgId, datasource.id));
   const labels = schema.data?.kind === "labels" ? schema.data : undefined;
   const value = parseLokiQuery(query);
-  const [limit, setLimit] = useState(value.limit === undefined ? "" : String(value.limit));
-  const [step, setStep] = useState(stepText(value.minStepMs));
+  const [limit, setLimit] = useFieldText(
+    "limit",
+    value.limit === undefined ? "" : String(value.limit),
+  );
+  const [step, setStep] = useFieldText("minStep", stepText(value.minStepMs));
   const limitValid = limit.trim() === "" || lineLimit(limit) !== null;
   const stepValid = step.trim() === "" || /^\d+(\.\d+)?$/.test(step.trim());
+  useReportUnparsed("limit", limitValid ? null : limit);
+  useReportUnparsed("minStep", stepValid ? null : step);
 
   function update(patch: Partial<LokiQuery>) {
     const next: LokiQuery = { ...value, ...patch };
