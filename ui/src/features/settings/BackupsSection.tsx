@@ -477,7 +477,9 @@ function TargetForm({
       setPassed(tested);
     },
     onError: (error) => fail(error),
-    onSettled: () => test.reset(),
+    onSettled: () => {
+      test.reset();
+    },
   });
   const save = useMutation({
     mutationFn: () =>

@@ -508,7 +508,9 @@ describe("the forms with one Save", () => {
     const card = within(await screen.findByRole("form", { name: "Map image source" }));
     await user.type(card.getByLabelText("Access key (optional)"), "typed-value-2");
     await user.click(card.getByRole("button", { name: "Test map images" }));
-    await waitFor(() => expect(card.queryByText(translate("en", "map.admin.saveTests"))).toBeNull());
+    await waitFor(() =>
+      expect(card.queryByText(translate("en", "map.admin.saveTests"))).toBeNull(),
+    );
     await waitFor(() => expect(held(app)).not.toContain("typed-value-2"));
     await user.click(card.getByRole("button", { name: "Save" }));
     await screen.findByText(translate("en", "map.admin.saved"));

@@ -185,7 +185,9 @@ function MailCards({ view }: { view: MailView }) {
   const save = useMutation({
     mutationFn: (_sent: Draft) => saveMail(current, password, view.version),
     ...forgetsTyped,
-    onSettled: () => save.reset(),
+    onSettled: () => {
+      save.reset();
+    },
     onSuccess: (saved, sent) => {
       setBase(sent);
       setProblem(null);
@@ -222,7 +224,9 @@ function MailCards({ view }: { view: MailView }) {
     mutationFn: (_tested: string) =>
       sendTestMail(locked ? null : current, locked ? undefined : password, to.trim()),
     ...forgetsTyped,
-    onSettled: () => test.reset(),
+    onSettled: () => {
+      test.reset();
+    },
     onMutate: () => {
       setTested(null);
       setProblem(null);
