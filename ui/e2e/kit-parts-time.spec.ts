@@ -187,17 +187,16 @@ test("a label longer than a phone ends in an ellipsis and keeps its whole text",
   world,
 }) => {
   const name = unique("Umsatz der Region Nord faellt unter den Durchschnitt der letzten Wochen");
-  await rule(world.sourceId, name);
+  const id = await rule(world.sourceId, name);
   await page.setViewportSize({ width: 390, height: 844 });
   await signInPerson(page, "admin");
-  await page.goto("/alerting/policies");
-  await page.getByLabel(t("alerting.policyTree.ruleOrLabels")).click();
-  await page.getByRole("option", { name, exact: true }).click();
-  const label = page.locator(".policy-check__result .tag__text", { hasText: name }).first();
-  await expect(label).toHaveAttribute("title", new RegExp(name));
+  await page.goto(`/alerting/policies?check=${id}`);
+  const label = page.locator(".policy-check__result").getByText(`alertname=${name}`);
+  await expect(label).toBeVisible();
   const { scrollWidth, width, offenders } = await findOverflow(page);
   expect(offenders).toEqual([]);
   expect(scrollWidth).toBeLessThanOrEqual(width);
+  await expect(label).toHaveAttribute("title", `alertname=${name}`);
 });
 
 test("a popover near the right edge ends before the page's scroll bar", async ({ page }) => {
@@ -249,9 +248,9 @@ test("a link that could not be copied is said, as over plain HTTP", async ({ pag
   });
   await signInPerson(page, "viewer");
   await page.goto("/handbook/backup");
-  await page
-    .getByRole("link", { name: t("handbook.anchor") })
-    .first()
-    .click();
+  // The link shows while the pointer is over its heading.
+  const heading = page.locator(".hb-heading").first();
+  await heading.hover();
+  await heading.getByRole("link", { name: t("handbook.anchor") }).click();
   await expect(page.getByText(t("handbook.anchorFailed"))).toBeVisible();
 });
