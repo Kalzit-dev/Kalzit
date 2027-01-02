@@ -15,18 +15,26 @@ import { Select } from "../../components/Select";
 import { type Language, type MessageKey, useI18n } from "../../i18n/i18n";
 import { formatLimitBytes } from "../../lib/bytes";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { keepTyped } from "../../lib/keepTyped";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { fill } from "../../lib/sentence";
 import { browserZone, timeZones } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { useStoredForm } from "../../lib/useStoredForm";
 import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { dashboardQuery, fetchDashboards } from "../dashboards/api";
-import { ALL_VALUE, optionChoices, readingOrder, type VariableModel } from "../dashboards/model";
+import {
+  ALL_VALUE,
+  optionChoices,
+  optionValues,
+  readingOrder,
+  type VariableModel,
+} from "../dashboards/model";
 import { rangeLabel } from "../dashboards/rangeLabel";
 import { PRESETS } from "../dashboards/timeRange";
-import { createReport, REPORTS_KEY, type Report, reportQuery, updateReport } from "./api";
+import { createReport, isReport, REPORTS_KEY, type Report, reportQuery, updateReport } from "./api";
 import {
   changedParts,
   type DraftErrors,
@@ -36,6 +44,7 @@ import {
   emptyDraft,
   type FormatChoice,
   inputOf,
+  needsDashboard,
   nextRuns,
   type ReportDraft,
   reachable,
@@ -63,6 +72,9 @@ import { ReportsFrame, Segmented, useReports, useReportTime } from "./shared";
 import "../alerting/alerting.css";
 import "./reports.css";
 import "./reportEditor.css";
+
+/** Values typed for variables wait for the dashboard, which knows which take several. */
+const NEEDS_DASHBOARD = "reports.editor.needsDashboard" satisfies MessageKey;
 
 /** In place of a dashboard's name until it is known, never shown: a name of some length. */
 const NAME_ROOM = "n".repeat(24);
@@ -103,11 +115,7 @@ export function NewReportPage() {
     };
   }
   return (
-    <ReportEditor
-      key={`${search.dashboard}:${search.copy}`}
-      initial={initial}
-      copiedFrom={copy.data?.suspended === null ? undefined : copy.data}
-    />
+    <ReportEditor key={`${search.dashboard}:${search.copy}`} first={initial} copyOf={copy.data} />
   );
 }
 
@@ -117,9 +125,6 @@ export function EditReportPage() {
   const { t } = useI18n();
   const { orgId } = useReports();
   const report = useQuery({ ...reportQuery(orgId, reportId), enabled: orgId !== "" });
-  // The editor starts over from the stored report only when asked to: after a save, and for
-  // "load the saved state". Reading the report again for any other reason keeps the draft.
-  const [generation, setGeneration] = useState(0);
   const failure = loadFailure(report);
   if (failure !== null) {
     return <ReportLoadFailed title={t("reports.loadFailed")} failure={failure} />;
@@ -129,12 +134,20 @@ export function EditReportPage() {
   }
   return (
     <ReportEditor
-      key={`${report.data.id}:${generation}`}
+      // Reading the report again keeps what is typed (useStoredForm decides).
+      key={report.data.id}
       stored={report.data}
-      initial={draftFromReport(report.data)}
-      onReload={() => setGeneration((current) => current + 1)}
+      first={fieldsOf(report.data)}
     />
   );
+}
+
+/**
+ * A stored report's fields in the form. Whether it is paused is not one of them: that is changed
+ * in the page's menu at once, and a save sends what was answered last.
+ */
+function fieldsOf(report: Report): ReportDraft {
+  return { ...draftFromReport(report), paused: false };
 }
 
 /** Every dashboard the person can read, for the picker: an organization has a few hundred. */
@@ -172,17 +185,16 @@ const MEMBERS_WAIT_MS = 10_000;
  * preview and "send now" on the right. Nothing applies before Save; errors show at their field.
  */
 function ReportEditor({
-  initial,
+  first,
   stored,
-  copiedFrom,
-  onReload,
+  copyOf,
 }: {
-  initial: ReportDraft;
+  /** What the form starts with. */
+  first: ReportDraft;
+  /** The report as last read; the editor takes a newer version over itself. */
   stored?: Report;
-  /** The suspended report a new one copies; it stays, so the copy starts paused. */
-  copiedFrom?: Report | undefined;
-  /** Starts the editor over from the stored report. */
-  onReload?: () => void;
+  /** The report a new one copies. */
+  copyOf?: Report | undefined;
 }) {
   const { dateLocale, t, language } = useI18n();
   const ids = useId();
@@ -193,8 +205,20 @@ function ReportEditor({
   // The rebuilt editor (board Redesign089, frames 4, 5 and 8) behind the reports switch. Its
   // unsaved changes stay while the person looks at the report's preview or runs.
   const draftKey = stored?.id ?? "new";
-  const [draft, setDraft] = useState(() => keptDraft(draftKey)?.draft ?? initial);
-  const [shown, setShown] = useState<DraftErrors>({});
+  const [found, setFound] = useState<DraftErrors>({});
+  const [kept] = useState(() => keptDraft(draftKey));
+  const form = useStoredForm<Report, ReportDraft>({
+    read: kept?.base ?? stored,
+    first: kept?.base === undefined ? first : fieldsOf(kept.base),
+    typed: kept?.draft,
+    fieldsOf,
+    changed: (from, to) => changedParts(from, to).length > 0,
+    onTake: () => setFound({}),
+  });
+  const { initial, draft, setDraft } = form;
+  // The newest version known: what the page's menu pauses, and whether it is paused.
+  const latest = form.conflict ?? form.stored;
+  const values = form.stored ?? copyOf;
   // What was entered as a recipient and is not on the list (yet). Save never goes past it: it
   // waits while the entry waits for the members, and stops at one that was refused.
   const [entry, setEntry] = useState<RecipientEntry>(null);
@@ -202,10 +226,6 @@ function ReportEditor({
   const [membersLate, setMembersLate] = useState(false);
   const { me } = appRoute.useRouteContext();
   const changes = changedParts(initial, draft);
-  // Pausing and resuming raise the stored version; a later Save sends the one they answered, so
-  // it does not conflict with the person's own change. The draft stays as it is.
-  const [version, setVersion] = useState(stored?.version);
-  const [paused, setPaused] = useState(stored?.paused ?? false);
   // Someone else's report runs with its creator's rights: only the creator and organization
   // admins change, send or delete it; others who write reports may still pause it.
   const owns = stored === undefined || manages(stored);
@@ -234,7 +254,13 @@ function ReportEditor({
   const model = dashboard.data?.model;
   const panels = model === undefined ? [] : readingOrder(model.panels);
   const variables = (model?.variables ?? []).filter((variable) => variable.type !== "constant");
-  const multi = new Set(variables.filter((v) => v.multi === true).map((v) => v.name));
+  const multi = new Map(
+    variables.filter((v) => v.multi === true).map((v) => [v.name, optionValues(v)]),
+  );
+  // That the dashboard is still missing is wrong only until it is there.
+  const waited = found.dashboardId?.key === NEEDS_DASHBOARD && model !== undefined;
+  const { dashboardId: _waited, ...others } = found;
+  const shown: DraftErrors = waited ? others : found;
   const dashboardTitle =
     model?.title ??
     dashboards.data?.find((item) => item.id === draft.dashboardId)?.title ??
@@ -252,9 +278,14 @@ function ReportEditor({
   // What the tabs keep: the changes while there are some, nothing once they are saved or undone.
   useEffect(() => {
     if (!readOnly) {
-      keepDraft(draftKey, { draft, parts: changes.length, input: inputOf(draft, multi) });
+      keepDraft(draftKey, {
+        draft,
+        parts: changes.length,
+        input: inputOf(draft, multi, undefined, values),
+        base: form.stored,
+      });
     }
-  }, [readOnly, draftKey, draft, changes.length, multi]);
+  }, [readOnly, draftKey, draft, changes.length, multi, values, form.stored]);
   useDropDraftOnLeave(draftKey);
   const zoneTime = useReportTime(draft.timeZone);
   const schedule = scheduleOf(draft);
@@ -269,25 +300,59 @@ function ReportEditor({
       ),
     );
   const save = useMutation({
-    mutationFn: () => {
-      const input = inputOf(draft, multi, version);
-      return stored === undefined
-        ? createReport(orgId, input)
-        : updateReport(orgId, stored.id, input);
+    mutationFn: ({ sent }: { sent: ReportDraft }) => {
+      if (form.stored === undefined) {
+        return createReport(orgId, inputOf(sent, multi, undefined, values));
+      }
+      const { id, version, paused } = form.stored;
+      return updateReport(orgId, id, inputOf({ ...sent, paused }, multi, version, values));
     },
-    onSuccess: async (saved) => {
+    onSuccess: async (saved, { sent }) => {
+      // What was typed since it was sent goes on as an unsaved change of the saved version: on
+      // whichever of the report's pages the person is by now, and on the page of a new report.
+      const typed = stored === undefined ? draft : keptDraft(draftKey)?.draft;
+      if (typed !== undefined) {
+        const base = fieldsOf(saved);
+        const next = keepTyped(typed, sent, base);
+        keepDraft(saved.id, {
+          draft: next,
+          parts: changedParts(base, next).length,
+          input: inputOf(next, multi, undefined, saved),
+          base: saved,
+        });
+      }
+      if (stored !== undefined) form.onSaved(saved, sent);
       showToast({ message: t("reports.saved", { name: saved.name }) });
       queryClient.setQueryData([REPORTS_KEY, orgId, "one", saved.id], saved);
-      await refreshOthers();
-      keepDraft(draftKey, null);
       if (stored === undefined) {
+        keepDraft(draftKey, null);
         leave.release();
         void navigate({ to: "/reports/$reportId", params: { reportId: saved.id } });
-      } else {
-        onReload?.();
+      }
+      await refreshOthers();
+    },
+    onError: (error) => {
+      if (isApiError(error, "version_conflict") && isReport(error.current)) {
+        form.setConflict(error.current);
       }
     },
   });
+  // Not while a save runs: the version read then may be its own.
+  if (!save.isPending) form.follow(stored);
+
+  /** "Gespeicherten Stand laden": the newest one, or the one the conflict came with. */
+  async function loadSaved() {
+    if (stored === undefined) return;
+    const newest = await queryClient
+      .fetchQuery({ ...reportQuery(orgId, stored.id), staleTime: 0 })
+      .catch((error: unknown) => {
+        if (form.conflict === null) showToast({ message: reportErrorText(t, error), error: true });
+        return form.conflict;
+      });
+    if (newest === null) return;
+    form.startOver(newest);
+    save.reset();
+  }
 
   function update(patch: Partial<ReportDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
@@ -295,13 +360,16 @@ function ReportEditor({
 
   function submit() {
     setMembersLate(false);
-    const { recipients, ...others } = validateDraft(draft, maxRecipients);
+    const { recipients, ...rest } = validateDraft(draft, maxRecipients);
     // With an entry in the field, the field says what is wrong with it, not that none is there.
     const errors: DraftErrors =
       recipients === undefined || (entry !== null && draft.recipients.length === 0)
-        ? others
-        : { ...others, recipients };
-    setShown(errors);
+        ? rest
+        : { ...rest, recipients };
+    if (model === undefined && errors.dashboardId === undefined && needsDashboard(draft, values)) {
+      errors.dashboardId = { key: NEEDS_DASHBOARD };
+    }
+    setFound(errors);
     // In the order of the form, so focus goes to the first field with a problem.
     const first = FIELD_ORDER.find((field) => errors[field] !== undefined);
     if (first !== undefined) {
@@ -316,7 +384,7 @@ function ReportEditor({
       document.getElementById(`${ids}-recipients`)?.focus();
       return;
     }
-    save.mutate();
+    save.mutate({ sent: draft });
   }
 
   // The entry Save waited for is on the list now, or refused.
@@ -342,9 +410,10 @@ function ReportEditor({
     return () => window.clearTimeout(timer);
   }, [saveWaits, ids]);
 
-  const conflict = save.isError && isApiError(save.error, "version_conflict");
+  const refused = save.isError && isApiError(save.error, "version_conflict");
+  const conflict = form.conflict !== null || refused;
   // A server reason that belongs to a field shows there; the others above the form.
-  const serverField = save.isError && !conflict ? errorField(save.error) : undefined;
+  const serverField = save.isError && !refused ? errorField(save.error) : undefined;
   const fieldError = (field: DraftField): string | undefined => {
     const own = shown[field];
     if (own !== undefined) return t(own.key, own.params ?? {});
@@ -352,7 +421,7 @@ function ReportEditor({
     return undefined;
   };
   const formError =
-    save.isError && !conflict && serverField === undefined ? reportErrorText(t, save.error) : null;
+    save.isError && !refused && serverField === undefined ? reportErrorText(t, save.error) : null;
 
   const title = stored === undefined ? t("reports.new") : stored.name;
   const rangeOptions = [
@@ -752,16 +821,7 @@ function ReportEditor({
           tone="warning"
           role="alert"
           actions={
-            <Button
-              size="small"
-              onClick={() => {
-                if (stored === undefined) return;
-                keepDraft(stored.id, null);
-                void queryClient
-                  .refetchQueries({ queryKey: [REPORTS_KEY, orgId, "one", stored.id] })
-                  .then(() => onReload?.());
-              }}
-            >
+            <Button size="small" onClick={() => void loadSaved()}>
               {t("reports.conflictLoad")}
             </Button>
           }
@@ -871,7 +931,8 @@ function ReportEditor({
                     keepDraft(draftKey, {
                       draft,
                       parts: Math.max(changes.length, stored === undefined ? 1 : 0),
-                      input: inputOf(draft, multi),
+                      input: inputOf(draft, multi, undefined, values),
+                      base: form.stored,
                     });
                     void (stored === undefined
                       ? navigate({ to: "/reports/new/preview" })
@@ -901,12 +962,10 @@ function ReportEditor({
           saving={save.isPending || saveWaits}
           onSave={() => !save.isPending && !saveWaits && submit()}
           onDiscard={
-            stored === undefined
+            latest === undefined
               ? undefined
               : () => {
-                  keepDraft(draftKey, null);
-                  setDraft(initial);
-                  setShown({});
+                  form.startOver(latest);
                   save.reset();
                 }
           }
@@ -923,7 +982,8 @@ function ReportEditor({
       >
         <EditorNotices
           stored={undefined}
-          copiedFrom={copiedFrom}
+          // A suspended report stays, so its copy starts paused.
+          copiedFrom={copyOf?.suspended === null ? undefined : copyOf}
           paused={false}
           canWrite={canWrite}
           owns
@@ -939,14 +999,11 @@ function ReportEditor({
   return (
     <ReportPageFrame
       stored={stored}
-      paused={paused}
-      version={version}
+      paused={latest?.paused}
+      version={latest?.version}
       draftDashboardId={draft.dashboardId}
-      onPaused={(saved) => {
-        setVersion(saved.version);
-        setPaused(saved.paused);
-        setDraft((current) => ({ ...current, paused: saved.paused }));
-      }}
+      // A new version with the same fields: the next save counts from it.
+      onPaused={form.meet}
       onOnlyPdf={() => update({ format: "pdf" })}
       onLeave={() => {
         keepDraft(draftKey, null);

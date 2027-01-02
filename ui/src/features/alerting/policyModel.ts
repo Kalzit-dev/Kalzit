@@ -325,7 +325,8 @@ export interface PolicyDraft {
   matchers: PolicyMatcher[];
   contactPointIds: string[];
   groupMode: GroupMode;
-  groupBy: string[];
+  /** The labels as typed, split only when they are read (`groupByOf`). */
+  groupBy: string;
   groupWaitSecs: number | null;
   groupIntervalSecs: number | null;
   repeatIntervalSecs: number | null;
@@ -347,7 +348,7 @@ export function draftOf(policy: Policy | null): PolicyDraft {
       matchers: [{ label: "", op: "=", value: "" }],
       contactPointIds: [],
       groupMode: "inherit",
-      groupBy: [],
+      groupBy: "",
       groupWaitSecs: null,
       groupIntervalSecs: null,
       repeatIntervalSecs: null,
@@ -361,7 +362,7 @@ export function draftOf(policy: Policy | null): PolicyDraft {
     matchers: policy.matchers.map((matcher) => ({ ...matcher })),
     contactPointIds: [...policy.contactPointIds],
     groupMode: mode,
-    groupBy: mode === "labels" ? [...(policy.groupBy ?? [])] : [],
+    groupBy: mode === "labels" ? (policy.groupBy ?? []).join(", ") : "",
     groupWaitSecs: policy.groupWaitSecs,
     groupIntervalSecs: policy.groupIntervalSecs,
     repeatIntervalSecs: policy.repeatIntervalSecs,
@@ -382,7 +383,10 @@ export function groupByOf(draft: PolicyDraft): string[] | null {
     case "each":
       return [EACH_INSTANCE];
     case "labels":
-      return draft.groupBy.map((label) => label.trim()).filter((label) => label !== "");
+      return draft.groupBy
+        .split(",")
+        .map((label) => label.trim())
+        .filter((label) => label !== "");
   }
 }
 

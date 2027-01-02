@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useId, useState } from "react";
+import { isApiError } from "../../api/client";
 import type { CertificateOffer } from "../../api/generated/shapes";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
@@ -20,8 +21,11 @@ import { Select } from "../../components/Select";
 import { Skeleton } from "../../components/Skeleton";
 import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
+import { keepTyped, sameValue } from "../../lib/keepTyped";
+import { pageFailure } from "../../lib/loadFailure";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { useStoredForm } from "../../lib/useStoredForm";
 import { useCurrentOrg } from "../../org/useOrg";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { TrustCertificateDialog, TrustedCertificateRow } from "../datasources/TrustCertificate";
@@ -34,6 +38,7 @@ import {
   contactPointsQuery,
   createContactPoint,
   type JiraContactSettings,
+  parseContactPoint,
   rotateSecret,
   type TestResult,
   testContactPointForm,
@@ -56,7 +61,13 @@ import { cleanJiraSettings, newJiraSettings } from "./jiraSettings";
 import { chatUrlText, contactSummary } from "./RuleEditorPage";
 import { alertingErrorText } from "./reasons";
 import type { NewContactPointSearch } from "./routes";
-import { AlertingForbidden, CodeSample, useAlerting, useAlertTime } from "./shared";
+import {
+  AlertingForbidden,
+  AlertingLoadFailed,
+  CodeSample,
+  useAlerting,
+  useAlertTime,
+} from "./shared";
 import "./alerting.css";
 import "./contactEditor.css";
 
@@ -113,6 +124,18 @@ function draftOf(point: ContactPoint | null, kind: ContactKind): Draft {
     jira: point?.jira ?? newJiraSettings(point?.language ?? "de"),
     token: "",
   };
+}
+
+/** What was typed while the form was saved: a new URL also keeps its field open. */
+function keepDraft(current: Draft, sent: Draft, stored: Draft): Draft {
+  const next = keepTyped(current, sent, stored);
+  return current.url === sent.url ? next : { ...next, replacing: current.replacing };
+}
+
+/** Whether the form replaces a secret the server keeps to itself: a Jira token, a chat address. */
+function replacesSecret(draft: Draft): boolean {
+  if (draft.kind === "jira") return draft.token !== "";
+  return (draft.kind === "slack" || draft.kind === "teams") && draft.replacing;
 }
 
 function recipientList(text: string): string[] {
@@ -249,6 +272,8 @@ export function ContactPointPage() {
   const points = useQuery({
     ...contactPointsQuery(orgId),
     enabled: orgId !== "" && permissions.has("alerts:read"),
+    // A form starts from what is stored now, not from a list read a moment ago.
+    refetchOnMount: "always",
   });
   const point = points.data?.find((each) => each.id === contactPointId);
   if (permissions.loaded && !permissions.has("alerts:read")) {
@@ -256,6 +281,20 @@ export function ContactPointPage() {
       <Page title={t("alerting.tab.contactPoints")}>
         <ContactCrumbs name={null} />
         <AlertingForbidden />
+      </Page>
+    );
+  }
+  // What was read once stays when reading it again fails: someone is typing in it.
+  const failure = pageFailure(points);
+  if (failure !== null) {
+    return (
+      <Page title={t("alerting.tab.contactPoints")}>
+        <ContactCrumbs name={null} />
+        <AlertingLoadFailed
+          title={t("alerting.contactPage.loadFailed")}
+          error={failure.error}
+          onRetry={failure.retry}
+        />
       </Page>
     );
   }
@@ -269,25 +308,19 @@ export function ContactPointPage() {
       </Page>
     );
   }
-  if (points.isError || point === undefined) {
+  if (point === undefined) {
     return (
       <Page title={t("alerting.tab.contactPoints")}>
         <ContactCrumbs name={null} />
         <EmptyState
           icon="alert"
-          title={t(
-            points.isError ? "alerting.contactPage.loadFailed" : "alerting.contactPage.gone",
-          )}
-          action={
-            points.isError
-              ? { label: t("common.retry"), onClick: () => void points.refetch() }
-              : {
-                  label: t("alerting.contactPage.toList"),
-                  link: (look) => <Link to="/alerting/contact-points" {...look} />,
-                }
-          }
+          title={t("alerting.contactPage.gone")}
+          action={{
+            label: t("alerting.contactPage.toList"),
+            link: (look) => <Link to="/alerting/contact-points" {...look} />,
+          }}
         >
-          {points.isError ? alertingErrorText(t, points.error) : t("alerting.contactPage.goneText")}
+          {t("alerting.contactPage.goneText")}
         </EmptyState>
       </Page>
     );
@@ -315,7 +348,13 @@ function ContactCrumbs({ name }: { name: string | null }) {
  * the mistake at its field; leaving with changes asks first. Without `alerts:contacts` the same
  * page shows what the list shows, without the bar.
  */
-function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: ContactKind }) {
+function ContactPointFrame({
+  point: read,
+  kind,
+}: {
+  point: ContactPoint | null;
+  kind: ContactKind;
+}) {
   const { t, language: uiLanguage } = useI18n();
   const ids = useId();
   const navigate = useNavigate();
@@ -324,12 +363,29 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
   const time = useAlertTime();
   const { orgId, canContacts, permissions, status } = useAlerting();
   const mailConfigured = status?.mailConfigured ?? true;
+  const [problem, setProblem] = useState<Problem | null>(null);
+  // The Jira form keeps what is typed for its labels itself: another version starts it anew.
+  const [taken, setTaken] = useState(0);
+  const form = useStoredForm<ContactPoint, Draft>({
+    read: read ?? undefined,
+    first: draftOf(read, kind),
+    fieldsOf: (stored) => draftOf(stored, stored.kind),
+    changed: (from, to) => changedParts(from, to).length > 0,
+    unseen: replacesSecret,
+    onTake: () => {
+      setProblem(null);
+      setTaken((count) => count + 1);
+    },
+    keep: keepDraft,
+  });
+  const { stored, initial, draft, setDraft, conflict } = form;
+  // One made here while something more was typed: this page goes on as its page.
+  const made = read === null ? stored?.id : undefined;
+  const points = useQuery({ ...contactPointsQuery(orgId), enabled: made !== undefined });
+  const latest = read ?? points.data?.find((each) => each.id === made);
+  const point = latest ?? stored ?? null;
   const title = point?.name ?? t("alerting.contact.newTitle");
   useDocumentTitle(point === null ? "alerting.contact.newTitle" : "alerting.tab.contactPoints");
-  const [initial, setInitial] = useState(() => draftOf(point, kind));
-  const [draft, setDraft] = useState(initial);
-  const [version, setVersion] = useState(point?.version ?? 0);
-  const [problem, setProblem] = useState<Problem | null>(null);
   const [tested, setTested] = useState<{ result: TestResult | null; text: string } | null>(null);
   const [offer, setOffer] = useState<CertificateOffer | null>(null);
   const [trusting, setTrusting] = useState(false);
@@ -347,40 +403,48 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
 
   const save = useMutation({
     gcTime: 0,
-    mutationFn: async () => {
-      const input = inputOf(draft);
+    mutationFn: async ({ sent, over }: { sent: Draft; over: number }) => {
+      const input = inputOf(sent);
       if (point === null) return createContactPoint(orgId, input);
       return {
-        point: await updateContactPoint(orgId, point.id, { ...input, version }),
+        point: await updateContactPoint(orgId, point.id, { ...input, version: over }),
         secret: null,
       };
     },
-    onSuccess: async (answer) => {
+    onSuccess: async (answer, { sent }) => {
+      // Made here with nothing typed since: on to its page, no change is lost on the way.
+      // Otherwise the form stays, from now on as that contact point's.
+      const goesOn = read === null && sameValue(sent, draft);
+      if (!goesOn) form.onSaved(answer.point, sent);
       showToast({ message: t("alerting.contact.saved", { name: answer.point.name }) });
-      await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
-      if (point === null) {
-        // Saved: nothing is lost on the way to the new contact point's page.
+      if (answer.secret !== null) {
+        setSecret({
+          name: answer.point.name,
+          secret: answer.secret,
+          ...(goesOn ? { openAfter: answer.point.id } : {}),
+        });
+      }
+      if (goesOn) {
         leave.release();
-        if (answer.secret !== null) {
-          setSecret({ name: answer.point.name, secret: answer.secret, openAfter: answer.point.id });
-        } else {
+        if (answer.secret === null) {
           void navigate({
             to: "/alerting/contact-points/$contactPointId",
             params: { contactPointId: answer.point.id },
             replace: true,
           });
         }
-        return;
       }
-      const next = draftOf(answer.point, answer.point.kind);
-      setInitial(next);
-      setDraft(next);
-      setVersion(answer.point.version);
+      await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
     },
-    onError: (error) => setProblem(problemOf(t, error)),
+    onError: (error) => {
+      const newer = isApiError(error, "version_conflict") ? parseContactPoint(error.current) : null;
+      if (newer === null) setProblem(problemOf(t, error));
+      else form.setConflict(newer);
+    },
   });
   // A test sends what the form holds, saved or not (D14); a secret left empty is the stored one.
   const test = useMutation({
+    gcTime: 0,
     mutationFn: () => testContactPointForm(orgId, inputOf(draft), point?.id),
     onMutate: () => setOffer(null),
     onSuccess: (result) => {
@@ -402,6 +466,15 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
     onError: (error) => showToast({ message: alertingErrorText(t, error), error: true }),
   });
 
+  // Renewing the secret raises the version, and someone else may have saved: what is read again
+  // comes in here, never over what is typed. Not while a save runs, whose own version it may be.
+  if (!save.isPending && !rotate.isPending) form.follow(latest);
+
+  /** Sends the test; the form lets go of what was sent once it is done. */
+  function sendTest() {
+    test.mutate(undefined, { onSettled: () => test.reset() });
+  }
+
   function runTest() {
     if (test.isPending) return;
     const found = checkDraft(t, draft, point === null);
@@ -410,11 +483,12 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
       return;
     }
     if (draft.kind === "jira") setConfirmTest(true);
-    else test.mutate();
+    else sendTest();
   }
 
-  function submit() {
-    if (save.isPending) return;
+  /** Saves over version `over`: the one the form was started from, or a conflict's. */
+  function submit(over: number) {
+    if (save.isPending || rotate.isPending) return;
     const found = checkDraft(t, draft, point === null);
     if (found !== null) {
       setProblem(found);
@@ -422,7 +496,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
       return;
     }
     setProblem(null);
-    save.mutate();
+    save.mutate({ sent: draft, over }, { onSettled: () => save.reset() });
   }
 
   const errorAt = (field: Problem["field"]) =>
@@ -471,6 +545,35 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
     >
       <ContactCrumbs name={point?.name ?? t("alerting.contact.newTitle")} />
       <div className="contact-editor">
+        {conflict === null ? null : (
+          <Notice
+            tone="danger"
+            role="alert"
+            actions={
+              <>
+                <Button
+                  size="small"
+                  onClick={() => {
+                    form.startOver(conflict);
+                    save.reset();
+                  }}
+                >
+                  {t("alerting.editor.conflictLoad")}
+                </Button>
+                <Button
+                  variant="danger"
+                  size="small"
+                  loading={save.isPending}
+                  onClick={() => submit(conflict.version)}
+                >
+                  {t("alerting.editor.conflictOverwrite")}
+                </Button>
+              </>
+            }
+          >
+            {t("alerting.contactPage.conflict")}
+          </Notice>
+        )}
         <Card padded>
           <div className="contact-editor__fields">
             <Field
@@ -533,6 +636,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
               </Field>
             ) : draft.kind === "jira" ? (
               <LazyPiece
+                key={taken}
                 source={JIRA_FORM}
                 props={{
                   orgId,
@@ -777,14 +881,14 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
         placement="form"
         changes={changes.map((part) => t(PART_LABELS[part]))}
         always={point === null}
-        saving={save.isPending}
-        onSave={submit}
+        // A renewed secret raises the version: saved once that is read.
+        saving={save.isPending || rotate.isPending}
+        onSave={() => submit(stored?.version ?? 0)}
         onDiscard={
-          point === null
+          stored === undefined
             ? undefined
             : () => {
-                setDraft(initial);
-                setProblem(null);
+                form.startOver(conflict ?? stored);
                 save.reset();
               }
         }
@@ -796,7 +900,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
         confirmLabel={t("alerting.jira.testConfirm")}
         onConfirm={() => {
           setConfirmTest(false);
-          test.mutate();
+          sendTest();
         }}
         onCancel={() => setConfirmTest(false)}
       >

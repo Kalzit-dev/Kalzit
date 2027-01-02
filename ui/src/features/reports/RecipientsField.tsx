@@ -92,11 +92,12 @@ export function RecipientsField({
   const namesKnown = !canList || !members.isPending;
   const membersFailed = members.isError && members.data === undefined;
 
+  /** Of two people with one name the one who is not on the list yet. */
   function memberFor(value: string) {
     const needle = value.trim().toLowerCase();
-    return open.find(
-      (member) => member.email.toLowerCase() === needle || member.name.toLowerCase() === needle,
-    );
+    const called = ({ email, name }: { email: string; name: string }) =>
+      email.toLowerCase() === needle || name.toLowerCase() === needle;
+    return open.find(called) ?? everyone.find(called);
   }
 
   /** The people and addresses in a text: a member's name stays whole, also one with a comma. */
@@ -131,17 +132,23 @@ export function RecipientsField({
     const refused: string[] = [];
     let held = false;
     let reason: string | undefined;
-    const taken = new Set(chosen);
+    // The people on the list by their address too: none comes in again as an outside one.
+    const taken = new Set([
+      ...chosen,
+      ...recipients.flatMap(({ email }) => (email ? [email.toLowerCase()] : [])),
+    ]);
+    // Their names, for whoever may not list the members or while the list is on its way.
+    const named = new Set(recipients.flatMap(({ name }) => (name ? [name.toLowerCase()] : [])));
     for (const value of texts.flatMap((entry) => valuesIn(entry))) {
       const member = memberFor(value);
       const address = value.toLowerCase();
       const outside = status === undefined || status.allowExternalRecipients;
       const problem =
         member !== undefined
-          ? taken.has(member.userId)
+          ? taken.has(member.userId) || taken.has(member.email.toLowerCase())
             ? t("reports.reason.recipient_duplicate")
             : undefined
-          : taken.has(address)
+          : taken.has(address) || named.has(address)
             ? t("reports.reason.recipient_duplicate")
             : looksLikeEmail(value) && outside
               ? undefined

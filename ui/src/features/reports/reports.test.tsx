@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
@@ -29,8 +29,9 @@ import { keepDraft } from "./reportPage";
 import { FAKE_REPORTS_ON, fakeReport, fakeRun } from "./test/fakeReports";
 
 // A page view keeps a report's unsaved changes in memory until the person leaves it; a test ends
-// without leaving, so the next one starts without them.
-afterEach(() => {
+// without leaving, so the next one starts without them. Not after each test: the page is still there
+// then, and a change it has yet to store would be stored again while it goes.
+beforeEach(() => {
   for (const id of ["new", "r1", "r2", "r3"]) keepDraft(id, null);
 });
 
@@ -72,7 +73,7 @@ describe("report editor logic", () => {
       format: "both",
     });
     expect(validateDraft(draft, 20)).toEqual({});
-    expect(inputOf(draft, new Set(["lager"]), 3)).toEqual({
+    expect(inputOf(draft, new Map([["lager", []]]), 3)).toEqual({
       name: "Wochenbericht Vertrieb",
       description: "",
       dashboardId: "d1",
@@ -151,7 +152,7 @@ describe("report editor logic", () => {
       range: "now-7d|now",
       variables: { region: "nord", lager: "a, b" },
     });
-    expect(inputOf(draft, new Set(["lager"])).recipients).toEqual([
+    expect(inputOf(draft, new Map([["lager", []]])).recipients).toEqual([
       { userId: "u2" },
       { email: "einkauf@spedition-krause.test" },
     ]);
@@ -662,6 +663,85 @@ describe("Reports pages", () => {
     await user.type(add, "b@krause.test, c@krause.test{Enter}");
     expect(screen.getByRole("button", { name: "Remove b@krause.test" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Remove c@krause.test" })).toBeTruthy();
+  });
+
+  describe("someone who is on the list already", () => {
+    const outside = (s: ReturnType<typeof installFakeServer>) => {
+      addSales(s);
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, allowExternalRecipients: true };
+    };
+    const chips = () => screen.queryAllByRole("button", { name: /^Remove / });
+    const twice = t("reports.reason.recipient_duplicate");
+
+    it.each(["Grace Hopper", "gRACE hopper", "grace@example.com", "GRACE@Example.com"])(
+      "is not added again as %s, and the field says why",
+      async (again) => {
+        const { user } = open("/reports/new", "editor", outside);
+        const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+        await waitFor(() => expect(document.querySelectorAll("datalist option")).toHaveLength(3));
+        await user.type(add, "Grace Hopper{Enter}");
+        expect(chips()).toHaveLength(1);
+        await user.type(add, `${again}{Enter}`);
+        expect(screen.getByText(twice)).toBeTruthy();
+        expect(chips()).toHaveLength(1);
+        expect(add.value).toBe(again);
+      },
+    );
+
+    it("is not added by name beside their own address", async () => {
+      const { user } = open("/reports/r1", "editor", (s) => {
+        outside(s);
+        // Entered as an outside address before the person joined.
+        s.areas.reports.reports = [
+          fakeReport("r1", { recipients: [{ email: "grace@example.com", external: true }] }),
+        ];
+      });
+      const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+      await waitFor(() => expect(document.querySelectorAll("datalist option")).toHaveLength(3));
+      await user.type(add, "Grace Hopper{Enter}");
+      expect(screen.getByText(twice)).toBeTruthy();
+      expect(chips()).toHaveLength(1);
+    });
+
+    it("is known by name to someone who may not list the members", async () => {
+      const { user } = open(
+        "/reports/r1",
+        "tester",
+        (s) => {
+          outside(s);
+          s.areas.reports.reports = [
+            fakeReport("r1", {
+              recipients: [{ userId: "u2", email: "", name: "Grace Hopper", external: false }],
+            }),
+          ];
+        },
+        {
+          rolePermissions: {
+            tester: (BUILT_IN_ROLE_PERMISSIONS.editor ?? []).filter((p) => p !== "users:read"),
+          },
+        },
+      );
+      const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+      await user.type(add, "grace hopper{Enter}");
+      expect(screen.getByText(twice)).toBeTruthy();
+      expect(chips()).toHaveLength(1);
+    });
+
+    it("leaves room for another person with the same name", async () => {
+      const { user } = open("/reports/new", "editor", (s) => {
+        outside(s);
+        const other = fakeAdmin(s).members.find((member) => member.userId === "u1");
+        if (other !== undefined) other.name = "Grace Hopper";
+      });
+      const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+      await waitFor(() => expect(document.querySelectorAll("datalist option")).toHaveLength(3));
+      await user.type(add, "Grace Hopper{Enter}");
+      await user.type(add, "Grace Hopper{Enter}");
+      expect(chips()).toHaveLength(2);
+      await user.type(add, "Grace Hopper{Enter}");
+      expect(screen.getByText(twice)).toBeTruthy();
+      expect(chips()).toHaveLength(2);
+    });
   });
 
   it("leaves a name with a comma whole until the members are loaded", async () => {

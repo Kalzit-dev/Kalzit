@@ -240,6 +240,7 @@
   "reports.editor.more": "Mehr",
   "reports.editor.sendNotRunning": "Ein pausierter oder ausgesetzter Bericht wird nicht gesendet.",
   "reports.editor.conflict": "Jemand hat den Bericht inzwischen geändert. Deine Änderungen sind noch hier. Lade den gespeicherten Stand, um sie zu vergleichen.",
+  "reports.editor.needsDashboard": "Die Werte der Variablen lassen sich erst speichern, wenn das Dashboard geladen ist.",
   "reports.editor.missingOne": "Eine Angabe fehlt noch.",
   "reports.editor.missingMany": "{count} Angaben fehlen noch.",
   "reports.editor.general": "Allgemein",

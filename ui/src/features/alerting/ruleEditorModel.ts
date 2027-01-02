@@ -1,7 +1,7 @@
 import type { MessageKey } from "../../i18n/i18n";
 import type { Condition, FieldFunction, FrameFunction } from "./api";
 import { isRange } from "./api";
-import type { RuleDraft } from "./ruleModel";
+import { conditionOf, type RuleDraft, reduceOf } from "./ruleModel";
 
 /**
  * The parts of the rebuilt rule editor (board Redesign089, frames 12 and 13) that are worked out
@@ -88,6 +88,28 @@ export function changedRuleParts(initial: RuleDraft, draft: RuleDraft): RulePart
     return JSON.stringify(a) === JSON.stringify(b);
   };
   return RULE_PARTS.filter((part) => !PART_FIELDS[part].every(same));
+}
+
+/** Whether an answer to `asked` is one to the query of `draft`: the same source, query and steps. */
+export function sameQuery(asked: RuleDraft, draft: RuleDraft): boolean {
+  const of = (one: RuleDraft) => JSON.stringify([one.datasourceId, one.query, one.steps]);
+  return of(asked) === of(draft);
+}
+
+/**
+ * Whether the values of an answer to `asked` are those `draft` is about: its query, its range and
+ * what the result is reduced to. A condition only judges them.
+ */
+export function sameValues(asked: RuleDraft, draft: RuleDraft): boolean {
+  const of = (one: RuleDraft) => JSON.stringify([one.variables, one.rangeSecs, reduceOf(one)]);
+  return sameQuery(asked, draft) && of(asked) === of(draft);
+}
+
+/** Whether evaluating `draft` could give another result than `asked` gave: names and ways do not. */
+export function evaluatesAlike(asked: RuleDraft, draft: RuleDraft): boolean {
+  const of = (one: RuleDraft) =>
+    JSON.stringify([conditionOf(one), one.forSecs, one.noDataState, one.errorState]);
+  return sameValues(asked, draft) && of(asked) === of(draft);
 }
 
 /** A function in words with its technical name behind it (D11): "Mittelwert (mean)". */

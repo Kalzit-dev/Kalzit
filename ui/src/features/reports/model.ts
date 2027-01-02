@@ -151,26 +151,74 @@ export function scheduleOf(draft: ReportDraft): Schedule {
   }
 }
 
+/** The values a draft started from, as the server stores them. */
+export type StoredValues = Pick<Report, "dashboardId" | "variables">;
+
+/** Whether the text of variable `name` still says what is stored for it. */
+function untouched(draft: ReportDraft, name: string, stored: StoredValues | undefined): boolean {
+  return (
+    stored !== undefined &&
+    stored.dashboardId === draft.dashboardId &&
+    Object.hasOwn(stored.variables, name) &&
+    variableText(stored.variables[name]) === draft.variables[name]
+  );
+}
+
 /**
- * The request body of a draft. `multi` names the dashboard's variables that take several values:
- * theirs are sent as a list, split at commas.
+ * Whether the draft has values typed by hand, which only the dashboard can read: it knows which
+ * variables take several.
+ */
+export function needsDashboard(draft: ReportDraft, stored: StoredValues | undefined): boolean {
+  return Object.entries(draft.variables).some(
+    ([name, text]) => text.trim() !== "" && !untouched(draft, name, stored),
+  );
+}
+
+/** Values typed one after the other with commas; a `known` value with a comma in it stays whole. */
+function splitValues(text: string, known: readonly string[]): string[] {
+  const whole = known.filter((value) => value.includes(",")).sort((a, b) => b.length - a.length);
+  const values: string[] = [];
+  let rest = text.trim();
+  while (rest !== "") {
+    const start = rest;
+    const match = whole.find(
+      (value) => start.startsWith(value) && /^\s*(,|$)/.test(start.slice(value.length)),
+    );
+    const comma = rest.indexOf(",", match?.length ?? 0);
+    const end = comma === -1 ? rest.length : comma;
+    const value = match ?? rest.slice(0, end).trim();
+    if (value !== "") values.push(value);
+    rest = rest.slice(end + 1).trim();
+  }
+  return values;
+}
+
+/**
+ * The request body of a draft. `multi` names the dashboard's variables that take several values,
+ * with their choices: theirs are sent as a list, split at commas. A variable nobody changed is
+ * sent as it is `stored`, whatever its text looks like.
  */
 export function inputOf(
   draft: ReportDraft,
-  multi: ReadonlySet<string> = new Set(),
+  multi: ReadonlyMap<string, readonly string[]> = new Map(),
   version?: number,
+  stored?: StoredValues,
 ): ReportInput {
   const [from, to] = draft.range.split("|");
   const variables: Record<string, unknown> = {};
   for (const [name, text] of Object.entries(draft.variables)) {
+    const before = stored?.variables[name];
+    if (untouched(draft, name, stored)) {
+      variables[name] = before;
+      continue;
+    }
     const value = text.trim();
     if (value === "") continue;
-    variables[name] = multi.has(name)
-      ? value
-          .split(",")
-          .map((part) => part.trim())
-          .filter((part) => part !== "")
-      : value;
+    const choices = multi.get(name);
+    variables[name] =
+      choices === undefined
+        ? value
+        : splitValues(value, [...choices, ...(Array.isArray(before) ? before.map(String) : [])]);
   }
   const recipients = draft.recipients.map(recipientInput);
   return {
