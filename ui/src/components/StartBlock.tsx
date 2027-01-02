@@ -81,6 +81,7 @@ export function StartBlock({
       className={className === undefined ? "start-block" : `start-block ${className}`}
       aria-labelledby={titleId}
       aria-busy={state?.kind === "loading" || undefined}
+      data-layout-fill="as high as its place in the grid"
       {...rest}
     >
       <div className="start-block__head">

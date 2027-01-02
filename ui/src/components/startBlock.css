@@ -83,6 +83,13 @@
     overflow-y: auto;
   }
 
+  /* The way on is a control here, not a word in a text: 44 px high on touch. */
+  .start-block__state > .link-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+  }
+
   /* The placeholder only stands for the content: in a small block its last bar is cut. */
   .start-block[aria-busy="true"] .start-block__state {
     overflow: clip;

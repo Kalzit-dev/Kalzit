@@ -20,6 +20,8 @@ describe("StartBlock", () => {
     expect(within(block()).getByText("today")).toBeTruthy();
     expect(within(block()).getByText("Content")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+    // Its height is its place's, whatever it holds (the glitch rule `pane-too-tall`).
+    expect(block().hasAttribute("data-layout-fill")).toBe(true);
   });
 
   it("opens its menu, named after the block", async () => {
