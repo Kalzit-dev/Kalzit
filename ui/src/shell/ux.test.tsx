@@ -1,11 +1,14 @@
 import { defaultKeymap } from "@codemirror/commands";
 import { EditorView, keymap } from "@codemirror/view";
+import { onlineManager } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Toaster } from "../components/Toaster";
+import { FAKE_STATUS_ON } from "../features/alerting/test/fakeAlerting";
 import { emptyModel } from "../features/dashboards/model";
 import { addDashboard, addFolder } from "../features/dashboards/test/fakeDashboards";
+import { FAKE_REPORTS_ON } from "../features/reports/test/fakeReports";
 import { getLanguage, LANGUAGE_STORAGE_KEY } from "../i18n/i18n";
 import { choiceFor, LOCAL_CHOICE_KEY, recordChoice } from "../lib/localChoice";
 import { SEARCH_DELAY_MS } from "../lib/searchDelay";
@@ -79,6 +82,44 @@ describe("fuzzy matching", () => {
 });
 
 describe("command palette", () => {
+  it("runs what was typed when Enter comes right after the last key (SHELL-12)", async () => {
+    const { input, location } = await openPalette("/dashboards/d-stock");
+    fireEvent.change(input, { target: { value: "Data sources" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(location().pathname).toBe("/data-sources"));
+  });
+
+  it("finds the pages shown by data of their area: Alerting and Reports (SHELL-21)", async () => {
+    const server = setup("admin");
+    server.areas.alerting.status = { ...FAKE_STATUS_ON };
+    server.areas.reports.status = { ...FAKE_REPORTS_ON };
+    renderApp("/");
+    const nav = await screen.findByRole("navigation", { name: "Main navigation" });
+    await within(nav).findByRole("link", { name: /^Alerting/ });
+    await within(nav).findByRole("link", { name: "Reports" });
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    const dialog = await screen.findByRole("dialog", { name: "Command palette" });
+    expect(options(dialog)).toEqual(expect.arrayContaining(["Alerting", "Reports"]));
+  });
+
+  it("says that the server cannot be reached, not that nothing was found (SHELL-3)", async () => {
+    const { dialog, input } = await openPalette();
+    const fetched = globalThis.fetch;
+    vi.stubGlobal("fetch", (address: RequestInfo | URL, init?: RequestInit) =>
+      String(address).includes("/search")
+        ? Promise.reject(new TypeError("Failed to fetch"))
+        : fetched(address, init),
+    );
+    act(() => onlineManager.setOnline(false));
+    fireEvent.change(input, { target: { value: "Wasserwerk" } });
+    await waitFor(() =>
+      expect(dialog.querySelector(".palette__status")?.textContent).toMatch(
+        /^The server cannot be reached/,
+      ),
+    );
+    act(() => onlineManager.setOnline(true));
+  });
+
   it("opens with Ctrl+K as a combobox, lists actions and pages, and closes with Escape", async () => {
     const { dialog, input } = await openPalette();
     expect(document.activeElement).toBe(input);

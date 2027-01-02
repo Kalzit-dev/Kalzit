@@ -1,6 +1,9 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isRecord, request } from "../api/client";
+import { useI18n } from "../i18n/i18n";
+import { showErrorToast } from "../lib/toasts";
 import { HOME_KEY } from "../shell/homeApi";
+import { apiErrorText } from "../shell/shellErrors";
 import { useCurrentOrg, useOrgPermissions } from "./useOrg";
 
 /*
@@ -129,7 +132,10 @@ const SCOPED_KEYS = ["folders", "dashboards", HOME_KEY];
 export function useChooseTeam() {
   const org = useCurrentOrg();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
   return useMutation({
+    // The menu is closed by then, and the team shown is still the one before.
+    onError: (error) => showErrorToast(apiErrorText(t, error)),
     mutationFn: (teamId: string | null) => setTeamContext(org?.id ?? "", teamId),
     onSuccess: async (stored) => {
       queryClient.setQueryData(teamContextQuery(org?.id ?? "").queryKey, stored);

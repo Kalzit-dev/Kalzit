@@ -180,7 +180,10 @@ export function ReportsPage() {
       <ReportList
         load={{
           pending: reports.isPending && readable,
-          error: reports.isError ? reportErrorText(t, reports.error) : null,
+          error:
+            reports.isError && reports.data === undefined
+              ? reportErrorText(t, reports.error)
+              : null,
           retry: () => void reports.refetch(),
         }}
         total={onDashboard.length}

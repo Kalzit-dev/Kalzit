@@ -7,8 +7,9 @@ import { Icon, type IconName } from "../components/Icon";
 import { type ComboboxGroup, type ComboboxOption, useCombobox } from "../components/useCombobox";
 import { ADMIN_PAGES } from "../features/admin/sections";
 import { ANALYSES_KEY, fetchAnalyses } from "../features/analyses/api";
-import { NAV_ITEMS } from "../features/nav";
+import { NAV_ITEMS, seesEntry, useNavGrants } from "../features/nav";
 import { LANGUAGES, type MessageKey, useI18n } from "../i18n/i18n";
+import { isComposingKey } from "../lib/ime";
 import { useEscapeLayer } from "../lib/layers";
 import { SEARCH_DELAY_MS } from "../lib/searchDelay";
 import { showErrorToast } from "../lib/toasts";
@@ -104,6 +105,7 @@ export function CommandPalette({
   const { t, language } = useI18n();
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
+  const grants = useNavGrants();
   const navigate = useNavigate();
   const theme = useTheme();
   const narrow = usePhone();
@@ -111,6 +113,8 @@ export function CommandPalette({
   const titleId = useId();
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
+  // Enter pressed before the list fits what was typed: its first entry runs once it does.
+  const [entering, setEntering] = useState(false);
   const { me } = appRoute.useRouteContext();
   const change = usePreferenceChange(me.id, {
     onFailed: (error) => showErrorToast(apiErrorText(t, error)),
@@ -162,7 +166,7 @@ export function CommandPalette({
   // Pages the user may open: the navigation (Konto among it) and the administration's sections.
   const pages: PaletteItem[] = [];
   for (const item of NAV_ITEMS) {
-    if (item.visible?.(permissions) ?? true) {
+    if (seesEntry(item, permissions, grants)) {
       pages.push({
         key: `page:${item.to}`,
         label: t(item.label),
@@ -365,6 +369,9 @@ export function CommandPalette({
     groups = [{ key: "results", options: more ? [...options, next] : options }];
   }
   const entries = groups.flatMap((group) => group.options);
+  const typed = text.trim();
+  const searching = query !== "" && results.isFetching && results.data === undefined;
+  const behind = typed !== query;
   // A moved mark stays with its entry while late results come in, and goes back with typing.
   const combobox = useCombobox<PaletteOption>({
     groups,
@@ -389,9 +396,34 @@ export function CommandPalette({
     list?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
   }, [current, combobox.listId]);
 
+  const settled = !behind && !searching && !(query !== "" && analyses.isLoading);
+  const enter = useEffectEvent(() => {
+    setEntering(false);
+    if (combobox.active !== undefined) {
+      combobox.choose(combobox.active);
+    }
+  });
+  useEffect(() => {
+    if (entering && settled) {
+      enter();
+    }
+  }, [entering, settled]);
+
   // What this field adds to the keys of a combobox.
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (isComposingKey(event)) {
+      return;
+    }
     switch (event.key) {
+      case "Enter":
+        // The list is not the answer to what was typed yet: asked at once, and its first entry
+        // runs when it is. An entry somebody moved to runs as it stands.
+        if (behind || (!settled && current <= 0)) {
+          event.preventDefault();
+          setQuery(typed);
+          setEntering(true);
+        }
+        break;
       case "ArrowDown":
       case "ArrowUp":
         // With nothing to move through the caret stays where it is.
@@ -417,9 +449,8 @@ export function CommandPalette({
     }
   }
 
-  const searching = query !== "" && results.isFetching && results.data === undefined;
   let status = "";
-  if (text.trim() !== "" && text.trim() !== query) {
+  if (typed !== "" && behind) {
     status = "";
   } else if (searching) {
     status = t("shell.palette.searching");
@@ -493,6 +524,7 @@ export function CommandPalette({
           value={text}
           onValueChange={(value) => {
             setText(value);
+            setEntering(false);
             combobox.rest();
           }}
           onKeyDown={onKeyDown}

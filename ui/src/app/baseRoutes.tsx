@@ -9,8 +9,8 @@ import {
   Outlet,
   redirect,
 } from "@tanstack/react-router";
-import { keepDraftsOf, meQuery, setupStatusQuery, signInProvidersIn } from "../api/auth";
-import { isApiError } from "../api/client";
+import { keepDraftsOf, type Me, meQuery, setupStatusQuery, signInProvidersIn } from "../api/auth";
+import { type ErrorCode, isApiError } from "../api/client";
 import { brandingIn } from "../appearance/api";
 import { ownPageIn } from "../auth/ownPageApi";
 import { safeRedirect } from "../auth/redirect";
@@ -104,6 +104,30 @@ function currentUser(queryClient: QueryClient, preload: boolean) {
   return preload
     ? queryClient.ensureQueryData(meQuery)
     : queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+}
+
+/** Failures that say nothing about the session: no connection, or a server that is starting. */
+const OUTAGE: readonly ErrorCode[] = ["network", "internal", "busy"];
+
+/**
+ * `currentUser` for a page of the app. While the server cannot answer, the person signed in until
+ * now stays so: the app keeps its frame and the page says itself what did not load. The server
+ * checks every request of that page anyway, and a 401 still leads to the sign-in page.
+ */
+async function signedInUser(queryClient: QueryClient, preload: boolean): Promise<Me | null> {
+  const known = queryClient.getQueryData(meQuery.queryKey);
+  if (preload || known === undefined || known === null) {
+    return currentUser(queryClient, preload);
+  }
+  try {
+    // Not tried again: with the account known there is nothing to wait for.
+    return await queryClient.fetchQuery({ ...meQuery, staleTime: 0, retry: false });
+  } catch (error) {
+    if (isApiError(error) && OUTAGE.includes(error.code)) {
+      return known;
+    }
+    throw error;
+  }
 }
 
 /** The address each client's session was last checked for. */
@@ -380,7 +404,7 @@ export const appRoute = createRoute({
     // Someone was signed in here until now: the sign-in page says that the session ended, also
     // when this check hears of it before one of the other requests does (app.tsx).
     const expired = context.queryClient.getQueryData(meQuery.queryKey) ? true : undefined;
-    const me = await currentUser(context.queryClient, preload);
+    const me = await signedInUser(context.queryClient, preload);
     if (me === null) {
       const back = safeRedirect(location.href);
       throw redirect({

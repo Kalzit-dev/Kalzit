@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, type Ref, useEffect, useState } from "react";
 import { Button, LinkButton } from "../components/Button";
 import { Icon, type IconName } from "../components/Icon";
+import { useNavGrants } from "../features/nav";
 import { useI18n } from "../i18n/i18n";
 import { withBase } from "../lib/basePath";
 import { writeClipboard } from "../lib/clipboard";
@@ -81,7 +82,8 @@ function AppLink({ path, children }: { path: string; children: ReactNode }) {
   const permissions = useOrgPermissions();
   const org = useCurrentOrg();
   const navigate = useNavigate();
-  const access = appLinkAccess(path, permissions, org?.id);
+  const grants = useNavGrants();
+  const access = appLinkAccess(path, permissions, org?.id, grants);
   if (!access.allowed) {
     return (
       <span className="hb-app hb-app--closed">

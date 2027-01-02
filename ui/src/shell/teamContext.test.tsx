@@ -53,6 +53,18 @@ describe("team context in the workspace card", () => {
     expect(server.areas.dashboards.teamId).toBe("t-sales");
   });
 
+  it("says so when the server refuses the switch (SHELL-22)", async () => {
+    const server = setup([OPS, SALES], "editor");
+    const { user } = renderApp("/");
+    await user.click(
+      await screen.findByRole("button", { name: "Organization MouseWerk Operations" }),
+    );
+    server.failNext("/api/orgs/o1/team-context", 500, "internal", "PUT");
+    await user.click(await screen.findByRole("menuitemradio", { name: "Sales" }));
+    expect(await screen.findByText(/^Something went wrong on the server/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Organization MouseWerk Operations" })).toBeTruthy();
+  });
+
   it("offers all areas next to the only team", async () => {
     const server = setup([OPS], "viewer");
     const { user } = renderApp("/");
