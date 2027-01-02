@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { t } from "../support/i18n";
 import { fillQuery, startEditing } from "../support/ui";
-import { keep, measure, type Ready } from "./probe";
+import { keep, measure, PROFILE, type Ready } from "./probe";
 import { readSeed } from "./seed";
 import { open, rest } from "./stage";
 
@@ -9,11 +9,18 @@ import { open, rest } from "./stage";
  * The few interactions a person makes most, each a fixed number of times on one page, at 4x
  * processor slowdown (SNAPPY_PROFILE=1280-4x) and in milliseconds of the reference machine: a
  * fixed script is timed next to each, as in budget.spec.ts. The number that counts is the median
- * of the rounds. It only reports; with SNAPPY_GUARD=1 a number over its limit fails. The limits
- * and the noise behind them are in docs/quality/performance/snappy-092.md.
+ * of the rounds. It only reports; with SNAPPY_GUARD=1 a number over its limit fails, and the run
+ * then has to be `1280-4x`. The probe sees changes of the document only: what is drawn on a canvas
+ * or inside an SVG is not in the numbers. The limits and the noise behind them are in
+ * docs/quality/performance/snappy-092.md.
  */
 const ROUNDS = 9;
 const REFERENCE_MS = 140;
+/** As in budget.spec.ts: a calibration this much slower is no measurement. */
+const MAX_SLOWDOWN = 3;
+/** A panel that shows why it has no data: it must not count as drawn. */
+const PANEL_ERROR =
+  '.panel-card .panel-error, .panel-card [role="alert"], .panel-card .panel-state__title';
 
 const LIMITS: Record<string, number> = {
   "Open the account menu": 40,
@@ -21,7 +28,7 @@ const LIMITS: Record<string, number> = {
   "Change to a list of 300": 190,
   "Change to the alert rules": 750,
   "Refresh 20 panels: first answer": 180,
-  "Choose a time range: 20 panels drawn": 750,
+  "Choose a time range: 20 panels updated": 750,
   "Open a panel's menu in edit mode": 100,
   "A key in the query editor": 40,
 };
@@ -57,9 +64,18 @@ async function guard(page: Page, step: Step): Promise<void> {
   // Two rounds first that do not count: code and data of the first time are not the subject here.
   for (let round = -2; round < ROUNDS; round++) {
     const speed = Math.min(await calibrate(page), await calibrate(page));
+    expect(
+      speed / REFERENCE_MS,
+      `${step.name}: the calibration took ${speed.toFixed(0)} ms: the runner is too slow or too busy to measure`,
+    ).toBeLessThanOrEqual(MAX_SLOWDOWN);
     const sample = await measure(page, step.name, step.ready(round), () => step.act(page, round), {
       event: step.event ?? "pointerdown",
     });
+    // What was awaited never came: the last small change before that must not count for it.
+    if (step.field === "final") {
+      expect(sample.ready, `${step.name}: what the step waits for did not come`).not.toBeNull();
+    }
+    await expect(page.locator(PANEL_ERROR), `${step.name}: a panel shows an error`).toHaveCount(0);
     await step.back?.(page);
     await rest(page);
     const time =
@@ -89,6 +105,9 @@ const link = (page: Page, path: string) =>
 const close = (page: Page) => page.keyboard.press("Escape");
 
 test("the interactions of every day answer in time", async ({ browser }) => {
+  if (process.env.SNAPPY_GUARD === "1") {
+    expect(PROFILE, "the limits are for SNAPPY_PROFILE=1280-4x").toBe("1280-4x");
+  }
   const seed = readSeed();
   const page = await open(browser, "/dashboards");
   await guard(page, {
@@ -139,7 +158,7 @@ test("the interactions of every day answer in time", async ({ browser }) => {
   });
   await page.locator(".time-picker__button").first().click();
   await guard(page, {
-    name: "Choose a time range: 20 panels drawn",
+    name: "Choose a time range: 20 panels updated",
     field: "final",
     ready: () => ({ gone: '[role="dialog"]:not(.shell__sidebar)' }),
     act: async (_page, round) => {
