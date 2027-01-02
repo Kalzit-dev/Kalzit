@@ -105,12 +105,25 @@ function teamParam(team: string | undefined, joiner: "?" | "&"): string {
   return team === undefined ? "" : `${joiner}team=${encodeURIComponent(team)}`;
 }
 
+/**
+ * All starred dashboards (at most 1,000). The server answers them by title, so a first page alone
+ * could lack the one starred last.
+ */
 export async function fetchStars(orgId: string, signal?: AbortSignal, team?: string) {
-  return parsePage(
-    await request("GET", orgPath(orgId, "stars") + teamParam(team, "?"), undefined, { signal }),
-    parseEntry,
-    "stars",
-  );
+  const path = `${orgPath(orgId, "stars")}?limit=200${teamParam(team, "&")}`;
+  const all: Page<DashboardEntry> = { items: [], nextCursor: null };
+  let cursor: string | null = null;
+  do {
+    const from: string = cursor === null ? "" : `&cursor=${encodeURIComponent(cursor)}`;
+    const page = parsePage(
+      await request("GET", path + from, undefined, { signal }),
+      parseEntry,
+      "stars",
+    );
+    all.items.push(...page.items);
+    cursor = page.nextCursor;
+  } while (cursor !== null);
+  return all;
 }
 
 export async function fetchRecents(orgId: string, signal?: AbortSignal, team?: string) {

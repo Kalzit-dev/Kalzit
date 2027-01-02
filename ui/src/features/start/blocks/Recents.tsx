@@ -8,7 +8,7 @@ import { useI18n } from "../../../i18n/i18n";
 import { useTeamContext } from "../../../org/teamContext";
 import { recentsQuery } from "../../../shell/homeApi";
 import { relativeTime } from "../../../shell/startData";
-import { type BlockProps, listState } from "./block";
+import { type BlockProps, useListState } from "./block";
 
 const toRecent: LinkLook = (look) => (
   <Link to="/dashboards" search={{ view: "recent" }} {...look} />
@@ -24,11 +24,9 @@ export function Recents({ orgId, title }: BlockProps) {
   const recents = useQuery({ ...recentsQuery(orgId, teams.scope), enabled: teams.settled });
   const format = new Intl.RelativeTimeFormat(language, { numeric: "auto", style: "short" });
   const now = Date.now();
+  const state = useListState(recents, { kind: "empty", text: t("start.recents.empty") });
   return (
-    <StartBlock
-      title={title}
-      state={listState(t, recents, { kind: "empty", text: t("start.recents.empty") })}
-    >
+    <StartBlock title={title} state={state}>
       <FitList link={toRecent}>
         {(recents.data?.items ?? []).map((item) => (
           <Row

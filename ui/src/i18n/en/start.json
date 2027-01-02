@@ -1,9 +1,12 @@
 {
   "start.hello": "Hello {name}",
+  "start.welcome": "Welcome to Kalzit, {name}",
   "start.lead": "{date} · {org}",
   "start.loadFailed": "Home could not be loaded.",
   "start.empty.title": "This view is empty",
   "start.empty.text": "There are no blocks in it.",
+  "start.notYet.title": "These blocks cannot be shown yet",
+  "start.notYet.text": "This version of Kalzit does not show the blocks of this view yet. They stay in it.",
   "start.nothingShared.title": "Nothing is shared with you yet",
   "start.nothingShared.text": "As soon as someone shares a dashboard or a folder with you, you find it here. The administrators of {org} can give you rights.",
   "start.unreadable.title": "This view cannot be shown",

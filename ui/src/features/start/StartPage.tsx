@@ -30,6 +30,7 @@ export function StartPage() {
   useDocumentTitle("home.title");
   const { me } = appRoute.useRouteContext();
   const org = useCurrentOrg();
+  const start = useQuery({ ...startQuery(org?.id ?? ""), enabled: org !== undefined });
   const date = dateTimeFormat(dateLocale, {
     weekday: "long",
     day: "numeric",
@@ -39,7 +40,7 @@ export function StartPage() {
   return (
     <Page
       width="full"
-      title={t("start.hello", { name: me.name })}
+      title={t(isNew(start.data) ? "start.welcome" : "start.hello", { name: me.name })}
       lead={org === undefined ? date : t("start.lead", { date, org: org.name })}
     >
       <Breadcrumbs crumbs={[{ label: t("home.title") }]} />
@@ -53,6 +54,17 @@ export function StartPage() {
     </Page>
   );
 }
+
+/** Nothing of the organization is open to the person: only blocks that need no right are. */
+const nothingShared = (start: Start) =>
+  start.blockTypes.every(({ type }) => type === "note" || type === "learn");
+
+/** Someone who starts out here: with the first steps ahead of them, or with nothing shared yet. */
+const isNew = (start: Start | undefined) =>
+  start !== undefined &&
+  start.origin !== "own" &&
+  (nothingShared(start) ||
+    start.views.some((view) => view.doc.blocks.some((block) => block.type === "firstSteps")));
 
 function Content({ orgId, orgName }: { orgId: string; orgName: string }) {
   const { t } = useI18n();
@@ -104,13 +116,20 @@ function View({ orgId, orgName, start }: { orgId: string; orgName: string; start
   }
   const blocks = shownBlocks(start);
   if (blocks.length === 0) {
-    return start.origin === "own" ? (
+    if (start.origin !== "own" && nothingShared(start)) {
+      return (
+        <EmptyState icon="home" title={t("start.nothingShared.title")}>
+          {t("start.nothingShared.text", { org: orgName })}
+        </EmptyState>
+      );
+    }
+    return view === undefined || view.doc.blocks.length === 0 ? (
       <EmptyState icon="home" title={t("start.empty.title")}>
         {t("start.empty.text")}
       </EmptyState>
     ) : (
-      <EmptyState icon="home" title={t("start.nothingShared.title")}>
-        {t("start.nothingShared.text", { org: orgName })}
+      <EmptyState icon="home" title={t("start.notYet.title")}>
+        {t("start.notYet.text")}
       </EmptyState>
     );
   }

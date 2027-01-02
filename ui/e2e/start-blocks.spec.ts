@@ -61,7 +61,7 @@ test.beforeAll(async ({ world }) => {
     dashboards.push(id);
   }
   const role = await owner.context.post(`${org}/roles`, {
-    data: { name: unique("Gast"), description: "", permissions: ["folders:read"] },
+    data: { name: unique("Gast"), description: "", permissions: ["teams:read"] },
   });
   expect(role.ok(), await role.text()).toBe(true);
   const roleId = ((await role.json()) as { id: string }).id;
@@ -105,11 +105,11 @@ test.beforeEach(async ({ page }) => {
 const block = (page: Page, key: string) =>
   page.getByRole("region", { name: t(`start.block.${key}`), exact: true });
 
-async function open(page: Page, person: Member): Promise<void> {
+async function open(page: Page, person: Member, greeting = "start.hello"): Promise<void> {
   await signInByRequest(page, person.email, person.password);
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: t("start.hello", { name: person.name }) }),
+    page.getByRole("heading", { level: 1, name: t(greeting, { name: person.name }) }),
   ).toBeVisible();
 }
 
@@ -190,7 +190,7 @@ for (const size of SIZES) {
 
   test(`a member without rights at ${size.width} px`, async ({ page }) => {
     await page.setViewportSize(size);
-    await open(page, guest);
+    await open(page, guest, "start.welcome");
     await expect(page.getByRole("heading", { name: t("start.nothingShared.title") })).toBeVisible();
     await expect(page.locator(".block-grid")).toHaveCount(0);
     await picture(page, `guest-${size.width}`);

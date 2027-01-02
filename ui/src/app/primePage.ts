@@ -2,6 +2,7 @@ import type { FetchQueryOptions, Query, QueryClient, QueryKey } from "@tanstack/
 import { type Me, meQuery, setupStatusQuery } from "../api/auth";
 import { ORG_QUERY_KEY, orgQuery } from "../api/orgs";
 import { orgAppearanceQuery } from "../appearance/api";
+import { teamContextQuery } from "../org/teamContext";
 import { currentOrgOf, type OrgPermissions, orgPermissionsOf } from "../org/useOrg";
 import { preferencesQuery } from "../preferences/preferences";
 import { primeShell } from "../shell/primeShell";
@@ -17,6 +18,8 @@ export interface PageVisit {
   orgId: string;
   permissions: OrgPermissions;
   params: Readonly<Record<string, string>>;
+  /** The team whose lists the page shows, `null` for all areas; undefined while that is unknown. */
+  team: string | null | undefined;
 }
 
 declare module "@tanstack/react-router" {
@@ -176,10 +179,15 @@ export function primePage(
     );
   };
   const [routes, params] = router.getMatchedRoutes(pathname);
+  const teams = queryClient.getQueryData(teamContextQuery(org.id).queryKey);
   const visit: PageVisit = {
     orgId: org.id,
     permissions: orgPermissionsOf(details.permissions, me.isServerAdmin, true),
     params,
+    team:
+      teams === undefined
+        ? undefined
+        : (teams.teams.find((team) => team.id === teams.teamId)?.id ?? null),
   };
   for (const route of routes) {
     // The page's code too. A failure is left to the page's own load, which says so.

@@ -1,5 +1,5 @@
-import { screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { overrideSwitch } from "../../lib/switches";
 import { type FakeServer, installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { stubPhone } from "../../test/matchMedia";
@@ -79,6 +79,53 @@ describe("Start made of blocks", () => {
     expect(links(await block("Favorites")).slice(0, 2)).toEqual(["Daily business", "Supply chain"]);
   });
 
+  it("has the latest favorite first however many there are", async () => {
+    const { areas } = signedIn();
+    for (let i = 0; i < 205; i++) {
+      const id = `many${i}`;
+      addDashboard(areas.dashboards, id, emptyModel(`Plant ${String(i).padStart(3, "0")}`));
+      // The last by title is the one marked last.
+      areas.shell.stars.push({ dashboardId: id, at: i + 1 });
+    }
+    renderApp("/");
+    await screen.findByRole("link", { name: "Plant 204" });
+    const names = links(await block("Favorites"));
+    expect(names[0]).toBe("Plant 204");
+    expect(names.filter((name) => name?.startsWith("Plant"))).toHaveLength(205);
+  });
+
+  it("keeps the rows with their time when the connection is lost", async () => {
+    const { areas } = signedIn();
+    areas.shell.stars.push({ dashboardId: "d1", at: 1 });
+    const { app } = renderApp("/");
+    await screen.findByRole("link", { name: "Daily business" });
+    const answer = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input instanceof Request ? input.url : input).includes("/stars")
+        ? Promise.reject(new TypeError("Failed to fetch"))
+        : answer(input, init),
+    );
+    await act(() => app.queryClient.invalidateQueries({ queryKey: ["home"] }));
+    const favorites = await block("Favorites");
+    expect(await within(favorites).findByText(/no connection to the server/)).toBeTruthy();
+    expect(within(favorites).getByRole("link", { name: "Daily business" })).toBeTruthy();
+    expect(within(await block("Recently used")).queryByText(/no connection/)).toBeNull();
+  });
+
+  it("asks for the lists beside the view, not after it", async () => {
+    const server = signedIn();
+    const { user } = renderApp("/dashboards");
+    await screen.findByRole("heading", { level: 1, name: "Dashboards" });
+    const answer = server.holdNext("/api/orgs/o1/start");
+    const before = server.calls.length;
+    const asked = () => server.calls.slice(before).map((call) => call.path);
+    await user.click(screen.getByRole("link", { name: "Home" }));
+    await waitFor(() => expect(asked()).toContain("/api/orgs/o1/recents?limit=10"));
+    expect(asked()).toContain("/api/orgs/o1/stars?limit=200");
+    answer();
+    expect(await block("Favorites")).toBeTruthy();
+  });
+
   it("lists what was opened last with how long ago", async () => {
     const { areas } = signedIn();
     areas.shell.views.push({ dashboardId: "d1", at: Date.now() - 12 * 60_000 });
@@ -90,7 +137,7 @@ describe("Start made of blocks", () => {
 
   it("keeps a failure in its block and asks again", async () => {
     const server = signedIn();
-    server.failNext("/api/orgs/o1/stars", 500, "internal");
+    server.failNext("/api/orgs/o1/stars?limit=200", 500, "internal");
     const { user } = renderApp("/");
     const favorites = await block("Favorites");
     await user.click(await within(favorites).findByRole("button", { name: "Try again" }));
@@ -159,6 +206,28 @@ describe("Start made of blocks", () => {
       await screen.findByRole("heading", { name: "Nothing is shared with you yet" }),
     ).toBeTruthy();
     expect(screen.getByText(/administrators of Shop/)).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Welcome to Kalzit, Ada Lovelace" }),
+    ).toBeTruthy();
+  });
+
+  it("has the lists for a person who may read a dashboard only through a grant", async () => {
+    const { areas } = signedIn("guest", { guest: [] });
+    areas.start.somewhere = ["dashboards:read"];
+    renderApp("/");
+    expect(await block("Favorites")).toBeTruthy();
+    expect(blockNames()).toEqual(["Favorites", "Recently used"]);
+    expect(screen.queryByText("Nothing is shared with you yet")).toBeNull();
+  });
+
+  it("does not call a view empty whose blocks it cannot draw yet", async () => {
+    const { areas } = signedIn();
+    areas.start.own = [startBlock("activity", [0, 0, 24, 5])];
+    renderApp("/");
+    expect(
+      await screen.findByRole("heading", { name: "These blocks cannot be shown yet" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("This view is empty")).toBeNull();
   });
 
   it("says so when a view is empty or from a newer version", async () => {

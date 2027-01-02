@@ -609,7 +609,15 @@ async fn a_grant_or_a_team_is_right_enough(t: TestApp) {
 
     // A grant on the dashboard: its panel, and nothing of the folder it is in.
     let grant = t.grant("Gast", "dashboard", &dashboard, "view").await;
-    assert_eq!(types().await, ["panel", "activity", "note", "learn"]);
+    assert_eq!(types().await, ["favorites", "recents", "panel", "activity", "note", "learn"]);
+    // What they marked and opened is in the lists, whose kind the blocks offer.
+    let page = t.start(&gast).await;
+    let favorites = page["blockTypes"].as_array().unwrap().iter().find(|b| b["type"] == "favorites").unwrap();
+    assert_eq!(favorites["parts"], json!(["dashboards"]));
+    assert_eq!(kinds(&page["views"][0]), ["favorites", "recents", "activity", "learn"]);
+    let star = t.path(&format!("~/dashboards/{dashboard}/star"));
+    assert!(t.send(Method::PUT, &star, None, Some(&gast)).await.status.is_success());
+    assert_eq!(t.get("~/stars", &gast).await.body["items"][0]["id"], json!(dashboard));
     let view = create("Panel", vec![panel()]).await;
     assert_eq!((view.status, &view.body["doc"]["blocks"][0]["available"]), (StatusCode::CREATED, &json!(true)));
     let in_folder = || block("f", "folder", [0, 0, 8, 7], json!({ "folderId": folder }));
@@ -629,7 +637,10 @@ async fn a_grant_or_a_team_is_right_enough(t: TestApp) {
         .execute(&t.state.db)
         .await
         .unwrap();
-    assert_eq!(types().await, ["folder", "panel", "graph", "activity", "note", "learn"]);
+    assert_eq!(
+        types().await,
+        ["favorites", "recents", "folder", "panel", "graph", "activity", "note", "learn"]
+    );
     let graph = block("g", "graph", [8, 0, 8, 7], json!({ "explorationId": exploration }));
     let r = create("Alles", vec![panel(), in_folder(), graph]).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);

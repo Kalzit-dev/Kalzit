@@ -1,9 +1,12 @@
 {
   "start.hello": "Hallo {name}",
+  "start.welcome": "Willkommen bei Kalzit, {name}",
   "start.lead": "{date} · {org}",
   "start.loadFailed": "Start konnte nicht geladen werden.",
   "start.empty.title": "Diese Ansicht ist leer",
   "start.empty.text": "Es sind keine Blöcke darin.",
+  "start.notYet.title": "Diese Blöcke lassen sich noch nicht anzeigen",
+  "start.notYet.text": "Diese Version von Kalzit zeigt die Blöcke dieser Ansicht noch nicht. Sie bleiben erhalten.",
   "start.nothingShared.title": "Für dich ist noch nichts freigegeben",
   "start.nothingShared.text": "Sobald dir jemand ein Dashboard oder einen Ordner freigibt, findest du es hier. Die Verwaltung von {org} kann dir Rechte geben.",
   "start.unreadable.title": "Diese Ansicht lässt sich nicht anzeigen",

@@ -1,7 +1,9 @@
+import { isApiError } from "../../../api/client";
 import type { StartBlockState } from "../../../components/StartBlock";
-import type { Translate } from "../../../i18n/i18n";
+import { useI18n } from "../../../i18n/i18n";
 import { type LoadFailure, loadFailure } from "../../../lib/loadFailure";
 import { apiErrorText } from "../../../shell/shellErrors";
+import { changeTime } from "../../../shell/startData";
 
 /** What a block of the Start page gets to draw itself; its place is the grid's business. */
 export interface BlockProps {
@@ -19,12 +21,19 @@ export function chosenParts(chosen: unknown, parts: readonly string[]): string[]
   return Array.isArray(chosen) ? chosen.filter((part) => parts.includes(part)) : [...parts];
 }
 
-/** What a list in a block shows in place of its rows, or undefined once it has some. */
-export function listState(
-  t: Translate,
-  read: Parameters<typeof loadFailure>[0] & { data: { items: readonly unknown[] } | undefined },
+/**
+ * What a list in a block shows in place of its rows, or undefined once it has some. Rows that could
+ * not be read again for want of a connection stay, with the time they are from.
+ */
+export function useListState(
+  read: Parameters<typeof loadFailure>[0] & {
+    data: { items: readonly unknown[] } | undefined;
+    dataUpdatedAt: number;
+    fetchStatus: "fetching" | "paused" | "idle";
+  },
   empty: StartBlockState,
 ): StartBlockState | undefined {
+  const { t, dateLocale, timeZone } = useI18n();
   const failure: LoadFailure | null = loadFailure(read);
   if (failure !== null) {
     const retrying = failure.error === null;
@@ -38,5 +47,11 @@ export function listState(
   if (read.data === undefined) {
     return { kind: "loading" };
   }
-  return read.data.items.length === 0 ? empty : undefined;
+  if (read.data.items.length === 0) {
+    return empty;
+  }
+  const cutOff = read.fetchStatus === "paused" || (read.isError && isApiError(read.error, "network"));
+  return cutOff
+    ? { kind: "offline", time: changeTime(read.dataUpdatedAt, Date.now(), dateLocale, timeZone) }
+    : undefined;
 }

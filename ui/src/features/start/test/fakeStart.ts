@@ -14,6 +14,8 @@ export interface FakeStartState {
   /** The person's own view: its blocks; `null` follows the default. */
   own: StartBlock[] | null;
   narrowOrder: string[];
+  /** Read rights the person holds on something single, through a grant or a team. */
+  somewhere: string[];
   /** `false`: a later version saved the view. */
   readable: boolean;
 }
@@ -71,13 +73,13 @@ export function startBlock(
 }
 
 export function startFake(): FakeArea<FakeStartState> {
-  const state: FakeStartState = { own: null, narrowOrder: [], readable: true };
+  const state: FakeStartState = { own: null, narrowOrder: [], somewhere: [], readable: true };
 
   function handle({ method, route, permissions }: FakeRequest): Response | undefined {
     if (method !== "GET" || !/^\/api\/orgs\/[^/]+\/start$/.test(route)) {
       return undefined;
     }
-    const blockTypes = typesFor(permissions);
+    const blockTypes = typesFor(new Set([...permissions, ...state.somewhere]));
     const own = state.own !== null;
     const standard = [
       startBlock("favorites", [0, 0, 8, 7]),
