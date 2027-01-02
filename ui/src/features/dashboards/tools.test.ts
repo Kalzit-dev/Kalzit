@@ -453,4 +453,24 @@ describe("import and export", () => {
     const mapped = remapSources(model, { "ds-1": "mine", "ds-2": "two", "ds-3": "three" });
     expect(referencedSources(mapped)).toEqual(["mine", "two", "three"]);
   });
+
+  it("leaves what a variable names to the variable, and maps the source it starts with", () => {
+    const targets = (datasourceId: string) => [{ refId: "A", datasourceId, query: {} }];
+    const follows: DashboardModel = {
+      ...emptyModel("Follows"),
+      panels: [panel("p1", { targets: targets("$ds") }), panel("p2", { targets: targets("ds-1") })],
+      variables: [
+        { name: "ds", type: "datasource", datasourceKind: "postgres", current: "ds-7" },
+        { name: "many", type: "datasource", current: ["ds-8", ALL_VALUE] },
+        { name: "text", type: "custom", options: ["ds-9"], current: "ds-9" },
+        { name: "filter", type: "adhoc", datasourceId: "$ds" },
+      ],
+    };
+    expect(referencedSources(follows)).toEqual(["ds-1", "ds-7", "ds-8"]);
+    const mapped = remapSources(follows, { "ds-1": "a", "ds-7": "b", "ds-8": "c", "ds-9": "x" });
+    expect(mapped.panels.map((p) => p.targets[0]?.datasourceId)).toEqual(["$ds", "a"]);
+    expect(mapped.variables.map((v) => v.current)).toEqual(["b", ["c", ALL_VALUE], "ds-9", undefined]);
+    expect(mapped.variables[3]?.datasourceId).toBe("$ds");
+    expect(mapped.variables[3]).not.toHaveProperty("current");
+  });
 });
