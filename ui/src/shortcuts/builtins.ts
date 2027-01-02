@@ -77,7 +77,7 @@ export const BUILTIN_AREAS: readonly AreaDef[] = [
   },
   { id: "policies", title: "shortcuts.area.policies", page: '[data-shortcuts~="policies"]' },
   { id: "providers", title: "shortcuts.area.providers", page: '[data-shortcuts~="providers"]' },
-  { id: "ask", title: "shortcuts.area.ask", page: ".ask__main" },
+  { id: "ask", title: "shortcuts.area.ask", page: ".ask" },
   { id: "fields", title: "shortcuts.area.fields" },
   { id: "handbook", title: "shortcuts.area.handbook", page: ".hb" },
 ];

@@ -1,0 +1,411 @@
+/*
+ * "Ask" (boards Ask091 and FullWidth, frame 9): questions, answers and results from the left edge
+ * of a reading page (Page width="reading"), which gives the length of a line (--page-text). Each
+ * answer is words, a result and one line on how it came about; nothing is framed twice.
+ */
+@layer features {
+  .ask {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+
+  /* The end of the conversation, which the way down leads to: below the composer's edge. */
+  .ask__end {
+    scroll-margin-block-end: var(--size-ask-foot);
+  }
+
+  .ask-label {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .ask-quiet {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .ask-plain {
+    display: grid;
+    gap: var(--space-half);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Rows with a surface under the pointer: their icon stands on the text's edge, not the surface. */
+  .ask-plain--rows {
+    margin-inline: calc(-1 * var(--space-2));
+  }
+
+  .ask-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* History and a new chat, at the end of the line with the trail. */
+  .ask-top {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
+  }
+
+  /* One question with its answer; a hairline between two. */
+  .ask-turn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    padding-block-start: var(--space-3);
+    scroll-margin-block-start: var(--top-bar-height, 0px);
+  }
+
+  .ask-turn + .ask-turn {
+    padding-block-start: var(--space-6);
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  /* The question asked last can reach the top of the window while its answer is still short. */
+  .ask-turn.is-asked {
+    min-height: calc(var(--page-room) - var(--size-ask-foot));
+  }
+
+  .ask-question {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    max-width: var(--page-text);
+  }
+
+  .ask-question__text {
+    min-width: 0;
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .ask-question__text.is-withheld {
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .ask-question__time {
+    flex: none;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ask-answer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .ask-answer__room {
+    min-width: 0;
+    container: ask-answer / inline-size;
+  }
+
+  .ask-answer__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .ask-answer__words,
+  .ask-answer__rest {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+    max-width: var(--page-text);
+  }
+
+  .ask-answer__results {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+    max-width: var(--size-ask-results);
+
+    /* A graph brings its tools, two lines of them in a narrow frame. */
+    --size-result-canvas: var(--size-result);
+    --size-result-canvas-phone: var(--size-result);
+  }
+
+  /*
+   * Enough room for both: the words and what belongs to them on the left, their result beside
+   * them, however high it is.
+   */
+  @container ask-answer (width >= 62.5rem) {
+    .ask-answer__main.has-result {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      grid-template-columns:
+        minmax(0, var(--page-text))
+        minmax(var(--size-ask-results-min), 1fr);
+      align-items: start;
+      column-gap: var(--space-6);
+    }
+
+    .has-result > .ask-answer__results {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+    }
+  }
+
+  .ask-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  /* A chart, a graph, documents or spans, as high as the frame gives. */
+  .ask-panel {
+    position: relative;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 0;
+    padding: var(--space-2) var(--space-3);
+    overflow: auto;
+  }
+
+  .ask-large {
+    height: 70dvh;
+  }
+
+  /* The steps, the query and the facts behind an answer. */
+  .ask-how {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    padding-block: var(--space-2);
+  }
+
+  .ask-step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+
+  .ask-step > p {
+    margin: 0;
+  }
+
+  .ask-edit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .ask-proposal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .ask-proposal > :is(p, h3) {
+    margin: 0;
+  }
+
+  .ask-proposal__title {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .ask-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .ask-bar__icons {
+    display: flex;
+    align-items: center;
+    gap: var(--space-half);
+  }
+
+  @media (width < 48rem) {
+    .ask-bar__icons {
+      margin-inline-start: auto;
+    }
+
+    /* A wide table scrolls behind its first column, which says what each row is. */
+    .ask-rows :is(th, td):first-child {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: var(--z-sticky-column);
+    }
+
+    .ask-rows td:first-child {
+      background: var(--bg-raised);
+    }
+  }
+
+  .ask-on {
+    display: grid;
+    gap: var(--space-half);
+    padding-block-start: var(--space-2);
+  }
+
+  .ask-on > .ask-label,
+  .ask-start__part > .ask-label {
+    margin-block-end: var(--space-1);
+  }
+
+  /* What stands at the lower edge: notices about the next question, then the composer. */
+  .ask-foot {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  /* The contents of the composer's small boxes: the context, the model and its data. */
+  .ask-pick {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  /* A new chat: what to ask, of which sources, and the chats of last time. */
+  .ask-start {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    max-width: var(--page-text);
+    padding-block: var(--space-6);
+  }
+
+  .ask-start__head,
+  .ask-start__part {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .ask-start :is(h2, h3, p) {
+    margin: 0;
+  }
+
+  .ask-start__title {
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .ask-start__lead {
+    color: var(--text-muted);
+    font-size: var(--font-size-prose);
+    line-height: var(--line-height-relaxed);
+  }
+
+  .ask-start__sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ask-start__sources > li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ask-start__closed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .ask-chats {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .ask-chats__day + .ask-chats__day {
+    margin-block-start: var(--space-4);
+  }
+
+  /* A chat or a source: its name and a quiet line, on the text's edge; all of it can be pressed. */
+  .ask-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    min-height: var(--size-touch-target);
+    padding-block: var(--space-1);
+  }
+
+  .ask-item__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ask-item a {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .ask-item a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  .ask-item:hover a {
+    text-decoration: underline;
+  }
+
+  .ask-item [aria-current="page"] {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .ask-chats__foot {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  /* A column beside the conversation: the chats before it, the sources of the answer after it. */
+  .ask-side {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    min-width: 0;
+    height: 100%;
+    padding-block: var(--space-4);
+    overflow-y: auto;
+  }
+}

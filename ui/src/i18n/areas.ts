@@ -13,6 +13,7 @@ export const AREAS = [
   "analysis",
   "annotations",
   "apps",
+  "ask",
   "comments",
   "core",
   "dashboards",
@@ -94,6 +95,7 @@ export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/analysis.json") &
   typeof import("./en/annotations.json") &
   typeof import("./en/apps.json") &
+  typeof import("./en/ask.json") &
   typeof import("./en/comments.json") &
   typeof import("./en/core.json") &
   typeof import("./en/dashboards.json") &

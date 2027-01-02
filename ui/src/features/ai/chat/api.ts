@@ -78,12 +78,21 @@ export interface ToolRecord {
   withheld?: boolean;
 }
 
+/** The result of a query the person changed and ran again. */
+export interface ChangedResult {
+  id: string;
+  createdAt: number;
+  record: ToolRecord;
+}
+
 export interface ToolCall {
   id: string;
   name: string;
   arguments: Record<string, unknown>;
   /** Absent while it runs, and when the answer was stopped before it finished. */
   record?: ToolRecord;
+  /** The query as the person changed it, oldest first; `record` stays the first result. */
+  changed?: ChangedResult[];
 }
 
 export interface Round {
@@ -116,10 +125,18 @@ export interface Turn {
    * the model saw (access changed, or the rules were tightened since).
    */
   withheld?: boolean;
+  /** Questions to go on with, at most three. */
+  followUps?: string[];
+  /** A query was changed since: the words belong to the first one. */
+  textOfFirstQuery?: boolean;
 }
 
 export interface Question {
   text: string;
+  /** The text was a follow-up of an answer that is withheld by now: it is empty. */
+  withheld?: boolean;
+  /** "Summarize again": the changed result it asks about; the text is Kalzit's own. */
+  resultId?: string;
   datasourceIds?: string[];
   /** The dashboard asked about ("Dashboard als Kontext"). */
   dashboard?: { id: string; title: string };
@@ -210,6 +227,32 @@ export async function rateAnswer(
   await request("PUT", path, { rating });
 }
 
+/**
+ * Runs a query of an answer as the person changed it, without asking a model, and answers the
+ * message with the new result. The source and the time range stay those of the first query.
+ */
+export async function runChangedQuery(
+  orgId: string,
+  chatId: string,
+  seq: number,
+  callId: string,
+  query: unknown,
+): Promise<ChatMessage> {
+  const path = `${chatsPath(orgId)}/${encodeURIComponent(chatId)}/messages/${seq}/query`;
+  const answer = await request("POST", path, { callId, query });
+  return expectShape(answer, isAnswer, "AI chat message");
+}
+
+function isAnswer(value: unknown): value is ChatMessage {
+  return (
+    isRecord(value) &&
+    typeof value.seq === "number" &&
+    value.role === "assistant" &&
+    isRecord(value.content) &&
+    Array.isArray(value.content.rounds)
+  );
+}
+
 export const CHATS_KEY = "aiChats";
 
 export function chatsQuery(orgId: string, search = "") {
@@ -236,20 +279,27 @@ export interface AskHandlers {
     outcome?: Outcome;
     toolCalls?: number;
     error?: ChatError;
+    followUps?: string[];
   }) => void;
   onError: (error: ChatError | undefined) => void;
 }
+
+/** A question in words, or "Summarize again" for the result of a changed query. */
+export type AskBody =
+  | {
+      text: string;
+      datasourceIds: string[];
+      language: string;
+      dashboardId?: string | undefined;
+      resultId?: undefined;
+    }
+  | { resultId: string; language: string };
 
 /** Sends a question and hands the answer's events to `handlers`; a refusal throws ApiError. */
 export async function streamAsk(
   orgId: string,
   chatId: string,
-  body: {
-    text: string;
-    datasourceIds: string[];
-    language: string;
-    dashboardId?: string | undefined;
-  },
+  body: AskBody,
   handlers: AskHandlers,
   signal: AbortSignal,
 ): Promise<void> {
@@ -257,12 +307,14 @@ export async function streamAsk(
   const language = body.language === "de" ? "de" : "en";
   await requestStream(
     path,
-    {
-      text: body.text,
-      datasourceIds: body.datasourceIds,
-      language,
-      ...(body.dashboardId === undefined ? {} : { dashboardId: body.dashboardId }),
-    },
+    body.resultId === undefined
+      ? {
+          text: body.text,
+          datasourceIds: body.datasourceIds,
+          language,
+          ...(body.dashboardId === undefined ? {} : { dashboardId: body.dashboardId }),
+        }
+      : { resultId: body.resultId, language },
     (event: StreamEvent) => {
       const data = isRecord(event.data) ? event.data : {};
       switch (event.event) {

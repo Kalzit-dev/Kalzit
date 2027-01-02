@@ -1,142 +1,96 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  type RefObject,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Breadcrumbs } from "../../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../../components/Button";
-import { Checkbox } from "../../../components/Checkbox";
-import { FormAlert } from "../../../components/FormAlert";
+import { Drawer } from "../../../components/Drawer";
+import { FloatingAction } from "../../../components/FloatingAction";
 import { Icon } from "../../../components/Icon";
+import { IconButton } from "../../../components/IconButton";
+import { Notice } from "../../../components/Notice";
+import { Page } from "../../../components/Page";
+import { Skeleton } from "../../../components/Skeleton";
 import { useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
 import { loadFailure } from "../../../lib/loadFailure";
-import { zoneOption } from "../../../lib/timeSettings";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
-import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../../org/useOrg";
+import { useCurrentOrg, useOrgPermissions } from "../../../org/useOrg";
 import { LoadFailedNotice } from "../../../shell/LoadFailedNotice";
-import { shortcutText } from "../../../shortcuts/registry";
+import { usePhone } from "../../../styles/breakpoints";
 import { DASHBOARDS_KEY, fetchDashboard } from "../../dashboards/api";
-import { datasourcesQuery } from "../../datasources/api";
-import { KindMark } from "../../datasources/kindMarks";
 import { errorReason } from "../../datasources/reasons";
 import { providerFor, useAiNotice } from "../AiNotice";
 import { AI_STATUS_QUERY_KEY } from "../api";
 import { aiLimitReason } from "../calls";
 import { aiErrorText, aiReasonText } from "../reasons";
-import { useAiReadableSources } from "../source/useAiReadable";
 import { useAiStatusFor } from "../useAiStatus";
+import { Answer, type AnswerActions } from "./Answer";
+import { AnswerSources } from "./AnswerSources";
+import { AskComposer } from "./AskComposer";
+import { AskStart } from "./AskStart";
 import {
+  type AskBody,
   CHATS_KEY,
-  type ChatMessage,
-  type ChatView,
   chatQuery,
   chatsQuery,
   createChat,
   type Feedback,
   rateAnswer,
+  runChangedQuery,
   streamAsk,
 } from "./api";
-import { ChatAnswer, QuestionBubble, type SourceRights } from "./ChatTurn";
-import { type ChatContext, ContextPicker } from "./ContextPicker";
-import { type ReadingPlace, useFollowEnd } from "./followEnd";
-import { addCall, addText, type LiveAnswer, setRecord, stepsOf } from "./turn";
-import "./chat.css";
-import { dateTimeFormat } from "../../../lib/regionalFormat";
+import { ChatList, ChatListFoot } from "./ChatList";
+import type { ChatContext } from "./ContextButton";
+import { useReadingPlace, useWindowFrom } from "./reading";
+import type { SourceRights } from "./rights";
+import { useAskSources } from "./sources";
+import { addCall, addText, exchangesOf, type LiveAnswer, setRecord, stepsOf } from "./turn";
+import { useWhen } from "./when";
+import "./ask.css";
 
-/** The longest question, as the server takes it. */
-export const MAX_QUESTION = 4000;
 /** How often, and how far apart, the page asks again for an answer the server is still storing. */
 const SETTLE_ATTEMPTS = 8;
 const SETTLE_WAIT_MS = 250;
+/** From this width on the sources of the answer stand beside it, then the chats as well. */
+const SOURCES_FROM_REM = 80;
+const CHATS_FROM_REM = 112;
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-/** Chats the side pane lists; "All" leads to the whole history. */
-const RECENT_CHATS = 4;
-
-/** A source the person may read, for the source picker. */
-interface PickerSource {
-  id: string;
-  name: string;
-  kind: string;
-  /** AI may read it (the source's opt-in). */
-  open: boolean;
-  mayQuery: boolean;
-}
-
-function usePickerSources(orgId: string): PickerSource[] {
-  const sources = useQuery(datasourcesQuery(orgId));
-  const open = useAiReadableSources(orgId);
-  return (sources.data ?? [])
-    .filter((source) => source.access?.read === true || source.access?.query === true)
-    .map((source) => ({
-      id: source.id,
-      name: source.name,
-      kind: source.kind,
-      open: open.has(source.id),
-      mayQuery: source.access?.query === true,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/** "Heute, 09:42", "Gestern, 18:10", or the date. */
-export function useWhen(): (ms: number) => string {
-  const { t, dateLocale, timeZone } = useI18n();
-  const zone = zoneOption(timeZone);
-  const time = dateTimeFormat(dateLocale, { timeStyle: "short", ...zone });
-  const date = dateTimeFormat(dateLocale, { dateStyle: "medium", ...zone });
-  const day = new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    ...zone,
-  });
-  return (ms: number) => {
-    const now = Date.now();
-    const at = day.format(ms);
-    if (at === day.format(now)) {
-      return t("ai.chat.dateToday", { time: time.format(ms) });
-    }
-    if (at === day.format(now - 24 * 3600 * 1000)) {
-      return t("ai.chat.dateYesterday", { time: time.format(ms) });
-    }
-    return date.format(ms);
-  };
-}
-
 /**
- * "Fragen" (board DataChat.dc.html with the changes of AI.dc.html frame 11): the conversation
- * with each answer's tool calls, the composer with the chosen sources and today's requests, and
- * the side pane with the provider, the allowed sources, the rights, the history and suggested
- * questions. The route exists only while AI is usable (`routes.tsx`).
+ * "Ask" (boards Ask091 and FullWidth, frame 9): a question, the answer in words, the result it
+ * rests on, and one line on how it came about; the composer stays at the lower edge. The route
+ * exists only while AI is usable (`routes.tsx`).
  */
 export function AskPage() {
   const org = useCurrentOrg();
   const { chat, dashboard, source, q } = useSearch({ from: "/_app/ask" });
-  // A new chat gets its address once its first answer is stored, and the page starts over: who
-  // had scrolled up reads on at the same place.
-  const place = useRef<ReadingPlace | null>(null);
+  const address = chat ?? `new:${dashboard ?? ""}:${source ?? ""}:${q ?? ""}`;
+  // A new chat, or another one from the history, starts the page over. A chat this page made only
+  // gets its address: what was typed meanwhile and the place that is read stay.
+  const [page, setPage] = useState({ address, count: 0 });
+  const [made, setMade] = useState<string | undefined>(undefined);
+  if (page.address !== address) {
+    const stays = chat !== undefined && chat === made;
+    setPage({ address, count: stays ? page.count : page.count + 1 });
+    if (!stays) {
+      setMade(undefined);
+    }
+  }
   if (org === undefined) {
     return null;
   }
-  // A new chat, or another one from the history, starts the page over.
   return (
     <AskChat
-      key={chat ?? `new:${dashboard ?? ""}:${source ?? ""}:${q ?? ""}`}
+      key={`${org.id}:${page.count}`}
       orgId={org.id}
-      chatId={chat}
+      address={chat}
+      made={made}
+      onMade={setMade}
       start={{ dashboard, source, q }}
-      place={place}
     />
   );
 }
@@ -148,33 +102,53 @@ interface ChatStart {
   q: string | undefined;
 }
 
+/** A question the server refused, while the field held another text by then. */
+interface Refusal {
+  error: unknown;
+  /** Asked again on request; absent when it is back in the field. */
+  question?: string | undefined;
+}
+
 function AskChat({
   orgId,
-  chatId,
+  address,
+  made,
+  onMade,
   start,
-  place,
 }: {
   orgId: string;
-  chatId: string | undefined;
+  /** The chat in the address. */
+  address: string | undefined;
+  /** The chat this page made, which shows before its address is there. */
+  made: string | undefined;
+  onMade: (chatId: string) => void;
   start: ChatStart;
-  place: RefObject<ReadingPlace | null>;
 }) {
+  const chatId = made ?? address;
   const { t, language } = useI18n();
   useDocumentTitle("ai.chat.title");
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const permissions = useOrgPermissions();
   const when = useWhen();
   const { status } = useAiStatusFor(orgId);
   const notice = useAiNotice(orgId);
-  const sources = usePickerSources(orgId);
+  const { sources, loaded } = useAskSources(orgId);
   const stored = useQuery({ ...chatQuery(orgId, chatId ?? ""), enabled: chatId !== undefined });
-  const [selection, setSelection] = useState<string[] | null>(
+  const chats = useQuery(chatsQuery(orgId));
+  // Chats are not kept: there is no history to show.
+  const keepsChats = chats.data?.retentionDays !== 0;
+  const showsSources = useWindowFrom(SOURCES_FROM_REM);
+  const showsChats = useWindowFrom(CHATS_FROM_REM) && keepsChats;
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  // The sources chosen here; null: those of the chat, or every open one.
+  const [picked, setPicked] = useState<string[] | null>(
     start.source === undefined ? null : [start.source],
   );
   const [draft, setDraft] = useState(start.q ?? "");
   // The dashboard asked about: chosen here (null: none), else the linked one or the last one.
   const [chosenContext, setChosenContext] = useState<ChatContext | null | undefined>(undefined);
-  const [contextPicking, setContextPicking] = useState(false);
   const linked = useQuery({
     queryKey: [DASHBOARDS_KEY, orgId, "ask-linked", start.dashboard ?? ""],
     queryFn: ({ signal }) => fetchDashboard(orgId, start.dashboard ?? "", signal),
@@ -183,31 +157,18 @@ function AskChat({
   const [live, setLive] = useState<LiveAnswer | null>(null);
   // Stored messages shown while an answer is live: the ones before its question.
   const [shownBefore, setShownBefore] = useState(0);
-  const [sendError, setSendError] = useState<unknown>(null);
-  const [contextOpen, setContextOpen] = useState(true);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  // The server deleted the chat meanwhile (its retention, another window): a new one began.
+  const [lostChat, setLostChat] = useState(false);
+  // The place in the conversation of the question asked last; the page makes room below it.
+  const [asked, setAsked] = useState<{ index: number; at: number } | null>(null);
   const abort = useRef<AbortController | null>(null);
   // A chat created for a question the server then refused, used for the next try.
   const created = useRef<string | undefined>(undefined);
-  const threadRef = useRef<HTMLDivElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
-  const { follow, keepPlace } = useFollowEnd(threadRef, endRef, chatId, place);
-  const questionRef = useRef<HTMLTextAreaElement>(null);
-  const hintId = useId();
-  const pickerId = useId();
-  const [pickerOpen, setPickerOpen] = useState(false);
-  // Escape in a picker closes it and hands the focus back to the button that opened it.
-  const sourceButtonRef = useRef<HTMLButtonElement>(null);
-  const contextButtonRef = useRef<HTMLButtonElement>(null);
-  const sourcePickerRef = useRef<HTMLFieldSetElement>(null);
-  // The source picker opens with the focus on its first source, so Escape and Tab start there.
-  useEffect(() => {
-    if (pickerOpen) {
-      sourcePickerRef.current?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus();
-    }
-  }, [pickerOpen]);
-  const limitId = useId();
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
 
   // Leaving the page stops the answer, and what settles it afterwards changes nothing anymore.
+  const phone = usePhone();
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -217,12 +178,17 @@ function AskChat({
     };
   }, []);
 
-  // Chosen sources the person can no longer pick (deleted, out of reach) drop out.
-  const chosen = (selection ?? stored.data?.datasourceIds ?? []).filter(
-    (id) => sources.length === 0 || sources.some((source) => source.id === id),
-  );
+  const messages = stored.data?.messages ?? [];
   const running = live !== null && (live.phase === "waiting" || live.phase === "streaming");
-  const messages: ChatMessage[] = stored.data?.messages ?? [];
+  const exchanges = exchangesOf(live === null ? messages : messages.slice(0, shownBefore));
+  const openIds = sources.filter((source) => source.open).map((source) => source.id);
+  const storedIds = stored.data?.datasourceIds ?? [];
+  // Chosen sources the person can no longer pick (deleted, out of reach) drop out.
+  const chosen = (picked ?? (storedIds.length > 0 ? storedIds : openIds)).filter(
+    (id) => !loaded || sources.some((source) => source.id === id),
+  );
+  // None named asks every open source, also one that is opened later.
+  const asksAll = openIds.length === 0 || openIds.every((id) => chosen.includes(id));
   const lastAsked = messages.findLast((message) => message.role === "user");
   const context: ChatContext | null =
     chosenContext !== undefined
@@ -232,16 +198,34 @@ function AskChat({
         : lastAsked?.role === "user"
           ? (lastAsked.content.dashboard ?? null)
           : null;
-  const sourceNames = (ids: readonly string[] | undefined) =>
-    (ids ?? []).flatMap((id) => sources.find((source) => source.id === id)?.name ?? []);
-  const visible = live === null ? messages : messages.slice(0, shownBefore);
-
   const rights: SourceRights = {
     orgId,
     mayQuery: (id) => sources.some((source) => source.id === id && source.mayQuery),
+    maySave: permissions.has("dashboards:write"),
+    context: context ?? undefined,
   };
   const limit = aiLimitReason(status);
   const limitText = limit === undefined ? undefined : aiReasonText(t, limit);
+  const provider = providerFor(status, "chat");
+  const providerLink =
+    provider?.scope === "org"
+      ? permissions.has("settings:write")
+        ? ({ to: "org" } as const)
+        : undefined
+      : permissions.isServerAdmin
+        ? ({ to: "server" } as const)
+        : undefined;
+
+  const storedExchanges = exchanges.length;
+  const topIndex = asked?.index ?? storedExchanges - 1;
+  const { topRef, endRef, endAway, toEnd } = useReadingPlace(
+    asked !== null
+      ? `asked:${asked.at}`
+      : // A chat that is opened starts at its last question; a single one starts at the top.
+        storedExchanges > 1
+        ? "opened"
+        : undefined,
+  );
 
   async function settle(id: string | undefined, isNew: boolean, stopped: boolean, before: number) {
     void queryClient.invalidateQueries({ queryKey: [AI_STATUS_QUERY_KEY, orgId] });
@@ -249,11 +233,13 @@ function AskChat({
     if (id === undefined) {
       return;
     }
+    let found = false;
     // A stopped answer is stored by the server a moment after the request closed: wait for it,
     // so the page shows it and the next question does not find the chat still answering.
     for (let attempt = 0; attempt < (stopped ? SETTLE_ATTEMPTS : 1); attempt++) {
       try {
         const chat = await queryClient.fetchQuery({ ...chatQuery(orgId, id), staleTime: 0 });
+        found = true;
         if (
           !stopped ||
           (chat.messages.length > before + 1 && chat.messages.at(-1)?.role === "assistant")
@@ -274,12 +260,13 @@ function AskChat({
       return;
     }
     if (isNew) {
-      // The new chat gets its address; the page starts over from what was stored.
-      keepPlace(id);
+      onMade(id);
       void navigate({ to: "/ask", search: { chat: id }, replace: true, resetScroll: false });
-      return;
     }
-    setLive(null);
+    if (found) {
+      // The stored answer takes the place of the one that was written, in the same elements.
+      setLive(null);
+    }
   }
 
   function ask(text: string) {
@@ -287,78 +274,115 @@ function AskChat({
     if (question === "" || running || limit !== undefined) {
       return;
     }
-    notice.guard("chat", () => void run(question));
+    notice.guard("chat", () => {
+      // Only what was asked leaves the field.
+      setDraft((current) => (current.trim() === question ? "" : current));
+      void run(question);
+    });
   }
 
-  async function run(question: string) {
+  /** "Summarize again": the next message is about the result of a changed query. */
+  function summarize(resultId: string) {
+    if (!running && limit === undefined) {
+      notice.guard("chat", () => void run(t("ai.chat.edit.summarizeQuestion"), resultId));
+    }
+  }
+
+  async function run(question: string, resultId?: string) {
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    const isNew = chatId === undefined;
+    let isNew = chatId === undefined;
     let id = chatId ?? created.current;
-    setSendError(null);
-    const shownBeforeNow = messages.length;
-    setShownBefore(shownBeforeNow);
+    let before = live === null ? messages.length : shownBefore;
     const askedAbout = context;
-    setLive({
-      question,
-      steps: [],
-      phase: "waiting",
-      at: Date.now(),
-      sources: sourceNames(chosen),
-      context: askedAbout?.title,
-    });
-    setDraft("");
-    follow();
+    const begin = () => {
+      const at = Date.now();
+      setShownBefore(before);
+      setAsked({ index: exchangesOf(messages.slice(0, before)).length, at });
+      setLive({
+        question: {
+          text: question,
+          ...(resultId === undefined ? {} : { resultId }),
+          ...(askedAbout === null ? {} : { dashboard: askedAbout }),
+        },
+        steps: [],
+        phase: "waiting",
+        at,
+      });
+    };
+    setRefusal(null);
+    setLostChat(false);
+    begin();
     const update = (change: (current: LiveAnswer) => LiveAnswer) => {
       if (abort.current === controller) {
         setLive((current) => (current === null ? current : change(current)));
       }
     };
+    const body: AskBody =
+      resultId === undefined
+        ? {
+            text: question,
+            datasourceIds: asksAll ? [] : chosen,
+            language,
+            dashboardId: askedAbout?.id,
+          }
+        : { resultId, language };
     let started = false;
+    const send = (target: string) =>
+      streamAsk(
+        orgId,
+        target,
+        body,
+        {
+          onMeta: (meta) => {
+            started = true;
+            update((s) => ({ ...s, provider: meta.provider }));
+          },
+          onText: (part) =>
+            update((s) => ({ ...s, phase: "streaming", steps: addText(s.steps, part) })),
+          onTool: (call) =>
+            update((s) => ({ ...s, phase: "streaming", steps: addCall(s.steps, call) })),
+          onToolResult: (callId, record) =>
+            update((s) => ({ ...s, steps: setRecord(s.steps, callId, record) })),
+          onDone: (done) =>
+            update((s) => ({
+              ...s,
+              phase: done.outcome === "failed" ? "error" : "done",
+              usage: done.usage,
+              outcome: done.outcome,
+              error: done.error ?? s.error,
+              followUps: done.followUps,
+            })),
+          onError: (error) => update((s) => ({ ...s, phase: "error", outcome: "failed", error })),
+        },
+        controller.signal,
+      );
     try {
       if (id === undefined) {
-        const chat: ChatView = await createChat(orgId, chosen);
-        id = chat.id;
-        created.current = chat.id;
+        id = (await createChat(orgId, asksAll ? [] : chosen)).id;
+        created.current = id;
       }
-      const target = id;
-      const send = () =>
-        streamAsk(
-          orgId,
-          target,
-          { text: question, datasourceIds: chosen, language, dashboardId: askedAbout?.id },
-          {
-            onMeta: (meta) => {
-              started = true;
-              update((s) => ({ ...s, provider: meta.provider }));
-            },
-            onText: (part) =>
-              update((s) => ({ ...s, phase: "streaming", steps: addText(s.steps, part) })),
-            onTool: (call) =>
-              update((s) => ({ ...s, phase: "streaming", steps: addCall(s.steps, call) })),
-            onToolResult: (callId, record) =>
-              update((s) => ({ ...s, steps: setRecord(s.steps, callId, record) })),
-            onDone: (done) =>
-              update((s) => ({
-                ...s,
-                phase: done.outcome === "failed" ? "error" : "done",
-                usage: done.usage,
-                outcome: done.outcome,
-                error: done.error ?? s.error,
-              })),
-            onError: (error) => update((s) => ({ ...s, phase: "error", outcome: "failed", error })),
-          },
-          controller.signal,
-        );
       // The answer before may still be finishing on the server (a stop a moment ago).
       for (let attempt = 1; ; attempt++) {
         try {
-          await send();
+          await send(id);
           break;
         } catch (error) {
-          const busy = errorReason(error)?.reason === "ai.chat_busy";
-          if (!busy || started || attempt >= SETTLE_ATTEMPTS || controller.signal.aborted) {
+          if (started || controller.signal.aborted) {
+            throw error;
+          }
+          if (isApiError(error, "not_found") && !isNew && resultId === undefined) {
+            // The chat is gone: the question begins a new one.
+            isNew = true;
+            before = 0;
+            id = (await createChat(orgId, asksAll ? [] : chosen)).id;
+            created.current = id;
+            begin();
+            setLostChat(true);
+            continue;
+          }
+          if (errorReason(error)?.reason !== "ai.chat_busy" || attempt >= SETTLE_ATTEMPTS) {
             throw error;
           }
           await wait(SETTLE_WAIT_MS);
@@ -368,10 +392,17 @@ function AskChat({
       if (controller.signal.aborted) {
         update((s) => ({ ...s, phase: "stopped", outcome: "stopped" }));
       } else if (!started) {
-        // Refused before anything was stored: the question goes back into the composer.
+        // Refused before anything was stored: the question goes back into the field, unless the
+        // person wrote something else there meanwhile; then the notice offers it.
         setLive(null);
-        setDraft(question);
-        setSendError(error);
+        setAsked(null);
+        const typed = fieldRef.current?.value.trim() ?? "";
+        if (resultId === undefined && typed === "") {
+          setDraft((current) => (current.trim() === "" ? question : current));
+          setRefusal({ error });
+        } else {
+          setRefusal({ error, question: resultId === undefined ? question : undefined });
+        }
         if (isApiError(error, "conflict")) {
           void queryClient.invalidateQueries({ queryKey: [AI_STATUS_QUERY_KEY, orgId] });
         }
@@ -383,61 +414,27 @@ function AskChat({
     if (abort.current === controller) {
       abort.current = null;
     }
-    await settle(id, isNew, controller.signal.aborted, shownBeforeNow);
+    await settle(id, isNew, controller.signal.aborted, before);
   }
 
   function stop() {
     abort.current?.abort();
   }
 
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    ask(draft);
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey && !isComposingKey(event)) {
-      event.preventDefault();
-      ask(draft);
+  function onKey(event: KeyboardEvent<HTMLElement>) {
+    if (isComposingKey(event) || event.defaultPrevented) {
+      return;
     }
-  }
-
-  /**
-   * Escape on a picker's button while the picker is open closes the picker only; it does not
-   * reach the conversation, where it would stop an answer that is running.
-   */
-  function closeOnEscape(open: boolean, close: () => void) {
-    return (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (open && event.key === "Escape" && !isComposingKey(event)) {
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-      }
-    };
-  }
-
-  function onConversationKey(event: KeyboardEvent<HTMLElement>) {
-    if (event.key === "Escape" && running && !isComposingKey(event)) {
+    if (event.key === "Escape" && running) {
       event.preventDefault();
       stop();
     }
   }
 
-  function toggle(id: string) {
-    // None chosen asks every open source, so each shows as chosen (UIP-28): taking one off
-    // chooses the others. The only one cannot be taken off (its box says so), as in the composer.
-    if (chosen.length === 0) {
-      if (openSources.length > 1) {
-        dropFromAll(id);
-      }
-      return;
-    }
-    setSelection(chosen.includes(id) ? chosen.filter((s) => s !== id) : [...chosen, id]);
-  }
-
-  /** Every open source is asked while none is chosen; taking one off chooses the others. */
-  function dropFromAll(id: string) {
-    setSelection(openSources.filter((source) => source.id !== id).map((source) => source.id));
+  /** Puts a suggested question into the field, to be read and changed before it is sent. */
+  function suggest(question: string) {
+    setDraft(question);
+    fieldRef.current?.focus();
   }
 
   /** Rates a stored answer at once; the server's word follows. */
@@ -463,20 +460,145 @@ function AskChat({
     });
   }
 
+  async function runChanged(seq: number, callId: string, query: unknown) {
+    if (chatId === undefined) {
+      return;
+    }
+    const message = await runChangedQuery(orgId, chatId, seq, callId, query);
+    queryClient.setQueryData(chatQuery(orgId, chatId).queryKey, (chat) =>
+      chat === undefined
+        ? chat
+        : { ...chat, messages: chat.messages.map((one) => (one.seq === seq ? message : one)) },
+    );
+  }
+
   const title = stored.data?.title || t("ai.chat.newChat");
-  const usage = status?.usage;
-  const counter =
-    usage === undefined
-      ? undefined
-      : usage.requestsLimit > 0
-        ? t("ai.chat.usage", { used: usage.requests, max: usage.requestsLimit })
-        : t("ai.chat.usageNoLimit", { used: usage.requests });
-  const openSources = sources.filter((source) => source.open);
-  const sendRefusal =
-    sendError === null ? undefined : (aiErrorText(t, sendError) ?? t("ai.call.error.generic"));
+  const empty = exchanges.length === 0 && live === null;
+  const failure = chatId !== undefined && live === null ? loadFailure(stored) : null;
+  const turns = [
+    ...exchanges.map(({ question, askedAt, answer }, place) => ({
+      // The turn that is written keeps its elements when its stored answer takes over.
+      place,
+      question,
+      askedAt,
+      seq: answer?.seq,
+      rating: answer?.feedback,
+      answer:
+        answer === undefined
+          ? undefined
+          : {
+              steps: stepsOf(answer.content),
+              provider: answer.content.provider,
+              usage: answer.content.usage,
+              outcome: answer.content.outcome,
+              error: answer.content.error,
+              withheld: answer.content.withheld,
+              textOfFirstQuery: answer.content.textOfFirstQuery,
+              followUps: answer.content.followUps,
+            },
+      running: false,
+    })),
+    ...(live === null
+      ? []
+      : [
+          {
+            place: exchanges.length,
+            question: live.question,
+            askedAt: live.at,
+            seq: undefined,
+            rating: undefined,
+            answer: {
+              steps: live.steps,
+              provider: live.provider,
+              usage: live.usage,
+              outcome: live.outcome,
+              error: live.error,
+              withheld: false,
+              textOfFirstQuery: false,
+              followUps: live.followUps,
+            },
+            running,
+          },
+        ]),
+  ];
+  const lastSteps = turns.at(-1)?.answer?.steps ?? [];
+  const historyTitle = t("ai.chat.history");
 
   return (
-    <div className={contextOpen ? "ask" : "ask ask--wide"}>
+    <Page
+      title={chatId === undefined ? t("ai.chat.title") : title}
+      titleHidden
+      width="reading"
+      start={
+        showsChats ? (
+          <nav className="ask-side" aria-label={historyTitle}>
+            <h2 className="ask-label">{historyTitle}</h2>
+            <ChatList orgId={orgId} current={chatId} />
+            <ChatListFoot orgId={orgId} />
+          </nav>
+        ) : undefined
+      }
+      aside={
+        showsSources && lastSteps.some((step) => step.kind === "call") ? (
+          <AnswerSources
+            steps={lastSteps}
+            kindOf={(id) => sources.find((source) => source.id === id)?.kind}
+          />
+        ) : undefined
+      }
+      footer={
+        // biome-ignore lint/a11y/noStaticElementInteractions: Escape anywhere beside the field stops the answer, as in the conversation.
+        <div className="ask-foot" onKeyDown={onKey}>
+          <FloatingAction
+            icon="arrowDown"
+            label={t(running ? "ai.chat.toNew" : "ai.chat.toEnd")}
+            visible={endAway && !empty}
+            onClick={toEnd}
+            focusAfter={fieldRef}
+          />
+          {lostChat ? <Notice>{t("ai.chat.lostChat")}</Notice> : null}
+          {refusal === null ? null : (
+            <Notice
+              tone="danger"
+              role="alert"
+              actions={
+                refusal.question === undefined ? undefined : (
+                  <Button size="small" onClick={() => ask(refusal.question ?? "")}>
+                    {t("ai.chat.askAgain")}
+                  </Button>
+                )
+              }
+            >
+              {refusal.question === undefined ? null : (
+                <p>{t("ai.chat.notAsked", { question: refusal.question })}</p>
+              )}
+              <p>{aiErrorText(t, refusal.error) ?? t("ai.call.error.generic")}</p>
+            </Notice>
+          )}
+          {limitText === undefined ? null : <Notice tone="warning">{limitText}</Notice>}
+          <AskComposer
+            orgId={orgId}
+            fieldRef={fieldRef}
+            value={draft}
+            onChange={setDraft}
+            onSubmit={() => ask(draft)}
+            compact={!empty}
+            busy={running}
+            onStop={stop}
+            limitReached={limitText}
+            sources={sources}
+            chosen={chosen}
+            onSources={setPicked}
+            context={context}
+            onContext={(next) => {
+              setChosenContext(next);
+              fieldRef.current?.focus();
+            }}
+            status={status}
+          />
+        </div>
+      }
+    >
       <Breadcrumbs
         // A new chat is the page "Ask" itself; a stored one stands below it by its title.
         crumbs={
@@ -485,604 +607,124 @@ function AskChat({
             : [{ label: t("ai.chat.title"), link: { to: "/ask", search: {} } }, { label: title }]
         }
         extra={
-          <>
-            <span className="ask-spacer" />
-            <Link to="/ask" search={{}} className={buttonClass({ size: "small" })}>
-              <Icon name="plus" />
-              {t("ai.chat.newChat")}
-            </Link>
-          </>
+          <span className="ask-top">
+            {keepsChats && !showsChats ? (
+              <IconButton
+                icon="history"
+                label={historyTitle}
+                aria-haspopup="dialog"
+                aria-expanded={historyOpen}
+                onClick={() => setHistoryOpen(true)}
+              />
+            ) : null}
+            {phone ? (
+              <IconButton
+                icon="plus"
+                label={t("ai.chat.newChat")}
+                onClick={() => void navigate({ to: "/ask", search: {} })}
+              />
+            ) : (
+              <Link to="/ask" search={{}} className={buttonClass({ size: "small" })}>
+                <Icon name="plus" />
+                {t("ai.chat.newChat")}
+              </Link>
+            )}
+          </span>
         }
       />
-      <section
-        className="ask__main"
-        data-scroll-nested="the conversation stays in view with its composer and scrolls on its own; the page scrolls the side pane"
-        aria-label={t("ai.chat.conversation")}
-        onKeyDown={onConversationKey}
-      >
-        {contextOpen ? null : (
-          <div className="ask__bar">
-            <span className="ask-spacer" />
-            <Button
-              variant="ghost"
-              size="small"
-              icon="sidebar"
-              aria-expanded={false}
-              onClick={() => setContextOpen(true)}
-            >
-              {t("ai.chat.openContext")}
-            </Button>
-          </div>
-        )}
-        <div className="ask__messages">
-          {/* Grows with the conversation; the box around it may scroll at a fixed height. */}
-          <div ref={threadRef} className="ask__thread">
-            {chatId !== undefined && stored.isError ? (
-              <FormAlert>{t("ai.chat.loadError")}</FormAlert>
-            ) : null}
-            {visible.length === 0 &&
-            live === null &&
-            !(chatId !== undefined && stored.isPending) ? (
-              <div className="ask__empty">
-                <Icon name="sparkle" className="ask__empty-mark" />
-                <h1 className="ask__empty-title">{t("ai.chat.empty.title")}</h1>
-                <p className="ask-result__note">{t("ai.chat.empty.text")}</p>
-              </div>
-            ) : (
-              <h1 className="visually-hidden">{title}</h1>
-            )}
-            {visible.map((message) =>
-              message.role === "user" ? (
-                <QuestionBubble
-                  key={message.seq}
-                  text={message.content.text}
-                  when={when(message.createdAt)}
-                  sources={sourceNames(message.content.datasourceIds)}
-                  context={message.content.dashboard?.title}
-                />
-              ) : (
-                <ChatAnswer
-                  key={message.seq}
-                  steps={stepsOf(message.content)}
-                  provider={message.content.provider}
-                  usage={message.content.usage}
-                  outcome={message.content.outcome}
-                  error={message.content.error}
-                  when={when(message.createdAt)}
-                  withheld={message.content.withheld === true}
-                  running={false}
-                  waiting={false}
-                  rights={rights}
-                  rating={
-                    chatId === undefined
-                      ? undefined
-                      : {
-                          value: message.feedback,
-                          onRate: (rating) => rate(message.seq, rating),
-                        }
-                  }
-                />
-              ),
-            )}
-            {live === null ? null : (
-              <>
-                <QuestionBubble
-                  text={live.question}
-                  when={when(live.at)}
-                  sources={live.sources}
-                  context={live.context}
-                />
-                <ChatAnswer
-                  steps={live.steps}
-                  provider={live.provider}
-                  usage={live.usage}
-                  outcome={live.outcome}
-                  error={live.error}
-                  when={when(live.at)}
-                  running={running}
-                  waiting={live.phase === "waiting"}
-                  onStop={stop}
-                  rights={rights}
-                />
-              </>
-            )}
-            <div ref={endRef} />
-          </div>
-        </div>
-        <form className="ask-composer" aria-label={t("ai.chat.composer")} onSubmit={onSubmit}>
-          <div className="ask-composer__sources">
-            <span className="ask-result__note">{t("ai.chat.sources")}</span>
-            {chosen.length === 0 && openSources.length === 0 ? (
-              <span className="ask-chip">{t("ai.chat.allSources")}</span>
-            ) : chosen.length === 0 ? (
-              openSources.map((source) => (
-                <span key={source.id} className="ask-chip ask-chip--chosen">
-                  <KindMark kind={source.kind} small />
-                  {source.name}
-                  {/* Taking off the only source would ask all of them again. */}
-                  {openSources.length < 2 ? null : (
-                    <button
-                      type="button"
-                      className="ask-chip__remove target-pad"
-                      aria-label={t("ai.chat.removeSource", { name: source.name })}
-                      title={t("ai.chat.removeSource", { name: source.name })}
-                      onClick={() => dropFromAll(source.id)}
-                    >
-                      <Icon name="close" />
-                    </button>
-                  )}
-                </span>
-              ))
-            ) : (
-              chosen.map((id) => {
-                const source = sources.find((s) => s.id === id);
-                if (source === undefined) {
-                  return null;
-                }
-                return (
-                  <span key={id} className="ask-chip ask-chip--chosen">
-                    <KindMark kind={source.kind} small />
-                    {source.name}
-                    <button
-                      type="button"
-                      className="ask-chip__remove target-pad"
-                      aria-label={t("ai.chat.removeSource", { name: source.name })}
-                      title={t("ai.chat.removeSource", { name: source.name })}
-                      onClick={() => toggle(id)}
-                    >
-                      <Icon name="close" />
-                    </button>
-                  </span>
-                );
-              })
-            )}
-            <button
-              ref={sourceButtonRef}
-              type="button"
-              className="ask-chip ask-chip--add"
-              aria-expanded={pickerOpen}
-              aria-controls={pickerId}
-              onClick={() => setPickerOpen((open) => !open)}
-              onKeyDown={closeOnEscape(pickerOpen, () => setPickerOpen(false))}
-            >
-              {t("ai.chat.addSource")}
-            </button>
-            {context === null ? null : (
-              <>
-                <span className="ask-composer__divider" aria-hidden="true" />
-                <span className="ask-chip">
-                  <Icon name="dashboards" />
-                  {t("ai.chat.contextChip", { title: context.title })}
-                  <button
-                    type="button"
-                    className="ask-chip__remove target-pad"
-                    aria-label={t("ai.chat.removeContext")}
-                    title={t("ai.chat.removeContext")}
-                    onClick={() => setChosenContext(null)}
-                  >
-                    <Icon name="close" />
-                  </button>
-                </span>
-              </>
-            )}
-            <span className="ask-spacer" />
-            {counter === undefined ? null : <span className="ask-result__note">{counter}</span>}
-          </div>
-          {contextPicking ? (
-            <ContextPicker
-              orgId={orgId}
-              onPick={(picked) => {
-                setChosenContext(picked);
-                setContextPicking(false);
-                questionRef.current?.focus();
-              }}
-              onClose={() => {
-                setContextPicking(false);
-                contextButtonRef.current?.focus();
-              }}
-            />
-          ) : null}
-          {pickerOpen ? (
-            <fieldset
-              ref={sourcePickerRef}
-              id={pickerId}
-              className="ask-composer__picker"
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && !isComposingKey(event)) {
-                  event.preventDefault();
-                  // Closes the picker only, not the answer that is running.
-                  event.stopPropagation();
-                  setPickerOpen(false);
-                  sourceButtonRef.current?.focus();
-                }
-              }}
-            >
-              <legend className="visually-hidden">{t("ai.chat.sources")}</legend>
-              {sources.length === 0 ? (
-                <p className="ask-result__note">{t("ai.chat.noSources")}</p>
-              ) : null}
-              <SourceChoices sources={sources} chosen={chosen} onToggle={toggle} />
-            </fieldset>
-          ) : null}
-          <label className="ask-composer__field">
-            <span className="visually-hidden">{t("ai.chat.question")}</span>
-            <textarea
-              ref={questionRef}
-              className="ask-composer__input"
-              rows={2}
-              maxLength={MAX_QUESTION}
-              placeholder={t("ai.chat.placeholder")}
-              value={draft}
-              aria-describedby={limitText === undefined ? hintId : `${hintId} ${limitId}`}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={onKeyDown}
-            />
-          </label>
-          {sendRefusal === undefined ? null : <FormAlert>{sendRefusal}</FormAlert>}
-          {limitText === undefined ? null : (
-            <p id={limitId} className="ask-composer__limit">
-              {limitText}
-            </p>
-          )}
-          <div className="ask-composer__foot">
-            <Button
-              ref={contextButtonRef}
-              icon="link"
-              aria-expanded={contextPicking}
-              onClick={() => setContextPicking((open) => !open)}
-              onKeyDown={closeOnEscape(contextPicking, () => setContextPicking(false))}
-            >
-              {t("ai.chat.contextButton")}
-            </Button>
-            <span id={hintId} className="ask-result__note keyboard-only">
-              {t("ai.chat.enterHint", {
-                send: shortcutText("ask.send"),
-                newline: shortcutText("ask.newline"),
-              })}
-            </span>
-            <span className="ask-spacer" />
-            <span className="ask-result__note">{t("ai.chat.readOnlyQueries")}</span>
-            <Button
-              type="submit"
-              variant="primary"
-              icon="arrowRight"
-              disabled={running || limit !== undefined || draft.trim() === ""}
-            >
-              {t("ai.chat.send")}
-            </Button>
-          </div>
-        </form>
-      </section>
-      {contextOpen ? (
-        <ContextPane
-          orgId={orgId}
-          chatId={chatId}
-          sources={sources}
-          chosen={chosen}
-          onToggle={toggle}
-          onSuggest={(text) => {
-            setDraft(text);
-            questionRef.current?.focus();
-          }}
-          onClose={() => setContextOpen(false)}
-        />
-      ) : null}
-      {notice.dialog}
-    </div>
-  );
-}
-
-/**
- * Where model and provider are chosen, linked only where the person can go: the server's AI page
- * for server admins under the server's provider, the organization's AI page for those who change
- * its settings. Who cannot go there learns who chooses the provider instead.
- */
-function ProviderSetBy({
-  scope,
-  orgProvidersAllowed,
-  permissions,
-}: {
-  scope: string;
-  orgProvidersAllowed: boolean;
-  permissions: OrgPermissions;
-}) {
-  const { t } = useI18n();
-  const orgAdmin = permissions.has("settings:write");
-  const orgLink = (
-    <Link to="/admin/org/$section" params={{ section: "ai" }} className="ask-context__link">
-      {t("ai.chat.orgAdminLink")}
-    </Link>
-  );
-  if (scope === "org") {
-    if (orgAdmin) {
-      return (
-        <p className="ask-result__note">
-          {t("ai.chat.orgModelSetBy")} {orgLink}
-        </p>
-      );
-    }
-    // The server's AI page does not choose the organization's own provider.
-    return permissions.isServerAdmin ? (
-      <p className="ask-result__note">{t("ai.chat.orgModelByOrgAdmins")}</p>
-    ) : null;
-  }
-  if (permissions.isServerAdmin) {
-    return (
-      <p className="ask-result__note">
-        {t("ai.chat.modelSetBy")}{" "}
-        <Link to="/admin/server/$section" params={{ section: "ai" }} className="ask-context__link">
-          {t("ai.chat.adminLink")}
-        </Link>
-      </p>
-    );
-  }
-  if (!orgAdmin) {
-    return null;
-  }
-  return orgProvidersAllowed ? (
-    <p className="ask-result__note">
-      {t("ai.chat.serverModelOwnAllowed")} {orgLink}
-    </p>
-  ) : (
-    <p className="ask-result__note">{t("ai.chat.serverModelOnly")}</p>
-  );
-}
-
-function ContextPane({
-  orgId,
-  chatId,
-  sources,
-  chosen,
-  onToggle,
-  onSuggest,
-  onClose,
-}: {
-  orgId: string;
-  chatId: string | undefined;
-  sources: PickerSource[];
-  chosen: string[];
-  onToggle: (id: string) => void;
-  onSuggest: (text: string) => void;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const permissions = useOrgPermissions();
-  const { status } = useAiStatusFor(orgId);
-  const recent = useQuery(chatsQuery(orgId));
-  const recentFailure = loadFailure(recent);
-  const when = useWhen();
-  // The provider the chat goes to, which the server may have chosen apart from the others.
-  const provider = providerFor(status, "chat");
-  const open = sources.filter((source) => source.open);
-  const headingId = useId();
-  return (
-    <aside className="ask-context" aria-labelledby={headingId}>
-      <div className="ask-context__head">
-        <h2 id={headingId} className="ask-context__title">
-          {t("ai.chat.context")}
-        </h2>
-        <Button
-          variant="ghost"
-          size="small"
-          icon="close"
-          aria-label={t("ai.chat.closeContext")}
-          title={t("ai.chat.closeContext")}
-          onClick={onClose}
-        />
-      </div>
-      {provider === undefined ? null : (
-        <section className="ask-context__section" aria-labelledby={`${headingId}-model`}>
-          <h3 id={`${headingId}-model`} className="ask-context__label">
-            {t("ai.chat.model")}
-          </h3>
-          <p className="ask-context__value">
-            {provider.name} · {provider.model}
-          </p>
-          <p className="ask-result__note">
-            {[
-              provider.leavesNetwork ? t("ai.chat.runsCloud") : t("ai.chat.runsOwnNetwork"),
-              provider.scope === "org" ? t("ai.chat.providerOrg") : t("ai.chat.providerServer"),
-            ].join(" · ")}
-          </p>
-          <dl className="ask-context__facts">
-            <dt>{t("ai.chat.endpoint")}</dt>
-            {/* One line, never broken inside the host name; the whole value in the tooltip. */}
-            <dd className="ask-context__mono ask-context__endpoint">
-              <span className="truncate" title={provider.endpoint || provider.host}>
-                {provider.endpoint || provider.host}
-              </span>
-            </dd>
-            <dt>{t("ai.chat.providerStatus")}</dt>
-            <dd>
-              <span
-                className={
-                  provider.reachable === true
-                    ? "ask-dot ask-dot--ok"
-                    : provider.reachable === false
-                      ? "ask-dot ask-dot--failed"
-                      : "ask-dot"
-                }
-                aria-hidden="true"
-              />
-              {provider.reachable === true
-                ? t("ai.chat.reachable")
-                : provider.reachable === false
-                  ? t("ai.chat.unreachable")
-                  : t("ai.chat.untested")}
-            </dd>
-            <dt>{t("ai.chat.leavesServer")}</dt>
-            <dd>
-              {/* The administrators' word as a fact; from the address only an estimate. */}
-              {provider.leavesNetworkEstimated
-                ? provider.leavesNetwork
-                  ? t("ai.chat.leavesEstimateYes", { host: provider.host })
-                  : t("ai.chat.leavesEstimateNo")
-                : provider.leavesNetwork
-                  ? t("ai.chat.leavesYes", { host: provider.host })
-                  : t("ai.chat.leavesNo")}
-            </dd>
-          </dl>
-          <ProviderSetBy
-            scope={provider.scope}
-            orgProvidersAllowed={status?.orgProvidersAllowed === true}
-            permissions={permissions}
+      <section className="ask" aria-label={t("ai.chat.conversation")} onKeyDown={onKey}>
+        {failure !== null ? (
+          <LoadFailedNotice text={t("ai.chat.loadError")} failure={failure} />
+        ) : chatId !== undefined && stored.isPending && live === null ? (
+          <Skeleton lines={6} />
+        ) : empty ? (
+          <AskStart
+            orgId={orgId}
+            sources={sources}
+            loaded={loaded}
+            context={context}
+            onPick={suggest}
           />
-        </section>
-      )}
-      <fieldset className="ask-context__section ask-context__sources">
-        <legend className="ask-context__label ask-context__legend">
-          <span>{t("ai.chat.allowed")}</span>
-          <span className="ask-result__note">
-            {/* None chosen asks every open source (board DataChat.dc.html: "2 von 4"). */}
-            {t("ai.chat.allowedCount", {
-              chosen: chosen.length === 0 ? open.length : chosen.length,
-              total: sources.length,
-            })}
-          </span>
-        </legend>
-        {sources.length === 0 ? <p className="ask-result__note">{t("ai.chat.noSources")}</p> : null}
-        <SourceChoices sources={sources} chosen={chosen} onToggle={onToggle} />
-      </fieldset>
-      <section className="ask-context__section">
-        <div className="ask-rights">
-          <Icon name="shieldCheck" />
-          <p>
-            <strong>{t("ai.chat.rightsTitle")}</strong> {t("ai.chat.rightsText")}
-          </p>
-        </div>
-      </section>
-      <section className="ask-context__section" aria-labelledby={`${headingId}-history`}>
-        <div className="ask-context__row">
-          <h3 id={`${headingId}-history`} className="ask-context__label">
-            {t("ai.chat.history")}
-          </h3>
-          <span className="ask-spacer" />
-          <Link to="/ask/history" className="ask-context__link">
-            {t("ai.chat.historyAll")}
-          </Link>
-        </div>
-        {recentFailure !== null ? (
-          <LoadFailedNotice text={t("ai.chat.historyFailed")} failure={recentFailure} />
-        ) : recent.data === undefined ? (
-          <p className="ask-result__note">{t("common.loading")}</p>
-        ) : recent.data.items.length === 0 ? (
-          <p className="ask-result__note">{t("ai.chat.historyEmpty")}</p>
         ) : (
-          <ul className="ask-history">
-            {recent.data.items.slice(0, RECENT_CHATS).map((chat) => (
-              <li key={chat.id}>
-                <Link
-                  to="/ask"
-                  search={{ chat: chat.id }}
-                  className="ask-history__link"
-                  aria-current={chat.id === chatId ? "page" : undefined}
-                >
-                  <span className="ask-history__title truncate" title={chat.title}>
-                    {chat.title || t("ai.chat.newChat")}
-                  </span>
-                  <span className="ask-result__note">
-                    {[when(chat.updatedAt), ...chat.datasources.map((s) => s.name)].join(" · ")}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          turns.map(({ place, question, askedAt, answer, seq, rating, running: writes }) => {
+            const last = place === turns.length - 1;
+            const text =
+              question.withheld === true
+                ? t("ai.chat.questionWithheld")
+                : question.resultId === undefined
+                  ? question.text
+                  : t("ai.chat.edit.summarizeQuestion");
+            const actions: AnswerActions | undefined =
+              seq === undefined || chatId === undefined
+                ? undefined
+                : {
+                    rating,
+                    onRate: (value) => rate(seq, value),
+                    onRunChanged: (callId, query) => runChanged(seq, callId, query),
+                    onSummarize: summarize,
+                  };
+            return (
+              <div
+                key={place}
+                ref={place === topIndex ? topRef : undefined}
+                className={asked?.index === place ? "ask-turn is-asked" : "ask-turn"}
+              >
+                <div className="ask-question">
+                  <h2
+                    className={
+                      question.withheld === true
+                        ? "ask-question__text is-withheld"
+                        : "ask-question__text"
+                    }
+                  >
+                    {text}
+                  </h2>
+                  <time className="ask-question__time" dateTime={new Date(askedAt).toISOString()}>
+                    {when.short(askedAt)}
+                  </time>
+                </div>
+                {answer === undefined ? (
+                  <p className="ask-quiet">{t("ai.chat.noAnswer")}</p>
+                ) : (
+                  <Answer
+                    {...answer}
+                    question={text}
+                    running={writes}
+                    busy={running}
+                    rights={rights}
+                    actions={actions}
+                    followUps={last ? answer.followUps : undefined}
+                    onFollowUp={suggest}
+                    onAgain={
+                      last && question.resultId === undefined && question.withheld !== true
+                        ? () => ask(question.text)
+                        : undefined
+                    }
+                    providerLink={providerLink}
+                  />
+                )}
+              </div>
+            );
+          })
         )}
+        <span ref={endRef} className="ask__end" />
+        <p className="visually-hidden" role="status">
+          {running
+            ? t("ai.chat.working")
+            : live !== null || asked !== null
+              ? t("ai.chat.answerReady")
+              : null}
+        </p>
       </section>
-      <section className="ask-context__section" aria-labelledby={`${headingId}-suggest`}>
-        <h3 id={`${headingId}-suggest`} className="ask-context__label">
-          {t("ai.chat.suggestions")}
-        </h3>
-        {(
-          [
-            "ai.chat.suggestion.sources",
-            "ai.chat.suggestion.panels",
-            "ai.chat.suggestion.week",
-          ] as const
-        ).map((key) => (
-          <button
-            key={key}
-            type="button"
-            className="ask-suggestion"
-            onClick={() => onSuggest(t(key))}
-          >
-            {t(key)}
-          </button>
-        ))}
-      </section>
-    </aside>
-  );
-}
-
-/** The sources to choose from: open ones as checkboxes, closed ones greyed with the reason. */
-function SourceChoices({
-  sources,
-  chosen,
-  onToggle,
-}: {
-  sources: PickerSource[];
-  chosen: string[];
-  onToggle: (id: string) => void;
-}) {
-  const { t } = useI18n();
-  const prefix = useId();
-  const open = sources.filter((source) => source.open);
-  // None chosen asks every open source: each is checked, as in the composer (UIP-28).
-  const all = chosen.length === 0;
-  // The only open source while none is chosen is always asked: it stays checked, and says why.
-  const fixed = all && open.length < 2;
-  return (
-    <>
-      {open.map((source) => (
-        <Checkbox
-          key={source.id}
-          className="ask-source"
-          label={
-            <>
-              <KindMark kind={source.kind} small />
-              <span className="ask-source__name truncate" title={source.name}>
-                {source.name}
-              </span>
-              {fixed ? (
-                <span id={`${prefix}-${source.id}`} className="ask-result__note">
-                  {t("ai.chat.onlySource")}
-                </span>
-              ) : null}
-            </>
-          }
-          checked={all || chosen.includes(source.id)}
-          aria-disabled={fixed || undefined}
-          aria-describedby={fixed ? `${prefix}-${source.id}` : undefined}
-          onChange={() => {
-            if (!fixed) {
-              onToggle(source.id);
-            }
-          }}
-          aria-label={t("ai.chat.allowSource", { name: source.name })}
-        />
-      ))}
-      {sources
-        .filter((source) => !source.open)
-        .map((source) => (
-          <Checkbox
-            key={source.id}
-            className="ask-source ask-source--closed"
-            label={
-              <>
-                <KindMark kind={source.kind} small />
-                <span className="ask-source__name truncate" title={source.name}>
-                  {source.name}
-                </span>
-                <span id={`${prefix}-${source.id}`} className="ask-result__note">
-                  {t("ai.chat.notOpen")}
-                </span>
-              </>
-            }
-            disabled
-            checked={false}
-            aria-describedby={`${prefix}-${source.id}`}
-          />
-        ))}
-    </>
+      <Drawer
+        title={historyTitle}
+        open={historyOpen && !showsChats}
+        onClose={() => setHistoryOpen(false)}
+        footer={<ChatListFoot orgId={orgId} />}
+      >
+        <ChatList orgId={orgId} current={chatId} onOpen={() => setHistoryOpen(false)} />
+      </Drawer>
+      {notice.dialog}
+    </Page>
   );
 }
