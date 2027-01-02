@@ -755,8 +755,29 @@ function Explore({
   // A shared state from a link goes into the editor once the sources are there, without running:
   // the link may come from anyone, so the person checks the query and runs it themselves. The
   // address then forgets it, so a reload keeps what was changed since.
-  // A kept list may not know a source added a moment ago: the fresh one says whether it is there.
-  const listFresh = datasources.data !== undefined && !listStale;
+  // A kept list counts as fresh for a while and may not know a source added a moment ago: where
+  // the address names one that is not in it, the list is asked for once before that is said.
+  const named =
+    share !== undefined && share !== shareSeen
+      ? decodeShare(
+          share,
+          PANELS.map((p) => p.type),
+        )?.datasourceId
+      : requested.data?.id === analysisId && saved?.analysis.id !== analysisId
+        ? requested.data && withModel(requested.data)?.model.targets[0]?.datasourceId
+        : undefined;
+  const [lookedFor, setLookedFor] = useState<string | undefined>(undefined);
+  const unlisted = named !== undefined && named !== lookedFor && !list.some((d) => d.id === named);
+  const loaded = datasources.data !== undefined;
+  const listFresh = loaded && !unlisted;
+  const lookUp = useEffectEvent((id: string) => {
+    void datasources.refetch({ cancelRefetch: false }).then(() => setLookedFor(id));
+  });
+  useEffect(() => {
+    if (unlisted && loaded) {
+      lookUp(named);
+    }
+  }, [unlisted, named, loaded]);
   const shareArrived = share !== undefined && share !== shareSeen && listFresh ? share : undefined;
   function openShared(state: SharedExplore | null) {
     const target = state === null ? undefined : list.find((d) => d.id === state.datasourceId);
