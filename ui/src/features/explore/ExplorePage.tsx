@@ -126,7 +126,7 @@ import {
 } from "../datasources/api";
 import { preloadCodeEditor } from "../datasources/editors/CodeEditor";
 import { QueryEditor, useQueryEditorSettled } from "../datasources/editors/QueryEditor";
-import { NO_WAY_BACK, UnparsedText } from "../datasources/editors/unparsedText";
+import { UnparsedText } from "../datasources/editors/unparsedText";
 import {
   heldOwnerOf,
   readGraphs,
@@ -1603,16 +1603,16 @@ function Explore({
     saved.baseline !== null &&
     mine !== null &&
     editedPart(mine) !== saved.baseline;
-  // Changes of the analysis whose address was left: like those of an open one, they are nowhere else.
+  // Changes of the analysis whose address was left: like an open one's, they are nowhere else.
   const changedDetached =
     saved === null &&
     detached !== null &&
     mineDetached !== null &&
     detached.baseline !== null &&
     editedPart(mineDetached) !== detached.baseline;
-  // Text in a field of the editor that is not in the query.
+  // Text in the editor that is not in the query: half-written, or a stage that is switched off.
   const texts = unparsed[datasource.id] ?? {};
-  const halfWritten = Object.keys(texts).length > 0;
+  const notInQuery = Object.keys(texts).length > 0;
   // Without an open analysis: a query that gave no result yet and that no other place has, or steps
   // (the history has none). Opening an analysis puts its own in place of them.
   const ranHere =
@@ -1622,7 +1622,7 @@ function Explore({
     !outdated &&
     JSON.stringify(submitted.query) === JSON.stringify(normalizeQuery(query, datasource.kind));
   const loose =
-    halfWritten ||
+    notInQuery ||
     (saved === null &&
       (detached === null || mineDetached === null) &&
       ((hasQuery(query, datasource.kind) &&
@@ -1634,11 +1634,10 @@ function Explore({
   // What is worth having again after the next sign-in, asked about or not.
   const holdsWork =
     saved === null && (hasQuery(query, datasource.kind) || steps.length > 0 || detached !== null);
-  /** Keeps the work in this tab for the sign-in after a session that ended; false if not all of it. */
+  /** Keeps the work in this tab for the sign-in after a session that ended; false without room. */
   function keepWork(): boolean {
     return (
       datasource !== undefined &&
-      !Object.keys(texts).some((field) => field.startsWith(NO_WAY_BACK)) &&
       keepExplore({ userId: meId, orgId }, saved?.analysis.id, {
         saved: saved ?? detached,
         source: datasource.id,
@@ -1691,7 +1690,9 @@ function Explore({
     setDetached(null);
     setStoredQueries((current) => ({
       ...current,
-      ...Object.fromEntries(full.model.targets.map((target) => [target.datasourceId, target.query])),
+      ...Object.fromEntries(
+        full.model.targets.map((target) => [target.datasourceId, target.query]),
+      ),
     }));
     setStoredSteps(asSteps(full.model.steps));
     setConflict(null);
@@ -2410,7 +2411,7 @@ function Explore({
         onOpen={permissions.has("analyses:read") ? () => setOpening(true) : undefined}
       />
       <LeaveGuard
-        dirty={dirty || changedDetached || (saved !== null && halfWritten)}
+        dirty={dirty || changedDetached || (saved !== null && notInQuery)}
         loose={loose}
         holds={holdsWork}
         text={

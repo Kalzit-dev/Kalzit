@@ -24,7 +24,8 @@ const UnparsedTextContext = createContext<UnparsedTexts>({
 
 /**
  * Around a query editor: the page hears of every text in it that the query does not hold, since it
- * does not parse or would be refused (a half-written MongoDB stage), and can bring it back.
+ * does not parse or would be refused (a half-written MongoDB stage) or is switched off, and can
+ * bring it back.
  * `onText` must be stable.
  */
 export function UnparsedText({
@@ -68,6 +69,3 @@ export function useReportUnparsed(field: string, text: string | null): void {
     return () => report(field, null);
   }, [report, field, text]);
 }
-
-/** Marks a field whose text has no place to come back to (a stage that is switched off). */
-export const NO_WAY_BACK = "!";

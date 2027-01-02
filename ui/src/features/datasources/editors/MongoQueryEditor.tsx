@@ -31,7 +31,7 @@ import "../../dashboards/ui/shared.css";
 import { Select } from "../../../components/Select";
 import { FormEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
-import { NO_WAY_BACK, useFieldText, useReportUnparsed, useRestoredText } from "./unparsedText";
+import { useFieldText, useReportUnparsed, useRestoredText } from "./unparsedText";
 
 /** Documents a stage preview asks for: enough to see the shape, cheap to run. */
 export const PREVIEW_LIMIT = 20;
@@ -261,8 +261,29 @@ interface Stages {
   synced: string;
 }
 
-function initialStages(pipeline: string): Stages {
+/** Kept stages with those switched off among them; null where they are not this pipeline's. */
+function keptStages(kept: string | undefined, texts: readonly string[]): Entry[] | null {
+  try {
+    const stages: unknown = kept === undefined ? null : JSON.parse(kept);
+    if (!Array.isArray(stages)) {
+      return null;
+    }
+    const entries = stages.map(
+      (stage, id): Entry => ({ id, text: String(stage?.text), enabled: stage?.enabled === true }),
+    );
+    const enabled = entries.filter((entry) => entry.enabled).map((entry) => entry.text);
+    return JSON.stringify(enabled) === JSON.stringify(texts) ? entries : null;
+  } catch {
+    return null;
+  }
+}
+
+function initialStages(pipeline: string, kept: string | undefined): Stages {
   const texts = splitPipeline(pipeline) ?? [];
+  const entries = keptStages(kept, texts);
+  if (entries !== null) {
+    return { entries, next: entries.length, synced: pipeline };
+  }
   return {
     entries: texts.map((text, id) => ({ id, text, enabled: true })),
     next: texts.length,
@@ -325,13 +346,20 @@ function PipelineEditor({
   );
   const [toAdd, setToAdd] = useState<string>("$match");
   // Disabled stages are the editor's own: the server's query form has no place for them.
-  const [stages, setStages] = useState<Stages>(() => initialStages(pipeline));
+  const restoredStages = useRestoredText("stages");
+  const [stages, setStages] = useState<Stages>(() => initialStages(pipeline, restoredStages));
   const [focus, setFocus] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   if (pipeline !== stages.synced) {
     setStages(mergeStages(stages, pipeline));
   }
   const { entries } = stages;
+  useReportUnparsed(
+    "stages",
+    entries.every((entry) => entry.enabled)
+      ? null
+      : JSON.stringify(entries.map(({ text, enabled }) => ({ text, enabled }))),
+  );
 
   useEffect(() => {
     if (focus === null) {
@@ -443,12 +471,7 @@ function PipelineEditor({
                 <StageItem
                   key={entry.id}
                   domId={`${baseId}-${entry.id}`}
-                  // Counted as the stored pipeline counts: a stage switched off is not in it.
-                  field={
-                    entry.enabled
-                      ? `stage:${entries.slice(0, index).filter((e) => e.enabled).length}`
-                      : `${NO_WAY_BACK}${entry.id}`
-                  }
+                  field={`stage:${index}`}
                   index={index}
                   count={entries.length}
                   entry={entry}

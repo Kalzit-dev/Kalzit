@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { installFakeServer } from "../../../test/fakeServer";
 import { addMongoSource } from "../test/fakeDatasources";
 import { QueryEditor } from "./QueryEditor";
-import { NO_WAY_BACK, UnparsedText } from "./unparsedText";
+import { UnparsedText } from "./unparsedText";
 
 /** Text the query does not hold: what the page hears of it, and how it comes back. */
 
@@ -79,13 +79,28 @@ describe("text a query cannot take", () => {
     expect(raw.value).toBe('[{"$match": ');
   });
 
-  it("has no way back in a stage that is switched off", async () => {
-    const { texts } = rendered("mongodb", { collection: "orders", pipeline: '[{"$limit": 1}]' });
-    fireEvent.click(await screen.findByLabelText("Run this stage"));
+  it("comes back in a stage that is switched off, with the stage", async () => {
+    const query = { collection: "orders", pipeline: '[{"$limit": 1}, {"$skip": 2}]' };
+    const first = rendered("mongodb", query);
+    const [on] = await screen.findAllByLabelText("Run this stage");
+    fireEvent.click(on as HTMLElement);
     fireEvent.change(await field("Stage 1"), { target: { value: "{" } });
-    await waitFor(() =>
-      expect(Object.keys(texts).map((name) => name.startsWith(NO_WAY_BACK))).toEqual([true]),
-    );
+    await waitFor(() => expect(Object.keys(first.texts).sort()).toEqual(["stage:0", "stages"]));
+    const kept = { ...first.texts };
+    first.view.unmount();
+
+    rendered("mongodb", { ...query, pipeline: '[{"$skip": 2}]' }, kept);
+    expect((await field("Stage 1")).value).toBe("{");
+    expect((await field("Stage 2")).value).toBe('{"$skip": 2}');
+    const boxes = screen.getAllByLabelText<HTMLInputElement>("Run this stage");
+    expect(boxes.map((box) => box.checked)).toEqual([false, true]);
+  });
+
+  it("is left where the switched-off stages belong to another pipeline", async () => {
+    const stages = JSON.stringify([{ text: '{"$limit": 9}', enabled: false }]);
+    rendered("mongodb", { collection: "orders", pipeline: '[{"$skip": 2}]' }, { stages });
+    expect((await field("Stage 1")).value).toBe('{"$skip": 2}');
+    expect(screen.queryByLabelText("Stage 2")).toBeNull();
   });
 
   it("is left where the query took it meanwhile", async () => {

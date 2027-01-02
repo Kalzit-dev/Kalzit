@@ -365,7 +365,7 @@ describe("a session that ends while a query is written", () => {
 
   it("keeps the steps and the range of a query that ran", async () => {
     const server = setup();
-    const { user } = renderApp(`/explore?source=${PG_ID}`);
+    const { app, user } = renderApp(`/explore?source=${PG_ID}`);
     await write("SELECT * FROM customers");
     await user.click(screen.getByRole("button", { name: "Run query" }));
     await screen.findByText("Grace");
@@ -375,7 +375,11 @@ describe("a session that ends while a query is written", () => {
     const picker = screen.getByRole("dialog", { name: "Time range" });
     await user.click(within(picker).getByRole("button", { name: "Last 7 days" }));
     await screen.findByRole("button", { name: "Time range: Last 7 days" });
-    await end(server, user);
+    await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
+    // Noticed by a request of its own: a run would count as one that gave no result.
+    server.state.signedIn = false;
+    await act(() => app.queryClient.invalidateQueries({ queryKey: [DATASOURCES_KEY] }));
+    await screen.findByText("Your session has expired.");
     await signIn(user);
     await expectQuery("SELECT * FROM customers");
     expect(await screen.findByRole("listitem", { name: "Step 1" })).toBeTruthy();
@@ -403,13 +407,13 @@ describe("a session that ends while a query is written", () => {
     expect(screen.getByText(/Until it is fixed, the last valid version runs\./)).toBeTruthy();
   });
 
-  it("asks where a half-written text cannot be kept", async () => {
+  it("keeps a stage that is switched off", async () => {
     const { server, user } = await halfWritten();
     await user.click(screen.getByLabelText("Run this stage"));
-    server.state.signedIn = false;
-    await user.click(screen.getByRole("button", { name: "Run query" }));
-    expect(await screen.findByRole("dialog", { name: "Discard the changes?" })).toBeTruthy();
+    await end(server, user);
+    await signIn(user);
     expect((await stage()).value).toBe(HALF);
+    expect(screen.getByLabelText<HTMLInputElement>("Run this stage").checked).toBe(false);
   });
 
   it("asks before an analysis replaces a half-written text", async () => {
