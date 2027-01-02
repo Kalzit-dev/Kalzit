@@ -77,13 +77,15 @@ export function createApp(options: AppOptions = {}): KalzitApp {
     if (leaving && background) {
       return;
     }
+    if (!leaving) {
+      window.clearTimeout(limit);
+      limit = window.setTimeout(() => {
+        if (queryClient.getQueryData(meQuery.queryKey) === null) {
+          forgetSessionData(queryClient);
+        }
+      }, DATA_AFTER_SESSION_MS);
+    }
     leaving = true;
-    window.clearTimeout(limit);
-    limit = window.setTimeout(() => {
-      if (queryClient.getQueryData(meQuery.queryKey) === null) {
-        forgetSessionData(queryClient);
-      }
-    }, DATA_AFTER_SESSION_MS);
     const back = safeRedirect(router.state.location.href);
     // The page leaves before the cache is emptied: without its data it would go blank, and the
     // question about work that could not be kept with it. Kept by that question, it keeps both.
