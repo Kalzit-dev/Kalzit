@@ -114,6 +114,7 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
           <TableScroll title={t("serverAdmin.requests.title")}>
             <table
               ref={shareColumns}
+              data-columns=""
               className="admin-table signups"
               aria-label={t("serverAdmin.requests.title")}
             >

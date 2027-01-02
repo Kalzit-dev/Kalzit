@@ -1,6 +1,6 @@
 import { isRecord } from "../../api/client";
 import type { LinkedAnalysis, LinkedPanel } from "./api";
-import type { DashboardModel } from "./model";
+import { ALL_VALUE, type DashboardModel, type VariableModel } from "./model";
 
 /**
  * Dashboards as JSON files. An export carries the model and, for every data source it uses, the
@@ -22,14 +22,30 @@ export interface DashboardExport {
   datasources: ExportedSource[];
 }
 
-/** Every data source id the model's queries use, in first-use order. */
+/** Whether a data source is named by a variable (`$name`): that one follows the dashboard. */
+const isVariable = (id: string) => id.startsWith("$");
+
+/** The sources a data source variable starts with: one id, or several. */
+function startSources({ type, current }: VariableModel): string[] {
+  return type !== "datasource" || current === ALL_VALUE
+    ? []
+    : (Array.isArray(current) ? current : [current]).filter(
+        (id): id is string => typeof id === "string" && id !== ALL_VALUE,
+      );
+}
+
+/**
+ * Every data source id the model's queries use and its data source variables start with, in
+ * first-use order. What a query takes from a variable (`$name`) is no source of its own.
+ */
 export function referencedSources(model: DashboardModel): string[] {
   const ids = [
     ...model.panels.flatMap((p) => p.targets.map((t) => t.datasourceId)),
     ...model.variables.flatMap((v) => (v.datasourceId === undefined ? [] : [v.datasourceId])),
     ...(model.annotations ?? []).map((a) => a.datasourceId),
+    ...model.variables.flatMap(startSources),
   ];
-  return [...new Set(ids.filter((id) => id !== ""))];
+  return [...new Set(ids.filter((id) => id !== "" && !isVariable(id)))];
 }
 
 /** The model with library panels written in as plain panels. */
@@ -168,16 +184,24 @@ export function remapSources(
   model: DashboardModel,
   mapping: Record<string, string>,
 ): DashboardModel {
-  const map = (id: string) => mapping[id] ?? id;
+  const map = (id: string) => (isVariable(id) ? id : (mapping[id] ?? id));
+  const start = (current: unknown): unknown =>
+    Array.isArray(current)
+      ? current.map(start)
+      : typeof current === "string"
+        ? map(current)
+        : current;
   return {
     ...model,
     panels: model.panels.map((p) => ({
       ...p,
       targets: p.targets.map((t) => ({ ...t, datasourceId: map(t.datasourceId) })),
     })),
-    variables: model.variables.map((v) =>
-      v.datasourceId === undefined ? v : { ...v, datasourceId: map(v.datasourceId) },
-    ),
+    variables: model.variables.map((v) => ({
+      ...v,
+      ...(v.datasourceId === undefined ? {} : { datasourceId: map(v.datasourceId) }),
+      ...(v.type === "datasource" && v.current !== undefined ? { current: start(v.current) } : {}),
+    })),
     ...(model.annotations === undefined
       ? {}
       : {

@@ -53,10 +53,13 @@ export function ImportDialog({
     model: DashboardModel;
     sources: ExportedSource[];
   } | null>(null);
-  const [mapping, setMapping] = useState<Record<string, string>>({});
+  // What the person picked; everything else follows the suggestion, also once the list of data
+  // sources arrives after the check.
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const [folder, setFolder] = useState(folderId);
   const [problem, setProblem] = useState<string | null>(null);
   const available = (sources.data ?? []).map((s) => ({ id: s.id, kind: s.kind, name: s.name }));
+  const mapping = { ...suggestMapping(checked?.sources ?? [], available), ...picked };
 
   const check = useMutation({
     mutationFn: async () => {
@@ -72,7 +75,7 @@ export function ImportDialog({
     },
     onSuccess: (result) => {
       setChecked(result);
-      setMapping(suggestMapping(result.sources, available));
+      setPicked({});
     },
     onError: (error) =>
       setProblem(
@@ -94,7 +97,8 @@ export function ImportDialog({
     onSuccess: async (created) => {
       if (created === null) return;
       await queryClient.invalidateQueries({ queryKey: [DASHBOARDS_KEY, orgId] });
-      onClose();
+      // The dialog goes with the page: closed before, the second click of a double click would
+      // open whatever is behind it.
       await navigate({ to: "/dashboards/$dashboardId", params: { dashboardId: created.id } });
     },
   });
@@ -202,10 +206,9 @@ export function ImportDialog({
                     <Field key={source.id} label={label} id={`${formId}-${source.id}`}>
                       <Select
                         value={mapping[source.id] ?? ""}
-                        onChange={(next) => {
-                          const value = next;
-                          setMapping((current) => ({ ...current, [source.id]: value }));
-                        }}
+                        onChange={(next) =>
+                          setPicked((current) => ({ ...current, [source.id]: next }))
+                        }
                       >
                         <option value="">{t("dashboardTools.import.pick")}</option>
                         {available

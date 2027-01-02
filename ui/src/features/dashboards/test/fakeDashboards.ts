@@ -586,7 +586,14 @@ export function dashboardsFake(areas: FakeAreaStates): FakeArea<FakeDashboardsSt
           : []),
       ];
       const grants = areas.datasources.grants;
-      for (const id of ids) {
+      // `$name` is the source that variable starts with, as on the server.
+      const sourceOf = (id: string) => {
+        const variable = model.variables.find(
+          (v) => id === `$${v.name}` && v.type === "datasource",
+        );
+        return variable === undefined ? id : String(variable.current);
+      };
+      for (const id of ids.map(sourceOf)) {
         const exists = areas.datasources.datasources.some(
           (d) => d.id === id && d.deletedAt === undefined,
         );

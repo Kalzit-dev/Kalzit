@@ -7,7 +7,8 @@ import type {
 import type { MessageKey, Translate } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
 import { type DateLocale, dateTimeFormat } from "../../lib/regionalFormat";
-import { zoneOption } from "../../lib/timeSettings";
+import { getTimeZone, zoneOption } from "../../lib/timeSettings";
+import { fromWall, wallInput } from "../../lib/zonedTime";
 import { type Share, shareOf } from "./api";
 
 /*
@@ -226,26 +227,33 @@ export function fixedVariables(
   }));
 }
 
-/** `yyyy-mm-dd` for a date input, in the browser's zone (the end of that day is what counts). */
-export function toDateInput(ms: number): string {
-  const date = new Date(ms);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+/**
+ * `yyyy-mm-dd` for a date input, in the person's time zone as the lists show it (`null`: the
+ * browser's); the end of that day is what counts.
+ */
+export function toDateInput(ms: number, zone: string | null = getTimeZone()): string {
+  return wallInput(ms, zone).slice(0, 10);
 }
 
-/** The end of the day a date input names, in the browser's zone; undefined for anything else. */
-export function fromDateInput(text: string): number | undefined {
+/** The end of the day a date input names, in the same zone; undefined for anything else. */
+export function fromDateInput(
+  text: string,
+  zone: string | null = getTimeZone(),
+): number | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (match === null) return undefined;
-  const time = new Date(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-    23,
-    59,
-    0,
-    0,
-  ).getTime();
+  const time = fromWall(
+    {
+      year: Number(match[1]),
+      month: Number(match[2]),
+      day: Number(match[3]),
+      hour: 23,
+      minute: 59,
+      second: 0,
+      millisecond: 0,
+    },
+    zone,
+  );
   return Number.isFinite(time) ? time : undefined;
 }
 

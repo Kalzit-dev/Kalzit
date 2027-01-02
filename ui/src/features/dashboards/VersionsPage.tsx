@@ -157,7 +157,12 @@ export function VersionHistory({
         </EmptyState>
       ) : (
         <ListArea>
-          <table ref={shareColumns} className="data-table data-table--stack" {...STACK_ROLES.table}>
+          <table
+            ref={shareColumns}
+            data-columns=""
+            className="data-table data-table--stack"
+            {...STACK_ROLES.table}
+          >
             <thead {...STACK_ROLES.rowgroup}>
               <tr {...STACK_ROLES.row}>
                 <th scope="col" {...STACK_ROLES.columnheader}>

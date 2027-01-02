@@ -83,6 +83,11 @@ function LibraryList({ orgId }: { orgId: string }) {
       await queryClient.invalidateQueries({ queryKey: [LIBRARY_PANELS_KEY, orgId] });
     },
   });
+  // The question about one panel never opens with the error of the one before it.
+  const ask = (panel: LibraryPanel | null) => {
+    remove.reset();
+    setDeleting(panel);
+  };
   const items = list.data ?? [];
   const failure = loadFailure(list);
   const folderName = (id: string | null) =>
@@ -146,7 +151,7 @@ function LibraryList({ orgId }: { orgId: string }) {
                   size="small"
                   disabled={panel.uses > 0}
                   title={panel.uses > 0 ? t("libraryPanels.inUse") : undefined}
-                  onClick={() => setDeleting(panel)}
+                  onClick={() => ask(panel)}
                   aria-label={t("libraryPanels.deleteNamed", { name: panel.name })}
                 >
                   {t("libraryPanels.delete")}
@@ -160,7 +165,7 @@ function LibraryList({ orgId }: { orgId: string }) {
         <ConfirmDialog
           title={t("libraryPanels.deleteTitle")}
           confirmLabel={t("libraryPanels.delete")}
-          onCancel={() => setDeleting(null)}
+          onCancel={() => ask(null)}
           onConfirm={() => remove.mutate(deleting.id)}
           busy={remove.isPending}
           error={

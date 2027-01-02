@@ -277,6 +277,7 @@ interface Playlist {
   name: string;                    // 1 to 100 characters
   intervalSeconds: number;         // 10 to 86400
   items: PlaylistItem[];           // up to 100
+  titles: Record<string, string>;  // the titles of the dashboards in items, by id
   version: number;
   createdAt: number;
   updatedBy: string | null;
