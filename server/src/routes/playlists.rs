@@ -6,7 +6,7 @@
 //! read, so a playlist never shows or names a dashboard to someone who may not see it. Entries
 //! hidden from the caller stay in the playlist when they save it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use axum::extract::{Path, State};
 use axum::http::{Method, StatusCode};
@@ -75,6 +75,8 @@ pub struct Playlist {
     interval_seconds: i64,
     /// Entries naming a dashboard the caller cannot see are left out.
     items: Vec<Item>,
+    /// The titles of the dashboards among the entries, by id.
+    titles: BTreeMap<String, String>,
     version: i64,
     created_at: i64,
     updated_by: Option<String>,
@@ -148,12 +150,21 @@ fn stored_items(raw: &str) -> ApiResult<Vec<Item>> {
 }
 
 fn view(row: PlaylistRow, readable: &Readable) -> ApiResult<Playlist> {
-    let items = stored_items(&row.items)?.into_iter().filter(|i| readable.sees(i)).collect();
+    let items: Vec<Item> = stored_items(&row.items)?.into_iter().filter(|i| readable.sees(i)).collect();
+    let titles = items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Dashboard { dashboard_id } => readable.dashboards.get_key_value(dashboard_id),
+            Item::Tag { .. } => None,
+        })
+        .map(|(id, title)| (id.clone(), title.clone()))
+        .collect();
     Ok(Playlist {
         id: row.id,
         name: row.name,
         interval_seconds: row.interval_seconds,
         items,
+        titles,
         version: row.version,
         created_at: row.created_at,
         updated_by: row.updated_by,
