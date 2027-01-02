@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
-import { changeReport, quiet, readReport, report, saveButton, source } from "./support/alerting";
+import {
+  changeReport,
+  quiet,
+  readReport,
+  report,
+  saveButton,
+  source,
+  tidy,
+} from "./support/alerting";
 import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { expect, signInOwner, test } from "./support/test";
@@ -68,6 +76,7 @@ test.beforeAll(async () => {
   });
 });
 test.afterAll(async () => {
+  await tidy(owner);
   await owner.dispose();
 });
 test.beforeEach(({ consoleGuard }) => quiet(consoleGuard));

@@ -8,6 +8,7 @@ import {
   rename,
   renamePolicy,
   saveButton,
+  tidy,
   webhook,
 } from "./support/alerting";
 import { Api, unique } from "./support/api";
@@ -24,6 +25,7 @@ test.beforeAll(async () => {
   owner = await Api.owner();
 });
 test.afterAll(async () => {
+  await tidy(owner);
   await owner.dispose();
 });
 test.beforeEach(({ consoleGuard }) => quiet(consoleGuard));

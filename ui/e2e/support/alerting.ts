@@ -69,7 +69,13 @@ export function ruleInput(sourceId: string, patch: Record<string, unknown> = {})
 }
 
 /** What a spec made, taken away again in `tidy`: other files share the organization. */
-const made: { rules: string[]; silences: string[] } = { rules: [], silences: [] };
+const made = {
+  rules: [] as string[],
+  silences: [] as string[],
+  points: [] as string[],
+  policies: [] as string[],
+  reports: [] as string[],
+};
 
 /** For afterAll: a firing rule left behind counts in the navigation and fills the list. */
 export async function tidy(api: Api): Promise<void> {
@@ -79,6 +85,15 @@ export async function tidy(api: Api): Promise<void> {
   }
   for (const id of made.rules.splice(0)) {
     await api.context.delete(alerting(api, `/rules/${id}`));
+  }
+  for (const id of made.policies.splice(0)) {
+    await api.context.delete(alerting(api, `/policies/${id}`));
+  }
+  for (const id of made.points.splice(0)) {
+    await api.context.delete(alerting(api, `/contact-points/${id}`));
+  }
+  for (const id of made.reports.splice(0)) {
+    await api.context.delete(reports(api, `/${id}`));
   }
 }
 
@@ -156,12 +171,14 @@ export async function silence(
 }
 
 export async function webhook(api: Api, name = unique("Webhook")) {
-  return body<{ id: string; version: number }>(
+  const created = await body<{ id: string; version: number }>(
     await api.context.post(alerting(api, "/contact-points"), {
       data: { name, kind: "webhook", language: "en", url: "http://127.0.0.1:9/kalzit" },
     }),
     "create contact point",
   );
+  made.points.push(created.id);
+  return created;
 }
 
 export async function points(api: Api) {
@@ -208,7 +225,7 @@ export async function policies(api: Api): Promise<StoredPolicy[]> {
 
 export async function policy(api: Api, name = unique("Policy")): Promise<StoredPolicy> {
   const root = (await policies(api)).find((each) => each.isRoot);
-  return body(
+  const created = await body<StoredPolicy>(
     await api.context.post(alerting(api, "/policies"), {
       data: {
         parentId: root?.id,
@@ -218,6 +235,8 @@ export async function policy(api: Api, name = unique("Policy")): Promise<StoredP
     }),
     "create policy",
   );
+  made.policies.push(created.id);
+  return created;
 }
 
 export async function renamePolicy(api: Api, id: string, name: string): Promise<void> {
@@ -248,7 +267,7 @@ export async function report(
   patch: Record<string, unknown> = {},
 ): Promise<StoredReport> {
   const person = await api.createMember(unique("Rita Report"), "viewer");
-  return body(
+  const created = await body<StoredReport>(
     await api.context.post(reports(api), {
       data: {
         name: unique("Report"),
@@ -263,6 +282,8 @@ export async function report(
     }),
     "create report",
   );
+  made.reports.push(created.id);
+  return created;
 }
 
 export async function readReport(api: Api, id: string): Promise<StoredReport> {
