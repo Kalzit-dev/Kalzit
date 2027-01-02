@@ -582,7 +582,11 @@ export function GrafanaImportPage() {
             <span className="prov-card__summary">
               {t("provisioning.import.mapped", { mapped, total: read.sources.length, left })}
             </span>
-            <Button variant="primary" disabled={preview.isPending} onClick={() => preview.mutate(turn.current)}>
+            <Button
+              variant="primary"
+              disabled={preview.isPending}
+              onClick={() => preview.mutate(turn.current)}
+            >
               {t("provisioning.import.showReport")}
             </Button>
           </div>

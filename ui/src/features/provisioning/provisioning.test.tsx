@@ -790,8 +790,7 @@ describe("the Grafana import", () => {
     await user.click(screen.getByRole("button", { name: "Next" }));
     await ready();
     const asked = server.areas.provisioning.requests.map(
-      (request) =>
-        (request.body.dashboard as { __inputs: { value: string }[] }).__inputs[0]?.value,
+      (request) => (request.body.dashboard as { __inputs: { value: string }[] }).__inputs[0]?.value,
     );
     expect(asked).toEqual(["Nord", "Süd"]);
   });
