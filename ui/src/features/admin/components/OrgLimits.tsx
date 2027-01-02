@@ -234,7 +234,11 @@ export function QuotasPanel({
   const quotaText = useQuotaText();
   const maxOf = (quota: Quota | undefined) =>
     (scope === "server" ? quota?.serverMax : quota?.orgMax) ?? null;
-  const waiting = useWaitingChanges<{ kind: QuotaKind; max: number | null }>("quotas", scope, orgId);
+  const waiting = useWaitingChanges<{ kind: QuotaKind; max: number | null }>(
+    "quotas",
+    scope,
+    orgId,
+  );
   const save = useMutation({
     ...queued("quotas", scope, orgId),
     mutationFn: async (input: { kind: QuotaKind; max: number | null }) => {

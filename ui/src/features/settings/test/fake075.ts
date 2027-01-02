@@ -253,7 +253,7 @@ export function handle075Route(
       return refusal(backups.refuse);
     }
     if (input.version !== backups.view.version) {
-      return refusal({ status: 409, code: "version_conflict" });
+      return json(409, { error: { code: "version_conflict", message: "changed" } });
     }
     backups.view = {
       ...backups.view,

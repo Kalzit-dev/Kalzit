@@ -32,7 +32,11 @@ interface SaveInput {
 type Job = (
   | { kind: "change"; key: string; value: unknown; reset?: boolean }
   | { kind: "fixed"; input: SaveInput }
-) & { done?: (outcome: ChangeOutcome) => void };
+) & {
+  done?: (outcome: ChangeOutcome) => void;
+  /** Another save was on its way when it was made. */
+  waited?: boolean;
+};
 
 /**
  * How a change ended. `refused`: the server does not take the value, which its row says;
@@ -138,7 +142,7 @@ export function useSettingChanges({
     if (job.kind === "change") {
       forget(job.key, "superseded");
     }
-    queue.current.push(job);
+    queue.current.push({ ...job, waited: running.current !== null });
     pump();
     showWaiting();
   }
@@ -184,7 +188,11 @@ export function useSettingChanges({
         return;
       }
       // Changed and changed back before it was sent: there is nothing to save or to undo.
-      if (job.reset !== true && JSON.stringify(job.value) === JSON.stringify(setting.value)) {
+      if (
+        job.waited === true &&
+        job.reset !== true &&
+        JSON.stringify(job.value) === JSON.stringify(setting.value)
+      ) {
         job.done?.("saved");
         pump();
         return;

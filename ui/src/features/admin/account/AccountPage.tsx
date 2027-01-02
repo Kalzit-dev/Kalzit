@@ -131,9 +131,7 @@ function useOwnText(field: "name" | "job", stored: string) {
       await router.invalidate();
       const message = t(field === "name" ? "admin.account.nameSaved" : "admin.account.jobSaved");
       showToast(
-        undo
-          ? { message }
-          : { message, undo: () => save.mutate({ next: previous, undo: true }) },
+        undo ? { message } : { message, undo: () => save.mutate({ next: previous, undo: true }) },
       );
     },
     onError: (failure) => setError(errorText(t, failure)),

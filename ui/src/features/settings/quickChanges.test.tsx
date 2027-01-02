@@ -280,14 +280,12 @@ describe("the forms with one Save", () => {
     await user.type(host, "ing");
     release();
     await card.findByText("Test mail accepted.");
-    expect(card.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
+    expect(card.getByRole("button", { name: "Save" }).getAttribute("aria-disabled")).toBe("true");
   });
 
   it("certificates: keeps what was typed after a conflict, says so, and saves", async () => {
     const { user, server } = await open("/admin/server/network");
-    const card = within(
-      await screen.findByRole("form", { name: "Automatic certificates (ACME)" }),
-    );
+    const card = within(await screen.findByRole("form", { name: "Automatic certificates (ACME)" }));
     const names = card.getByRole("textbox", { name: "Names" });
     await user.type(names, "kalzit.example.com");
     server.areas.acme.view = {
@@ -363,9 +361,7 @@ describe("the forms with one Save", () => {
     await form.findByText(/Test passed/);
     Object.assign(server.areas.server075.backups.view, { version: 5 });
     await user.click(form.getByRole("button", { name: "Save" }));
-    expect(
-      await form.findByText(translate("en", "serverAdmin.backup.conflict")),
-    ).toBeTruthy();
+    expect(await form.findByText(translate("en", "serverAdmin.backup.conflict"))).toBeTruthy();
     expect(form.queryByText(/Test failed/)).toBeNull();
     expect(folder).toHaveProperty("value", "D:\\Backups\\Kalzit");
     await user.click(form.getByRole("button", { name: "Test" }));

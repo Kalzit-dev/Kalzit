@@ -11,6 +11,7 @@ import { Notice } from "../../components/Notice";
 import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { Switch } from "../../components/Switch";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
+import { keepTyped } from "../../lib/keepTyped";
 import { forgetMapInfo } from "../../panels/map/source";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { formatDateTime } from "../admin/components/format";
@@ -18,7 +19,6 @@ import { useNotice } from "../admin/components/Notice";
 import { LoadState } from "../admin/components/Section";
 import { errorText } from "../admin/errors";
 import { errorReason, type Reason, reasonText } from "../datasources/reasons";
-import { keepTyped } from "../../lib/keepTyped";
 import {
   getMapAdmin,
   type MapAdminView,

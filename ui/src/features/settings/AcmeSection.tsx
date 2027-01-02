@@ -11,6 +11,7 @@ import { Notice } from "../../components/Notice";
 import { Radio, RadioGroup } from "../../components/Radio";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { keepTyped } from "../../lib/keepTyped";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { formatDateTime } from "../admin/components/format";
 import { useNotice } from "../admin/components/Notice";
@@ -31,7 +32,6 @@ import {
   saveAcme,
   testAcme,
 } from "./acmeApi";
-import { keepTyped } from "../../lib/keepTyped";
 import "./acme.css";
 
 /**

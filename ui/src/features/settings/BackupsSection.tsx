@@ -16,6 +16,7 @@ import { STACK_ROLES } from "../../components/stackTable";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { keepTyped } from "../../lib/keepTyped";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { adminKeys } from "../admin/api";
 import { ConfirmDialog } from "../admin/components/Dialog";
@@ -37,7 +38,6 @@ import {
   saveBackupTarget,
   testBackupTarget,
 } from "./backupsApi";
-import { keepTyped } from "../../lib/keepTyped";
 import { SectionActions } from "./SectionActions";
 import { PlainRow, RowsConflict, useServerRows } from "./serverRows";
 import "../dashboards/ui/shared.css";

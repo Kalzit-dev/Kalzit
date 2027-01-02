@@ -97,7 +97,9 @@ describe("a team", () => {
     await user.click(dialog.getByRole("checkbox", { name: "Auditor" }));
     await user.click(dialog.getByRole("checkbox", { name: "Editor" }));
     release();
-    await waitFor(() => expect([...(admin.teams[0]?.roles ?? [])].sort()).toEqual(["editor", "r1"]));
+    await waitFor(() =>
+      expect([...(admin.teams[0]?.roles ?? [])].sort()).toEqual(["editor", "r1"]),
+    );
   });
 
   it("finds and offers people over the whole team, not over the first page of it", async () => {
@@ -172,7 +174,9 @@ describe("members and invitations", () => {
       within(list).getByRole("combobox", { name: "Role of Ada Lovelace" }),
       "editor",
     );
-    const ask = within(await screen.findByRole("dialog", { name: t("admin.members.ownRoleTitle") }));
+    const ask = within(
+      await screen.findByRole("dialog", { name: t("admin.members.ownRoleTitle") }),
+    );
     expect(ask.queryByText(/server is busy/)).toBeNull();
   });
 
@@ -295,13 +299,21 @@ describe("the token that is shown once", () => {
 
 describe("the audit log", () => {
   it("goes back to the first page at once after a double click on Older", async () => {
-    const { user, server } = await openAdmin("/admin/org/audit", {
+    const { user } = await openAdmin("/admin/org/audit", {
       setup: (admin) => {
         admin.pageSize = 1;
       },
     });
     const first = (await screen.findByRole("list", { name: "Events" })).textContent;
-    const release = server.holdNext("/api/orgs/o1/audit");
+    const answer = globalThis.fetch;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("cursor=")) await held;
+      return answer(input, init);
+    });
     const older = screen.getByRole("button", { name: "Older" });
     await user.click(older);
     await user.click(older);

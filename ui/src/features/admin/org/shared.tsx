@@ -59,12 +59,7 @@ export function RoleSelect({
     keys.unshift(value);
   }
   return (
-    <Select
-      id={id}
-      aria-label={label}
-      value={value}
-      onChange={onChange}
-    >
+    <Select id={id} aria-label={label} value={value} onChange={onChange}>
       {keys.map((key) => (
         <option key={key} value={key} disabled={key !== value && !holdsRole(access, key, roles)}>
           {roleLabel(t, key, roles)}

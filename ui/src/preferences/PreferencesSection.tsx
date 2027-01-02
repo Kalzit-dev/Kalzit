@@ -291,10 +291,7 @@ export function PreferencesSection() {
       {chosen === undefined ? (
         <PreferencesPending error={preferences.isError ? preferences.error : null} />
       ) : (
-        <PreferenceFields
-          preferences={chosen}
-          onChange={(patch) => change.mutate(patch)}
-        />
+        <PreferenceFields preferences={chosen} onChange={(patch) => change.mutate(patch)} />
       )}
     </section>
   );
@@ -361,10 +358,7 @@ function PreferenceFields({
       />
       {preferences.showTips && preferences.seenTips.length > 0 ? (
         <div>
-          <Button
-            size="small"
-            onClick={() => onChange({ seenTips: null })}
-          >
+          <Button size="small" onClick={() => onChange({ seenTips: null })}>
             {t("shell.preferences.resetTips")}
           </Button>
         </div>

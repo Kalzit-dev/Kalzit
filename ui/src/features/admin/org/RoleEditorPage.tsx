@@ -400,17 +400,24 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
     onSettled: () => setToggles(queued.current?.toggles ?? {}),
   });
 
+  /** The role as it is stored now; the page shows it a moment later when a save just ended. */
+  function storedNow(): RoleInput {
+    const now = queryClient
+      .getQueryData<readonly Role[]>(adminKeys.roles(orgId))
+      ?.find((candidate) => candidate.id === role.id);
+    return inputOf(now ?? role);
+  }
+
   function apply({ toggles: ticked, ...texts }: RoleChange) {
     if (save.isPending) {
       queued.current = {
         ...queued.current,
         ...texts,
-        ...(ticked === undefined
-          ? {}
-          : { toggles: { ...queued.current?.toggles, ...ticked } }),
+        ...(ticked === undefined ? {} : { toggles: { ...queued.current?.toggles, ...ticked } }),
       };
       return;
     }
+    const stored = storedNow();
     const change: Partial<RoleInput> = {
       ...texts,
       ...(ticked === undefined ? {} : { permissions: withToggles(stored.permissions, ticked) }),

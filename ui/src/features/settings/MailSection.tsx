@@ -13,6 +13,7 @@ import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
 import { Radio, RadioGroup } from "../../components/Radio";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
+import { keepTyped } from "../../lib/keepTyped";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { formatDateTime } from "../admin/components/format";
 import { Notice as ToastNotice, useNotice } from "../admin/components/Notice";
@@ -20,7 +21,6 @@ import { LoadState } from "../admin/components/Section";
 import { errorText } from "../admin/errors";
 import type { Delivered } from "../admin/invitationsApi";
 import { errorReason, reasonText } from "../datasources/reasons";
-import { keepTyped } from "../../lib/keepTyped";
 import {
   getMail,
   type MailField,
@@ -505,10 +505,7 @@ function MailCards({ view }: { view: MailView }) {
                 setProblem(null);
               }}
             />
-            <Button
-              aria-disabled={busy}
-              onClick={() => checked(() => test.mutate(key))}
-            >
+            <Button aria-disabled={busy} onClick={() => checked(() => test.mutate(key))}>
               {test.isPending ? t("settings.mail.testing") : t("settings.mail.test")}
             </Button>
           </FieldRow>
