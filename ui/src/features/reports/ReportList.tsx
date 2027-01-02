@@ -5,6 +5,7 @@ import { ContextMenu, type useRowContextMenu } from "../../components/ContextMen
 import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
 import { List, Row } from "../../components/List";
+import { ListStep } from "../../components/ListArea";
 import { ListSearch, ListToolbar, ListToolbarEnd } from "../../components/ListToolbar";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl } from "../../components/SegmentedControl";
@@ -75,25 +76,31 @@ function formatChoice(report: Report): FormatChoice {
   return report.formats[0] === "csv" ? "csv" : "pdf";
 }
 
+/** Whether a report sends the whole dashboard or how many of its panels. */
+function scopeText(t: Translate, report: Report): string {
+  return report.panelIds === null
+    ? t("reports.list.whole")
+    : report.panelIds.length === 1
+      ? t("reports.list.panel")
+      : t("reports.list.panels", { count: report.panelIds.length });
+}
+
+/** Whose rights a report runs with, as a part of a line. */
+function creatorText(t: Translate, report: Report, meId: string): string {
+  return report.ownerName === null
+    ? t("reports.ownerGone")
+    : report.ownerId === meId
+      ? t("reports.list.byYou")
+      : t("reports.list.by", { name: report.ownerName });
+}
+
 /** The second line under a report's name: dashboard, scope, files, creator. */
 export function contentLine(t: Translate, report: Report, meId: string): string {
-  const scope =
-    report.panelIds === null
-      ? t("reports.list.whole")
-      : report.panelIds.length === 1
-        ? t("reports.list.panel")
-        : t("reports.list.panels", { count: report.panelIds.length });
-  const by =
-    report.ownerName === null
-      ? t("reports.ownerGone")
-      : report.ownerId === meId
-        ? t("reports.list.byYou")
-        : t("reports.list.by", { name: report.ownerName });
   return [
     report.dashboardTitle,
-    scope,
+    scopeText(t, report),
     t(`reports.sentence.format.${formatChoice(report)}`),
-    by,
+    creatorText(t, report, meId),
   ].join(" · ");
 }
 
@@ -185,7 +192,15 @@ export function ReportList(props: ReportListProps) {
   }
   if (total === 0) {
     return (
-      <EmptyState icon="file" title={t("reports.empty.title")} actions={props.add ?? undefined}>
+      <EmptyState
+        icon="file"
+        title={t("reports.empty.title")}
+        actions={props.add ?? undefined}
+        steps={(["dashboard", "recipients", "schedule"] as const).map((step) => ({
+          title: t(`reports.empty.step.${step}`),
+          text: t(`reports.empty.step.${step}Text`),
+        }))}
+      >
         {t("reports.empty.text")}
       </EmptyState>
     );
@@ -209,14 +224,18 @@ export function ReportList(props: ReportListProps) {
       ) : (
         <TableScroll title={t("reports.title")}>
           <ContextMenu {...props.rowMenu.props} />
-          <Table stack className="report-list__table" {...props.rowMenu.trigger}>
+          <Table stack shared className="report-list__table" {...props.rowMenu.trigger}>
             <TableHead>
               <TableRow>
-                <TableHeader>{t("reports.list.col.report")}</TableHeader>
+                <TableHeader share="name">{t("reports.list.col.report")}</TableHeader>
+                <TableHeader step={2}>{t("reports.list.col.dashboard")}</TableHeader>
+                <TableHeader step={2}>{t("reports.list.col.content")}</TableHeader>
                 <TableHeader>{t("reports.col.schedule")}</TableHeader>
                 <TableHeader>{t("reports.col.recipients")}</TableHeader>
                 <TableHeader>{t("reports.col.next")}</TableHeader>
                 <TableHeader>{t("reports.col.last")}</TableHeader>
+                <TableHeader step={3}>{t("reports.list.col.creator")}</TableHeader>
+                <TableHeader step={3}>{t("reports.list.col.zone")}</TableHeader>
                 <TableHeader actions>
                   <span className="visually-hidden">{t("reports.col.actions")}</span>
                 </TableHeader>
@@ -307,7 +326,13 @@ function ReportRow({ report, ...props }: ReportListProps & { report: Report }) {
             <StateLabel state="paused" />
           ) : null}
         </span>
-        <CutText className="report-list__sub" text={contentLine(t, report, props.meId)} />
+        <ListStep until={2}>
+          <CutText className="report-list__sub" text={contentLine(t, report, props.meId)} />
+        </ListStep>
+        {/* Until the creator has a column of their own. */}
+        <ListStep from={2} until={3}>
+          <CutText className="report-list__sub" text={creatorText(t, report, props.meId)} />
+        </ListStep>
         {problem === null ? null : (
           <span className="report-list__problem">
             {problem}{" "}
@@ -340,6 +365,10 @@ function ReportRow({ report, ...props }: ReportListProps & { report: Report }) {
           </span>
         )}
       </TableCell>
+      <TableCell step={2}>{report.dashboardTitle}</TableCell>
+      <TableCell step={2}>
+        {[scopeText(t, report), t(`reports.sentence.format.${formatChoice(report)}`)].join(" · ")}
+      </TableCell>
       <TableCell label={t("reports.col.schedule")}>
         {scheduleText(t, dateLocale, report.schedule)}
       </TableCell>
@@ -361,6 +390,12 @@ function ReportRow({ report, ...props }: ReportListProps & { report: Report }) {
           </span>
         )}
       </TableCell>
+      <TableCell step={3}>
+        {report.ownerId === props.meId
+          ? t("reports.list.you")
+          : (report.ownerName ?? t("reports.ownerGone"))}
+      </TableCell>
+      <TableCell step={3}>{report.timeZone}</TableCell>
       <TableCell actions>
         <ToolbarMenu label={props.menuLabel(report)} icon="more" entries={props.entries(report)} />
       </TableCell>

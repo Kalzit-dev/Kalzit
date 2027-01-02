@@ -333,6 +333,8 @@
     --duration-sidebar: 220ms;
     /* The boot state's mark waits this long, so a fast load shows only the canvas. */
     --duration-boot-delay: 150ms;
+    /* A placeholder or busy mark waits this long, so a quick answer shows none (lib/useLasting.ts). */
+    --duration-busy-delay: 200ms;
     --easing: cubic-bezier(0.2, 0, 0, 1);
     /*
      * Icons in motion (board Icons.dc.html): a press, a quarter turn, the check drawing itself,
@@ -623,8 +625,8 @@
     --size-textarea-min: 7rem;
     --size-legend-max: 4.5rem;
     --size-preview: 18rem;
-    /* A dashboard card's least width on a wide monitor. */
-    --size-preview-wide: 22rem;
+    /* The least width of a tile in a page of tiles: as many of one width as fit (280 px). */
+    --size-tile-min: 17.5rem;
     --size-result: 24rem;
     /* A chart and a graph's canvas in running text (ResultFrame); the canvas on a phone. */
     --size-result-chart: 13.75rem;

@@ -3,6 +3,7 @@ import { Button } from "../../components/Button";
 import { ContextMenu, type useRowContextMenu } from "../../components/ContextMenu";
 import { EmptyState } from "../../components/EmptyState";
 import { Hint } from "../../components/Hint";
+import { ListStep } from "../../components/ListArea";
 import { Notice } from "../../components/Notice";
 import { Skeleton } from "../../components/Skeleton";
 import {
@@ -82,15 +83,18 @@ export function ContactPointList(props: ContactPointListProps) {
       ) : (
         <TableScroll title={t("alerting.tab.contactPoints")}>
           <ContextMenu {...props.rowMenu.props} />
-          <Table stack {...props.rowMenu.trigger}>
+          <Table stack shared {...props.rowMenu.trigger}>
             <TableHead>
               <TableRow>
-                <TableHeader>{t("alerting.contact.column.name")}</TableHeader>
+                <TableHeader share="name">{t("alerting.contact.column.name")}</TableHeader>
+                <TableHeader step={2}>{t("alerting.contact.column.kind")}</TableHeader>
+                <TableHeader step={2}>{t("alerting.contactPage.target")}</TableHeader>
                 {/* The last delivery is answered with `alerts:contacts` only. */}
                 {canContacts ? (
                   <TableHeader>{t("alerting.contact.column.delivery")}</TableHeader>
                 ) : null}
                 <TableHeader>{t("alerting.contactPage.usedBy")}</TableHeader>
+                <TableHeader step={3}>{t("alerting.list.col.changed")}</TableHeader>
                 {canContacts ? (
                   <TableHeader actions>
                     <span className="visually-hidden">{t("alerting.rules.column.actions")}</span>
@@ -135,11 +139,15 @@ function ContactRow({ point, ...props }: ContactPointListProps & { point: Contac
               </Tag>
             ) : null}
           </span>
-          <span className="contact-list__sub">
-            {`${t(`alerting.contact.kind.${point.kind}`)} · ${contactSummary(t, point)}`}
-          </span>
+          <ListStep until={2}>
+            <span className="contact-list__sub">
+              {`${t(`alerting.contact.kind.${point.kind}`)} · ${contactSummary(t, point)}`}
+            </span>
+          </ListStep>
         </span>
       </TableCell>
+      <TableCell step={2}>{t(`alerting.contact.kind.${point.kind}`)}</TableCell>
+      <TableCell step={2}>{contactSummary(t, point)}</TableCell>
       {props.canContacts ? (
         <TableCell label={t("alerting.contact.column.delivery")}>
           {delivery === null ? (
@@ -162,6 +170,7 @@ function ContactRow({ point, ...props }: ContactPointListProps & { point: Contac
         </TableCell>
       ) : null}
       <TableCell label={t("alerting.contactPage.usedBy")}>{usedByText(t, point)}</TableCell>
+      <TableCell step={3}>{time(point.updatedAt)}</TableCell>
       {props.canContacts ? (
         <TableCell actions>
           {/* "Testen" and the row menu side by side, at the cell's end. */}

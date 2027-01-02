@@ -14,6 +14,7 @@ import { QueryPreview } from "../../components/QueryPreview";
 import { Select } from "../../components/Select";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
+import { SEARCH_DELAY_MS } from "../../lib/searchDelay";
 import {
   createDashboard,
   DASHBOARDS_KEY,
@@ -29,9 +30,6 @@ import { errorMessage } from "../dashboards/ui/errors";
 
 /** A panel from Explore spans the full width; it is the one thing the user just looked at. */
 const PANEL_GRID = { x: 0, w: 24, h: 9 };
-
-/** Pause in typing after which the dashboard search runs. */
-const SEARCH_DELAY_MS = 250;
 
 interface AddToDashboardDialogProps {
   orgId: string;

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { useI18n } from "../../i18n/i18n";
+import { SEARCH_DELAY_MS } from "../../lib/searchDelay";
 import { relativeTime } from "../../shell/startData";
 import { ConfirmDialog } from "../admin/components/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
@@ -20,9 +21,6 @@ import { Button } from "../../components/Button";
 import { FieldError, Input } from "../../components/Field";
 import { RowButton } from "../../components/RowButton";
 import { Select } from "../../components/Select";
-
-/** How long typing pauses before the search goes to the server. */
-const SEARCH_DELAY_MS = 250;
 
 /** The query as one line of text for the list: the SQL or expression, else its JSON. */
 export function queryPreview(query: unknown): string {

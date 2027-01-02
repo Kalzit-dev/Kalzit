@@ -1,5 +1,6 @@
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { appRoute } from "../../app/baseRoutes";
+import { datasourcesQuery, kindsQuery } from "../datasources/api";
 
 export interface ExploreSearch {
   /** A saved analysis to open (docs/api/analyses.md). */
@@ -39,6 +40,12 @@ const exploreRoute = createRoute({
     source: text(search.source),
     share: text(search.share),
   }),
+  staticData: {
+    prime: (ask, { orgId }) => {
+      ask(datasourcesQuery(orgId));
+      ask(kindsQuery(orgId));
+    },
+  },
   component: lazyRouteComponent(() => import("./ExplorePage"), "ExplorePage"),
 });
 

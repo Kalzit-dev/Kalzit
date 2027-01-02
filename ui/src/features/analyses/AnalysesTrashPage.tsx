@@ -6,6 +6,7 @@ import { Button } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
+import { ListArea, shareColumns } from "../../components/ListArea";
 import { Page } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
@@ -42,6 +43,7 @@ export function AnalysesTrashPage() {
     <Page
       title={t("analyses.trash.title")}
       lead={t("analyses.trash.lead")}
+      width="full"
       back={
         <BackLink link={{ to: "/explore/saved", search: {} }}>{t("analyses.trash.back")}</BackLink>
       }
@@ -107,66 +109,68 @@ function TrashList({ orgId }: { orgId: string }) {
   return (
     <div className="versions">
       <FormAlert>{restore.isError ? errorMessage(t, restore.error) : null}</FormAlert>
-      <table className="data-table data-table--stack" {...STACK_ROLES.table}>
-        <thead {...STACK_ROLES.rowgroup}>
-          <tr {...STACK_ROLES.row}>
-            <th scope="col" {...STACK_ROLES.columnheader}>
-              {t("analyses.column.name")}
-            </th>
-            <th scope="col" {...STACK_ROLES.columnheader}>
-              {t("analyses.trash.deletedAt")}
-            </th>
-            <th scope="col" {...STACK_ROLES.columnheader}>
-              <span className="visually-hidden">{t("analyses.column.actions")}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody {...STACK_ROLES.rowgroup}>
-          {items.map((item) => (
-            <tr key={item.id} {...STACK_ROLES.row}>
-              <td {...STACK_ROLES.cell}>
-                {item.title}
-                {item.uses === 0 ? null : (
-                  <span className="data-table__muted">
-                    {" "}
-                    {t(item.uses === 1 ? "analyses.list.usesOne" : "analyses.list.usesMany", {
-                      count: item.uses,
-                    })}
-                  </span>
-                )}
-              </td>
-              <td {...STACK_ROLES.cell} data-label={t("analyses.trash.deletedAt")}>
-                {item.deletedAt === null ? "" : format.format(item.deletedAt)}
-              </td>
-              <td {...STACK_ROLES.cell} className="data-table__actions">
-                {item.access.write ? (
-                  <Button
-                    size="small"
-                    onClick={() => restore.mutate(item)}
-                    disabled={restore.isPending}
-                    aria-label={t("analyses.trash.restoreNamed", { title: item.title })}
-                  >
-                    {t("analyses.trash.restore")}
-                  </Button>
-                ) : null}{" "}
-                {item.access.delete ? (
-                  <Button
-                    variant="ghost"
-                    size="small"
-                    onClick={() => {
-                      purge.reset();
-                      setPurging(item);
-                    }}
-                    aria-label={t("analyses.trash.purgeNamed", { title: item.title })}
-                  >
-                    {t("analyses.trash.purge")}
-                  </Button>
-                ) : null}
-              </td>
+      <ListArea>
+        <table ref={shareColumns} className="data-table data-table--stack" {...STACK_ROLES.table}>
+          <thead {...STACK_ROLES.rowgroup}>
+            <tr {...STACK_ROLES.row}>
+              <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>
+                {t("analyses.column.name")}
+              </th>
+              <th scope="col" {...STACK_ROLES.columnheader}>
+                {t("analyses.trash.deletedAt")}
+              </th>
+              <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
+                <span className="visually-hidden">{t("analyses.column.actions")}</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody {...STACK_ROLES.rowgroup}>
+            {items.map((item) => (
+              <tr key={item.id} {...STACK_ROLES.row}>
+                <td {...STACK_ROLES.cell}>
+                  {item.title}
+                  {item.uses === 0 ? null : (
+                    <span className="data-table__muted">
+                      {" "}
+                      {t(item.uses === 1 ? "analyses.list.usesOne" : "analyses.list.usesMany", {
+                        count: item.uses,
+                      })}
+                    </span>
+                  )}
+                </td>
+                <td {...STACK_ROLES.cell} data-label={t("analyses.trash.deletedAt")}>
+                  {item.deletedAt === null ? "" : format.format(item.deletedAt)}
+                </td>
+                <td {...STACK_ROLES.cell} className="data-table__actions">
+                  {item.access.write ? (
+                    <Button
+                      size="small"
+                      onClick={() => restore.mutate(item)}
+                      disabled={restore.isPending}
+                      aria-label={t("analyses.trash.restoreNamed", { title: item.title })}
+                    >
+                      {t("analyses.trash.restore")}
+                    </Button>
+                  ) : null}{" "}
+                  {item.access.delete ? (
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      onClick={() => {
+                        purge.reset();
+                        setPurging(item);
+                      }}
+                      aria-label={t("analyses.trash.purgeNamed", { title: item.title })}
+                    >
+                      {t("analyses.trash.purge")}
+                    </Button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ListArea>
       {list.hasNextPage ? (
         <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
           {t("analyses.list.loadMore")}

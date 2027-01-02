@@ -9,6 +9,7 @@ import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
+import { ListArea, shareColumns } from "../../components/ListArea";
 import { Page } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
@@ -49,6 +50,7 @@ export function VersionsPage() {
     <Page
       title={t("dashboards.history.title")}
       lead={t("dashboards.history.lead")}
+      width="full"
       back={
         <BackLink link={{ to: "/dashboards/$dashboardId", params: { dashboardId }, search: {} }}>
           {title === ""
@@ -153,84 +155,88 @@ export function VersionHistory({
           {t("dashboards.history.emptyText")}
         </EmptyState>
       ) : (
-        <table className="data-table data-table--stack" {...STACK_ROLES.table}>
-          <thead {...STACK_ROLES.rowgroup}>
-            <tr {...STACK_ROLES.row}>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                {t("dashboards.history.version")}
-              </th>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                {t("dashboards.history.saved")}
-              </th>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                {t("dashboards.history.message")}
-              </th>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                <span className="visually-hidden">{t("dashboards.history.actions")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody {...STACK_ROLES.rowgroup}>
-            {items.map((item) => (
-              <tr key={item.version} {...STACK_ROLES.row}>
-                <td {...STACK_ROLES.cell} data-label={t("dashboards.history.version")}>
-                  {item.version}
-                  {item.version === currentVersion ? (
-                    <span className="data-table__muted"> {t("dashboards.history.current")}</span>
-                  ) : null}
-                </td>
-                <td {...STACK_ROLES.cell} data-label={t("dashboards.history.saved")}>
-                  {format.format(item.createdAt)}
-                  {item.authorName === null ? null : (
-                    <span className="data-table__muted">
-                      {" "}
-                      {t("dashboards.updatedBy", { name: item.authorName })}
-                    </span>
-                  )}
-                  {item.restoredFrom === null ? null : (
-                    <span className="data-table__muted">
-                      {" "}
-                      {t("dashboards.history.restoredFrom", { version: item.restoredFrom })}
-                    </span>
-                  )}
-                </td>
-                <td {...STACK_ROLES.cell} data-label={t("dashboards.history.message")}>
-                  {item.message === "" ? (
-                    <span className="data-table__muted">{t("dashboards.history.noMessage")}</span>
-                  ) : (
-                    item.message
-                  )}
-                </td>
-                <td {...STACK_ROLES.cell} className="data-table__actions">
-                  {item.version === currentVersion ? null : (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="small"
-                        aria-expanded={compare === item.version}
-                        aria-label={t("dashboards.history.compareNamed", { version: item.version })}
-                        onClick={() => setCompare(compare === item.version ? null : item.version)}
-                      >
-                        {t("dashboards.history.compare")}
-                      </Button>
-                      {canRestore ? (
+        <ListArea>
+          <table ref={shareColumns} className="data-table data-table--stack" {...STACK_ROLES.table}>
+            <thead {...STACK_ROLES.rowgroup}>
+              <tr {...STACK_ROLES.row}>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("dashboards.history.version")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("dashboards.history.saved")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("dashboards.history.message")}
+                </th>
+                <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
+                  <span className="visually-hidden">{t("dashboards.history.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody {...STACK_ROLES.rowgroup}>
+              {items.map((item) => (
+                <tr key={item.version} {...STACK_ROLES.row}>
+                  <td {...STACK_ROLES.cell} data-label={t("dashboards.history.version")}>
+                    {item.version}
+                    {item.version === currentVersion ? (
+                      <span className="data-table__muted"> {t("dashboards.history.current")}</span>
+                    ) : null}
+                  </td>
+                  <td {...STACK_ROLES.cell} data-label={t("dashboards.history.saved")}>
+                    {format.format(item.createdAt)}
+                    {item.authorName === null ? null : (
+                      <span className="data-table__muted">
+                        {" "}
+                        {t("dashboards.updatedBy", { name: item.authorName })}
+                      </span>
+                    )}
+                    {item.restoredFrom === null ? null : (
+                      <span className="data-table__muted">
+                        {" "}
+                        {t("dashboards.history.restoredFrom", { version: item.restoredFrom })}
+                      </span>
+                    )}
+                  </td>
+                  <td {...STACK_ROLES.cell} data-label={t("dashboards.history.message")}>
+                    {item.message === "" ? (
+                      <span className="data-table__muted">{t("dashboards.history.noMessage")}</span>
+                    ) : (
+                      item.message
+                    )}
+                  </td>
+                  <td {...STACK_ROLES.cell} className="data-table__actions">
+                    {item.version === currentVersion ? null : (
+                      <>
                         <Button
+                          variant="ghost"
                           size="small"
-                          aria-label={t("dashboards.history.restoreNamed", {
+                          aria-expanded={compare === item.version}
+                          aria-label={t("dashboards.history.compareNamed", {
                             version: item.version,
                           })}
-                          onClick={() => setConfirm(item)}
+                          onClick={() => setCompare(compare === item.version ? null : item.version)}
                         >
-                          {t("dashboards.history.restore")}
+                          {t("dashboards.history.compare")}
                         </Button>
-                      ) : null}
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                        {canRestore ? (
+                          <Button
+                            size="small"
+                            aria-label={t("dashboards.history.restoreNamed", {
+                              version: item.version,
+                            })}
+                            onClick={() => setConfirm(item)}
+                          >
+                            {t("dashboards.history.restore")}
+                          </Button>
+                        ) : null}
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ListArea>
       )}
       {compare === null || dashboard.data === undefined ? null : (
         <VersionCompare

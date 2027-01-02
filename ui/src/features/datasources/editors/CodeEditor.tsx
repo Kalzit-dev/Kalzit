@@ -1,8 +1,6 @@
 import {
   type KeyboardEvent,
-  lazy,
   type ReactNode,
-  Suspense,
   useEffect,
   useId,
   useLayoutEffect,
@@ -288,30 +286,38 @@ export function useCodeEditorSettled(): boolean {
   return settled;
 }
 
-// CodeMirror loads with the first query editor, so the start bundle does not carry it. Once it
-// has loaded, the thenable resolves at once, so React renders the editor without a fallback.
-const LazyCodeMirrorEditor = lazy(() => {
-  const ready = loaded;
-  if (ready !== null) {
-    // A thenable that resolves synchronously; React then needs no fallback render.
-    // biome-ignore lint/suspicious/noThenProperty: a thenable is exactly what React.lazy takes
-    return { then: (resolve: (module: EditorModule) => void) => resolve(ready) } as never;
-  }
-  return preloadCodeEditor() as Promise<EditorModule>;
-});
-
 /**
- * The query text editor: CodeMirror 6 in browsers, the plain text area while it loads and where
- * there is no layout. Both take the same props.
+ * The query text editor: CodeMirror 6 in browsers, the plain text area while it loads, when it
+ * could not be loaded and where there is no layout. All take the same props.
+ *
+ * CodeMirror loads with the first query editor, so the start bundle does not carry it. It takes
+ * the text area's place when it arrives; suspended through React's `lazy`, it would be held back
+ * for up to 300 ms (`FALLBACK_THROTTLE_MS`) after that.
  */
 export function CodeEditor(props: CodeEditorProps): ReactNode {
-  if (!HAS_LAYOUT) {
-    return <TextareaCodeEditor {...props} />;
+  const [ready, setReady] = useState(loaded);
+  const waiting = HAS_LAYOUT && ready === null;
+  useLayoutEffect(() => {
+    if (!waiting) return;
+    let live = true;
+    preloadCodeEditor()?.then(
+      (module) => {
+        if (live) setReady(module);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [waiting]);
+  if (ready !== null) {
+    const Editor = ready.default;
+    return <Editor {...props} />;
   }
-  return (
-    // As many rows as lines, so the editor that takes its place is as high.
-    <Suspense fallback={<TextareaCodeEditor {...props} rows={props.value.split("\n").length} />}>
-      <LazyCodeMirrorEditor {...props} />
-    </Suspense>
+  // As many rows as lines, so the editor that takes its place is as high.
+  return waiting ? (
+    <TextareaCodeEditor {...props} rows={props.value.split("\n").length} />
+  ) : (
+    <TextareaCodeEditor {...props} />
   );
 }

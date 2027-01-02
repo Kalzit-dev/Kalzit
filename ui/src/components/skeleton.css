@@ -40,12 +40,22 @@
     }
   }
 
-  /* A loading region of skeleton bars: text lines of varying length, or a panel's chart area. */
+  /*
+   * A loading region of skeleton bars: text lines of varying length, or a panel's chart area. It
+   * keeps its room from the start and shows after a moment, so a quick answer brings no flash.
+   */
   .skeleton-group {
+    transition: visibility var(--duration-busy-delay) step-end;
     display: grid;
     align-content: start;
     gap: var(--space-2);
     min-width: 0;
+  }
+
+  @starting-style {
+    .skeleton-group {
+      visibility: hidden;
+    }
   }
 
   .skeleton-group__line:nth-child(3n + 2) {

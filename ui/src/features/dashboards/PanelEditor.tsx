@@ -33,7 +33,7 @@ import { DisclosureSection } from "../../components/Disclosure";
 import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
-import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
+import { LazyPiece, type PieceSource, pieceSource, preloadPiece } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Splitter } from "../../components/Splitter";
@@ -96,6 +96,7 @@ import { type Analysis, templateParameters } from "../analyses/api";
 import type { LinkedQueries } from "../analyses/LinkedQueries";
 import { PanelCopyPicker, type PanelStart, PanelStartChoice } from "../analyses/PanelSources";
 import { datasourcesQuery, kindsQuery, preferredSource, sourceAccess } from "../datasources/api";
+import { preloadCodeEditor } from "../datasources/editors/CodeEditor";
 import type { PreviewRun } from "../datasources/editors/MongoQueryEditor";
 import { QueryEditor } from "../datasources/editors/QueryEditor";
 import { heldOf } from "../datasources/heldResults";
@@ -292,6 +293,12 @@ const INTERPLAY_EDITOR = pieceSource<InterplayEditorProps>(() =>
     return { default: module.InterplayEditor };
   }),
 );
+
+/** Starts loading the parts of the editor that come apart from the page, before it opens. */
+export function preloadPanelEditor(): void {
+  void preloadCodeEditor()?.catch(() => undefined);
+  preloadPiece(INTERPLAY_EDITOR);
+}
 
 /**
  * The interplay editor, drawn directly when its code is here (the panel editor fetches it as it

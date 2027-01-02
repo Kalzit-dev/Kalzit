@@ -10,6 +10,7 @@ import { ANALYSES_KEY, fetchAnalyses } from "../features/analyses/api";
 import { NAV_ITEMS } from "../features/nav";
 import { LANGUAGES, type MessageKey, useI18n } from "../i18n/i18n";
 import { useEscapeLayer } from "../lib/layers";
+import { SEARCH_DELAY_MS } from "../lib/searchDelay";
 import { showErrorToast } from "../lib/toasts";
 import { useCurrentOrg, useOrgPermissions } from "../org/useOrg";
 import { usePreferenceChange } from "../preferences/preferences";
@@ -24,8 +25,6 @@ import "./shellUx.css";
 
 const appRoute = getRouteApi("/_app");
 
-/** Pause in typing before the server is asked. */
-export const SEARCH_DELAY_MS = 150;
 const PAGE_SIZE = 20;
 const RECENT_LIMIT = 5;
 const ANALYSIS_LIMIT = 5;

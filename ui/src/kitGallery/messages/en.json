@@ -170,6 +170,7 @@
   "kitGallery.showAToast": "Show a toast",
   "kitGallery.showAnError": "Show an error",
   "kitGallery.noDashboardsYet": "No dashboards yet",
+  "kitGallery.noTraces": "No traces",
   "kitGallery.newDashboard": "New dashboard",
   "kitGallery.dashboardsCollectPanelsThat": "Dashboards collect panels that show your data.",
   "kitGallery.dataAndLists": "Data and lists",
@@ -457,6 +458,7 @@
   "kitGallery.newAnswer": "New answer",
   "kitGallery.sources": "Sources",
   "kitGallery.oneSourceAtMost": "One source at most.",
+  "kitGallery.moreFor": "More for",
   "kitGallery.moreSources": "More sources",
   "kitGallery.twoSources": "2 sources",
   "kitGallery.theOnlySource": "The only source",
@@ -502,5 +504,10 @@
   "kitGallery.openedByHover": "Opened by the pointer",
   "kitGallery.theFocusStays": "The focus stays where it is until you press the button.",
   "kitGallery.openTheRow": "Open the row",
-  "kitGallery.closeTheRow": "Close the row"
+  "kitGallery.closeTheRow": "Close the row",
+  "kitGallery.wideLists": "Lists over the whole width",
+  "kitGallery.stepSources": "Connect first where the data comes from.",
+  "kitGallery.stepPanels": "Show the data as a chart, a table or a graph.",
+  "kitGallery.stepMembers": "Share the dashboard with your team.",
+  "kitGallery.firstDashboard": "Create your first dashboard"
 }

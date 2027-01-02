@@ -1,6 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { request } from "../api/client";
+import { emptyModel } from "../features/dashboards/model";
+import { addDashboard } from "../features/dashboards/test/fakeDashboards";
 import { expectConsoleOutput } from "../test/console";
 import { installFakeServer, TEST_PASSWORD, TEST_USER } from "../test/fakeServer";
 import { renderApp } from "../test/renderApp";
@@ -153,7 +155,7 @@ describe("route guards", () => {
     await user.click(await within(nav).findByRole("link", { name: "Explore" }));
 
     await screen.findByRole("heading", { name: "Sign in" });
-    expect(location().search).toEqual({ redirect: "/explore" });
+    expect(location().search).toEqual({ redirect: "/explore", expired: true });
   });
 
   it("asks the server for the user on a click, but not when a link is only preloaded", async () => {
@@ -171,6 +173,51 @@ describe("route guards", () => {
     await user.click(await within(nav).findByRole("link", { name: "Explore" }));
     await screen.findByRole("heading", { level: 1, name: "Explore" });
     expect(meCalls()).toBe(before + 1);
+  });
+
+  it("asks no one for the user when only the search changes, and again on the next page", async () => {
+    const server = installFakeServer({ signedIn: true });
+    const { app, location } = renderApp("/dashboards");
+    await screen.findByRole("heading", { level: 1, name: "Dashboards" });
+    const meCalls = () => server.calls.filter((call) => call.path === "/api/me").length;
+    const before = meCalls();
+
+    await act(() => app.router.navigate({ to: "/dashboards", search: { sort: "title" } }));
+    expect(location().search).toEqual({ sort: "title" });
+    expect(meCalls()).toBe(before);
+
+    // The same address again asks, as a reload of the page's data does.
+    await act(() => app.router.navigate({ to: "/dashboards", search: { sort: "title" } }));
+    await act(() => app.router.invalidate());
+    expect(meCalls()).toBeGreaterThan(before);
+    const again = meCalls();
+    await act(() => app.router.navigate({ to: "/explore" }));
+    expect(meCalls()).toBe(again + 1);
+  });
+
+  it("asks for a page's data beside the check, and shows the page only after both", async () => {
+    const server = installFakeServer({ signedIn: true });
+    const id = "sales";
+    addDashboard(server.areas.dashboards, id, emptyModel("Sales"));
+    const { app } = renderApp("/dashboards");
+    await screen.findByRole("heading", { level: 1, name: "Dashboards" });
+    await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
+    const path = `/api/orgs/o1/dashboards/${id}`;
+    const asked = () => server.calls.filter((call) => call.path === path).length;
+    const before = asked();
+
+    const release = server.holdNext("/api/me");
+    void app.router.navigate({ to: "/dashboards/$dashboardId", params: { dashboardId: id } });
+    await waitFor(() => expect(asked()).toBe(before + 1));
+    // The data is there; the page still waits for the check.
+    await waitFor(() => expect(app.queryClient.isFetching({ queryKey: ["dashboards"] })).toBe(0));
+    expect(screen.getByRole("heading", { level: 1, name: "Dashboards" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: "Sales" })).toBeNull();
+
+    release();
+    expect(await screen.findByRole("heading", { level: 1, name: "Sales" })).toBeTruthy();
+    // The answer asked for ahead is the page's: it does not ask a second time.
+    expect(asked()).toBe(before + 1);
   });
 
   it("notices a changed role at the next navigation", async () => {

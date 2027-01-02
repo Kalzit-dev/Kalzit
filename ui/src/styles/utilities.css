@@ -100,4 +100,42 @@
   .no-break {
     white-space: nowrap;
   }
+
+  /*
+   * The columns of a list share its width where it is wide (components/ListArea.tsx; board
+   * FullWidth, frame 3): the name two shares, a column of controls only what it needs. Here, over
+   * the areas, whose tables give single columns a width for a narrower place.
+   */
+  [data-list-room] [data-columns=""] > thead > tr > th:not([data-share="fit"]) {
+    width: calc(100% / var(--columns));
+  }
+
+  [data-list-room] [data-columns=""] > thead > tr > th[data-share="name"] {
+    width: calc(200% / var(--columns));
+  }
+
+  /*
+   * A star or a fold before the name keeps the width of its button. The last column takes what is
+   * left and holds its buttons at the list's right edge.
+   */
+  [data-list-room] [data-columns=""] > thead > tr > th[data-share="fit"]:first-child {
+    width: calc(var(--size-target-min) + var(--space-4));
+  }
+
+  [data-list-room] [data-columns=""] > thead > tr > th[data-share="fit"]:not(:first-child) {
+    width: auto;
+  }
+
+  [data-list-room]
+    [data-columns=""]:has(> thead > tr > th[data-share="fit"]:last-child)
+    > tbody
+    > tr
+    > td:last-child:not(:first-child) {
+    text-align: end;
+  }
+
+  [data-list-room] [data-columns=""] > tbody > tr > td:last-child > .menu-anchor:only-child {
+    width: fit-content;
+    margin-inline-start: auto;
+  }
 }

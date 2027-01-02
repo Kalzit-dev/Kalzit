@@ -96,8 +96,15 @@
     }
   }
 
+  /* Nothing to say takes no place: the line stays for screen readers to hear what comes, but adds
+     no gap to the row of the result's tabs. */
+  .explore__refreshing:empty {
+    position: absolute;
+  }
+
   /* How the live result stays current: quiet text, no colored mark. */
-  .explore__live {
+  .explore__live,
+  .explore__refreshing {
     margin: 0;
     color: var(--text-muted);
     font-size: var(--font-size-xs);

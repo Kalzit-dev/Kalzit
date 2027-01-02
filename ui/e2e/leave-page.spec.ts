@@ -46,7 +46,6 @@ async function failCodeOnLeaving(page: Page, next: string, answer: "page" | "not
 test.beforeEach(async ({ page, consoleGuard, glitches }) => {
   consoleGuard.allow(/\/assets\//);
   consoleGuard.allow(/dynamically imported module|Unable to preload|Importing a module script/);
-  consoleGuard.allow(/^error: PieceLoadError: a lazily loaded piece could not be imported\n/);
   // WebKit says this of every document whose way there was held up by the test (page.route).
   consoleGuard.allow(/^warning: This document is not cross-origin isolated/);
   glitches.allow("chunk-load-failed", /\/assets\/|preload|import/i, "provoked");
