@@ -63,6 +63,7 @@ export const GROUPS = [
   "notice-strip",
   "popovers",
   "pictures",
+  "start",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -590,6 +591,18 @@ export const STEPS: readonly Step[] = [
         .getByRole("button", { name: "Rest the pointer here" })
         .hover();
       await page.getByRole("dialog", { name: "Opened by the pointer" }).waitFor();
+    },
+  },
+  {
+    group: "start",
+    name: "block menu open",
+    run: async (page) => {
+      await toTop(page, "start");
+      // By key: with a mouse the button shows only once its block is hovered or has the focus.
+      await inGroup(page, "start")
+        .getByRole("button", { name: "Menu of “Needs attention”" })
+        .press("Enter");
+      await page.getByRole("menu").first().waitFor();
     },
   },
 ];

@@ -118,8 +118,8 @@ an empty one is refused.
 |---|---|---|---|---|
 | `attention` | one per part: `rules`, `silences` `alerts:read`; `reports` `reports:read`; `shares` `dashboards:share`; `sources` `datasources:read`; `server` server admin | 8×3, 14×5 | `kinds` | once |
 | `alertRules` | `alerts:read`; read right on the folder | 6×3, 8×5 | `states` (`ok`, `pending`, `firing`, `no_data`, `error`), `folderId`, `labels` (up to 20) | several |
-| `favorites` | `dashboards` `dashboards:read`; `analyses` `analyses:read` | 6×3, 8×7 | `kinds`, `display` (`list`, `cards`), `order` (`starred`, `title`) | once |
-| `recents` | `dashboards` `dashboards:read`; `analyses` `analyses:read`; `queries` `datasources:query` | 6×3, 8×7 | `kinds` | once |
+| `favorites` | `dashboards` `dashboards:read` or the read right on some dashboard; `analyses` `analyses:read` or the read right on some analysis | 6×3, 8×7 | `kinds`, `display` (`list`, `cards`), `order` (`starred`, `title`) | once |
+| `recents` | `dashboards` and `analyses` as for `favorites`; `queries` `datasources:query` | 6×3, 8×7 | `kinds` | once |
 | `folder` | read right on the folder | 6×3, 8×7 | `folderId`, `subfolders` (`false`), `title` | several |
 | `analyses` | `analyses:read` | 6×3, 8×5 | `scope` (`all`, `mine`), `shapes` (`frame`, `documents`, `graph`, `trace`) | once |
 | `panel` | read right on the dashboard | 4×3, 8×5 | `dashboardId`, `panelId`, `title`, `range` (`dashboard`, `15m`, `30m`, `1h`, `3h`, `6h`, `12h`, `24h`, `2d`, `7d`, `30d`), `vars`, `refresh` (`5m`, `1m`, `15m`, `off`) | several, up to 6 with graphs |
@@ -132,6 +132,9 @@ an empty one is refused.
 | `note` | none | 4×3, 8×3 | `title`, `text` (up to 4,000 characters, plain text) | several |
 | `learn` | none; not while the person's tips are off (`showTips`, docs/api/shell.md) | 6×3, 8×4 | `parts` (`tip`, `next`, `handbook`, `keys`) | once |
 | `firstSteps` | per step: `datasource` `datasources:write`; `explore` `datasources:query`; `dashboard` `dashboards:write`; `members` `users:read` with `users:invite` or `users:write` | 8×4, 16×6 | none | once |
+
+A read right on some dashboard or analysis comes from a grant or a team. The lists themselves hold
+only what the person may read.
 
 The values in brackets start with the default. A block with rights per part is there as long as one
 part is. A `title` has up to 200 characters. `vars` fixes variables of the dashboard and follows the

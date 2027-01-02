@@ -95,7 +95,8 @@ impl BlockKind {
     }
 
     /// The parts a block is made of, each with any of the rights that opens it: the entries of its
-    /// `kinds`, `actions` or steps. `None` for a block without parts.
+    /// `kinds`, `actions` or steps. A read right on a single dashboard or analysis is enough, since
+    /// the lists hold only what the person may read. `None` for a block without parts.
     fn parts(self) -> Option<&'static [(&'static str, &'static [Permission])]> {
         use Permission::*;
         Some(match self {
@@ -142,8 +143,8 @@ pub struct Person<'a> {
     pub somewhere: BTreeSet<Permission>,
 }
 
-/// The rights a grant or a team may give on a single folder, dashboard or analysis. For a block that
-/// shows one such thing that is enough.
+/// The rights a grant or a team may give on a single folder, dashboard or analysis. That is enough
+/// for a block that shows one such thing, and for the lists of what the person marked or opened.
 pub const READS: [Permission; 3] = [Permission::FoldersRead, Permission::DashboardsRead, Permission::AnalysesRead];
 
 impl Person<'_> {
@@ -158,7 +159,8 @@ impl Person<'_> {
     /// The parts of the block they may use, empty for a block without parts.
     pub fn parts(&self, kind: BlockKind) -> Vec<&'static str> {
         let all = kind.parts().unwrap_or_default().iter();
-        let mut parts: Vec<&str> = all.filter(|(_, any)| self.holds(any)).map(|(name, _)| *name).collect();
+        let mut parts: Vec<&str> =
+            all.filter(|(_, any)| any.iter().any(|p| self.reads(*p))).map(|(name, _)| *name).collect();
         if kind == BlockKind::Attention && self.ctx.user.is_server_admin != 0 {
             parts.push("server");
         }
@@ -250,12 +252,16 @@ mod tests {
         assert_eq!(viewer.parts(BlockKind::Attention), ["rules", "silences"]);
         assert_eq!(viewer.parts(BlockKind::Recents), ["dashboards", "analyses"]);
         assert_eq!(usable(&ctx(BuiltinRole::Owner.permissions(), 0), true).len(), BlockKind::ALL.len());
-        // A grant or a team opens what shows one thing, not what lists the whole organization.
+        // A grant or a team opens what shows one thing and the person's own lists, not what lists the
+        // whole organization.
         let nobody = ctx(BTreeSet::new(), 0);
         let person = Person { ctx: &nobody, tips: false, somewhere: READS.into() };
         let some: Vec<&str> =
             BlockKind::ALL.into_iter().filter(|k| person.may_use(*k)).map(|k| k.definition().name).collect();
-        assert_eq!(some, ["folder", "panel", "graph", "activity", "note"]);
+        assert_eq!(some, ["favorites", "recents", "folder", "panel", "graph", "activity", "note"]);
+        assert_eq!(person.parts(BlockKind::Recents), ["dashboards", "analyses"]);
+        let one = Person { ctx: &nobody, tips: false, somewhere: [Permission::DashboardsRead].into() };
+        assert_eq!(one.parts(BlockKind::Favorites), ["dashboards"]);
         // Inviting alone does not say whether anybody came.
         let invites = ctx([Permission::UsersInvite].into(), 0);
         assert!(!Person { ctx: &invites, tips: true, somewhere: BTreeSet::new() }.may_use(BlockKind::FirstSteps));

@@ -17,12 +17,13 @@ import { readPreference, writePreference } from "./storage";
  * checks every request the same way whichever screen sends it.
  */
 
-export const SWITCH_AREAS = ["chart_picker"] as const;
+export const SWITCH_AREAS = ["chart_picker", "start_blocks"] as const;
 export type SwitchArea = (typeof SWITCH_AREAS)[number];
 
 /** What main ships. The last step of an area turns its area on, then removes the switch. */
 const DEFAULTS: Readonly<Record<SwitchArea, boolean>> = {
   chart_picker: false,
+  start_blocks: false,
 };
 
 export const SWITCH_STORAGE_KEY = "kalzit.switches";
