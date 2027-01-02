@@ -372,6 +372,18 @@ describe("rule editor logic", () => {
     expect(rangeSecsOf("2026-01-01")).toBe(600);
   });
 
+  it("never writes a very small number as 0", () => {
+    const text = (value: number, language = "en") =>
+      conditionText(t, { op: "gt", value }, language);
+    expect(text(0.0000001)).toBe("> 0.0000001");
+    expect(text(0.0000001, "de")).toBe("> 0,0000001");
+    expect(text(-0.00001234)).toBe("> -0.00001234");
+    expect(text(1.5e-12)).toBe("> 1.5E-12");
+    expect(text(0)).toBe("> 0");
+    expect(text(0.000123456)).toBe("> 0.000123");
+    expect(text(0.123456789)).toBe("> 0.123457");
+  });
+
   it("writes conditions, reduce steps and evaluation errors in words", () => {
     expect(conditionText(t, { op: "gte", value: 1.5 }, "de")).toBe("≥ 1,5");
     expect(conditionText(t, { op: "outside", low: 10, high: 20 }, "en")).toBe("outside 10 to 20");

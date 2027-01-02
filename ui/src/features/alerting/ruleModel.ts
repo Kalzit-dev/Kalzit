@@ -776,8 +776,17 @@ const SYMBOLS: Record<Comparison, string> = {
   ne: "≠",
 };
 
+/**
+ * A number with at most six decimals. Below 0.0001 it keeps its first digits instead of reading
+ * as 0, and below 1e-9 a power of ten says it: the rule of the panels' numbers (panels/frame.ts).
+ */
 export function formatNumber(value: number, language: string): string {
-  return new Intl.NumberFormat(language, { maximumFractionDigits: 6 }).format(value);
+  const size = Math.abs(value);
+  const digits: Intl.NumberFormatOptions =
+    size === 0 || size >= 1e-4
+      ? { maximumFractionDigits: 6 }
+      : { maximumSignificantDigits: 6, notation: size < 1e-9 ? "scientific" : "standard" };
+  return new Intl.NumberFormat(language, digits).format(value);
 }
 
 /** "> 1,5", "außerhalb von 10 bis 20". */
