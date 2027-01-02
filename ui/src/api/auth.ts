@@ -346,6 +346,8 @@ export function forgetSessionData(
     [meQuery.queryKey, setupStatusQuery.queryKey, ...alsoKeep].map((key) => key[0]),
   );
   queryClient.removeQueries({ predicate: (query) => !keep.has(query.queryKey[0]) });
+  // Changes hold what was sent and answered, and one that still waits its turn is not sent any more.
+  queryClient.getMutationCache().clear();
   // The next sign-in loads the sidebar's data before its first frame again.
   forgetPrimed();
   // Live connections ran with the session that ended.

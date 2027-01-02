@@ -1,7 +1,7 @@
-import { onlineManager } from "@tanstack/react-query";
+import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Me } from "../api/auth";
+import { forgetAccountData, forgetSessionData, type Me } from "../api/auth";
 import { ApiError } from "../api/client";
 import { GRANTED_ENTRIES, NAV_ITEMS } from "../features/nav";
 import { currentOrgOf, switchOrg } from "../org/useOrg";
@@ -86,6 +86,38 @@ describe("a page opened while the server does not answer (SHELL-2, SHELL-4)", ()
     failWhile(/\/api\/me$/);
     renderApp("/dashboards");
     expect(await screen.findByText("Kalzit could not load")).toBeTruthy();
+  });
+});
+
+describe("what a page held when its session is over", () => {
+  it.each([
+    { when: "signing out", letGo: (client: QueryClient) => forgetAccountData(client, "u1") },
+    { when: "the session ended, or another account came", letGo: forgetSessionData },
+  ])("is let go of: $when", async ({ letGo }) => {
+    const { queryClient } = createApp({ retry: false });
+    const mutations = queryClient.getMutationCache();
+    const scope = { id: "one by one" };
+    let answer = () => {};
+    const first = mutations.build(queryClient, {
+      scope,
+      mutationFn: () =>
+        new Promise<void>((done) => {
+          answer = done;
+        }),
+    });
+    const later = vi.fn(() => Promise.resolve());
+    const second = mutations.build(queryClient, { scope, mutationFn: later });
+    const sent = first.execute(undefined);
+    void second.execute(undefined);
+    await waitFor(() => expect(second.state.isPaused).toBe(true));
+    queryClient.setQueryData(["orgs", "o1"], { name: "First" });
+
+    letGo(queryClient);
+    expect(mutations.getAll()).toEqual([]);
+    expect(queryClient.getQueryData(["orgs", "o1"])).toBeUndefined();
+    answer();
+    await sent;
+    expect(later).not.toHaveBeenCalled();
   });
 });
 

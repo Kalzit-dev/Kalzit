@@ -131,10 +131,15 @@ describe("a session that ends while editing (DASH-14, SHELL-6)", () => {
   });
 
   it("is gone when someone else signs in", async () => {
-    const { user, server } = await endedOnSave();
+    const { app, user, server } = await endedOnSave();
     server.state.user = { ...server.state.user, id: "u2", name: "Someone else" };
     await signIn(user);
     expect(await screen.findByRole("article", { name: "Stock" })).toBeTruthy();
+    // Nor does the save that was refused stay with the page.
+    const sent = app.queryClient.getMutationCache().getAll();
+    expect(sent.filter((one) => JSON.stringify(one.state.variables)?.includes("Orders"))).toEqual(
+      [],
+    );
     expect(readDraft(OWNER, "d-main")).toBeNull();
   });
 
