@@ -118,13 +118,19 @@ test("the query editor that arrives with a variable's values sets off no loop on
   // Below each other, the preview and the queries are as high as what they hold, and the query
   // editor is higher than the plain field that stands in for it while it loads.
   await page.setViewportSize({ width: 360, height: 900 });
-  let arrive = () => {};
-  const held = new Promise<void>((done) => {
-    arrive = done;
-  });
   await page.addInitScript(busyAtWill);
-  const late = [/\/assets\/CodeMirrorEditor-[^/]*\.js/, /\/variables\/region\/options/];
-  for (const address of late) {
+  // In this order: React draws the values of the variable at once, and with them everything that
+  // waits for its turn by then. The editor, arriving after them, is what waits.
+  const late = [/\/variables\/region\/options/, /\/assets\/CodeMirrorEditor-[^/]*\.js/].map(
+    (address) => {
+      let arrive = () => {};
+      const held = new Promise<void>((done) => {
+        arrive = done;
+      });
+      return { address, held, arrive: () => arrive() };
+    },
+  );
+  for (const { address, held } of late) {
     await page.route(address, async (route) => {
       await held;
       await route.continue();
@@ -142,9 +148,11 @@ test("the query editor that arrives with a variable's values sets off no loop on
   await page.evaluate(() => {
     (window as unknown as { kzBusy: boolean }).kzBusy = true;
   });
-  const loaded = late.map((address) => page.waitForResponse(address));
-  arrive();
-  for (const response of await Promise.all(loaded)) await response.finished();
+  for (const { address, arrive } of late) {
+    const loaded = page.waitForResponse(address);
+    arrive();
+    await (await loaded).finished();
+  }
   await page.waitForTimeout(300);
   await expect(plain).toBeVisible();
   // In that moment the column changes its height.
