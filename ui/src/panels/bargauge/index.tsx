@@ -12,7 +12,7 @@ import {
   thresholdStep,
 } from "../fieldConfig/fieldConfig";
 import { type ColorLook, colorLook, stepColor } from "../fieldConfig/seriesColor";
-import { formatValue, rowCount, valueFields } from "../frame";
+import { formatValue, rowCount, timeField, valueFields } from "../frame";
 import { itemColor, readoutItems } from "../gauge";
 import { tabularWidth } from "../measure";
 import { BarGaugePreview } from "../picker/previews";
@@ -159,7 +159,7 @@ function onOneScale(
       item.display.numeric === null
         ? item.display
         : displayValue(
-            reduceField(item.field, reducer).value,
+            reduceField(item.field, reducer, timeField(item.frame)).value,
             item.type,
             item.options,
             dateLocale,

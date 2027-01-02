@@ -51,12 +51,17 @@ export function dayStarts(field: Field, zone: string | null = getTimeZone()): Fi
   return converted;
 }
 
+/** The field a frame goes by in time: its first time field, else its first date field. */
+export function timeColumn(frame: Frame): Field | undefined {
+  return frame.fields.find((f) => f.type === "time") ?? frame.fields.find((f) => f.type === "date");
+}
+
 /**
- * The frame's time axis: its first time field, or its first date field with each day at its
- * midnight in the zone in effect.
+ * The frame's time axis: its first time field, or else its first date field with each day at its
+ * midnight in the zone in effect. Alert rules and report PDFs choose the same way.
  */
 export function timeField(frame: Frame): Field | undefined {
-  const field = frame.fields.find((f) => f.type === "time" || f.type === "date");
+  const field = timeColumn(frame);
   return field?.type === "date" ? dayStarts(field) : field;
 }
 
@@ -190,6 +195,30 @@ function numberFormat(locale: DateLocale): Intl.NumberFormat {
     numberFormats.set(language, format);
   }
   return format;
+}
+
+const smallFormats = new Map<string, { plain: Intl.NumberFormat; power: Intl.NumberFormat }>();
+
+/** Below this, six decimals leave fewer than three digits of a number. */
+const SMALL_NUMBER = 1e-4;
+/** Below this, the zeros after the decimal sign are too many to count: a power of ten says it. */
+const TINY_NUMBER = 1e-9;
+
+/** A number with at most six decimals; one too small for them keeps its first digits instead. */
+export function formatPlainNumber(value: number, locale: DateLocale): string {
+  const size = Math.abs(value);
+  if (size === 0 || size >= SMALL_NUMBER) return numberFormat(locale).format(value);
+  const language = languageOf(locale);
+  let formats = smallFormats.get(language);
+  if (formats === undefined) {
+    const digits = { maximumSignificantDigits: 6 };
+    formats = {
+      plain: new Intl.NumberFormat(language, digits),
+      power: new Intl.NumberFormat(language, { ...digits, notation: "scientific" }),
+    };
+    smallFormats.set(language, formats);
+  }
+  return (size < TINY_NUMBER ? formats.power : formats.plain).format(value);
 }
 
 /**
@@ -326,7 +355,7 @@ export function formatValue(
         ? dayFormat(language).format(value)
         : String(value);
     case "number":
-      return typeof value === "number" ? numberFormat(language).format(value) : String(value);
+      return typeof value === "number" ? formatPlainNumber(value, language) : String(value);
     case "time":
       // Beyond 8.64e15 ms (a "never expires" sentinel) JavaScript has no date: the number shows.
       return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 8.64e15

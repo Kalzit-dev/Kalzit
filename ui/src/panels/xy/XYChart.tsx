@@ -16,7 +16,7 @@ import type { LegendOptions, TooltipMode } from "../fieldConfig/legendOptions";
 import { axisTickFormat } from "../fieldConfig/units";
 import { toNumber } from "../frame";
 import { Readout, type ReadoutItem } from "../readout";
-import { linePath } from "../timeseries/series";
+import { linePath, tickStep } from "../timeseries/series";
 import { useElementSize } from "../useElementSize";
 import {
   COLOR_STEPS,
@@ -55,6 +55,16 @@ interface Range {
 export interface XYView {
   x: Range;
   y: Range;
+}
+
+/**
+ * The extent, with room on both sides where all values are one to an axis of about `count` ticks:
+ * its point stands in the middle.
+ */
+function roomy({ min, max }: Range, count: number): Range {
+  if (tickStep(min, max, count) > 0) return { min, max };
+  const room = Math.abs(min) * 0.1 || 1;
+  return { min: min - room, max: max + room };
 }
 
 /** One drawn point: its series and its place in it. */
@@ -129,26 +139,40 @@ export function XYChart({
     null,
   );
 
-  const plotWidth = Math.max(width - AXIS_LEFT - PAD_RIGHT, 10);
-  const plotHeight = Math.max(height - AXIS_BOTTOM - PAD_TOP, 10);
+  // Points on the plot's edge are drawn whole: the largest one fits between the plot and the
+  // drawing's own edge.
+  const reach =
+    show === "lines"
+      ? 0
+      : data.sizeField === undefined
+        ? sizes.sizeMin / 2 + 1.5
+        : Math.max(sizes.sizeMin, sizes.sizeMax) / 2;
+  const padTop = Math.max(PAD_TOP, Math.ceil(reach));
+  const padRight = Math.max(PAD_RIGHT, Math.ceil(reach));
+  const plotWidth = Math.max(width - AXIS_LEFT - padRight, 10);
+  const plotHeight = Math.max(height - AXIS_BOTTOM - padTop, 10);
+  const xCount = Math.max(2, Math.floor(plotWidth / PX_PER_X_TICK));
+  const yCount = Math.max(2, Math.floor(plotHeight / PX_PER_Y_TICK));
+  const xExtent = roomy(data.x, xCount);
+  const yExtent = roomy(data.y, yCount);
   const xAxis = valueAxis(
-    data.x.min,
-    data.x.max,
-    Math.max(2, Math.floor(plotWidth / PX_PER_X_TICK)),
+    xExtent.min,
+    xExtent.max,
+    xCount,
     view === null ? { min: data.xOptions.min, max: data.xOptions.max } : view.x,
   );
   const yAxis = valueAxis(
-    data.y.min,
-    data.y.max,
-    Math.max(2, Math.floor(plotHeight / PX_PER_Y_TICK)),
+    yExtent.min,
+    yExtent.max,
+    yCount,
     view === null ? { min: config.defaults.min, max: config.defaults.max } : view.y,
   );
   const xSpan = xAxis.max - xAxis.min || 1;
   const ySpan = yAxis.max - yAxis.min || 1;
   const px = (x: number) => AXIS_LEFT + ((x - xAxis.min) / xSpan) * plotWidth;
-  const py = (y: number) => PAD_TOP + plotHeight - ((y - yAxis.min) / ySpan) * plotHeight;
+  const py = (y: number) => padTop + plotHeight - ((y - yAxis.min) / ySpan) * plotHeight;
   const dataX = (p: number) => xAxis.min + ((p - AXIS_LEFT) / plotWidth) * xSpan;
-  const dataY = (p: number) => yAxis.min + ((PAD_TOP + plotHeight - p) / plotHeight) * ySpan;
+  const dataY = (p: number) => yAxis.min + ((padTop + plotHeight - p) / plotHeight) * ySpan;
   const unit = (o: FieldOptions) => (o.unit === "none" ? undefined : o.unit);
   const xTick = axisTickFormat(
     xAxis.ticks,
@@ -246,12 +270,9 @@ export function XYChart({
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
   const insidePlot = (p: { x: number; y: number }) =>
-    p.x >= AXIS_LEFT &&
-    p.x <= AXIS_LEFT + plotWidth &&
-    p.y >= PAD_TOP &&
-    p.y <= PAD_TOP + plotHeight;
+    p.x >= AXIS_LEFT && p.x <= AXIS_LEFT + plotWidth && p.y >= padTop && p.y <= padTop + plotHeight;
   const clampX = (x: number) => Math.min(Math.max(x, AXIS_LEFT), AXIS_LEFT + plotWidth);
-  const clampY = (y: number) => Math.min(Math.max(y, PAD_TOP), PAD_TOP + plotHeight);
+  const clampY = (y: number) => Math.min(Math.max(y, padTop), padTop + plotHeight);
 
   /** The visible point nearest to the pointer, within reach. */
   function nearest(p: { x: number; y: number }): number | null {
@@ -318,8 +339,8 @@ export function XYChart({
               className="ts__grid"
               x1={px(tick)}
               x2={px(tick)}
-              y1={PAD_TOP}
-              y2={PAD_TOP + plotHeight}
+              y1={padTop}
+              y2={padTop + plotHeight}
             />
             <text className="ts__label" x={px(tick)} y={height - 6} textAnchor="middle">
               {xTick(tick)}
@@ -337,7 +358,7 @@ export function XYChart({
                   Math.ceil((c.count / (grid.max || 1)) * COLOR_STEPS),
                 )}`}
                 x={AXIS_LEFT + (c.column * plotWidth) / columns}
-                y={PAD_TOP + plotHeight - ((c.row + 1) * plotHeight) / rowsOfGrid}
+                y={padTop + plotHeight - ((c.row + 1) * plotHeight) / rowsOfGrid}
                 width={plotWidth / columns}
                 height={plotHeight / rowsOfGrid}
               />
@@ -363,6 +384,9 @@ export function XYChart({
               );
             })
           : null}
+      </g>
+      {/* Not clipped: only points inside the plot are drawn, and those on its edge stay whole. */}
+      <g>
         {points
           ? visible.map((d) => {
               const s = data.series[d.s];
@@ -492,7 +516,7 @@ export function XYChart({
               <svg className="xy__svg" width={width} height={height} aria-hidden="true">
                 <defs>
                   <clipPath id={clipId}>
-                    <rect x={AXIS_LEFT} y={PAD_TOP} width={plotWidth} height={plotHeight} />
+                    <rect x={AXIS_LEFT} y={padTop} width={plotWidth} height={plotHeight} />
                   </clipPath>
                 </defs>
                 {marks}

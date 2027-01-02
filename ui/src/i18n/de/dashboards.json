@@ -381,6 +381,7 @@
   "dashboards.panels.empty.noData": "Die Abfrage hat keine Daten geliefert.",
   "dashboards.panels.empty.noTimeSeries": "Keine Zeitreihe im Ergebnis. Eine Zeitreihe braucht ein Zeitfeld und mindestens ein Zahlenfeld.",
   "dashboards.panels.empty.noValues": "Keine Zahlenfelder im Ergebnis.",
+  "dashboards.panels.empty.noPositive": "Ein Kreisdiagramm zeigt nur Werte über null, und kein Kreisstück hat einen.",
   "dashboards.panels.unit": "Einheit",
   "dashboards.panels.unitHint": "Steht hinter den Werten, etwa ms, % oder EUR.",
   "dashboards.panels.showLegend": "Legende anzeigen",

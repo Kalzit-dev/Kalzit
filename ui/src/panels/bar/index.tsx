@@ -40,6 +40,7 @@ import {
   formatValue,
   frameName,
   rowCount,
+  timeColumn,
   toNumber,
   valueFields,
 } from "../frame";
@@ -250,8 +251,7 @@ export function barData(
   const fields: { frame: Frame; field: Field; slots: number[] }[] = [];
   for (const [index, frame] of sources.entries()) {
     const label: Field | undefined =
-      frame.fields.find((f) => f.type === "string") ??
-      frame.fields.find((f) => f.type === "time" || f.type === "date");
+      frame.fields.find((f) => f.type === "string") ?? timeColumn(frame);
     const seen = new Map<string, number>();
     // The category of each row of this result; -1 for a row left out.
     const slots: number[] = [];

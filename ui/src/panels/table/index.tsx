@@ -2,6 +2,7 @@ import {
   lazy,
   type ReactNode,
   Suspense,
+  useDeferredValue,
   useEffect,
   useEffectEvent,
   useId,
@@ -30,6 +31,7 @@ import {
 import { colorLook, displayColor, freeColorVars } from "../fieldConfig/seriesColor";
 import {
   compareValues,
+  formatPlainNumber,
   formatValue,
   int64Key,
   isNumeric,
@@ -296,17 +298,48 @@ export function sortedRows(frame: Frame, sort: Sort): Uint32Array {
 /** A column filter: a comparison for number columns (`>5`, `<=2.5`, `=0`, `!=3`), else text. */
 export type ColumnFilter = (raw: unknown) => boolean;
 
-const COMPARISON = /^(>=|<=|!=|>|<|=)\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)$/i;
+const COMPARISON = /^(>=|<=|!=|>|<|=)\s*(\S+)$/;
+const PLAIN_NUMBER = /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i;
+
+/**
+ * A typed number: as the person's language writes it (1.234,5 in German, and 1.234 is a thousand
+ * there, as in the cells), else plain (2.5). Null for anything else.
+ */
+function typedNumber(text: string, locale: DateLocale): number | null {
+  const parts = new Intl.NumberFormat(languageOf(locale)).formatToParts(12_345.6);
+  const signOf = (type: "group" | "decimal") => parts.find((p) => p.type === type)?.value ?? "";
+  const [group, decimal] = [signOf("group"), signOf("decimal")];
+  const [whole = "", fraction, ...more] = text.split(decimal);
+  const grouped = whole.replace(/^-/, "").split(group);
+  const written =
+    more.length === 0 &&
+    (fraction === undefined || /^\d+$/.test(fraction)) &&
+    grouped.every((digits, i) =>
+      (i > 0 ? /^\d{3}$/ : grouped.length > 1 ? /^\d{1,3}$/ : /^\d+$/).test(digits),
+    );
+  if (written) {
+    const sign = whole.startsWith("-") ? "-" : "";
+    return Number(`${sign}${grouped.join("")}.${fraction ?? "0"}`);
+  }
+  return PLAIN_NUMBER.test(text) ? Number(text) : null;
+}
+
+/** Text as a filter compares it: no case, and every space alike (a time has a narrow one). */
+const folded = (text: string) => text.replace(/\s/g, " ").toLocaleLowerCase();
 
 /**
  * Turns what was typed into a filter, or null for an empty one. Number columns accept a
- * comparison; everything else, and numbers without an operator, matches as text without case,
- * against the value and its mapped text.
+ * comparison, its number as the person's language writes it or plain; everything else, and numbers
+ * without an operator, matches as text without case, against the value, its mapped text and the
+ * text the cell shows.
  */
 export function parseFilter(
   text: string,
   field: Field,
   options: FieldOptions,
+  locale: DateLocale = "en",
+  /** What the cell shows for a value (`shownTexts`); left out where it shows the value as it is. */
+  shown?: (raw: unknown) => string,
 ): ColumnFilter | null {
   const wanted = text.trim();
   if (wanted === "") {
@@ -314,9 +347,9 @@ export function parseFilter(
   }
   const numeric = isNumeric(field.type);
   const comparison = numeric ? COMPARISON.exec(wanted) : null;
-  if (comparison !== null) {
+  const bound = comparison === null ? null : typedNumber(comparison[2] ?? "", locale);
+  if (comparison !== null && bound !== null) {
     const operator = comparison[1];
-    const bound = Number(comparison[2]);
     return (raw) => {
       const value = toNumber(raw);
       if (value === null) return false;
@@ -336,15 +369,17 @@ export function parseFilter(
       }
     };
   }
-  const needle = wanted.toLocaleLowerCase();
+  const needle = folded(wanted);
+  const shows = (raw: unknown) => shown?.(raw).includes(needle) === true;
   const mappings = options.mappings;
   return (raw) => {
-    if (raw === null || raw === undefined) return false;
+    // An empty cell can show a text of its own ("No value").
+    if (raw === null || raw === undefined) return shows(raw);
     const text =
       typeof raw === "string" ? raw : field.type === "json" ? jsonCellText(raw) : String(raw);
-    if (text.toLocaleLowerCase().includes(needle)) return true;
+    if (folded(text).includes(needle)) return true;
     const mapped = mappings === undefined ? undefined : findMapping(raw, mappings)?.text;
-    return mapped?.toLocaleLowerCase().includes(needle) === true;
+    return (mapped !== undefined && folded(mapped).includes(needle)) || shows(raw);
   };
 }
 
@@ -442,6 +477,57 @@ function columnsOf(frame: Frame, config: FieldConfig): Column[] {
           : { min: options.min ?? Math.min(0, extent.min), max: options.max ?? extent.max },
     };
   });
+}
+
+/** The text a cell shows for a value. */
+function cellText(
+  { field, options, range }: Column,
+  raw: unknown,
+  dateLocale: DateLocale,
+  timeZone: string | null,
+): string {
+  return Object.keys(options).length === 0
+    ? formatValue(field.type, raw, dateLocale, timeZone)
+    : displayText(displayValue(raw, field.type, options, dateLocale, range, timeZone));
+}
+
+/**
+ * What the cells of a column show, as a filter compares it. Each value is written once and then
+ * kept: writing 100,000 dates takes longer than a key press may.
+ */
+export function shownTexts(write: (raw: unknown) => string): (raw: unknown) => string {
+  const texts = new Map<unknown, string>();
+  return (raw) => {
+    let text = texts.get(raw);
+    if (text === undefined) {
+      text = folded(write(raw));
+      texts.set(raw, text);
+    }
+    return text;
+  };
+}
+
+/**
+ * The texts a column's filter looks through. What the cell shows is asked without the mappings,
+ * which the filter looks up itself, and not at all for a text shown as it is.
+ */
+function columnTexts(
+  column: Column,
+  dateLocale: DateLocale,
+  timeZone: string | null,
+): ((raw: unknown) => string) | undefined {
+  const { field, options } = column;
+  const { unit, decimals, noValue } = options;
+  const look: Column = {
+    ...column,
+    options: {
+      ...(unit === undefined ? {} : { unit }),
+      ...(decimals === undefined ? {} : { decimals }),
+      ...(noValue === undefined ? {} : { noValue }),
+    },
+  };
+  const asItIs = field.type === "string" && Object.keys(look.options).length === 0;
+  return asItIs ? undefined : shownTexts((raw) => cellText(look, raw, dateLocale, timeZone));
 }
 
 /** One cell as its column's options say: plain, colored text or background, gauge or link. */
@@ -585,15 +671,9 @@ function PickCell({
   timeZone: string | null;
   colIndex: number | undefined;
 }) {
-  const { field, options } = column;
-  const display =
-    Object.keys(options).length === 0
-      ? null
-      : displayValue(raw, field.type, options, dateLocale, column.range, timeZone);
-  const text =
-    display === null ? formatValue(field.type, raw, dateLocale, timeZone) : displayText(display);
+  const text = cellText(column, raw, dateLocale, timeZone);
   return (
-    <td className={`vt__cell vt__cell--${field.type}`} aria-colindex={colIndex}>
+    <td className={`vt__cell vt__cell--${column.field.type}`} aria-colindex={colIndex}>
       {/* The click reaches the row, which sets the variable. */}
       <ValueButton look="value" cut aria-label={label} title={text}>
         {text}
@@ -652,6 +732,10 @@ export function footerText(
           })
         : value.toLocaleString(language);
     case "plain":
+      // Two decimals, except where they would leave nothing of a small value.
+      if (column.options.decimals === undefined && Math.abs(value) < 0.01) {
+        return formatPlainNumber(value, language);
+      }
       return value.toLocaleString(language, {
         maximumFractionDigits: column.options.decimals ?? 2,
       });
@@ -729,11 +813,26 @@ function FrameTable({
     setAnchor(at);
     give(rows);
   };
-  const columns = columnsOf(frame, config);
-  const filters = options.columnFilters
-    ? columns.map((c, i) => parseFilter(filterTexts[i] ?? "", c.field, c.options))
-    : [];
-  const order = filterRows(frame, sortedRows(frame, sort), filters);
+  const columns = useMemo(() => columnsOf(frame, config), [frame, config]);
+  const cellTexts = useMemo(
+    () => columns.map((column) => columnTexts(column, dateLocale, timeZone)),
+    [columns, dateLocale, timeZone],
+  );
+  // The rows follow the typed text a moment later, so the field itself never waits for them.
+  const wanted = useDeferredValue(filterTexts);
+  const filters = useMemo(
+    () =>
+      options.columnFilters
+        ? columns.map(({ field, options: own }, i) =>
+            parseFilter(wanted[i] ?? "", field, own, dateLocale, cellTexts[i]),
+          )
+        : [],
+    [options.columnFilters, columns, wanted, dateLocale, cellTexts],
+  );
+  const order = useMemo(
+    () => filterRows(frame, sortedRows(frame, sort), filters),
+    [frame, sort, filters],
+  );
   const total = order.length;
   const headerRows = options.columnFilters ? 2 : 1;
   const footer = options.footer;
