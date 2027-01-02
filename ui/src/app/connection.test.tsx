@@ -100,7 +100,10 @@ describe("what a page held when its session is over", () => {
     let answer = () => {};
     const first = mutations.build(queryClient, {
       scope,
-      mutationFn: () => new Promise<void>((done) => (answer = done)),
+      mutationFn: () =>
+        new Promise<void>((done) => {
+          answer = done;
+        }),
     });
     const later = vi.fn(() => Promise.resolve());
     const second = mutations.build(queryClient, { scope, mutationFn: later });
