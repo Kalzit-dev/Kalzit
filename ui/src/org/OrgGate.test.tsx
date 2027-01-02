@@ -1,17 +1,32 @@
 import { screen } from "@testing-library/react";
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
+import type * as Pieces from "../components/LazyPiece";
 import { installFakeServer, TEST_USER } from "../test/fakeServer";
 import { renderApp } from "../test/renderApp";
 
-// Pages and dialogs load when asked for here, not all ahead: one of them cannot.
-vi.mock("../components/LazyPiece", async (original) => ({
-  ...(await original()),
-  loadAllPieces: async () => undefined,
-}));
-
-// The dialog's file is gone from the server, as in a tab opened before an update.
-vi.mock("../features/security/ConfirmFactorDialog", () => {
-  throw new TypeError("Failed to fetch dynamically imported module: ConfirmFactorDialog.js");
+// The dialog's file is gone from the server, as in a tab opened before an update: every piece
+// loads as in the app, except the one that confirms a second factor.
+vi.mock("../components/LazyPiece", async (original) => {
+  const real = await original<typeof Pieces>();
+  const gone: Pieces.PieceSource<object> = {
+    load: async () => {
+      throw new real.PieceLoadError(
+        new TypeError("Failed to fetch dynamically imported module: ConfirmFactorDialog.js"),
+      );
+    },
+    loaded: undefined,
+  };
+  return {
+    ...real,
+    LazyPiece: (props: Parameters<typeof real.LazyPiece<object>>[0]) =>
+      createElement(
+        real.LazyPiece<object>,
+        "confirmLabel" in props.props && "status" in props.props
+          ? { ...props, source: gone }
+          : props,
+      ),
+  };
 });
 
 describe("the second factor an organization asks for", () => {
