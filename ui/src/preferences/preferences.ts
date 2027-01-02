@@ -2,6 +2,7 @@ import {
   queryOptions,
   useIsMutating,
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -230,24 +231,66 @@ export function usePreferencesSync(userId: string): void {
   }, [query.data, changing, queryClient, userId]);
 }
 
+const changesOf = (userId: string) => [PREFERENCES_KEY, userId];
+
+/**
+ * The preferences with the changes that are still being saved: what a choice shows as chosen, so
+ * it follows the click and not the answer.
+ */
+export function usePreferencesAsChosen(
+  userId: string,
+  preferences: Preferences | undefined,
+): Preferences | undefined {
+  const patches = useMutationState({
+    filters: { mutationKey: changesOf(userId), status: "pending" },
+    select: (mutation) => mutation.state.variables as PreferencesPatch,
+  });
+  return preferences === undefined ? undefined : patches.reduce(withPatch, preferences);
+}
+
+function withPatch(preferences: Preferences, patch: PreferencesPatch): Preferences {
+  const { startDashboard, showTips, seenTips, ...plain } = patch;
+  const next = { ...preferences, ...plain };
+  if (startDashboard !== undefined) {
+    // The title comes with the answer; the list of choices has it already.
+    next.startDashboard = startDashboard === null ? null : { ...startDashboard, title: "" };
+  }
+  if (showTips !== undefined) {
+    next.showTips = showTips !== false;
+  }
+  if (seenTips === null) {
+    next.seenTips = [];
+  }
+  return next;
+}
+
 /**
  * Changes preferences on the server. The change applies in the browser at once (language and
- * theme before the server answers); a refused change is taken back.
+ * theme before the server answers); a refused change is taken back. Changes of one person go out
+ * one after the other, so none is dropped and none overtakes another.
  */
 export function usePreferenceChange(
   userId: string,
   options: {
     onSaved?: (patch: PreferencesPatch, previous: Preferences | undefined) => void;
-    onFailed?: (error: unknown) => void;
+    onFailed?: (error: unknown, patch: PreferencesPatch) => void;
   },
 ) {
   const queryClient = useQueryClient();
   const key = preferencesQuery(userId).queryKey;
+  const mutationKey = changesOf(userId);
+  // Another change waits behind this one: what it chose is on screen already and stays. None at
+  // all: the session is over and its changes are gone, so a late answer changes nothing.
+  const isLast = () => queryClient.isMutating({ mutationKey }) === 1;
   return useMutation({
-    mutationKey: [PREFERENCES_KEY, userId],
-    mutationFn: (patch: PreferencesPatch) => updatePreferences(patch),
-    onMutate: async (patch) => {
+    mutationKey,
+    scope: { id: mutationKey.join(" ") },
+    mutationFn: async (patch: PreferencesPatch) => {
+      // Read when it is sent: with the changes before this one, as far as they were saved.
       const previous = queryClient.getQueryData(key);
+      return { saved: await updatePreferences(patch), previous };
+    },
+    onMutate: async (patch) => {
       // Applied at once, before anything is awaited.
       if (patch.language !== undefined && patch.language !== null) {
         setLanguage(patch.language);
@@ -267,18 +310,20 @@ export function usePreferenceChange(
       }
       // A fetch on its way would answer with the value before this change.
       await queryClient.cancelQueries({ queryKey: key });
-      return { previous };
     },
-    onSuccess: (saved, patch, context) => {
+    onSuccess: ({ saved, previous }, patch) => {
       queryClient.setQueryData(key, saved);
-      applyPreferences(saved);
-      options.onSaved?.(patch, context?.previous);
-    },
-    onError: (error, _patch, context) => {
-      if (context?.previous !== undefined) {
-        applyPreferences(context.previous);
+      if (isLast()) {
+        applyPreferences(saved);
       }
-      options.onFailed?.(error);
+      options.onSaved?.(patch, previous);
+    },
+    onError: (error, patch) => {
+      const stored = queryClient.getQueryData(key);
+      if (stored !== undefined && isLast()) {
+        applyPreferences(stored);
+      }
+      options.onFailed?.(error, patch);
     },
   });
 }

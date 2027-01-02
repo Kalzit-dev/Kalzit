@@ -195,7 +195,8 @@ export function SectionPage() {
         actionsRef={setActions}
       />
       <SectionActionsSlot value={actions}>
-        <SectionBody section={section} />
+        {/* Keyed: a section starts afresh, and one that was left knows that it is gone. */}
+        <SectionBody key={section.id} section={section} />
       </SectionActionsSlot>
     </section>
   );

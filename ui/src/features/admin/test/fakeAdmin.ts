@@ -1319,11 +1319,16 @@ function teams(
     if (!teamAdmin) {
       needs(state, "teams:write");
     }
-    const roles = body(input, ["roles"]).roles;
-    if (!Array.isArray(roles)) {
+    const fields = body(input, [], ["roles", "add", "remove"]);
+    const differs = fields.add !== undefined || fields.remove !== undefined;
+    if (differs === Array.isArray(fields.roles)) {
       refuse("validation", "roles");
     }
-    const next = [...new Set(roles.map(String))].sort();
+    const keys = (value: unknown) => ((value ?? []) as unknown[]).map(String);
+    const all = differs
+      ? [...team.roles, ...keys(fields.add)].filter((key) => !keys(fields.remove).includes(key))
+      : keys(fields.roles);
+    const next = [...new Set(all)].sort();
     if (
       next.length > 20 ||
       next.some((key) => key === "owner" || roleKeyPermissions(state, key) === undefined)
@@ -1347,9 +1352,18 @@ function teams(
       200,
       state.members
         .filter((member) => !team.members.some((inTeam) => inTeam.userId === member.userId))
-        .filter((member) => member.name.toLowerCase().includes(needle))
+        .filter(
+          (member) =>
+            member.name.toLowerCase().includes(needle) ||
+            (state.callerPermissions.has("users:read") &&
+              member.email.toLowerCase().includes(needle)),
+        )
         .slice(0, 20)
-        .map((member) => ({ userId: member.userId, name: member.name })),
+        .map((member) => ({
+          userId: member.userId,
+          name: member.name,
+          ...(state.callerPermissions.has("users:read") ? { email: member.email } : {}),
+        })),
     );
   }
   if (sub === "groups") {
@@ -1435,7 +1449,18 @@ function teams(
       if (!team.members.some((member) => member.userId === caller)) {
         needs(state, "users:read");
       }
-      return page(team.members, params(search, PAGING), state.pageSize);
+      const asked = params(search, [...PAGING, "q"]);
+      const needle = (asked.get("q") ?? "").toLowerCase();
+      const seesEmail = state.callerPermissions.has("users:read");
+      return page(
+        team.members.filter(
+          (member) =>
+            member.name.toLowerCase().includes(needle) ||
+            (seesEmail && member.email.toLowerCase().includes(needle)),
+        ),
+        asked,
+        state.pageSize,
+      );
     }
     if (!state.callerPermissions.has("teams:members") && !teamAdmin) {
       refuse("forbidden");
@@ -1571,13 +1596,22 @@ function roles(
   }
   holds(state, role.permissions);
   if (method === "PATCH") {
-    const fields = body(input, [], ["name", "description", "permissions"]);
+    const fields = body(
+      input,
+      [],
+      ["name", "description", "permissions", "addPermissions", "removePermissions"],
+    );
+    const added = permissionsOf(fields.addPermissions ?? []);
+    const removed = permissionsOf(fields.removePermissions ?? []);
+    const kept = role.permissions.filter((p) => !removed.includes(p) && !added.includes(p));
     const next = {
       name: fields.name === undefined ? role.name : roleName(state, fields.name, role),
       description:
         fields.description === undefined ? role.description : description(fields.description),
       permissions:
-        fields.permissions === undefined ? role.permissions : permissionsOf(fields.permissions),
+        fields.permissions === undefined
+          ? [...kept, ...added.filter((p) => !removed.includes(p))]
+          : permissionsOf(fields.permissions),
     };
     holds(state, next.permissions);
     Object.assign(role, next);

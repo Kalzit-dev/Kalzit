@@ -23,6 +23,7 @@ export type {
   NetworkProfileUser,
   NetworkProfileUsers,
   NetworkProfileView,
+  NetworkReleaseBody,
   NetworkRoute,
   NetworkShared,
   NetworkTestResult,
@@ -75,12 +76,15 @@ export async function createProfile(profile: NetworkProfileBody): Promise<Networ
   );
 }
 
+/** Saves a profile as it was made on `version`; refused when another one is stored by now. */
 export async function updateProfile(
   id: string,
   profile: NetworkProfileBody,
+  version: string,
 ): Promise<NetworkProfileView> {
+  const body = { ...profile, version };
   return expectShape(
-    await request("PUT", `/api/admin/network/profiles/${encodeURIComponent(id)}`, profile),
+    await request("PUT", `/api/admin/network/profiles/${encodeURIComponent(id)}`, body),
     isProfile,
     "network profile",
   );
@@ -115,6 +119,10 @@ export function profileUsersOf(error: unknown): NetworkProfileUsers | undefined 
   };
 }
 
+/**
+ * Sets who may pick a profile, made on `version`, or only adds and takes organizations, which
+ * leaves the others as they are stored.
+ */
 export async function releaseProfile(
   id: string,
   release: NetworkReleaseBody,

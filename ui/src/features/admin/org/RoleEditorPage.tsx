@@ -11,7 +11,9 @@ import { Form, FormActions } from "../../../components/Form";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
+import { followStored } from "../../../lib/keepTyped";
 import { useTogether } from "../../../org/useTogether";
+import { unsavedText, useLeaveGuard } from "../../../shell/useLeaveGuard";
 import { isLocked, ManagedBadge, useManaged } from "../../provisioning/Managed";
 import {
   adminKeys,
@@ -20,6 +22,7 @@ import {
   MAX_ROLE_DESCRIPTION,
   type Role,
   type RoleInput,
+  type RoleUpdate,
   updateRole,
 } from "../api";
 import {
@@ -193,11 +196,16 @@ function NewRoleForm({ access }: { access: AdminAccess }) {
   }>({});
   const nameRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const filled = [name.trim() !== "", description.trim() !== "", permissions.length > 0].filter(
+    Boolean,
+  ).length;
+  const leave = useLeaveGuard(filled > 0, unsavedText(t, filled));
   const create = useMutation({
     mutationFn: (input: RoleInput) => createRole(orgId, input),
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: adminKeys.roles(orgId) });
       setFlash({ message: t("admin.roles.created", { name: created.name }) });
+      leave.release();
       await navigate({ to: links.role(created.id) });
     },
     onError: (error) => {
@@ -233,6 +241,7 @@ function NewRoleForm({ access }: { access: AdminAccess }) {
 
   return (
     <Form className="admin-form" onSubmit={submit}>
+      {leave.dialog}
       <TextField
         ref={nameRef}
         label={t("admin.roles.name")}
@@ -293,10 +302,52 @@ function inputOf(role: Role): RoleInput {
   return { name: role.name, description: role.description, permissions: role.permissions };
 }
 
+/** Permissions given (true) or taken (false). */
+type Toggles = Readonly<Record<string, boolean>>;
+
+/** A change as it was made; permissions by what was ticked, so several add up. */
+interface RoleChange {
+  name?: string;
+  description?: string;
+  toggles?: Toggles;
+}
+
+function withToggles(permissions: readonly string[], toggles: Toggles): string[] {
+  return [
+    ...permissions.filter((permission) => toggles[permission] !== false),
+    ...Object.keys(toggles).filter((p) => toggles[p] === true && !permissions.includes(p)),
+  ];
+}
+
+/** What a change sends: of the permissions only what was ticked, never the page's whole list. */
+function updateOf({ toggles, ...texts }: RoleChange): RoleUpdate {
+  if (toggles === undefined) {
+    return texts;
+  }
+  const ticked = (on: boolean) => Object.keys(toggles).filter((p) => toggles[p] === on);
+  return { ...texts, addPermissions: ticked(true), removePermissions: ticked(false) };
+}
+
+/** The change that takes `change` back, for a role that was `before`. */
+function inverseOf(change: RoleChange, before: RoleInput): RoleChange {
+  return {
+    ...(change.name === undefined ? {} : { name: before.name }),
+    ...(change.description === undefined ? {} : { description: before.description }),
+    ...(change.toggles === undefined
+      ? {}
+      : {
+          toggles: Object.fromEntries(
+            Object.keys(change.toggles).map((p) => [p, before.permissions.includes(p)]),
+          ),
+        }),
+  };
+}
+
 /**
  * An existing custom role the user holds every permission of. Each change is saved at once and
- * can be undone; name and description save when the field is left or Enter is pressed. Roles
- * carry no version, so undo first re-reads the role and refuses when someone changed it since.
+ * can be undone; name and description save when the field is left or Enter is pressed. A save
+ * sends only what was changed, so what someone else changed on the role stays; undo first
+ * re-reads the role and refuses when someone changed it since.
  */
 function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
   const { t } = useI18n();
@@ -310,30 +361,33 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
     name?: string | undefined;
     description?: string | undefined;
   }>({});
-  // The fields follow the stored role when it changes (a save, an undo, someone else's change).
+  // Each field follows its own stored text when that changes (a save, an undo, someone else's
+  // change), never over what is being typed.
   const [shown, setShown] = useState({ name: role.name, description: role.description });
   if (shown.name !== role.name || shown.description !== role.description) {
     setShown({ name: role.name, description: role.description });
-    setName(role.name);
-    setDescription(role.description);
+    setName(followStored(name, shown.name, role.name));
+    setDescription(followStored(description, shown.description, role.description));
   }
-  const stored = inputOf(role);
+  // The boxes ticked and not stored yet: they show at once, and the next one comes on top.
+  const [toggles, setToggles] = useState<Toggles>({});
+  const permissions = withToggles(role.permissions, toggles);
   // What was last sent, so Enter followed by leaving the field does not save the same twice.
   const lastSent = useRef<RoleInput | null>(null);
   // A change made while a save is on its way; sent when that save ends, the latest value winning.
-  const queued = useRef<Partial<RoleInput> | null>(null);
+  const queued = useRef<RoleChange | null>(null);
 
   const save = useMutation({
-    mutationFn: async (input: { change: Partial<RoleInput>; expected?: RoleInput }) => {
+    mutationFn: async (input: { change: RoleChange; before: RoleInput; expected?: RoleInput }) => {
       if (input.expected !== undefined) {
         const current = (await listRoles(orgId)).find((candidate) => candidate.id === role.id);
         if (current === undefined || !sameRole(inputOf(current), input.expected)) {
           throw new ChangedMeanwhile();
         }
       }
-      return updateRole(orgId, role.id, input.change);
+      return updateRole(orgId, role.id, updateOf(input.change));
     },
-    onSuccess: async (saved, { change, expected }) => {
+    onSuccess: async (saved, { change, before, expected }) => {
       await queryClient.invalidateQueries({ queryKey: adminKeys.org(orgId) });
       lastSent.current = null;
       const message = t(expected === undefined ? "admin.roles.saved" : "admin.roles.restored", {
@@ -344,13 +398,11 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
         return;
       }
       // Undo puts back the fields this change touched, if the role is still as saved here.
-      const previous: Partial<RoleInput> = {};
-      for (const field of Object.keys(change) as (keyof RoleInput)[]) {
-        Object.assign(previous, { [field]: stored[field] });
-      }
+      const after = inputOf(saved);
       notice.show({
         message,
-        undo: () => save.mutate({ change: previous, expected: inputOf(saved) }),
+        undo: () =>
+          save.mutate({ change: inverseOf(change, before), before: after, expected: after }),
       });
     },
     onError: async (error) => {
@@ -367,22 +419,43 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
       }
       notice.showError(errorText(t, error, ROLE_ERRORS));
     },
+    // Stored or refused: only what still waits is shown on top of the stored role.
+    onSettled: () => setToggles(queued.current?.toggles ?? {}),
   });
 
-  function apply(change: Partial<RoleInput>) {
+  /** The role as it is stored now; the page shows it a moment later when a save just ended. */
+  function storedNow(): RoleInput {
+    const now = queryClient
+      .getQueryData<readonly Role[]>(adminKeys.roles(orgId))
+      ?.find((candidate) => candidate.id === role.id);
+    return inputOf(now ?? role);
+  }
+
+  function apply(change: RoleChange) {
+    const { toggles: ticked, ...texts } = change;
     if (save.isPending) {
-      queued.current = { ...queued.current, ...change };
+      queued.current = {
+        ...queued.current,
+        ...texts,
+        ...(ticked === undefined ? {} : { toggles: { ...queued.current?.toggles, ...ticked } }),
+      };
       return;
     }
-    const next = { ...stored, ...change };
+    const stored = storedNow();
+    const next = {
+      ...stored,
+      ...texts,
+      ...(ticked === undefined ? {} : { permissions: withToggles(stored.permissions, ticked) }),
+    };
     if (sameRole(next, stored)) {
+      setToggles({});
       return;
     }
     if (lastSent.current !== null && sameRole(next, lastSent.current)) {
       return;
     }
     lastSent.current = next;
-    save.mutate({ change });
+    save.mutate({ change, before: stored });
   }
 
   // Runs after the render that ends the save, so the queued change compares with the stored role.
@@ -442,16 +515,16 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
         onBlur={commitDescription}
       />
       <PermissionPicker
-        selected={role.permissions}
-        pending={save.isPending}
-        isAllowed={(permission) => grantable(access, permission)}
-        onToggle={(permission) =>
-          apply({
-            permissions: role.permissions.includes(permission)
-              ? role.permissions.filter((p) => p !== permission)
-              : [...role.permissions, permission],
-          })
+        selected={permissions}
+        // Taken and not stored yet, it may be given back: the role still holds it.
+        isAllowed={(permission) =>
+          grantable(access, permission) || role.permissions.includes(permission)
         }
+        onToggle={(permission) => {
+          const ticked = { [permission]: !permissions.includes(permission) };
+          setToggles({ ...toggles, ...ticked });
+          apply({ toggles: ticked });
+        }}
       />
     </Form>
   );
@@ -500,14 +573,11 @@ function PermissionPicker({
   isAllowed,
   onToggle,
   readOnly = false,
-  pending = false,
 }: {
   selected: readonly string[];
   isAllowed: (permission: string) => boolean;
   onToggle: (permission: string) => void;
   readOnly?: boolean;
-  /** A change is on its way: the boxes stay focusable but ignore clicks. */
-  pending?: boolean;
 }) {
   const { t } = useI18n();
   const unknown = selected.filter((permission) => !isKnownPermission(permission));
@@ -533,7 +603,6 @@ function PermissionPicker({
                   text={t(PERMISSION_TEXT[permission])}
                   checked={checked}
                   disabled={readOnly || blocked}
-                  pending={pending}
                   note={note}
                   onToggle={() => onToggle(permission)}
                 />
@@ -573,7 +642,6 @@ function PermissionRow({
   text,
   checked,
   disabled,
-  pending = false,
   note,
   onToggle,
 }: {
@@ -581,7 +649,6 @@ function PermissionRow({
   text: string;
   checked: boolean;
   disabled: boolean;
-  pending?: boolean;
   note?: string | undefined;
   onToggle: () => void;
 }) {
@@ -589,12 +656,7 @@ function PermissionRow({
     <Checkbox
       checked={checked}
       disabled={disabled}
-      aria-disabled={pending || undefined}
-      onChange={() => {
-        if (!pending) {
-          onToggle();
-        }
-      }}
+      onChange={onToggle}
       label={<code>{permission}</code>}
       description={
         <>

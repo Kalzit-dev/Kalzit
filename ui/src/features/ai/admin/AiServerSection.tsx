@@ -164,7 +164,7 @@ function StripSwitch({
   const { t, dateLocale } = useI18n();
   const labelId = useId();
   const locked = isLockedSetting(setting);
-  const enabled = setting.value === true;
+  const enabled = changes.current(setting) === true;
   const error = changes.rejected?.key === setting.key ? changes.rejected.message : undefined;
   const date = dateTimeFormat(dateLocale, { day: "2-digit", month: "2-digit" });
   const since =
@@ -185,8 +185,8 @@ function StripSwitch({
         <Switch
           checked={enabled}
           aria-labelledby={labelId}
-          disabled={locked || changes.pending}
-          onChange={() => changes.apply(setting, !enabled)}
+          disabled={locked}
+          onChange={() => void changes.apply(setting, !enabled)}
         />
         <span className="ai-status__value">
           {enabled ? t("ai.admin.status.on") : t("ai.admin.status.off")}

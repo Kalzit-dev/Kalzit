@@ -83,6 +83,8 @@
   "serverAdmin.backup.secretStored": "Stored. Empty keeps it.",
   "serverAdmin.backup.pathStyle": "Path style (MinIO and others)",
   "serverAdmin.backup.testFailed": "Test failed, nothing saved.",
+  "serverAdmin.backup.conflict": "Someone else saved the backup target in the meantime. What you changed is still here, the rest shows their values. Test it again, then save.",
+  "serverAdmin.backup.removeConflict": "Someone else saved the backup target in the meantime, so it was not removed. The form shows what is set now.",
   "serverAdmin.backup.testPassed": "Test passed.",
   "serverAdmin.backup.testFirst": "Save follows a passed test.",
   "serverAdmin.backup.saved": "Backup target saved.",
@@ -551,6 +553,7 @@
   "serverAdmin.outbound.certSeen": "The proxy’s certificate:",
   "serverAdmin.outbound.trustCert": "Trust this certificate",
   "serverAdmin.outbound.noChanges": "No changes.",
+  "serverAdmin.outbound.conflict": "Someone else saved this profile in the meantime. What you changed is still here, the rest shows their values. Check them and save again.",
   "serverAdmin.outbound.passed": "Test passed.",
   "serverAdmin.outbound.passedProxyOnly": "The proxy is fine; the target did not answer. You can still save.",
   "serverAdmin.outbound.ready": "Ready to save.",
@@ -566,5 +569,6 @@
   "serverAdmin.outbound.system.note": "Found on this server. Other servers may find something else. On Windows without the environment, the machine’s WinHTTP proxy applies.",
   "serverAdmin.outbound.release": "Share with organizations",
   "serverAdmin.outbound.releaseLead": "Who besides the server may pick this profile for data sources and contact points. Organizations never see the user or password.",
-  "serverAdmin.outbound.released": "Sharing of “{name}” changed"
+  "serverAdmin.outbound.released": "Sharing of “{name}” changed",
+  "serverAdmin.outbound.releaseConflict": "Not changed: someone else changed this profile in the meantime. The page now shows the current state."
 }

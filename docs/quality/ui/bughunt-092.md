@@ -27,7 +27,7 @@ As found; what has been fixed since says so, and "State of the findings" has eve
 7. ALERTS-41: saving a report whose dashboard did not load turns several values into one.
 8. PANELS-5 and PANELS-22: wrong values in tooltip and legend for rows in falling order; a gauge that cuts digits off.
 9. SHELL-24: switching the organization in one tab switches the other tabs.
-10. ADMIN-1, 6, 13: settings that are not saved, without a word.
+10. ADMIN-1, 6, 13: settings that are not saved, without a word. Fixed (#1089).
 
 ## Fix pull requests
 
@@ -60,22 +60,22 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | DASH-1 | high | fixed, #1075 (0960088c2) | |
 | DASH-2 | high | fixed, #1075 (0960088c2) | the dialog waits; after 15 s without an answer it can be left, and the save may still arrive |
 | DASH-3 | high | fixed, #1075 (0960088c2) | |
-| DASH-4 | high | open, 0.9.2, G4 | |
+| DASH-4 | high | fixed, #1092 (9ea2cdd64) | |
 | DASH-5 | medium | fixed, #1075 (0960088c2) | |
 | DASH-6 | medium | fixed, #1075 (0960088c2) | |
 | DASH-7 | medium | fixed, #1075 (0960088c2) | |
-| DASH-8 | medium | open, 0.9.2, G4 | |
-| DASH-9 | medium | open, 0.9.2, G4 | |
-| DASH-10 | medium | open, 0.9.2, G4 | |
-| DASH-11 | low | open, 0.9.2, G4 | |
+| DASH-8 | medium | fixed, #1092 (9ea2cdd64) | |
+| DASH-9 | medium | fixed, #1092 (9ea2cdd64) | |
+| DASH-10 | medium | fixed, #1092 (9ea2cdd64) | |
+| DASH-11 | low | fixed, #1092 (9ea2cdd64) | |
 | DASH-12 | low | fixed, #1075 (0960088c2) | |
-| DASH-13 | medium | open, 0.9.2, G4 | |
+| DASH-13 | medium | fixed, #1092 (9ea2cdd64) | |
 | DASH-14 | high | open, 0.9.2, G1 | with SHELL-6 |
-| DASH-15 | medium | open, 0.9.2, G4 | |
-| DASH-16 | low | open, 0.9.2, G4 | |
-| DASH-17 | low | open, 0.9.2, G4 | |
-| DASH-19 | low | open, 0.9.2, G4 | |
-| DASH-21 | low | open, 0.9.2, G4 | |
+| DASH-15 | medium | fixed, #1092 (9ea2cdd64) | |
+| DASH-16 | low | fixed, #1092 (9ea2cdd64) | |
+| DASH-17 | low | fixed, #1092 (9ea2cdd64) | |
+| DASH-19 | low | fixed, #1092 (9ea2cdd64) | |
+| DASH-21 | low | fixed, #1092 (9ea2cdd64) | |
 | DASH-25 | medium | fixed, #1075 (0960088c2) | |
 | DASH-26 | low | fixed, #1075 (0960088c2) | |
 | PANELS-1 | high | fixed, #1074 (491386c7b) | |
@@ -162,29 +162,29 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | ALERTS-41 | high | open, 0.9.2, G6 | |
 | ALERTS-42 | medium | open, 0.9.2, G6 | |
 | ALERTS-43 | medium | open, 0.9.2, G6 | |
-| ADMIN-1 | high | open, 0.9.2, G7 | |
-| ADMIN-4 | high | open, 0.9.2, G7 | |
-| ADMIN-5 | high | open, 0.9.2, G7 | |
-| ADMIN-6 | high | open, 0.9.2, G7 | |
-| ADMIN-11 | high | open, 0.9.2, G7 | |
-| ADMIN-13 | high | open, 0.9.2, G7 | |
-| ADMIN-3 | medium | open, 0.9.2, G7 | |
-| ADMIN-8 | medium | open, 0.9.2, G7 | |
-| ADMIN-9 | medium | open, 0.9.2, G7 | |
-| ADMIN-10 | medium | open, 0.9.2, G7 | |
-| ADMIN-12 | medium | open, 0.9.2, G7 | |
-| ADMIN-18 | medium | open, 0.9.2, G7 | |
-| ADMIN-19 | medium | open, 0.9.2, G7 | |
-| ADMIN-20 | medium | open, 0.9.2, G7 | |
-| ADMIN-21 | medium | open, 0.9.2, G7 | |
+| ADMIN-1 | high | fixed, #1089 | |
+| ADMIN-4 | high | fixed, #1089 | |
+| ADMIN-5 | high | fixed, #1089 | |
+| ADMIN-6 | high | fixed, #1089 | |
+| ADMIN-11 | high | fixed, #1089 | |
+| ADMIN-13 | high | fixed, #1089 | |
+| ADMIN-3 | medium | fixed, #1089 | |
+| ADMIN-8 | medium | fixed, #1089 | |
+| ADMIN-9 | medium | fixed, #1089 | |
+| ADMIN-10 | medium | fixed, #1089 | |
+| ADMIN-12 | medium | fixed, #1089 | |
+| ADMIN-18 | medium | fixed, #1089 | |
+| ADMIN-19 | medium | fixed, #1089 | |
+| ADMIN-20 | medium | fixed, #1089 | |
+| ADMIN-21 | medium | fixed, #1089 | |
 | ADMIN-23 | medium | fixed, #1053 (0a038c45a) | the edit dialog is gone; the new sign-in page settings read the stored values again after a refusal |
-| ADMIN-24 | medium | open, 0.9.2, G7 | |
-| ADMIN-27 | medium | open, 0.9.2, G7 | |
-| ADMIN-2 | low | open, 0.9.2, G7 | |
-| ADMIN-7 | low | open, 0.9.2, G7 | |
-| ADMIN-14 | low | open, 0.9.2, G7 | |
-| ADMIN-16 | low | open, 0.9.2, G7 | |
-| ADMIN-22 | low | open, 0.9.2, G7 | |
+| ADMIN-24 | medium | fixed, #1089 | |
+| ADMIN-27 | medium | fixed, #1089 | |
+| ADMIN-2 | low | fixed, #1089 | |
+| ADMIN-7 | low | fixed, #1089 | |
+| ADMIN-14 | low | fixed, #1089 | |
+| ADMIN-16 | low | fixed, #1089 | |
+| ADMIN-22 | low | fixed, #1089 | |
 | ADMIN-25 | low | fixed, #1067 (e18d03850) | the route guard now names the ended session |
 | SHELL-1 | high | open, 0.9.2, G1 | |
 | SHELL-24 | high | open, 0.9.2, G1 | |
@@ -202,14 +202,14 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | SHELL-13 | low | open, 0.9.2, G2 | |
 | SHELL-17 | low | open, 0.9.2, G2 | |
 | SHELL-19 | low | open, 0.9.2, G2 | |
-| CRAWL-1 | medium | open, 0.9.2, G4 | |
-| CRAWL-2 | low | open, 0.9.2, G4 | |
+| CRAWL-1 | medium | fixed, #1092 (9ea2cdd64) | |
+| CRAWL-2 | low | fixed, #1092 (9ea2cdd64) | |
 | CRAWL-3 | medium | open, 0.9.2, G2 | |
 | CRAWL-4 | medium | open, 0.9.2, G12 | |
 | CRAWL-5 | medium | open, 0.9.2, G2 | |
 | CRAWL-6 | low | open, 0.9.2, G5 | |
-| CRAWL-7 | low | open, 0.9.2, G7 | |
-| CRAWL-8 | low | open, 0.9.2, G7 | |
+| CRAWL-7 | low | fixed, #1089 | |
+| CRAWL-8 | low | fixed, #1089 | |
 | CRAWL-9 | low | open, 0.9.2, G11 | |
 | CRAWL-10 | low | open, 0.9.2, G2 | |
 | CRAWL-11 | low | fixed, #1075 (0960088c2) | |

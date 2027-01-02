@@ -146,6 +146,13 @@ export function PendingInvitations({
             : t("admin.invitations.revoked", { email: invitation.email }),
       });
     },
+    onError: (error) => {
+      // An expired invitation is removed without the question that would show it.
+      if (revoking === null) {
+        notice.showError(invitationErrorText(t, error));
+        revoke.reset();
+      }
+    },
   });
 
   if (items.length === 0) {

@@ -15,6 +15,8 @@ import { List, Row, useRowKeys } from "../../../components/List";
 import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
+import { followStored } from "../../../lib/keepTyped";
+import { queued, useWaitingChanges } from "../../../lib/queuedChanges";
 import { showToast } from "../../../lib/toasts";
 import { useTeamContext } from "../../../org/teamContext";
 import { useCurrentOrg, useOrgPermissions } from "../../../org/useOrg";
@@ -95,6 +97,64 @@ function AccountSection({
 }
 
 /**
+ * One of the person's own texts, saved when its field is left or Enter is pressed, with undo. A
+ * text entered while the one before it is being saved is saved after it.
+ */
+function useOwnText(field: "name" | "job", stored: string) {
+  const { t } = useI18n();
+  const { me } = appRoute.useRouteContext();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState(stored);
+  const [shown, setShown] = useState(stored);
+  const [error, setError] = useState<string | undefined>(undefined);
+  // A change from elsewhere (undo, another tab) replaces the draft, never what is being typed.
+  if (stored !== shown) {
+    setShown(stored);
+    setDraft(followStored(draft, shown, stored));
+  }
+  const waiting = useWaitingChanges<{ next: string }>("me", field);
+  const save = useMutation({
+    ...queued("me", field),
+    mutationFn: async (input: { next: string; undo: boolean }) => {
+      // Read when it is sent: a change before this one may have been refused.
+      const previous = queryClient.getQueryData(meQuery.queryKey)?.[field] ?? "";
+      await updateMe(field === "name" ? { name: input.next } : { job: input.next });
+      return previous;
+    },
+    onSuccess: async (previous, { undo }) => {
+      await queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
+      if (field === "job") {
+        await queryClient.invalidateQueries({ queryKey: personQuery(me.id).queryKey });
+      }
+      // The shell reads the user from the route context, which the guard fills on navigation.
+      await router.invalidate();
+      const message = t(field === "name" ? "admin.account.nameSaved" : "admin.account.jobSaved");
+      showToast(
+        undo ? { message } : { message, undo: () => save.mutate({ next: previous, undo: true }) },
+      );
+    },
+    onError: (failure) => setError(errorText(t, failure)),
+  });
+  return {
+    draft,
+    error,
+    type: (text: string) => {
+      setDraft(text);
+      setError(undefined);
+    },
+    refuse: setError,
+    commit: () => {
+      const next = trimWhitespace(draft);
+      if (next !== (waiting.at(-1)?.next ?? stored)) {
+        setError(undefined);
+        save.mutate({ next, undo: false });
+      }
+    },
+  };
+}
+
+/**
  * Konto > Profil und Sprache, card "Profil" (board SettingsRedesign2, frame 12): the name, which
  * applies when it is left or Enter is pressed and offers to undo it, and the address, which a
  * server admin changes (no address change of one's own yet), with the confirmation link for an
@@ -103,39 +163,14 @@ function AccountSection({
 export function ProfileCard() {
   const { t } = useI18n();
   const { me } = appRoute.useRouteContext();
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const [draft, setDraft] = useState(me.name);
-  const [shown, setShown] = useState(me.name);
-  const [error, setError] = useState<string | undefined>(undefined);
-  // A name changed elsewhere (undo, another tab) replaces the draft.
-  if (me.name !== shown) {
-    setShown(me.name);
-    setDraft(me.name);
-  }
-  const save = useMutation({
-    mutationFn: (input: { next: string; previous: string; undo: boolean }) =>
-      updateMe({ name: input.next }),
-    onSuccess: async (_, { next, previous, undo }) => {
-      await queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
-      // The shell reads the user from the route context, which the guard fills on navigation.
-      await router.invalidate();
-      const message = t("admin.account.nameSaved");
-      showToast(
-        undo
-          ? { message }
-          : { message, undo: () => save.mutate({ next: previous, previous: next, undo: true }) },
-      );
-    },
-    onError: (failure) => setError(errorText(t, failure)),
-  });
+  const name = useOwnText("name", me.name);
 
   function commit() {
-    const problem = nameMessage(draft, "validation.nameRequired");
-    setError(problem === undefined ? undefined : t(problem.key, problem.params));
-    const next = trimWhitespace(draft);
-    if (problem === undefined && next !== me.name && !save.isPending) {
-      save.mutate({ next, previous: me.name, undo: false });
+    const problem = nameMessage(name.draft, "validation.nameRequired");
+    if (problem === undefined) {
+      name.commit();
+    } else {
+      name.refuse(t(problem.key, problem.params));
     }
   }
 
@@ -144,18 +179,15 @@ export function ProfileCard() {
       <SettingRow
         label={t("admin.account.name")}
         help={t("admin.account.nameHint")}
-        error={error}
+        error={name.error}
         announceError={false}
         width="field"
       >
         <Form onSubmit={commit}>
           <Input
             autoComplete="name"
-            value={draft}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setError(undefined);
-            }}
+            value={name.draft}
+            onChange={(event) => name.type(event.target.value)}
             onBlur={commit}
           />
         </Form>
@@ -186,59 +218,23 @@ const MAX_JOB = 80;
 function JobRow() {
   const { t } = useI18n();
   const { me } = appRoute.useRouteContext();
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const job = me.job ?? "";
-  const [draft, setDraft] = useState(job);
-  const [shown, setShown] = useState(job);
-  const [error, setError] = useState<string | undefined>(undefined);
-  // A change from elsewhere (undo, another tab) replaces the draft.
-  if (job !== shown) {
-    setShown(job);
-    setDraft(job);
-  }
-  const save = useMutation({
-    mutationFn: (input: { next: string; previous: string; undo: boolean }) =>
-      updateMe({ job: input.next }),
-    onSuccess: async (_, { next, previous, undo }) => {
-      await queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
-      await queryClient.invalidateQueries({ queryKey: personQuery(me.id).queryKey });
-      await router.invalidate();
-      const message = t("admin.account.jobSaved");
-      showToast(
-        undo
-          ? { message }
-          : { message, undo: () => save.mutate({ next: previous, previous: next, undo: true }) },
-      );
-    },
-    onError: (failure) => setError(errorText(t, failure)),
-  });
-
-  function commit() {
-    const next = trimWhitespace(draft);
-    if (next !== job && !save.isPending) {
-      save.mutate({ next, previous: job, undo: false });
-    }
-  }
+  const job = useOwnText("job", me.job ?? "");
 
   return (
     <SettingRow
       label={t("admin.account.job")}
       help={t("admin.account.jobHint")}
-      error={error}
+      error={job.error}
       announceError={false}
       width="field"
     >
-      <Form onSubmit={commit}>
+      <Form onSubmit={job.commit}>
         <Input
           autoComplete="organization-title"
           maxLength={MAX_JOB}
-          value={draft}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setError(undefined);
-          }}
-          onBlur={commit}
+          value={job.draft}
+          onChange={(event) => job.type(event.target.value)}
+          onBlur={job.commit}
         />
       </Form>
     </SettingRow>

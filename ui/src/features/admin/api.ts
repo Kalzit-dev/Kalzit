@@ -324,11 +324,20 @@ const isTeam = shape<Team>({
 export interface TeamCandidate {
   userId: string;
   name: string;
+  /** Only for those who read the members (`users:read`). */
+  email?: string | undefined;
 }
 
-const isTeamCandidate = shape<TeamCandidate>({ userId: isString, name: isString });
+const isTeamCandidate = shape<TeamCandidate>({
+  userId: isString,
+  name: isString,
+  email: (value) => value === undefined || isString(value),
+});
 
-/** Up to 20 members of the organization not in the team yet, by name (for Team-Admins). */
+/** How many people one answer of `listTeamCandidates` holds at most. */
+export const TEAM_CANDIDATES = 20;
+
+/** Members of the organization not in the team yet whose name or address fits. */
 export async function listTeamCandidates(
   orgId: string,
   teamId: string,
@@ -453,9 +462,15 @@ export async function deleteTeam(orgId: string, teamId: string, transferTo = "or
   await request("DELETE", orgPath(orgId, `/teams/${enc(teamId)}${query({ transferTo })}`));
 }
 
-export function listTeamMembers(orgId: string, teamId: string, cursor?: string) {
-  const path = orgPath(orgId, `/teams/${enc(teamId)}/members${query({ cursor })}`);
-  return getPage(path, isTeamMember, "team members");
+/** `q` keeps those whose name, or address where the caller reads it, contains it. */
+export function listTeamMembers(
+  orgId: string,
+  teamId: string,
+  page: { cursor?: string | undefined; q?: string; limit?: number },
+  signal?: AbortSignal,
+) {
+  const path = orgPath(orgId, `/teams/${enc(teamId)}/members${query(page)}`);
+  return getPage(path, isTeamMember, "team members", signal);
 }
 
 /** Adds the member to the team, or changes their team role. */
@@ -468,9 +483,14 @@ export async function removeTeamMember(orgId: string, teamId: string, userId: st
   await request("DELETE", orgPath(orgId, `/teams/${enc(teamId)}/members/${enc(userId)}`));
 }
 
-export function setTeamRoles(orgId: string, teamId: string, roles: string[]) {
+/** Gives and takes roles of a team; the others stay as they are stored, whoever changed them. */
+export function changeTeamRoles(
+  orgId: string,
+  teamId: string,
+  change: { add?: readonly string[]; remove?: readonly string[] },
+) {
   const path = orgPath(orgId, `/teams/${enc(teamId)}/roles`);
-  return send("PUT", path, { roles }, isTeam, "team");
+  return send("PUT", path, change, isTeam, "team");
 }
 
 // Service accounts and API tokens (docs/api/access.md, "Service accounts")
@@ -722,7 +742,15 @@ export function createRole(orgId: string, input: RoleInput) {
   return send("POST", orgPath(orgId, "/roles"), input, isRole, "role");
 }
 
-export function updateRole(orgId: string, roleId: string, input: Partial<RoleInput>) {
+/** A change of a role: its texts, and the permissions it gains and loses. */
+export interface RoleUpdate {
+  name?: string;
+  description?: string;
+  addPermissions?: string[];
+  removePermissions?: string[];
+}
+
+export function updateRole(orgId: string, roleId: string, input: RoleUpdate) {
   return send("PATCH", orgPath(orgId, `/roles/${enc(roleId)}`), input, isRole, "role");
 }
 

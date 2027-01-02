@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { pickOption } from "../../test/select";
 import { openAdmin } from "../admin/test/openAdmin";
+import type { NetworkProfileView } from "./networkApi";
 import { lockText } from "./OutboundSection";
 import { buildIndex, search } from "./search";
 import { SECTIONS } from "./sections";
@@ -235,6 +236,77 @@ describe("Verwaltung > Ausgehende Verbindungen", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const map = screen.getByRole("combobox", { name: /Map images/ });
     await waitFor(() => expect(document.activeElement).toBe(map));
+  });
+
+  const firma = (patch: Partial<NetworkProfileView> = {}) =>
+    profileView({
+      id: "firma",
+      name: "Firma",
+      proxyUrl: "https://gw.firma.example:8443",
+      ...patch,
+    });
+
+  const openFirma = async (patch: Partial<NetworkProfileView> = {}) => {
+    const opened = await open((network) => {
+      network.overview.profiles.push(firma(patch));
+    });
+    const list = await screen.findByRole("list", { name: "Profiles" });
+    const row = within(list).getAllByRole("listitem")[2] as HTMLElement;
+    await opened.user.click(within(row).getByRole("button", { name: "Edit" }));
+    const form = within(await screen.findByRole("form", { name: "Profile “Firma”" }));
+    const stored = () =>
+      opened.server.areas.network.overview.profiles.find((p) => p.id === "firma");
+    return { ...opened, form, stored };
+  };
+
+  it("does not save over what someone else saved meanwhile, and keeps what was typed", async () => {
+    const { user, form, stored } = await openFirma();
+    await user.type(form.getByRole("textbox", { name: "Description" }), "Mine");
+    Object.assign(stored() ?? {}, { proxyUrl: "https://new.firma.example:8443", version: "2" });
+    await user.click(form.getByRole("button", { name: "Save" }));
+    expect(await form.findByText(translate("en", "serverAdmin.outbound.conflict"))).toBeTruthy();
+    const proxy = form.getByRole("textbox", { name: "Proxy address" });
+    await waitFor(() => expect(proxy).toHaveProperty("value", "https://new.firma.example:8443"));
+    expect(form.getByRole("textbox", { name: "Description" })).toHaveProperty("value", "Mine");
+    await user.click(form.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Profile “Firma” saved")).toBeTruthy();
+    expect(stored()).toMatchObject({
+      description: "Mine",
+      proxyUrl: "https://new.firma.example:8443",
+    });
+  });
+
+  it("adds and takes one organization and leaves those someone else named", async () => {
+    const { user, stored } = await openFirma({ shared: "some", orgs: ["o9"] });
+    const org = await screen.findByRole("checkbox", { name: "Analytical Engines" });
+    Object.assign(stored() ?? {}, { orgs: ["o8", "o9"], version: "2" });
+    await user.click(org);
+    await waitFor(() => expect(stored()?.orgs).toEqual(["o8", "o9", "o1"]));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(stored()?.orgs).toEqual(["o8", "o9"]));
+  });
+
+  it("does not open a profile again that someone else closed meanwhile", async () => {
+    const { user, stored } = await openFirma({ shared: "some", orgs: ["o9"] });
+    const org = await screen.findByRole("checkbox", { name: "Analytical Engines" });
+    Object.assign(stored() ?? {}, { shared: "server", orgs: [], version: "2" });
+    await user.click(org);
+    expect(
+      await screen.findByText(translate("en", "serverAdmin.outbound.releaseConflict")),
+    ).toBeTruthy();
+    expect(stored()).toMatchObject({ shared: "server", orgs: [] });
+    await waitFor(() => expect(screen.queryByRole("checkbox")).toBeNull());
+  });
+
+  it("names the first organization before anything is stored", async () => {
+    const { user, server, stored } = await openFirma();
+    await user.click(screen.getByRole("radio", { name: "Selected" }));
+    const org = await screen.findByRole("checkbox", { name: "Analytical Engines" });
+    expect(server.areas.network.releases).toEqual([]);
+    await user.click(org);
+    await waitFor(() => expect(stored()).toMatchObject({ shared: "some", orgs: ["o1"] }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(stored()).toMatchObject({ shared: "server", orgs: [] }));
   });
 
   it("keeps a profile from kalzit.toml read-only", async () => {

@@ -9,7 +9,9 @@ import { SettingCard, SettingRow, SettingRows } from "../../../components/Settin
 import { useI18n } from "../../../i18n/i18n";
 import { withBase } from "../../../lib/basePath";
 import { isComposingKey } from "../../../lib/ime";
+import { followStored } from "../../../lib/keepTyped";
 import { leavePage } from "../../../lib/leavePage";
+import { queued, useWaitingChanges } from "../../../lib/queuedChanges";
 import { errorReason } from "../../datasources/reasons";
 import { startProviderConfirmation } from "../../security/api";
 import { useConfirmedCalls } from "../../security/ConfirmFactorDialog";
@@ -230,14 +232,26 @@ export function QuotasPanel({
   const quotas = useQuery({ queryKey: key, queryFn: () => fetchQuotas(scope, orgId) });
   const notice = useNotice();
   const quotaText = useQuotaText();
+  const maxOf = (quota: Quota | undefined) =>
+    (scope === "server" ? quota?.serverMax : quota?.orgMax) ?? null;
+  const waiting = useWaitingChanges<{ kind: QuotaKind; max: number | null }>(
+    "quotas",
+    scope,
+    orgId,
+  );
   const save = useMutation({
-    mutationFn: (input: { kind: QuotaKind; max: number | null; previous: number | null }) =>
-      setQuota(scope, orgId, input.kind, input.max),
-    onSuccess: (saved, input) => {
+    ...queued("quotas", scope, orgId),
+    mutationFn: async (input: { kind: QuotaKind; max: number | null }) => {
+      // Read when it is sent: a change before this one may have been refused.
+      const stored = queryClient.getQueryData<Quota[]>(key);
+      const saved = await setQuota(scope, orgId, input.kind, input.max);
+      return { saved, previous: maxOf(stored?.find((quota) => quota.kind === input.kind)) };
+    },
+    onSuccess: ({ saved, previous }, input) => {
       queryClient.setQueryData(key, saved);
       notice.show({
         message: t("admin.orgs.quota.saved", { kind: t(`admin.orgs.quota.kind.${input.kind}`) }),
-        undo: () => save.mutate({ kind: input.kind, max: input.previous, previous: input.max }),
+        undo: () => save.mutate({ kind: input.kind, max: previous }),
       });
     },
     onError: (error) => {
@@ -268,11 +282,11 @@ export function QuotasPanel({
         quota={quota}
         scope={scope}
         usage={quotaText(quota.used, quota.limit)}
-        busy={save.isPending}
+        stored={maxOf(quota)}
         onSave={(max) => {
-          const previous = scope === "server" ? quota.serverMax : quota.orgMax;
-          if (max !== previous) {
-            save.mutate({ kind, max, previous });
+          const last = waiting.findLast((change) => change.kind === kind);
+          if (max !== (last === undefined ? maxOf(quota) : last.max)) {
+            save.mutate({ kind, max });
           }
         }}
       />
@@ -300,28 +314,31 @@ function QuotaRow({
   quota,
   scope,
   usage,
-  busy,
+  stored,
   onSave,
 }: {
   quota: Quota;
   scope: OrgScope;
   usage: string;
-  busy: boolean;
+  stored: number | null;
   onSave: (max: number | null) => void;
 }) {
   const { t } = useI18n();
-  const stored = scope === "server" ? quota.serverMax : quota.orgMax;
-  const [draft, setDraft] = useState<string | null>(null);
-  const value = draft ?? (stored === null ? "" : String(stored));
+  const text = stored === null ? "" : String(stored);
+  const [value, setValue] = useState(text);
+  const [shown, setShown] = useState(text);
+  // The field follows the stored limit, never over what is being typed.
+  if (shown !== text) {
+    setShown(text);
+    setValue(followStored(value, shown, text));
+  }
   const parsed = value.trim() === "" ? null : Number(value);
   const invalid =
     parsed !== null && (!Number.isInteger(parsed) || parsed < (scope === "server" ? 0 : 1));
   function commit() {
-    if (draft === null || invalid || busy) {
-      return;
+    if (!invalid) {
+      onSave(parsed);
     }
-    setDraft(null);
-    onSave(parsed);
   }
   return (
     <SettingRow
@@ -345,7 +362,7 @@ function QuotaRow({
         placeholder={
           scope === "server" ? t("admin.orgs.quota.useDefault") : t("admin.orgs.quota.notLowered")
         }
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => setValue(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !isComposingKey(event)) {

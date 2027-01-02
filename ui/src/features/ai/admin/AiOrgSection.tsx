@@ -30,6 +30,7 @@ import {
 import { useFoundRow } from "../../settings/SectionPage";
 import { useSettingsAccess } from "../../settings/SettingsLayout";
 import { rowId, type SectionDef } from "../../settings/sections";
+import { useFieldDraft } from "../../settings/useFieldDraft";
 import { aiAdminKeys, fetchAiReadableSources } from "../adminApi";
 import { aiErrorText } from "../reasons";
 import { useAiStatusFor } from "../useAiStatus";
@@ -173,13 +174,18 @@ function InheritNumberRow({
   const readOnly = !locked && !canWrite;
   const inherits = setting.value === INHERIT || typeof setting.value !== "number";
   const [own, setOwn] = useState(!inherits);
-  const [draft, setDraft] = useState(inherits ? "" : String(setting.value));
+  const field = useFieldDraft({
+    stored: setting.value,
+    current: changes.current(setting),
+    textOf: (value) => (typeof value === "number" ? String(value) : ""),
+    reset: String(changes.discarded(setting.key)),
+  });
+  const { draft } = field;
   const [seen, setSeen] = useState(setting.value);
   const [local, setLocal] = useState<string | undefined>(undefined);
   if (seen !== setting.value) {
     setSeen(setting.value);
     setOwn(!inherits);
-    setDraft(inherits ? "" : String(setting.value));
     setLocal(undefined);
   }
   const rejected = changes.rejected?.key === setting.key ? changes.rejected.message : undefined;
@@ -187,15 +193,19 @@ function InheritNumberRow({
   const shown = (value: unknown) =>
     typeof value === "number" ? numberText(language, value) : t("settings.inherit");
 
-  function commit() {
+  function commit(entered: boolean) {
     const value = Number(draft);
     if (draft.trim() === "" || !Number.isInteger(value) || value < 0) {
       setLocal(t("ai.org.limits.invalid"));
       return;
     }
     setLocal(undefined);
-    if (value !== setting.value) {
-      changes.apply(setting, value);
+    if (field.commit(value, entered)) {
+      void changes.apply(setting, value).then((outcome) => {
+        if (outcome === "failed") {
+          field.retry();
+        }
+      });
     }
   }
 
@@ -228,8 +238,8 @@ function InheritNumberRow({
                 if (next === INHERIT) {
                   setOwn(false);
                   setLocal(undefined);
-                  if (setting.value !== INHERIT) {
-                    changes.apply(setting, INHERIT);
+                  if (changes.current(setting) !== INHERIT) {
+                    void changes.apply(setting, INHERIT);
                   }
                 } else {
                   setOwn(true);
@@ -250,12 +260,12 @@ function InheritNumberRow({
                 aria-label={t("ai.org.limits.valueFor", { name: text.label ?? setting.key })}
                 aria-invalid={labelled["aria-invalid"]}
                 aria-describedby={labelled["aria-describedby"]}
-                onChange={(event) => setDraft(event.currentTarget.value)}
-                onBlur={commit}
+                onChange={(event) => field.type(event.currentTarget.value)}
+                onBlur={() => commit(false)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                     event.preventDefault();
-                    commit();
+                    commit(true);
                   }
                 }}
               />

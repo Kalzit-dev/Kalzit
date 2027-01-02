@@ -349,7 +349,7 @@ interface TeamMember {
 | `PATCH /orgs/{orgId}/teams/{teamId}` | `teams:write` or Team-Admin of the team | `200 Team` |
 | `DELETE /orgs/{orgId}/teams/{teamId}` | `teams:write` | `204` |
 | `GET /orgs/{orgId}/teams/{teamId}/members` | `teams:read`, and `users:read` or a member of the team | `200 Page<TeamMember>` |
-| `GET /orgs/{orgId}/teams/{teamId}/candidates` | `teams:members` or Team-Admin of the team | `200 { userId, name }[]` |
+| `GET /orgs/{orgId}/teams/{teamId}/candidates` | `teams:members` or Team-Admin of the team | `200 { userId, name, email? }[]` |
 | `PUT /orgs/{orgId}/teams/{teamId}/members/{userId}` | `teams:members` or maintainer of the team | `200 TeamMember` |
 | `DELETE /orgs/{orgId}/teams/{teamId}/members/{userId}` | `teams:members` or maintainer of the team | `204`; `409` `sso.team_managed` for a row an "IdP entscheidet" group keeps |
 | `PUT /orgs/{orgId}/teams/{teamId}/roles` | `teams:write` or Team-Admin of the team | `200 Team` |
@@ -363,8 +363,14 @@ its team spaces and its roles, up to what the Team-Admin holds (board Access084,
 a Team-Admin uses are declared for every member (`OrgMember`); the handlers require the
 permission or being a Team-Admin of this team (`403` otherwise, `404` for an unknown team).
 
+**`GET .../members`** `?q=` keeps the members whose name contains it, and for callers with
+`users:read` those whose address does; the search goes over the whole team, page by page.
+It ignores upper and lower case, umlauts included, on both databases.
+
 **`GET .../candidates`** `?q=` lists up to 20 enabled members of the organization who are not in
-the team yet, by name only (no address): the picker of Team-Admins without `users:read`.
+the team yet: the picker of everyone who may add members. Without `users:read` by name only;
+with it each has its `email`, and `q` searches the addresses too. Upper and lower case
+do not matter, umlauts included.
 
 **`POST`** and **`PATCH`** `{ "name": string }` (trimmed, 1 to 100 characters, no control
 characters). Errors: `validation` `name`, `409 conflict` `name` (name taken in the organization,
@@ -410,11 +416,13 @@ not a member of the organization), `validation` `role`, `403`. Audit `team.membe
 **`DELETE .../members/{userId}`** Errors: `404` (team, or not in the team), `403`. Audit
 `team.member_removed`.
 
-**`PUT .../roles`** `{ "roles": string[] }` replaces the team's roles (duplicates collapse, at most
-20). The caller must hold the permissions of every role given and every role taken; a role that
+**`PUT .../roles`** `{ "add"?: string[], "remove"?: string[] }` gives and takes roles; the others
+stay as they are stored, also when someone else changed them since the caller read the team.
+`{ "roles": string[] }` instead replaces the team's roles. Duplicates collapse, a team has at most
+20. The caller must hold the permissions of every role given and every role taken; a role that
 stays changes nothing, so a Team-Admin keeps a stronger role an admin gave and still changes the
 others. Errors: `validation` `roles`
-(unknown key, `owner`, more than 20), `403`. Audit `team.roles_changed`.
+(unknown key, `owner`, more than 20, both forms or none), `403`. Audit `team.roles_changed`.
 
 ### Team sync
 
@@ -601,8 +609,10 @@ allowed. Errors: `validation` `name` / `description` / `permissions` (unknown pe
 to case), `409 conflict` (100 custom roles), `403` (permissions the caller does not hold). Audit
 `role.created`.
 
-**`PATCH`** `{ "name"?, "description"?, "permissions"? }` (each optional; `permissions` replaces
-the set). Errors: `403` (a built-in role id, or the current or new permissions exceed the
+**`PATCH`** `{ "name"?, "description"?, "addPermissions"?, "removePermissions"? }` (each optional).
+The role gains and loses the permissions named; the others stay as they are stored, also when
+someone else changed them since the caller read the role. `"permissions"` instead replaces the set;
+with one of the other two it is refused (`validation` `permissions`). Errors: `403` (a built-in role id, or the current or new permissions exceed the
 caller's), `404` (unknown id), validation and name conflicts as for `POST`. Audit `role.updated`
 with the changed field names.
 

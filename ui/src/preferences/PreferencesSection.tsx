@@ -21,6 +21,7 @@ import {
   preferencesQuery,
   REGIONAL_FORMATS,
   usePreferenceChange,
+  usePreferencesAsChosen,
   WEEK_STARTS,
 } from "./preferences";
 import { regionalLabel } from "./regionalLabel";
@@ -89,7 +90,7 @@ function usePreferencesEditor() {
     },
     onFailed: (error) => showErrorToast(apiErrorText(t, error)),
   });
-  return { preferences, change };
+  return { preferences, chosen: usePreferencesAsChosen(me.id, preferences.data), change };
 }
 
 /** Until the preferences arrived: loading, or why they did not. */
@@ -110,14 +111,10 @@ function PreferencesPending({ error }: { error: unknown }) {
  */
 export function LanguageRegionCard() {
   const { t, language } = useI18n();
-  const { preferences, change } = usePreferencesEditor();
+  const { preferences, chosen: data, change } = usePreferencesEditor();
   const regionalDefault = useDefaultRegionalFormat();
   const org = useCurrentOrg();
-  const data = preferences.data;
-  const busy = change.isPending;
-  const apply = (patch: PreferencesPatch) => {
-    if (!busy) change.mutate(patch);
-  };
+  const apply = (patch: PreferencesPatch) => change.mutate(patch);
   if (data === undefined) {
     // While loading, the rows stand with their titles and a placeholder in place of the
     // control, so the parts of the page below do not move when the choices arrive.
@@ -168,7 +165,6 @@ export function LanguageRegionCard() {
       >
         <ChoiceSelect
           value={data.language ?? ""}
-          busy={busy}
           options={[
             {
               value: "",
@@ -198,7 +194,6 @@ export function LanguageRegionCard() {
       >
         <ChoiceSelect
           value={data.regionalFormat ?? ""}
-          busy={busy}
           options={[
             // The default by its example only: the note below names it, and a select cuts
             // "Default (Browser (12/05/2026, 2:30 PM))".
@@ -223,7 +218,6 @@ export function LanguageRegionCard() {
       >
         <ChoiceSelect
           value={zone ?? ""}
-          busy={busy}
           options={[
             {
               value: "",
@@ -237,7 +231,6 @@ export function LanguageRegionCard() {
       <SettingRow label={t("shell.preferences.weekStartsOn")} width="field">
         <ChoiceSelect
           value={data.weekStart ?? ""}
-          busy={busy}
           options={[
             { value: "", label: t("shell.preferences.weekStartDefault") },
             ...WEEK_STARTS.map((day) => ({
@@ -258,22 +251,17 @@ export function LanguageRegionCard() {
 function ChoiceSelect({
   value,
   options,
-  busy,
   onChange,
 }: {
   value: string;
   options: { value: string; label: string; lang?: string }[];
-  busy: boolean;
   onChange: (value: string) => void;
 }) {
   return (
     <Select
       value={value}
       title={options.find((option) => option.value === value)?.label}
-      aria-disabled={busy}
-      onChange={(next) => {
-        if (!busy) onChange(next);
-      }}
+      onChange={onChange}
     >
       {options.map((option) => (
         <option key={option.value} value={option.value} lang={option.lang}>
@@ -293,21 +281,17 @@ function ChoiceSelect({
 export function PreferencesSection() {
   const { t } = useI18n();
   const titleId = useId();
-  const { preferences, change } = usePreferencesEditor();
+  const { preferences, chosen, change } = usePreferencesEditor();
   return (
     <section className="admin-section admin-account__section" aria-labelledby={titleId}>
       <div className="admin-section__heading">
         <h2 id={titleId}>{t("shell.preferences.title")}</h2>
         <p className="admin-section__lead">{t("shell.preferences.lead")}</p>
       </div>
-      {preferences.data === undefined ? (
+      {chosen === undefined ? (
         <PreferencesPending error={preferences.isError ? preferences.error : null} />
       ) : (
-        <PreferenceFields
-          preferences={preferences.data}
-          busy={change.isPending}
-          onChange={(patch) => change.mutate(patch)}
-        />
+        <PreferenceFields preferences={chosen} onChange={(patch) => change.mutate(patch)} />
       )}
     </section>
   );
@@ -315,11 +299,9 @@ export function PreferencesSection() {
 
 function PreferenceFields({
   preferences,
-  busy,
   onChange,
 }: {
   preferences: Preferences;
-  busy: boolean;
   onChange: (patch: PreferencesPatch) => void;
 }) {
   const { t } = useI18n();
@@ -346,12 +328,12 @@ function PreferenceFields({
 
   return (
     <Form className="admin-account__form preferences">
-      <ThemeChoice preferences={preferences} busy={busy} onChange={onChange} />
+      <ThemeChoice preferences={preferences} onChange={onChange} />
       <Choice
         label={t("shell.preferences.startDashboard")}
         hint={t("shell.preferences.startDashboardHint")}
         value={start !== null && start.orgId === org?.id ? start.dashboardId : ""}
-        disabled={busy || org === undefined}
+        disabled={org === undefined}
         options={[
           { value: "", label: t("shell.preferences.startPage") },
           ...startChoices.map((choice) => ({ value: choice.id, label: choice.label })),
@@ -367,7 +349,7 @@ function PreferenceFields({
         label={t("shell.preferences.showTips")}
         hint={t("shell.preferences.showTipsHint")}
         value={preferences.showTips ? "on" : "off"}
-        disabled={busy}
+        disabled={false}
         options={[
           { value: "on", label: t("shell.preferences.tipsOn") },
           { value: "off", label: t("shell.preferences.tipsOff") },
@@ -376,13 +358,7 @@ function PreferenceFields({
       />
       {preferences.showTips && preferences.seenTips.length > 0 ? (
         <div>
-          <Button
-            size="small"
-            aria-disabled={busy}
-            onClick={() => {
-              if (!busy) onChange({ seenTips: null });
-            }}
-          >
+          <Button size="small" onClick={() => onChange({ seenTips: null })}>
             {t("shell.preferences.resetTips")}
           </Button>
         </div>

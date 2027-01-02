@@ -14,10 +14,9 @@ import { PersonAvatar } from "../../../people/PersonAvatar";
 import {
   adminKeys,
   changeMemberRole,
-  fetchTeam,
+  changeTeamRoles,
   getRoleHolders,
   type Role,
-  setTeamRoles,
   updateServiceAccount,
 } from "../api";
 import { holdsAll, roleLabel } from "../catalog";
@@ -105,13 +104,7 @@ export function RoleHolders({
           } else if (holder.kind === "serviceAccount") {
             await updateServiceAccount(orgId, holder.id, { role: input.to });
           } else {
-            const team = await fetchTeam(orgId, holder.id);
-            const next = team.roles.filter((key) => key !== role.id);
-            await setTeamRoles(
-              orgId,
-              holder.id,
-              next.includes(input.to) ? next : [...next, input.to],
-            );
+            await changeTeamRoles(orgId, holder.id, { add: [input.to], remove: [role.id] });
           }
         } catch (error) {
           const texts = holder.kind === "team" ? TEAM_ERRORS : MEMBER_ERRORS;

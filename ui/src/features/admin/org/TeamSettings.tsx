@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Input } from "../../../components/Field";
@@ -6,9 +6,11 @@ import { Form } from "../../../components/Form";
 import { Select } from "../../../components/Select";
 import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { useI18n } from "../../../i18n/i18n";
+import { followStored } from "../../../lib/keepTyped";
+import { queued, useWaitingChanges } from "../../../lib/queuedChanges";
 import { timeZones } from "../../../lib/timeSettings";
 import { search } from "../../../shell/homeApi";
-import { type Team, type TeamPatch, updateTeam } from "../api";
+import { adminKeys, type Team, type TeamPatch, updateTeam } from "../api";
 import type { useNotice } from "../components/Notice";
 import { errorText } from "../errors";
 import { TEAM_ERRORS } from "../errorTexts";
@@ -59,9 +61,16 @@ export function TeamSettingsCard({
     queryFn: ({ signal }) =>
       search(orgId, { q: "", kind: "dashboard", limit: START_CHOICES }, signal),
   });
+  const queryClient = useQueryClient();
+  const changesOf = ["team", orgId, team.id, "settings"];
   const change = useMutation({
-    mutationFn: (input: { patch: TeamPatch; undo: boolean }) =>
-      updateTeam(orgId, team.id, input.patch),
+    ...queued(...changesOf),
+    mutationFn: async (input: { patch: TeamPatch; undo: boolean }) => {
+      // Read when it is sent: a change before this one may have been refused.
+      const stored = queryClient.getQueryData<Team>(adminKeys.team(orgId, team.id)) ?? team;
+      await updateTeam(orgId, team.id, input.patch);
+      return undoPatch(input.patch, stored);
+    },
     onMutate: ({ patch }) => {
       setErrors((current) => {
         const next = { ...current };
@@ -69,13 +78,12 @@ export function TeamSettingsCard({
         return next;
       });
     },
-    onSuccess: async (_, { patch, undo }) => {
+    onSuccess: async (back, { patch, undo }) => {
       await onChanged();
       const message = t(
         patch.name !== undefined ? "admin.teams.renamed" : "admin.teams.settings.saved",
         { name: patch.name ?? "" },
       );
-      const back = undoPatch(patch, team);
       notice.show(
         undo || Object.keys(back).length === 0
           ? { message }
@@ -98,6 +106,11 @@ export function TeamSettingsCard({
     },
   });
   const apply = (patch: TeamPatch) => change.mutate({ patch, undo: false });
+  // What is still being saved shows at once; the next change comes after it.
+  const waiting: TeamPatch = Object.assign(
+    {},
+    ...useWaitingChanges<{ patch: TeamPatch }>(...changesOf).map((input) => input.patch),
+  );
 
   const zones = timeZones();
   if (team.timeZone != null && !zones.includes(team.timeZone)) zones.unshift(team.timeZone);
@@ -116,16 +129,16 @@ export function TeamSettingsCard({
       <TextSetting
         label={t("admin.teams.name")}
         value={team.name}
+        sent={waiting.name ?? team.name}
         error={errors.name}
-        busy={change.isPending}
         onCommit={(name) => apply({ name })}
       />
       <TextSetting
         label={t("admin.teams.settings.contactEmail")}
         type="email"
         value={team.contactEmail ?? ""}
+        sent={(waiting.contactEmail === undefined ? team.contactEmail : waiting.contactEmail) ?? ""}
         error={errors.contactEmail}
-        busy={change.isPending}
         onCommit={(email) => apply({ contactEmail: email === "" ? null : email })}
       />
       <SettingRow
@@ -136,10 +149,15 @@ export function TeamSettingsCard({
         width="field"
       >
         <Select
-          value={team.startDashboardHidden === true ? HIDDEN : (start?.id ?? "")}
-          aria-disabled={change.isPending}
+          value={
+            waiting.startDashboardId !== undefined
+              ? (waiting.startDashboardId ?? "")
+              : team.startDashboardHidden === true
+                ? HIDDEN
+                : (start?.id ?? "")
+          }
           onChange={(value) => {
-            if (!change.isPending && value !== HIDDEN) {
+            if (value !== HIDDEN) {
               apply({ startDashboardId: value === "" ? null : value });
             }
           }}
@@ -163,11 +181,8 @@ export function TeamSettingsCard({
         width="field"
       >
         <Select
-          value={team.timeZone ?? ""}
-          aria-disabled={change.isPending}
-          onChange={(value) => {
-            if (!change.isPending) apply({ timeZone: value === "" ? null : value });
-          }}
+          value={(waiting.timeZone === undefined ? team.timeZone : waiting.timeZone) ?? ""}
+          onChange={(value) => apply({ timeZone: value === "" ? null : value })}
         >
           <option value="">{t("admin.teams.settings.timeZoneOrg")}</option>
           {zones.map((zone) => (
@@ -187,28 +202,29 @@ function TextSetting({
   hint,
   type = "text",
   value,
+  sent,
   error,
-  busy,
   onCommit,
 }: {
   label: string;
   hint?: string;
   type?: "text" | "email";
   value: string;
+  /** The value, or the one it gets with the save on its way. */
+  sent: string;
   error: string | undefined;
-  busy: boolean;
   onCommit: (value: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
   const [shown, setShown] = useState(value);
-  // A value changed elsewhere (undo, another tab) replaces the draft.
+  // A value changed elsewhere (undo, another tab) replaces the draft, never what is being typed.
   if (value !== shown) {
     setShown(value);
-    setDraft(value);
+    setDraft(followStored(draft, shown, value));
   }
   const commit = () => {
     const next = draft.trim();
-    if (!busy && next !== value) onCommit(next);
+    if (next !== sent) onCommit(next);
   };
   return (
     <SettingRow label={label} help={hint} error={error} announceError={false} width="field">

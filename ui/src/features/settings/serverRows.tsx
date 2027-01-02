@@ -106,7 +106,9 @@ export function EntriesRow({
   if (setting === undefined) {
     return null;
   }
-  const items = Array.isArray(setting.value) ? (setting.value as unknown[]).map(String) : [];
+  // With what is still being saved: the next entry goes on top of it, not in its place.
+  const value = changes.current(setting);
+  const items = Array.isArray(value) ? (value as unknown[]).map(String) : [];
   const text = settingText(t, setting);
   const locked = lockHint(t, setting) !== undefined;
   const rejected = changes.rejected?.key === setting.key ? changes.rejected.message : undefined;
@@ -121,10 +123,15 @@ export function EntriesRow({
     if (refused !== null) {
       return;
     }
-    if (!items.includes(entry)) {
-      changes.apply(setting, [...items, entry]);
-    }
     setDraft("");
+    if (!items.includes(entry)) {
+      void changes.apply(setting, [...items, entry]).then((outcome) => {
+        // Not stored: it comes back for another try, unless the next one is being typed.
+        if (outcome === "failed" || outcome === "refused") {
+          setDraft((typed) => (typed === "" ? entry : typed));
+        }
+      });
+    }
   }
   return (
     <SettingRow
@@ -151,9 +158,8 @@ export function EntriesRow({
                       <IconButton
                         icon="close"
                         label={t("ai.chat.removeSource", { name: item })}
-                        disabled={changes.pending}
                         onClick={() =>
-                          changes.apply(
+                          void changes.apply(
                             setting,
                             items.filter((other) => other !== item),
                           )
@@ -183,7 +189,7 @@ export function EntriesRow({
                   }
                 }}
               />
-              <Button disabled={draft.trim() === "" || changes.pending} onClick={add}>
+              <Button disabled={draft.trim() === ""} onClick={add}>
                 {t("admin.members.addSubmit")}
               </Button>
             </span>

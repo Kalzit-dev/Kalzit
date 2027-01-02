@@ -83,6 +83,8 @@
   "serverAdmin.backup.secretStored": "Gespeichert. Lass das Feld leer, um ihn zu behalten.",
   "serverAdmin.backup.pathStyle": "Pfad-Stil (MinIO und andere)",
   "serverAdmin.backup.testFailed": "Test fehlgeschlagen, nichts gespeichert.",
+  "serverAdmin.backup.conflict": "Jemand anderes hat das Sicherungsziel inzwischen gespeichert. Deine Änderungen stehen noch hier, der Rest zeigt die neuen Werte. Teste noch einmal und speichere dann.",
+  "serverAdmin.backup.removeConflict": "Jemand anderes hat das Sicherungsziel inzwischen gespeichert, deshalb wurde es nicht entfernt. Das Formular zeigt jetzt den aktuellen Stand.",
   "serverAdmin.backup.testPassed": "Test bestanden.",
   "serverAdmin.backup.testFirst": "Speichern geht erst nach einem bestandenen Test.",
   "serverAdmin.backup.saved": "Ziel der Sicherungen gespeichert.",
@@ -551,6 +553,7 @@
   "serverAdmin.outbound.certSeen": "Zertifikat des Proxys:",
   "serverAdmin.outbound.trustCert": "Diesem Zertifikat vertrauen",
   "serverAdmin.outbound.noChanges": "Keine Änderungen.",
+  "serverAdmin.outbound.conflict": "Jemand anderes hat dieses Profil inzwischen gespeichert. Was du geändert hast, ist noch da, der Rest zeigt die neuen Werte. Prüfe sie und speichere noch einmal.",
   "serverAdmin.outbound.passed": "Test bestanden.",
   "serverAdmin.outbound.passedProxyOnly": "Der Proxy ist in Ordnung; das Ziel hat nicht geantwortet. Speichern geht trotzdem.",
   "serverAdmin.outbound.ready": "Bereit zum Speichern.",
@@ -566,5 +569,6 @@
   "serverAdmin.outbound.system.note": "Gefunden auf diesem Server. Andere Server können anderes finden. Unter Windows gilt ohne Umgebung der WinHTTP-Proxy des Rechners.",
   "serverAdmin.outbound.release": "Für Organisationen freigeben",
   "serverAdmin.outbound.releaseLead": "Wer außer dem Server dieses Profil für Datenquellen und Kontaktpunkte wählen darf. Benutzer und Passwort sehen Organisationen nie.",
-  "serverAdmin.outbound.released": "Freigabe von „{name}“ geändert"
+  "serverAdmin.outbound.released": "Freigabe von „{name}“ geändert",
+  "serverAdmin.outbound.releaseConflict": "Nicht geändert: Jemand anderes hat dieses Profil inzwischen geändert. Die Seite zeigt jetzt den aktuellen Stand."
 }

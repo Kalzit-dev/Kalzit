@@ -200,11 +200,16 @@ async fn create(
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct UpdateRequest {
     name: Option<String>,
     description: Option<String>,
+    /// All of them, in place of what the role has.
     permissions: Option<Vec<String>>,
+    /// The difference instead: what the role gains and what it loses; the others stay as they are
+    /// stored, whoever changed them since the caller read the role.
+    add_permissions: Option<Vec<String>>,
+    remove_permissions: Option<Vec<String>>,
 }
 
 /// The custom role `role_id` of the organization. Built-in roles cannot be changed, nor can roles
@@ -231,13 +236,30 @@ async fn update(
         .as_deref()
         .map(|d| clean_text(d, "description", MAX_DESCRIPTION_CHARS).map_err(|e| e.with_field("description")))
         .transpose()?;
-    let permissions = req.permissions.as_deref().map(parse_permissions).transpose()?;
+    let replaced = req.permissions.as_deref().map(parse_permissions).transpose()?;
+    let added = req.add_permissions.as_deref().map(parse_permissions).transpose()?;
+    let removed = req.remove_permissions.as_deref().map(parse_permissions).transpose()?;
+    if replaced.is_some() && (added.is_some() || removed.is_some()) {
+        return Err(
+            ApiError::validation("send permissions, or addPermissions and removePermissions").with_field("permissions")
+        );
+    }
 
     let mut tx = crate::db::begin(&state.db).await?;
     lock_org(&mut tx, &ctx.org_id).await?;
     let current = custom_role(&mut tx, &ctx.org_id, &role_id).await?;
     // Changing a role changes the rights of everyone holding it, in both directions.
     ensure_holds(&ctx.permissions, &current.permissions)?;
+    let permissions = if added.is_some() || removed.is_some() {
+        let mut next = current.permissions.clone();
+        next.extend(added.into_iter().flatten());
+        for permission in removed.into_iter().flatten() {
+            next.remove(&permission);
+        }
+        Some(next)
+    } else {
+        replaced
+    };
     let mut fields = Vec::new();
     if let Some(name) = &name {
         sqlx::query("UPDATE roles SET name = $1, name_key = $2 WHERE org_id = $3 AND id = $4")

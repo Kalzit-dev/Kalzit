@@ -39,13 +39,15 @@ export function ChangeEmailDialog({
 }) {
   const { t } = useI18n();
   const [email, setEmail] = useState("");
+  const [missing, setMissing] = useState(false);
   const send = useMutation({
     mutationFn: (address: string) => changeUserEmail(user.id, address),
     onSuccess: onSent,
   });
   // Field errors stay at the field; the rest above the buttons.
-  const fieldError =
-    send.error !== null && isApiError(send.error) && send.error.field === "email"
+  const fieldError = missing
+    ? t("validation.emailInvalid")
+    : send.error !== null && isApiError(send.error) && send.error.field === "email"
       ? errorText(t, send.error, EMAIL_CHANGE_ERRORS)
       : undefined;
   const formError =
@@ -55,6 +57,7 @@ export function ChangeEmailDialog({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setMissing(email.trim() === "");
     if (!send.isPending && email.trim() !== "") {
       send.mutate(email.trim());
     }
@@ -84,6 +87,7 @@ export function ChangeEmailDialog({
           data-autofocus
           onChange={(event) => {
             setEmail(event.target.value);
+            setMissing(false);
             send.reset();
           }}
         />

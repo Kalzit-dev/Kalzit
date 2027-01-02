@@ -101,7 +101,8 @@ function MethodsRow({ setting, changes }: { setting: Setting | undefined; change
   if (setting === undefined) {
     return null;
   }
-  const chosen = strings(setting.value).map((method) => method.toUpperCase());
+  // With what is still being saved: the next box goes on top of it, not in its place.
+  const chosen = strings(changes.current(setting)).map((method) => method.toUpperCase());
   const text = settingText(t, setting);
   return (
     <SettingRow
@@ -121,7 +122,7 @@ function MethodsRow({ setting, changes }: { setting: Setting | undefined; change
                 label={method}
                 checked={chosen.includes(method)}
                 onChange={(event) =>
-                  changes.apply(
+                  void changes.apply(
                     setting,
                     CORS_METHODS.filter((name) =>
                       name === method ? event.currentTarget.checked : chosen.includes(name),

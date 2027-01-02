@@ -398,6 +398,7 @@
   "admin.settings.graph.hold_idle_minutes.label": "Release after minutes without access",
   "admin.settings.graph.hold_idle_minutes.description": "Without access, the server releases a result after this time. It is kept in memory only, never on disk.",
   "admin.settings.saved": "“{name}” was saved.",
+  "admin.settings.notSaved": "“{name}” was not saved. {reason}",
   "admin.settings.empty": "There are no settings here yet.",
   "admin.settings.notEditable": "This setting cannot be changed here.",
   "admin.settings.noWritePermission": "You can see this setting, but not change it.",
