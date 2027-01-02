@@ -259,8 +259,53 @@
     background-color: transparent;
   }
 
+  /*
+   * At least two lines, as high as the text up to eight, to twelve while someone writes in it
+   * (board Explore091, frame 4F); past that the text scrolls. A line is the text's own (lh).
+   */
+  .query-editor__text .code-editor--cm .cm-scroller {
+    min-height: calc(2lh + 2 * var(--space-2));
+    max-height: calc(8lh + 2 * var(--space-2));
+  }
+
+  .query-editor__text--writing .code-editor--cm .cm-scroller {
+    max-height: calc(12lh + 2 * var(--space-2));
+  }
+
   .query-editor__text .code-editor .code-editor__input {
     border-color: transparent;
+    min-height: calc(2lh + 2 * (var(--space-2) + var(--border-width)));
+    max-height: calc(8lh + 2 * (var(--space-2) + var(--border-width)));
+    resize: none;
+    field-sizing: content;
+  }
+
+  .query-editor__text--writing .code-editor .code-editor__input {
+    max-height: calc(12lh + 2 * (var(--space-2) + var(--border-width)));
+  }
+
+  /* A phone (board Explore091, frame 14): two lines, up to six while someone writes. */
+  @media (width < 48rem) {
+    .query-editor__text .code-editor--cm .cm-scroller {
+      max-height: calc(2lh + 2 * var(--space-2));
+    }
+
+    .query-editor__text--writing .code-editor--cm .cm-scroller {
+      max-height: calc(6lh + 2 * var(--space-2));
+    }
+
+    .query-editor__text .code-editor .code-editor__input {
+      max-height: calc(2lh + 2 * (var(--space-2) + var(--border-width)));
+    }
+
+    .query-editor__text--writing .code-editor .code-editor__input {
+      max-height: calc(6lh + 2 * (var(--space-2) + var(--border-width)));
+    }
+  }
+
+  .code-editor__input::placeholder,
+  .code-editor--cm .cm-placeholder {
+    color: var(--text-placeholder);
   }
 
   /* A graph source's two forms of query (Graph083 board, decision 1): "Muster" and the text. */

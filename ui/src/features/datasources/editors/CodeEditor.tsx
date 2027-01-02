@@ -12,6 +12,7 @@ import { isComposingKey } from "../../../lib/ime";
 import { useEscapeLayer } from "../../../lib/layers";
 import { matchesShortcut } from "../../../shortcuts/registry";
 import type { CompletionResult } from "./completion";
+import { useTextPlaceholder } from "./EditorShell";
 import {
   type Token,
   tokenizeAql,
@@ -58,6 +59,8 @@ export interface CodeEditorProps {
   /** Ctrl+Enter (Cmd+Enter on macOS). */
   onRun?: () => void;
   rows?: number;
+  /** What stands in the empty text. */
+  placeholder?: string | undefined;
 }
 
 const TOKENIZERS: Record<CodeLanguage, (text: string) => Token[]> = {
@@ -88,6 +91,7 @@ function TextareaCodeEditor({
   complete,
   onRun,
   rows = 6,
+  placeholder,
 }: CodeEditorProps): ReactNode {
   const { t } = useI18n();
   const listId = useId();
@@ -189,6 +193,7 @@ function TextareaCodeEditor({
         className="code-editor__input"
         value={value}
         rows={rows}
+        placeholder={placeholder}
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"
@@ -294,7 +299,9 @@ export function useCodeEditorSettled(): boolean {
  * the text area's place when it arrives; suspended through React's `lazy`, it would be held back
  * for up to 300 ms (`FALLBACK_THROTTLE_MS`) after that.
  */
-export function CodeEditor(props: CodeEditorProps): ReactNode {
+export function CodeEditor(given: CodeEditorProps): ReactNode {
+  const placeholder = useTextPlaceholder();
+  const props = { ...given, placeholder: given.placeholder ?? placeholder };
   const [ready, setReady] = useState(loaded);
   const waiting = HAS_LAYOUT && ready === null;
   useLayoutEffect(() => {

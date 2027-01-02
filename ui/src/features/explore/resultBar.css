@@ -1,0 +1,48 @@
+@layer features {
+  .result-bar__size,
+  .side-card__count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .side-card__count {
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .result-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--text-muted);
+  }
+
+  .side-card__end {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .result-phone {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .result-phone__view {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .result-phone__look {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 45%;
+  }
+
+  /* A card in the result's place on a phone: the result waits as it is, unseen and unheard. */
+  .explore__result[data-card] > :not(.result-phone, .result-phone-card) {
+    display: none;
+  }
+}

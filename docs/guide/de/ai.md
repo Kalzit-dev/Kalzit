@@ -147,7 +147,7 @@ Person und Anbieter abgefragt; ein neuer Anbieter fragt erneut.
 
 ## Erklären und Entwerfen in Explore
 
-Über dem Abfrage-Editor:
+Am Kopf des Abfrage-Editors; Eingabefeld und Antwort stehen über der Abfrage:
 
 - **Erklären** erklärt die Abfrage im Editor. Die Antwort kommt nach und nach; **Anhalten** (oder
   Esc) beendet sie, **Kopieren** kopiert sie. Die Zeile darunter sagt, ob das Schema mitging.
@@ -165,7 +165,7 @@ unverändert.
 
 ## Zusammenfassen
 
-- In Explore führt **Zusammenfassen** neben der Visualisierung die Abfrage erneut auf dem Server
+- In Explore führt **Zusammenfassen** über dem Ergebnis die Abfrage erneut auf dem Server
   aus, als du, und fasst ihr Ergebnis zusammen.
 - Auf einem Dashboard fasst **Zusammenfassen** im Menü eines Panels zusammen, was das gespeicherte
   Panel zeigt, mit seinem Titel, seinen Abfragen und den Variablen des Dashboards. Betrachter können

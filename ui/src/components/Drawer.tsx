@@ -44,6 +44,11 @@ export interface DrawerProps {
    */
   edge?: "end" | "bottom";
   /**
+   * From the bottom: at most 60 % of the window, so what it belongs to stays in sight above it (a
+   * span's detail under its bar).
+   */
+  low?: boolean;
+  /**
    * A column where it stands in the page, not modal: no dimmed page, Tab goes through it, and
    * Escape leaves it open. On a phone there is no room beside the page: there it is closed until
    * `open` is set, and then modal. Its content is built anew when this changes: keep what is typed
@@ -80,6 +85,7 @@ export function Drawer({
   onClose,
   className,
   edge = "end",
+  low = false,
   docked = false,
   open = !docked,
   onDock,
@@ -204,6 +210,7 @@ export function Drawer({
   const classes = [
     "drawer",
     modal ? (edge === "bottom" ? "drawer--bottom" : null) : "drawer--docked",
+    modal && edge === "bottom" && low ? "drawer--low" : null,
     className ?? null,
   ]
     .filter((part) => part !== null)

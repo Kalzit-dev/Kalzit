@@ -106,26 +106,34 @@ test("the query editor is styled under the server's Content-Security-Policy", as
     const cm = document.querySelector(".cm-editor");
     const scroller = document.querySelector(".cm-scroller");
     const content = document.querySelector(".cm-content");
-    if (cm === null || scroller === null || content === null) {
+    const line = document.querySelector(".cm-line");
+    const frame = cm?.closest(".editor-frame") ?? null;
+    if (cm === null || scroller === null || content === null || line === null || frame === null) {
       throw new Error("the editor is incomplete");
     }
     const editorStyle = getComputedStyle(cm);
     const scrollerStyle = getComputedStyle(scroller);
+    const frameStyle = getComputedStyle(frame);
     const result = {
       // CodeMirror's base theme.
       display: editorStyle.display,
       flexDirection: editorStyle.flexDirection,
       overflowX: scrollerStyle.overflowX,
       whiteSpace: getComputedStyle(content).whiteSpace,
-      // Kalzit's theme, from the design tokens.
-      borderWidth: editorStyle.borderTopWidth,
+      // Kalzit's theme, from the design tokens. The box is the frame's around it.
+      borderWidth: frameStyle.borderTopWidth,
       expectedBorderWidth: px(token("--border-width")),
-      radius: editorStyle.borderTopLeftRadius,
+      radius: frameStyle.borderTopLeftRadius,
       expectedRadius: px(token("--radius-md")),
+      linePadding: getComputedStyle(line).paddingLeft,
+      expectedLinePadding: px(token("--space-3")),
+      contentPadding: getComputedStyle(content).paddingTop,
+      expectedContentPadding: px(token("--space-2")),
       font: scrollerStyle.fontFamily,
       expectedFont: token("--font-mono"),
       minHeight: scrollerStyle.minHeight,
-      expectedMinHeight: px(token("--size-editor-min")),
+      // Two lines and the room above and below them.
+      expectedMinHeight: px(`calc(2 * ${scrollerStyle.lineHeight} + 2 * ${token("--space-2")})`),
     };
     probe.remove();
     return result;
@@ -139,10 +147,16 @@ test("the query editor is styled under the server's Content-Security-Policy", as
   expect(styles.borderWidth).toBe(styles.expectedBorderWidth);
   expect(styles.borderWidth).not.toBe("0px");
   expect(styles.radius).toBe(styles.expectedRadius);
+  expect(styles.linePadding).toBe(styles.expectedLinePadding);
+  expect(styles.linePadding).not.toBe("0px");
+  expect(styles.contentPadding).toBe(styles.expectedContentPadding);
   // Engines differ in how they quote family names.
   const family = (value: string) => value.replace(/[\s"']/g, "");
   expect(family(styles.font)).toBe(family(styles.expectedFont));
-  expect(styles.minHeight).toBe(styles.expectedMinHeight);
+  expect(Number.parseFloat(styles.minHeight)).toBeCloseTo(
+    Number.parseFloat(styles.expectedMinHeight),
+    0,
+  );
 
   // CodeMirror's rules are in a constructed sheet, and no `<style>` element was written.
   const placed = await page.evaluate(() => ({

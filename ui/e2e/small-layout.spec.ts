@@ -63,10 +63,11 @@ test("a trail that wraps starts no line with its separator", async ({ page }) =>
 });
 
 test("Save in Explore has four round corners while it has no menu", async ({ page }) => {
-  await open(page, "explore result", 360);
+  // On a phone Save is an entry of the page's menu.
+  await open(page, "explore result", 1280);
   const save = page.getByRole("button", { name: t("analyses.explore.save"), exact: true });
   await expect(save).toBeVisible();
-  await expect(page.locator(".explore-save__more")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: t("analyses.explore.more") })).toHaveCount(0);
   const corners = await save.evaluate((button) => {
     const style = getComputedStyle(button);
     return [

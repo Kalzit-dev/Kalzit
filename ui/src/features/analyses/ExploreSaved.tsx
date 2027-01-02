@@ -1,70 +1,22 @@
-import { Link } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
-import { folderTrail } from "../../components/Breadcrumbs";
-import { Button } from "../../components/Button";
-import { Icon } from "../../components/Icon";
-import { ToolbarMenu } from "../../components/ToolbarMenu";
-import { useI18n } from "../../i18n/i18n";
+import type { MenuEntry } from "../../components/Menu";
+import type { Language, Translate } from "../../i18n/i18n";
 import { relativeTime } from "../../shell/startData";
-import { matchesShortcut, shortcutAria, shortcutText } from "../../shortcuts/registry";
-import type { Folder } from "../dashboards/api";
+import { matchesShortcut } from "../../shortcuts/registry";
 import type { Analysis } from "./api";
-import "./analyses.css";
 
-/**
- * The saved analysis's place and name above Explore's toolbar: the folders as links into the
- * list, the title, and a quiet "Changed" while the editor differs from the saved version.
- */
-export function SavedHeading({
-  analysis,
-  folders,
-  dirty,
-}: {
-  analysis: Analysis;
-  folders: readonly Folder[];
-  dirty: boolean;
-}) {
-  const { t } = useI18n();
-  const trail = folderTrail(folders, analysis.folderId);
-  return (
-    <div className="explore-saved">
-      <nav className="explore-saved__trail" aria-label={t("analyses.explore.place")}>
-        <Link to="/explore/saved" search={{}}>
-          {t("analyses.nav")}
-        </Link>
-        {trail.map((folder) => (
-          <span key={folder.id} className="explore-saved__step">
-            <span aria-hidden="true">/</span>
-            <Link to="/explore/saved" search={{ folder: folder.id }}>
-              {folder.name}
-            </Link>
-          </span>
-        ))}
-        <span aria-hidden="true">/</span>
-      </nav>
-      <h2 className="explore-saved__title">{analysis.title}</h2>
-      {dirty ? (
-        <span className="analysis-changed" title={t("analyses.explore.changedHint")}>
-          <span className="analysis-changed__dot" aria-hidden="true" />
-          {t("analyses.explore.changed")}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-/** "Saved 6 min ago by you", next to the save button. */
-export function SavedAgo({ analysis, meId }: { analysis: Analysis; meId: string }) {
-  const { t, language } = useI18n();
+/** "Saved 6 min ago by you". */
+export function savedAgoText(
+  t: Translate,
+  language: Language,
+  analysis: Analysis,
+  meId: string,
+): string {
   const relative = new Intl.RelativeTimeFormat(language, { numeric: "auto", style: "short" });
   const when = relativeTime(relative, analysis.updatedAt, Date.now(), t("analyses.justNow"));
-  return (
-    <span className="explore-saved__ago">
-      {analysis.updatedBy === meId
-        ? t("analyses.explore.savedByYou", { when })
-        : t("analyses.explore.saved", { when })}
-    </span>
-  );
+  return analysis.updatedBy === meId
+    ? t("analyses.explore.savedByYou", { when })
+    : t("analyses.explore.saved", { when });
 }
 
 export interface SaveActions {
@@ -76,96 +28,68 @@ export interface SaveActions {
   discard: () => void;
 }
 
-/**
- * Save, and once the analysis is saved its menu beside it: save as, rename, move, versions and
- * discarding the changes. Saving over the stored version needs the right to write it; without
- * it Save becomes "Save as".
- */
-export function SaveControls({
-  saved,
-  dirty,
-  mayWrite,
-  busy,
-  actions,
-}: {
-  saved: Analysis | null;
+/** What saving works on now, and what it can do. */
+export interface SaveState {
   dirty: boolean;
   mayWrite: boolean;
   busy: boolean;
+  /** Why the analysis cannot be saved as another one. */
+  copyBlocked?: string | undefined;
   actions: SaveActions;
-}) {
-  const { t } = useI18n();
-  const button = (
-    <Button
-      // Alone, without its menu beside it, the button keeps its four corners.
-      joinedEnd={saved !== null}
-      onClick={saved !== null && !mayWrite ? actions.saveAs : actions.save}
-      disabled={busy}
-      aria-keyshortcuts={shortcutAria("explore.save")}
-      title={shortcutText("explore.save")}
-    >
-      <Icon name="save" />
-      {saved !== null && !mayWrite ? t("analyses.menu.saveAs") : t("analyses.explore.save")}
-    </Button>
-  );
-  if (saved === null) {
-    return button;
-  }
-  return (
-    <div className="explore-save">
-      {button}
-      <ToolbarMenu
-        label={t("analyses.explore.more")}
-        icon="chevronDown"
-        className="explore-save__more"
-        entries={[
-          {
-            key: "save",
-            label: t("analyses.explore.save"),
-            icon: "save",
-            shortcut: "explore.save",
-            disabled: !mayWrite || busy,
-            onSelect: actions.save,
-          },
-          {
-            key: "saveAs",
-            label: t("analyses.menu.saveAs"),
-            icon: "copy",
-            shortcut: "explore.saveAs",
-            onSelect: actions.saveAs,
-          },
-          {
-            key: "rename",
-            label: t("analyses.menu.rename"),
-            icon: "edit",
-            disabled: !mayWrite,
-            onSelect: actions.rename,
-          },
-          {
-            key: "move",
-            label: t("analyses.menu.move"),
-            icon: "folder",
-            disabled: !mayWrite,
-            onSelect: actions.move,
-          },
-          {
-            key: "versions",
-            label: t("analyses.menu.versions"),
-            icon: "history",
-            onSelect: actions.versions,
-          },
-          { kind: "separator", key: "sep" },
-          {
-            key: "discard",
-            label: t("analyses.menu.discard"),
-            icon: "refresh",
-            disabled: !dirty,
-            onSelect: actions.discard,
-          },
-        ]}
-      />
-    </div>
-  );
+}
+
+/** The menu beside Save, once the analysis is saved. */
+export function saveEntries(
+  t: Translate,
+  { dirty, mayWrite, busy, copyBlocked, actions }: SaveState,
+): readonly MenuEntry[] {
+  return [
+    {
+      key: "save",
+      label: t("analyses.explore.save"),
+      icon: "save",
+      shortcut: "explore.save",
+      disabled: !mayWrite || busy,
+      onSelect: actions.save,
+    },
+    {
+      key: "saveAs",
+      label: t("analyses.menu.saveAs"),
+      icon: "copy",
+      shortcut: "explore.saveAs",
+      reason: copyBlocked,
+      description: copyBlocked,
+      onSelect: actions.saveAs,
+    },
+    {
+      key: "rename",
+      label: t("analyses.menu.rename"),
+      icon: "edit",
+      disabled: !mayWrite,
+      onSelect: actions.rename,
+    },
+    {
+      key: "move",
+      label: t("analyses.menu.move"),
+      icon: "folder",
+      disabled: !mayWrite,
+      onSelect: actions.move,
+    },
+    {
+      key: "versions",
+      label: t("analyses.menu.versions"),
+      icon: "history",
+      onSelect: actions.versions,
+    },
+    { kind: "separator", key: "sep" },
+    {
+      key: "discard",
+      label: t("analyses.menu.discard"),
+      icon: "refresh",
+      disabled: !dirty,
+      onSelect: actions.discard,
+    },
+  ];
 }
 
 /**

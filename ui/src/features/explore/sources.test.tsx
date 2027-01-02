@@ -4,11 +4,13 @@ import type { QueryRequest } from "../../api/generated/shapes";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { pickOption } from "../../test/select";
+import { addAnalysis } from "../analyses/test/fakeAnalyses";
 import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { DATASOURCES_KEY } from "../datasources/api";
 import { addSourceKinds, PG_ID } from "../datasources/test/fakeDatasources";
 import { ES_ID, FILE_ID, HTTP_ID } from "../datasources/test/fakeSources";
+import { encodeShare } from "./share";
 
 function open(id: string, role = "editor") {
   const server = installFakeServer({
@@ -74,6 +76,93 @@ describe("Explore right after a source was added", () => {
   });
 });
 
+describe("Explore opened by an address that names a source just added", () => {
+  const query = { index: "logs-*", search: { query_string: "status:500" }, size: 10 };
+
+  it.each(["analysis", "share"] as const)("waits for the fresh list: %s", async (kind) => {
+    const server = installFakeServer({
+      signedIn: true,
+      user: {
+        ...TEST_USER,
+        isServerAdmin: false,
+        orgs: [{ id: "o1", name: "Org", role: "editor" }],
+      },
+    });
+    const { app } = renderApp("/explore");
+    await screen.findByRole("combobox", { name: "Data source" });
+    await act(() => app.router.navigate({ to: "/dashboards" }));
+    await waitFor(() => expect(screen.queryByRole("combobox", { name: "Data source" })).toBeNull());
+    // Added by someone else: the kept list still counts as fresh and does not know it.
+    addSourceKinds(server.areas.datasources);
+    const search =
+      kind === "analysis"
+        ? {
+            analysis: addAnalysis(server.areas.analyses, {
+              title: "Errors",
+              datasourceId: ES_ID,
+              query,
+            }).id,
+          }
+        : {
+            share: encodeShare({
+              orgId: "o1",
+              datasourceId: ES_ID,
+              query,
+              range: { from: "now-1h", to: "now" },
+              steps: [],
+            }),
+          };
+    await act(() => app.router.navigate({ to: "/explore", search }));
+    expect(await screen.findByRole("combobox", { name: "Index or pattern" })).toBeTruthy();
+    expect(screen.queryByText(/no longer exists/)).toBeNull();
+  });
+});
+
+describe("Explore opened by an address that names the source", () => {
+  const query = { index: "logs-*", search: { query_string: "status:500" }, size: 10 };
+
+  it.each([
+    [
+      "a saved analysis",
+      (server: ReturnType<typeof installFakeServer>) =>
+        `/explore?analysis=${
+          addAnalysis(server.areas.analyses, { title: "Errors", datasourceId: ES_ID, query }).id
+        }`,
+    ],
+    [
+      "a shared link",
+      () => {
+        const share = encodeShare({
+          orgId: "o1",
+          datasourceId: ES_ID,
+          query,
+          range: { from: "now-1h", to: "now" },
+          steps: [],
+        });
+        return `/explore?share=${share}`;
+      },
+    ],
+    ["a link with the source", () => `/explore?source=${ES_ID}`],
+  ])("asks no other source for its schema: %s", async (_, address) => {
+    const server = installFakeServer({
+      signedIn: true,
+      user: {
+        ...TEST_USER,
+        isServerAdmin: false,
+        orgs: [{ id: "o1", name: "Org", role: "editor" }],
+      },
+    });
+    addSourceKinds(server.areas.datasources);
+    renderApp(address(server));
+    await screen.findByRole("combobox", { name: "Index or pattern" });
+    await waitFor(() =>
+      expect(server.calls.some(({ path }) => path.endsWith("/schema"))).toBe(true),
+    );
+    const asked = server.calls.filter(({ path }) => path.endsWith("/schema"));
+    expect(asked.filter(({ path }) => !path.includes(ES_ID))).toEqual([]);
+  });
+});
+
 describe("Explore with an Elasticsearch source", () => {
   it("sends a Lucene search with index and size exactly in the search form", async () => {
     const { server, user, ready } = open(ES_ID);
@@ -90,8 +179,9 @@ describe("Explore with an Elasticsearch source", () => {
     });
     expect(screen.getByText("Result: the hits as documents.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByRole("region", { name: "Result" });
-    expect(lastQuery(server)).toEqual({ lucene: "status:500", index: "logs-2026.03", size: 1 });
+    await waitFor(() =>
+      expect(lastQuery(server)).toEqual({ lucene: "status:500", index: "logs-2026.03", size: 1 }),
+    );
   });
 
   it("runs an empty search: it matches every document in the time range", async () => {
@@ -217,12 +307,13 @@ describe("Explore with an HTTP JSON source", () => {
     });
     expect(screen.getByText("GET https://api.internal/v1/orders/open?limit=10")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByRole("region", { name: "Result" });
-    expect(lastQuery(server)).toEqual({
-      path: "orders/open",
-      params: { limit: 10 },
-      documentsPath: "items",
-    });
+    await waitFor(() =>
+      expect(lastQuery(server)).toEqual({
+        path: "orders/open",
+        params: { limit: 10 },
+        documentsPath: "items",
+      }),
+    );
   });
 
   it("does not run while the path is refused, and shows a missing variable's reason", async () => {

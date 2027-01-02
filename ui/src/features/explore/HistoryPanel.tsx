@@ -60,6 +60,7 @@ export function HistoryPanel({
   onLoad,
   onRun,
   onClose,
+  id,
 }: {
   orgId: string;
   /** The sources the caller may query, for the filter. */
@@ -67,13 +68,14 @@ export function HistoryPanel({
   onLoad: (entry: HistoryEntry) => void;
   onRun: (entry: HistoryEntry) => void;
   onClose: () => void;
+  /** For the button that opens it (`aria-controls`). */
+  id?: string | undefined;
 }) {
   const { t, language } = useI18n();
   const client = useQueryClient();
   const titleId = useId();
   const searchId = useId();
   const sourceId = useId();
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [text, setText] = useState("");
@@ -103,11 +105,6 @@ export function HistoryPanel({
   const entries = history.data?.pages.flatMap((page) => page.items) ?? [];
   const filtered = text.trim() !== "" || datasourceId !== "";
 
-  // The panel opens with its heading focused, so a screen reader starts at its name.
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
-
   useEffect(() => {
     if (focusAfter === null || entries.some((entry) => entry.id === focusAfter.removed)) {
       return;
@@ -132,11 +129,9 @@ export function HistoryPanel({
   const failedId = removeOne.isError ? removeOne.variables : undefined;
 
   return (
-    <aside className="explore-history" aria-labelledby={titleId}>
+    <aside id={id} className="explore-history" aria-labelledby={titleId}>
       <div className="explore-history__head">
-        <h2 id={titleId} ref={headingRef} tabIndex={-1}>
-          {t("explore.history.title")}
-        </h2>
+        <h2 id={titleId}>{t("explore.history.title")}</h2>
         <IconButton icon="close" label={t("explore.history.close")} onClick={onClose} />
       </div>
       <p className="explore-history__note">{t("explore.history.note")}</p>
@@ -211,9 +206,7 @@ export function HistoryPanel({
                   />
                 </div>
                 {failedId === entry.id ? (
-                  <p className="field__error explore-history__error" id={errorId} role="alert">
-                    {errorMessage(t, removeOne.error)}
-                  </p>
+                  <FieldError id={errorId}>{errorMessage(t, removeOne.error)}</FieldError>
                 ) : null}
               </li>
             );

@@ -35,27 +35,26 @@ export interface SpanActions {
 export function SpanDetail({
   span,
   trace,
-  overlay,
+  overlay = false,
+  split = false,
+  takesFocus = 0,
+  id: ownId,
   actions,
   onClose,
 }: {
   span: Span;
   trace: TraceView;
   /** Lies over the waterfall (a dashboard panel) instead of beside it. */
-  overlay: boolean;
+  overlay?: boolean | undefined;
+  /** A part of the trace with a line to drag before it (SpanSplit.tsx); never over the bars. */
+  split?: boolean | undefined;
+  /** Its heading takes the focus on every new number but 0 (each time the keyboard asks for it). */
+  takesFocus?: number | undefined;
+  id?: string | undefined;
   actions: SpanActions;
   onClose: () => void;
 }) {
-  const { t, language } = useI18n();
-  const id = useId();
-  const [tab, setTab] = useState<DetailTab>("attributes");
-  const parent = trace.spans.find((other) => other.spanId === span.parentSpanId);
-  const counts: Record<DetailTab, number | null> = {
-    attributes: Object.keys(span.attributes).length,
-    events: span.events.length,
-    links: span.links.length,
-    resource: null,
-  };
+  const { t } = useI18n();
   // Over the whole waterfall (the sheet of a narrow window, or the overlay of a panel no wider
   // than it, trace.css) the rows behind it cannot be seen: they are inert for as long, the sheet
   // takes the focus, and closing it gives the focus back to the span's row.
@@ -63,7 +62,7 @@ export function SpanDetail({
   useEffect(() => {
     const element = sheet.current;
     const behind = element?.previousElementSibling;
-    if (element === null || !(behind instanceof HTMLElement)) {
+    if (split || element === null || !(behind instanceof HTMLElement)) {
       return;
     }
     // The focus is taken when the detail comes to cover the waterfall (as it opens, or as the
@@ -87,7 +86,13 @@ export function SpanDetail({
       observer?.disconnect();
       behind.removeAttribute("inert");
     };
-  }, []);
+  }, [split]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (takesFocus > 0) {
+      heading.current?.focus();
+    }
+  }, [takesFocus]);
   // The row takes the focus as the detail closes: it has to be reachable again by then.
   const close = () => {
     sheet.current?.previousElementSibling?.removeAttribute("inert");
@@ -96,8 +101,15 @@ export function SpanDetail({
   return (
     <aside
       ref={sheet}
+      id={ownId}
       tabIndex={-1}
-      className={overlay ? "span-detail span-detail--overlay" : "span-detail"}
+      className={
+        split
+          ? "span-detail span-detail--split"
+          : overlay
+            ? "span-detail span-detail--overlay"
+            : "span-detail"
+      }
       aria-label={t("traces.span")}
       data-scroll-nested="the span's detail scrolls beside the waterfall; the trace around it scrolls only in a frame lower than the waterfall's least height"
       onKeyDown={(event) => {
@@ -110,13 +122,43 @@ export function SpanDetail({
       <div className="span-detail__head">
         <div className="span-detail__names">
           <p className="span-detail__kicker">{t("traces.span")}</p>
-          <h3 className="span-detail__title">
+          <h3 className="span-detail__title" ref={heading} tabIndex={-1}>
             {span.service}: {span.operation}
           </h3>
         </div>
         {span.status === "error" ? <span className="trace-error">{t("traces.error")}</span> : null}
         <IconButton icon="close" label={t("admin.common.close")} onClick={close} />
       </div>
+      <SpanFacts span={span} trace={trace} actions={actions} tabs={split ? "small" : "row"} />
+    </aside>
+  );
+}
+
+/** What there is to say about a span, below its name: facts, its error, and the four tabs. */
+export function SpanFacts({
+  span,
+  trace,
+  actions,
+  tabs,
+}: {
+  span: Span;
+  trace: TraceView;
+  actions: SpanActions;
+  /** How the four tabs look: a row, a smaller one beside the waterfall, one select in a sheet. */
+  tabs: "row" | "small" | "select";
+}) {
+  const { t, language } = useI18n();
+  const id = useId();
+  const [tab, setTab] = useState<DetailTab>("attributes");
+  const parent = trace.spans.find((other) => other.spanId === span.parentSpanId);
+  const counts: Record<DetailTab, number | null> = {
+    attributes: Object.keys(span.attributes).length,
+    events: span.events.length,
+    links: span.links.length,
+    resource: null,
+  };
+  return (
+    <>
       <dl className="trace-facts">
         <div>
           <dt>{t("traces.duration")}</dt>
@@ -151,6 +193,8 @@ export function SpanDetail({
       <Tabs
         label={t("traces.span")}
         idBase={id}
+        size={tabs === "small" ? "small" : "medium"}
+        asSelect={tabs === "select"}
         tabs={TABS.map((name) => ({
           key: name,
           label: t(`traces.tab.${name}`),
@@ -159,7 +203,11 @@ export function SpanDetail({
         value={tab}
         onChange={setTab}
       />
-      <TabPanel idBase={id} value={tab}>
+      <TabPanel
+        idBase={id}
+        value={tab}
+        label={tabs === "select" ? t(`traces.tab.${tab}`) : undefined}
+      >
         <div className="span-detail__panel">
           {tab === "attributes" ? (
             <KeyValues values={span.attributes} actions={actions} empty={t("traces.none")} />
@@ -193,7 +241,7 @@ export function SpanDetail({
           ) : null}
         </div>
       </TabPanel>
-    </aside>
+    </>
   );
 }
 

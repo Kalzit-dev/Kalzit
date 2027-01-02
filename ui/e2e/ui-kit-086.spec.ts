@@ -172,9 +172,10 @@ test.describe("kit pieces on a phone", () => {
       .click();
     const grid = page.getByRole("treegrid", { name: t("explore.result", {}, "de") });
     await grid.locator('[data-span="00f067aa0ba902b7"]').click();
-    const detail = page.getByRole("complementary", { name: t("traces.span", {}, "de") });
+    // On a phone the details are a sheet, named by the span.
+    const detail = page.getByRole("dialog", { name: /psp\.authorize/ });
     await expect(detail.getByText("upstream timeout after 3 retries")).toBeVisible();
-    // The four tabs do not fit beside each other here: they are one select.
+    // The four tabs are one select there.
     const select = detail.getByRole("combobox", { name: t("traces.span", {}, "de"), exact: true });
     await expect(select).toBeVisible();
     await expect(detail.getByRole("tablist")).toHaveCount(0);

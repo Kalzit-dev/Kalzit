@@ -69,9 +69,10 @@ describe("Explore live", () => {
     });
     expect(await screen.findByText("Lamarr")).toBeTruthy();
     expect(screen.queryByText("Grace")).toBeNull();
-    expect(
-      screen.getByText(/^Live, every 30s: The queries run again every 30s\. This source cannot/),
-    ).toBeTruthy();
+    // Seen beside the size, and heard from an element of its own.
+    const words = /^Live, every 30s: The queries run again every 30s\. This source cannot/;
+    expect(screen.getByText(words, { selector: "[role=status]" })).toBeTruthy();
+    expect(screen.getByText(words, { selector: "[aria-hidden=true]" })).toBeTruthy();
 
     await user.click(toggle);
     expect(socket.sent.at(-1)).toEqual({ type: "unsubscribe", id });
@@ -95,6 +96,7 @@ describe("Explore live", () => {
     expect(
       await screen.findByText(
         "Live stopped: You no longer have access to this data, so its live updates stopped.",
+        { selector: "[role=status]" },
       ),
     ).toBeTruthy();
   });

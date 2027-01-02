@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { Button, type ButtonProps } from "./Button";
 import { WithTooltip } from "./IconButton";
 import type { MenuEntry } from "./Menu";
@@ -15,6 +15,11 @@ export interface SplitButtonProps
   entries: readonly MenuEntry[];
   /** A quiet line above the menu's entries ("Saved 6 min ago by you"). */
   header?: ReactNode;
+  /**
+   * Why the button does nothing now. It stays in the tab order and says the reason as its
+   * description and in its tooltip; the menu keeps working.
+   */
+  disabledReason?: string | undefined;
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
 }
@@ -32,8 +37,13 @@ export function SplitButton({
   className,
   size,
   children,
+  disabledReason,
+  onClick,
+  "aria-describedby": describedBy,
   ...rest
 }: SplitButtonProps) {
+  const reasonId = useId();
+  const blocked = disabledReason !== undefined;
   const joined = entries.length > 0;
   const iconOnly = children === undefined;
   const name = rest["aria-label"];
@@ -46,13 +56,30 @@ export function SplitButton({
         !iconOnly ? undefined : size === "small" ? "icon-button icon-button--small" : "icon-button"
       }
       {...rest}
+      {...(blocked ? { "aria-disabled": true } : {})}
+      aria-describedby={
+        [describedBy, blocked ? reasonId : undefined].filter(Boolean).join(" ") || undefined
+      }
+      onClick={blocked ? undefined : onClick}
     >
       {children}
     </Button>
   );
+  const tip = iconOnly ? name : disabledReason;
   return (
     <span className={className === undefined ? "split-button" : `split-button ${className}`}>
-      {iconOnly && name !== undefined ? <WithTooltip label={name}>{main}</WithTooltip> : main}
+      {tip === undefined ? (
+        main
+      ) : (
+        <WithTooltip label={tip} detail={iconOnly ? disabledReason : undefined}>
+          {main}
+        </WithTooltip>
+      )}
+      {blocked ? (
+        <span id={reasonId} className="visually-hidden">
+          {disabledReason}
+        </span>
+      ) : null}
       {joined ? (
         <ToolbarMenu
           label={menuLabel}

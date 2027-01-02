@@ -589,9 +589,9 @@
       "shot": "explore-table-dark",
       "scheme": "dark",
       "x": 504,
-      "y": 861,
+      "y": 645,
       "w": 1980,
-      "h": 1083,
+      "h": 1299,
       "alt": {
         "en": "A SQL result in Explore as a table, sorted by average power",
         "de": "Ein SQL-Ergebnis in Explore als Tabelle, sortiert nach mittlerer Leistung"
@@ -602,9 +602,9 @@
       "shot": "explore-table-light",
       "scheme": "light",
       "x": 504,
-      "y": 861,
+      "y": 645,
       "w": 1980,
-      "h": 1083,
+      "h": 1299,
       "alt": {
         "en": "A SQL result in Explore as a table, sorted by average power",
         "de": "Ein SQL-Ergebnis in Explore als Tabelle, sortiert nach mittlerer Leistung"
@@ -692,10 +692,10 @@
       "id": "pattern-builder-dark",
       "shot": "graph-pattern-dark",
       "scheme": "dark",
-      "x": 504,
-      "y": 625,
-      "w": 1980,
-      "h": 1375,
+      "x": 530,
+      "y": 404,
+      "w": 2600,
+      "h": 1596,
       "alt": {
         "en": "A pattern drawn in the builder, with the Cypher it writes",
         "de": "Ein im Builder gezeichnetes Muster mit dem Cypher, das daraus entsteht"
@@ -705,10 +705,10 @@
       "id": "pattern-builder-light",
       "shot": "graph-pattern-light",
       "scheme": "light",
-      "x": 504,
-      "y": 625,
-      "w": 1980,
-      "h": 1375,
+      "x": 530,
+      "y": 404,
+      "w": 2600,
+      "h": 1596,
       "alt": {
         "en": "A pattern drawn in the builder, with the Cypher it writes",
         "de": "Ein im Builder gezeichnetes Muster mit dem Cypher, das daraus entsteht"
@@ -719,9 +719,9 @@
       "shot": "explore-projection-dark",
       "scheme": "dark",
       "x": 504,
-      "y": 1119,
+      "y": 1056,
       "w": 1980,
-      "h": 881,
+      "h": 944,
       "alt": {
         "en": "Server documents from MongoDB, projected by a step into a table with chosen columns",
         "de": "Server-Dokumente aus MongoDB, von einem Schritt in eine Tabelle mit gewählten Spalten projiziert"
@@ -732,9 +732,9 @@
       "shot": "explore-projection-light",
       "scheme": "light",
       "x": 504,
-      "y": 1119,
+      "y": 1056,
       "w": 1980,
-      "h": 881,
+      "h": 944,
       "alt": {
         "en": "Server documents from MongoDB, projected by a step into a table with chosen columns",
         "de": "Server-Dokumente aus MongoDB, von einem Schritt in eine Tabelle mit gewählten Spalten projiziert"
@@ -796,10 +796,10 @@
       "id": "result-steps-dark",
       "shot": "explore-steps-dark",
       "scheme": "dark",
-      "x": 2502,
-      "y": 1139,
-      "w": 620,
-      "h": 861,
+      "x": 2468,
+      "y": 969,
+      "w": 688,
+      "h": 1031,
       "alt": {
         "en": "Steps on a result: a moving average and a trend, each one can be turned off",
         "de": "Schritte auf einem Ergebnis: ein gleitender Mittelwert und ein Trend, jeder abschaltbar"
@@ -809,10 +809,10 @@
       "id": "result-steps-light",
       "shot": "explore-steps-light",
       "scheme": "light",
-      "x": 2502,
-      "y": 1139,
-      "w": 620,
-      "h": 861,
+      "x": 2468,
+      "y": 969,
+      "w": 688,
+      "h": 1031,
       "alt": {
         "en": "Steps on a result: a moving average and a trend, each one can be turned off",
         "de": "Schritte auf einem Ergebnis: ein gleitender Mittelwert und ein Trend, jeder abschaltbar"
@@ -874,10 +874,10 @@
       "id": "stage-preview-dark",
       "shot": "documents-pipeline-dark",
       "scheme": "dark",
-      "x": 530,
-      "y": 1246,
-      "w": 1928,
-      "h": 559,
+      "x": 556,
+      "y": 992,
+      "w": 1876,
+      "h": 558,
       "alt": {
         "en": "A MongoDB document after the first stage of a pipeline, with its types",
         "de": "Ein MongoDB-Dokument nach der ersten Stufe einer Pipeline, mit seinen Typen"
@@ -887,10 +887,10 @@
       "id": "stage-preview-light",
       "shot": "documents-pipeline-light",
       "scheme": "light",
-      "x": 530,
-      "y": 1246,
-      "w": 1928,
-      "h": 559,
+      "x": 556,
+      "y": 992,
+      "w": 1876,
+      "h": 558,
       "alt": {
         "en": "A MongoDB document after the first stage of a pipeline, with its types",
         "de": "Ein MongoDB-Dokument nach der ersten Stufe einer Pipeline, mit seinen Typen"

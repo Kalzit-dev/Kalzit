@@ -721,6 +721,13 @@
   }
 }
 
+/* The dashboard's tools while editing, at their shortest with German words (EditTools.tsx). */
+@layer tokens {
+  :root {
+    --size-edit-tools: 30rem;
+  }
+}
+
 /* The pattern builder (Graph083 board, frame 1): the fields of the chosen element beside the
    drawing, the drawing's highest, and the short number fields (path length, limit). */
 @layer tokens {

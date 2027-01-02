@@ -98,6 +98,8 @@ export function ExplorationMenu({ host, onNotes, onShare, onDifference }: Explor
     entries.push({
       key: "saveAs",
       label: t("graphCanvas.exploration.menu.saveAs"),
+      reason: host.copyBlocked,
+      description: host.copyBlocked,
       onSelect: host.saveAs,
     });
   }

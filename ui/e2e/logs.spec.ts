@@ -1,6 +1,7 @@
 import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { selectOption } from "./support/select";
+import { chooseTab } from "./support/tabs";
 import { expect, signInOwner, test } from "./support/test";
 import { fillQuery } from "./support/ui";
 
@@ -109,10 +110,10 @@ test("reads Loki lines in the logs view and filters for a label in the LogQL", a
   const result = page.getByRole("region", { name: t("explore.result") });
   const list = result.getByRole("grid", { name: t("logs.list") });
   await expect(list.getByRole("row")).toHaveCount(5);
-  await expect(result.getByRole("tab", { name: t("explore.tab.logs") })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  // Beside the schema the row has no room for all the tabs: they are a select there.
+  await expect(
+    result.getByRole("combobox", { name: t("explore.result"), exact: true }),
+  ).toContainText(t("explore.tab.logs"));
   // Levels are words; the line without a level label has it from its text.
   await expect(list.getByRole("row").nth(0)).toContainText(t("logs.level.error"));
   await expect(list.getByRole("row").nth(4)).toContainText(t("logs.level.warning"));
@@ -141,6 +142,6 @@ test("reads Loki lines in the logs view and filters for a label in the LogQL", a
   await expect.poll(() => asked).toContain('{app="api"} | host = "web-3"');
 
   // The documents behind the lines are the same; switching shows them unchanged.
-  await result.getByRole("tab", { name: t("explore.tab.documents") }).click();
+  await chooseTab(result, t("explore.result"), new RegExp(t("explore.tab.documents")));
   await expect(result.getByRole("tree").first()).toBeVisible();
 });

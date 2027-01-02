@@ -39,6 +39,18 @@ describe("Breadcrumbs", () => {
     expect(nav.className).toBe("breadcrumbs breadcrumbs--marked");
   });
 
+  it("keeps a level in the middle that is cut last, on one line without a mark too", async () => {
+    const nav = await trail([
+      { label: "Explore", link: { to: "/" } },
+      { label: "Saved", link: { to: "/" }, keep: true },
+      { label: "Operations", link: { to: "/" } },
+      { label: "Inlet per hall" },
+    ]);
+    expect(nav.className).toBe("breadcrumbs breadcrumbs--marked");
+    const kept = [...nav.querySelectorAll(".breadcrumbs__item--keep")];
+    expect(kept.map((item) => item.textContent)).toEqual(["Saved"]);
+  });
+
   it("stays as it was without a mark", async () => {
     const nav = await trail([...PLACE, { label: "Inlet per hall" }]);
     expect(nav.className).toBe("breadcrumbs");

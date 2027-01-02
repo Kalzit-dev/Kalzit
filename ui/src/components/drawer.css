@@ -41,6 +41,10 @@
     border-start-end-radius: var(--radius-lg);
   }
 
+  .drawer--bottom.drawer--low {
+    max-height: 60dvh;
+  }
+
   /* A column where it stands in the page: as high as its place, on the page's ground. */
   .drawer--docked {
     position: static;

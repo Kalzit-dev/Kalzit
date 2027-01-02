@@ -8,9 +8,11 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { Button } from "../../components/Button";
-import { Field, FieldError, Input } from "../../components/Field";
+import { Field, Input } from "../../components/Field";
+import { Form } from "../../components/Form";
 import { FormAlert } from "../../components/FormAlert";
 import { QueryPreview } from "../../components/QueryPreview";
+import { Radio, RadioGroup } from "../../components/Radio";
 import { Select } from "../../components/Select";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -52,7 +54,6 @@ export function AddToDashboardDialog({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const formId = useId();
-  const pickId = useId();
   const folderId = useId();
   const [target, setTarget] = useState<"existing" | "new">("existing");
   const [dashboardId, setDashboardId] = useState("");
@@ -120,12 +121,9 @@ export function AddToDashboardDialog({
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           if (target === "new" && title.trim() === "") {
             setProblem(t("dashboards.new.titleRequired"));
             return;
@@ -148,64 +146,35 @@ export function AddToDashboardDialog({
               />
             ))
           : null}
-        <fieldset className="radio-group">
-          <legend className="field__label">{t("explore.add.where")}</legend>
-          <label className="radio">
-            <input
-              type="radio"
-              name={`${formId}-target`}
-              checked={target === "existing"}
-              onChange={() => setTarget("existing")}
-              data-autofocus
-            />
-            {t("explore.add.existing")}
-          </label>
-          <label className="radio">
-            <input
-              type="radio"
-              name={`${formId}-target`}
-              checked={target === "new"}
-              onChange={() => setTarget("new")}
-            />
-            {t("explore.add.new")}
-          </label>
-        </fieldset>
+        <RadioGroup label={t("explore.add.where")} value={target} onChange={setTarget}>
+          <Radio value="existing" label={t("explore.add.existing")} data-autofocus />
+          <Radio value="new" label={t("explore.add.new")} />
+        </RadioGroup>
         {target === "existing" ? (
-          <div className="field">
-            <label className="field__label" htmlFor={`${pickId}-search`}>
-              {t("dashboards.search")}
-            </label>
-            <Input
-              id={`${pickId}-search`}
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-            />
-            <label className="field__label" htmlFor={pickId}>
-              {t("explore.add.dashboard")}
-            </label>
-            <Select
-              id={pickId}
-              value={dashboardId}
-              onChange={(next) => {
-                setDashboardId(next);
-                setProblem(undefined);
-              }}
-              aria-invalid={problem === undefined ? undefined : true}
-              aria-describedby={problem === undefined ? undefined : `${pickId}-error`}
-            >
-              <option value="">{t("explore.add.pick")}</option>
-              {choices.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.title === "" ? t("dashboards.untitled") : d.title}
-                </option>
-              ))}
-            </Select>
-            {problem === undefined ? null : (
-              <FieldError id={`${pickId}-error`} announce={false}>
-                {problem}
-              </FieldError>
-            )}
+          <>
+            <Field label={t("dashboards.search")}>
+              <Input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.currentTarget.value)}
+              />
+            </Field>
+            <Field label={t("explore.add.dashboard")} error={problem}>
+              <Select
+                value={dashboardId}
+                onChange={(next) => {
+                  setDashboardId(next);
+                  setProblem(undefined);
+                }}
+              >
+                <option value="">{t("explore.add.pick")}</option>
+                {choices.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.title === "" ? t("dashboards.untitled") : d.title}
+                  </option>
+                ))}
+              </Select>
+            </Field>
             {dashboards.hasNextPage ? (
               <Button
                 variant="ghost"
@@ -216,7 +185,7 @@ export function AddToDashboardDialog({
                 {t("dashboards.loadMore")}
               </Button>
             ) : null}
-          </div>
+          </>
         ) : (
           <>
             <TextField
@@ -241,7 +210,7 @@ export function AddToDashboardDialog({
             </Field>
           </>
         )}
-      </form>
+      </Form>
     </Dialog>
   );
 }

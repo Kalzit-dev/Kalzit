@@ -12,12 +12,13 @@ import type { DashboardPin } from "../../shell/useDashboardPin";
 import { useHeightVar } from "../../shell/useHeightVar";
 import { WIDE_QUERY } from "../../styles/breakpoints";
 import { useCommentsButton } from "../comments/hub";
+import { EditTools } from "./EditTools";
 import { AutoRefreshSheet, type LiveChoice, RefreshControl, refreshState } from "./RefreshControl";
 import { rangeLabel } from "./rangeLabel";
 import { SHARE_DIALOG } from "./shareDialogPiece";
 import { TimeControls, useRangeSteps } from "./TimeRangePicker";
 import type { TextRange } from "./timeRange";
-import { usePhoneFold, useToolbarFold } from "./toolbarFold";
+import { usePhoneFold, useSameRows, useToolbarFold } from "./toolbarFold";
 import "./toolbar.css";
 
 /** What the toolbar can start; the page decides what each does. */
@@ -117,8 +118,11 @@ interface DashboardToolbarProps {
   snap?: { on: boolean; onToggle: () => void } | undefined;
   /** Pin to the sidebar, once the pins are loaded. */
   pin?: DashboardPin | undefined;
-  /** While editing on a wide screen: the Add button with its popover (AddPopover.tsx). */
-  add?: ReactNode;
+  /**
+   * While editing on a wide screen: the Add button with its popover (AddPopover.tsx), `short` as
+   * its icon alone.
+   */
+  add?: ((short: boolean) => ReactNode) | undefined;
   /**
    * A panel shown alone (board Panels, frame 7; owner decision 2026-12-10: one row): `start`
    * holds the way back and the panel's title, `end` its actions after the time range and
@@ -132,7 +136,8 @@ interface DashboardToolbarProps {
  * The dashboard's toolbar row, under the top bar that names the dashboard in its trail: the star
  * on the left; on the right the time range with its neighbors, refresh and share as split
  * buttons, "View" (what the dashboard shows, kiosk, TV, full screen), Edit and one overflow
- * menu (Save is the one copper button, in edit mode, after Add and the settings).
+ * menu. While editing the tools are those of EditTools.tsx, with Save as the one copper button.
+ * Where the filters have no room beside the tools they stand below them, in both modes alike.
  *
  * On a phone it is one row (board MobileNav, frame 4; phone audit D7): the time range, "Filter"
  * with the count of the variables, refresh and the overflow menu, which holds everything else:
@@ -181,7 +186,13 @@ export function DashboardToolbar({
   const toolbarRef = useRef<HTMLDivElement>(null);
   useHeightVar(toolbarRef, "--dash-toolbar-height", WIDE_QUERY);
   const wide = useWideLayout();
-  useToolbarFold(toolbarRef, wide);
+  const editTools = editing && wide && mode !== "tv" && panelView === undefined;
+  const moved = useToolbarFold(
+    toolbarRef,
+    wide && !editTools,
+    panelView === undefined && mode !== "tv",
+  );
+  const filtersBelow = useSameRows(toolbarRef, wide && panelView === undefined, editTools);
   usePhoneFold(toolbarRef, !wide);
   const tv = mode === "tv";
   // A phone's row; a panel shown alone keeps a row of its own there (board Panels, frame 7).
@@ -241,7 +252,8 @@ export function DashboardToolbar({
           },
         ];
 
-  // What a phone's row has no room for beside the time range and refresh.
+  // What a phone's row has no room for beside the time range and refresh; while editing on a wide
+  // screen the steps of the range are in the overflow menu as well.
   const phoneTime: ToolbarMenuEntry[] = [
     {
       key: "auto-refresh",
@@ -252,6 +264,7 @@ export function DashboardToolbar({
     },
     {
       key: "time-back",
+      shortcut: wide ? "time.back" : undefined,
       label: t("toolbar.time.back"),
       icon: "chevronsLeft",
       staysOpen: true,
@@ -259,6 +272,7 @@ export function DashboardToolbar({
     },
     {
       key: "time-forward",
+      shortcut: wide ? "time.forward" : undefined,
       label: t("toolbar.time.forward"),
       icon: "chevronsRight",
       staysOpen: true,
@@ -266,12 +280,20 @@ export function DashboardToolbar({
     },
     {
       key: "time-zoomOut",
+      shortcut: wide ? "time.zoomOut" : undefined,
       label: t("toolbar.time.zoomOut"),
       icon: "zoomOut",
       staysOpen: true,
       onSelect: steps.zoomOut,
     },
   ];
+
+  const share: ToolbarMenuEntry = {
+    key: "share",
+    label: t("toolbar.shareButton"),
+    icon: "share",
+    onSelect: actions.share,
+  };
 
   // The first entries of a phone's sheet: what is done most, and what the row has no room for.
   const comments = useCommentsButton();
@@ -302,12 +324,7 @@ export function DashboardToolbar({
         onSelect: () => undefined,
       });
     }
-    first.push({
-      key: "share",
-      label: t("toolbar.shareButton"),
-      icon: "share",
-      onSelect: actions.share,
-    });
+    first.push(share);
     if (comments !== null) {
       first.push({
         key: "comments",
@@ -330,13 +347,14 @@ export function DashboardToolbar({
 
   const more: ToolbarMenuEntry[] = [];
   // While editing on a wide screen the settings are a button of their own, as on the board.
-  if (can.edit && !(editing && wide)) {
-    more.push({
-      key: "settings",
-      label: t("dashboards.settings"),
-      icon: "settings",
-      onSelect: actions.settings,
-    });
+  const settings: ToolbarMenuEntry = {
+    key: "settings",
+    label: t("dashboards.settings"),
+    icon: "settings",
+    onSelect: actions.settings,
+  };
+  if (can.edit && !editTools) {
+    more.push(settings);
   }
   // Kiosk and TV are in "View"; while editing there is no "View", so they stay here.
   const editingView: ToolbarMenuEntry[] =
@@ -471,6 +489,40 @@ export function DashboardToolbar({
         ]),
   ];
 
+  // While editing the overflow menu starts with what the row has no room for (EditTools.tsx).
+  const [autoRefresh, ...timeSteps] = phoneTime;
+  const editMore = (folded: { refresh: boolean; settings: boolean }): ToolbarMenuEntry[] => [
+    ...timeSteps,
+    { key: "time-sep", kind: "separator" },
+    ...(folded.refresh && autoRefresh !== undefined
+      ? [refreshNow, autoRefresh, { key: "refresh-sep", kind: "separator" as const }]
+      : []),
+    share,
+    ...shareEntries,
+    { key: "share-sep", kind: "separator" },
+    // Comments leave the row together with the settings.
+    ...(folded.settings && comments !== null
+      ? [
+          {
+            key: "comments",
+            label: t("comments.toolbarCount", { count: comments.count }),
+            icon: "channel" as const,
+            onSelect: () => comments.hub.show(),
+          },
+        ]
+      : []),
+    ...(folded.settings && can.edit ? [settings] : []),
+    ...more,
+  ];
+  // In the view it starts with what a narrow row has no room for (useToolbarFold).
+  const viewMore: ToolbarMenuEntry[] = [
+    ...(moved < 1 ? [] : [...timeSteps, { key: "time-sep", kind: "separator" as const }]),
+    ...(moved < 2
+      ? []
+      : [share, ...shareEntries, { key: "share-sep", kind: "separator" as const }]),
+    ...more,
+  ];
+
   const tvExit = !tv ? null : !wide ? (
     <IconButton
       framed
@@ -542,37 +594,45 @@ export function DashboardToolbar({
     );
   }
 
-  return (
-    <div ref={toolbarRef} className={className} data-sticky-bar="">
-      {/* A panel shown alone brings its own heading: the panel's title. */}
-      {panelView === undefined ? (
-        <h1 className="visually-hidden" id={headingId}>
-          {title}
-        </h1>
-      ) : null}
-      <div className="dash-toolbar__start">
-        {panelView === undefined ? filters : panelView.start}
-        {controls}
-      </div>
-      <div className="dash-toolbar__tools">
-        {rangeError === undefined ? null : <span className="field__error">{rangeError}</span>}
-        {presence}
-        <TimeControls
-          value={range}
-          onChange={onRange}
-          userId={userId}
-          dashboardZone={dashboardZone}
-          nowDelay={nowDelay}
-          shortcuts={shortcuts}
-          // On a phone the single view's row keeps only the range button (board Panels, 7).
-          compact={panelView !== undefined && !wide}
-          framed={!wide}
-        />
-        {panelView !== undefined && !wide ? (
-          // On a phone the single view's row keeps the refresh icon only; the automatic refresh
-          // and live updates are chosen on the dashboard and keep running here.
-          <RefreshControl onRefresh={onRefresh} busy={refreshing} compact framed />
-        ) : (
+  const heading = (
+    <h1 className="visually-hidden" id={headingId}>
+      {title}
+    </h1>
+  );
+  const start = (
+    <div key="start" className="dash-toolbar__start">
+      {panelView === undefined ? filters : panelView.start}
+      {controls}
+    </div>
+  );
+  // In the document as on the screen. Keyed, so both only move: an open list and the focus stay.
+  const inOrder = (tools: ReactNode) => (filtersBelow ? [tools, start] : [start, tools]);
+  if (editTools) {
+    const tools = (
+      <EditTools
+        key="tools"
+        presence={presence}
+        comments={
+          comments === null
+            ? undefined
+            : {
+                count: comments.count,
+                open: comments.open,
+                toggle: () => (comments.open ? comments.hub.close() : comments.hub.show()),
+              }
+        }
+        time={(short) => (
+          <TimeControls
+            value={range}
+            onChange={onRange}
+            userId={userId}
+            dashboardZone={dashboardZone}
+            nowDelay={nowDelay}
+            shortcuts={shortcuts}
+            chip={short ? "brief" : "whole"}
+          />
+        )}
+        refresh={(short) => (
           <RefreshControl
             onRefresh={onRefresh}
             busy={refreshing}
@@ -581,33 +641,98 @@ export function DashboardToolbar({
             live={live}
             onLive={onLive}
             intervals={refreshIntervals}
+            compact
+            joined={short}
           />
         )}
-        {panelView !== undefined ? (
-          <>
-            {panelView.end}
-            {/* TV mode keeps its way out next to the panel's actions. */}
-            {tvExit}
-          </>
-        ) : tv ? (
-          tvExit
-        ) : (
-          <>
-            {comments === null || !wide ? null : (
-              <WithTooltip label={t("comments.toolbarCount", { count: comments.count })}>
-                <Button
-                  variant="ghost"
-                  icon="channel"
-                  pressed={comments.open}
-                  aria-label={t("comments.toolbarCount", { count: comments.count })}
-                  onClick={() => (comments.open ? comments.hub.close() : comments.hub.show())}
-                >
-                  <span className="dash-toolbar__text">{t("comments.title")}</span>
-                  {comments.count === 0 ? null : ` ${comments.count}`}
-                </Button>
-              </WithTooltip>
-            )}
-            {/* biome-ignore lint/a11y/useSemanticElements: a pair of buttons, not a set of form fields */}
+        refreshRuns={refreshSeconds > 0 || live !== "off"}
+        add={add}
+        onSettings={can.edit ? actions.settings : undefined}
+        onLeave={actions.leaveEdit}
+        onSave={actions.save}
+        savable={savable}
+        more={editMore}
+        rangeError={rangeError}
+      />
+    );
+    return (
+      <div ref={toolbarRef} className={className} data-sticky-bar="">
+        {heading}
+        {inOrder(tools)}
+        <AutoRefreshSheet
+          open={autoRefreshOpen}
+          onClose={() => setAutoRefreshOpen(false)}
+          seconds={refreshSeconds}
+          onSeconds={onRefreshSeconds}
+          intervals={refreshIntervals}
+          live={live}
+          onLive={onLive}
+        />
+      </div>
+    );
+  }
+
+  const tools = (
+    <div
+      key="tools"
+      className="dash-toolbar__tools"
+      data-shortcuts={moved < 1 ? undefined : "time"}
+    >
+      {rangeError === undefined ? null : <span className="field__error">{rangeError}</span>}
+      {presence}
+      <TimeControls
+        value={range}
+        onChange={onRange}
+        userId={userId}
+        dashboardZone={dashboardZone}
+        nowDelay={nowDelay}
+        shortcuts={shortcuts}
+        // On a phone the single view's row keeps only the range button (board Panels, 7).
+        compact={panelView !== undefined && !wide}
+        framed={!wide}
+        chip={moved < 1 ? undefined : "whole"}
+      />
+      {panelView !== undefined && !wide ? (
+        // On a phone the single view's row keeps the refresh icon only; the automatic refresh
+        // and live updates are chosen on the dashboard and keep running here.
+        <RefreshControl onRefresh={onRefresh} busy={refreshing} compact framed />
+      ) : (
+        <RefreshControl
+          onRefresh={onRefresh}
+          busy={refreshing}
+          seconds={refreshSeconds}
+          onSeconds={onRefreshSeconds}
+          live={live}
+          onLive={onLive}
+          intervals={refreshIntervals}
+        />
+      )}
+      {panelView !== undefined ? (
+        <>
+          {panelView.end}
+          {/* TV mode keeps its way out next to the panel's actions. */}
+          {tvExit}
+        </>
+      ) : tv ? (
+        tvExit
+      ) : (
+        <>
+          {comments === null || !wide ? null : (
+            <WithTooltip label={t("comments.toolbarCount", { count: comments.count })}>
+              <Button
+                variant="ghost"
+                icon="channel"
+                pressed={comments.open}
+                aria-label={t("comments.toolbarCount", { count: comments.count })}
+                onClick={() => (comments.open ? comments.hub.close() : comments.hub.show())}
+              >
+                <span className="dash-toolbar__text">{t("comments.title")}</span>
+                {comments.count === 0 ? null : ` ${comments.count}`}
+              </Button>
+            </WithTooltip>
+          )}
+          {moved >= 2 ? null : (
+            // biome-ignore lint/a11y/useSemanticElements: a pair of buttons, not a set of form fields
             <div className="split-control" role="group" aria-label={t("toolbar.share")}>
               <WithTooltip label={t("toolbar.shareButton")}>
                 <Button
@@ -629,56 +754,46 @@ export function DashboardToolbar({
                 entries={shareEntries}
               />
             </div>
-            {view !== undefined && wide ? (
-              <ToolbarMenu
-                label={t("toolbar.view")}
-                icon="eye"
-                text={<span className="dash-toolbar__text">{t("toolbar.view")}</span>}
-                entries={viewEntries}
-              />
-            ) : null}
-            {editing ? (
-              <>
-                {wide ? (
-                  <>
-                    {add}
-                    {can.edit ? (
-                      <Button onClick={actions.settings}>{t("dashboards.settings")}</Button>
-                    ) : null}
-                    {/* It takes the place of "Edit", so a second click on that spot never adds;
-                        with unsaved changes it asks before they are dropped. */}
-                    <Button onClick={actions.leaveEdit}>{t("dashboards.doneEditing")}</Button>
-                  </>
-                ) : null}
-                <Button variant="primary" onClick={actions.save} disabled={!savable}>
-                  {t("dashboards.save")}
-                </Button>
-              </>
-            ) : can.edit && wide ? (
-              // Secondary: copper is for Save, the one main action while editing.
-              <Button icon="edit" onClick={actions.edit}>
+          )}
+          {view !== undefined && wide ? (
+            <ToolbarMenu
+              label={t("toolbar.view")}
+              icon="eye"
+              text={<span className="dash-toolbar__text">{t("toolbar.view")}</span>}
+              entries={viewEntries}
+            />
+          ) : null}
+          {can.edit && wide ? (
+            // Secondary: copper is for Save, the one main action while editing.
+            <Button icon="edit" onClick={actions.edit}>
+              {t("dashboards.edit")}
+            </Button>
+          ) : lockedReason !== undefined && wide ? (
+            // Managed by files: Edit stays where it is, locked, and says why.
+            <>
+              <Button
+                icon="lock"
+                aria-disabled="true"
+                aria-describedby={lockedId}
+                title={lockedReason}
+              >
                 {t("dashboards.edit")}
               </Button>
-            ) : lockedReason !== undefined && wide ? (
-              // Managed by files: Edit stays where it is, locked, and says why.
-              <>
-                <Button
-                  icon="lock"
-                  aria-disabled="true"
-                  aria-describedby={lockedId}
-                  title={lockedReason}
-                >
-                  {t("dashboards.edit")}
-                </Button>
-                <span className="visually-hidden" id={lockedId}>
-                  {lockedReason}
-                </span>
-              </>
-            ) : null}
-            <ToolbarMenu label={t("toolbar.more")} icon="more" entries={more} />
-          </>
-        )}
-      </div>
+              <span className="visually-hidden" id={lockedId}>
+                {lockedReason}
+              </span>
+            </>
+          ) : null}
+          <ToolbarMenu label={t("toolbar.more")} icon="more" entries={viewMore} />
+        </>
+      )}
+    </div>
+  );
+  return (
+    <div ref={toolbarRef} className={className} data-sticky-bar="">
+      {/* A panel shown alone brings its own heading: the panel's title. */}
+      {panelView === undefined ? heading : null}
+      {inOrder(tools)}
     </div>
   );
 }

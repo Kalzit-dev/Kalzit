@@ -22,12 +22,6 @@
   "features/datasources/editors/SearchQueryEditor.tsx": {
     "input": 1
   },
-  "features/explore/AddToDashboardDialog.tsx": {
-    "input": 2
-  },
-  "features/explore/ExplorePage.tsx": {
-    "button": 1
-  },
   "logs/LogsView.tsx": {
     "button": 1
   },

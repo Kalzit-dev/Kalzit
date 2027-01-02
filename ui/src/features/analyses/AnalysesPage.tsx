@@ -793,10 +793,14 @@ export function AnalysisList({
       });
     }
     if (permissions.has("analyses:write")) {
+      // The server takes no query into a new analysis from a source the person may not query.
+      const blocked = analysis.mayQuery ? undefined : t("analyses.explore.copyBlocked");
       list.push({
         key: "duplicate",
         label: t("analyses.row.duplicate"),
         icon: "copy",
+        reason: blocked,
+        description: blocked,
         onSelect: () => duplicate.mutate(analysis),
       });
     }

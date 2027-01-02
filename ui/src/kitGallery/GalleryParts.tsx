@@ -322,6 +322,23 @@ export function Layout() {
           <div className="kit-gallery__pane kit-gallery__pane--rest">{g("kitGallery.details")}</div>
         </div>
       </Case>
+      <Case name="Splitter: with a hairline, between panes without a frame">
+        <div className="kit-gallery__fill kit-gallery__split">
+          <div id={`${pane}-line`}>{g("kitGallery.list")}</div>
+          <Splitter
+            line
+            orientation="vertical"
+            label={g("kitGallery.resizeTheList")}
+            controls={`${pane}-line`}
+            value={size}
+            min={SPLIT_MIN}
+            max={SPLIT_MAX}
+            onPreview={() => undefined}
+            onChange={setSize}
+          />
+          <div>{g("kitGallery.details")}</div>
+        </div>
+      </Case>
       <Case name="FloatingTooltip: hover or focus the point; WithTooltip: hover the button">
         <Button
           ref={tipBox}

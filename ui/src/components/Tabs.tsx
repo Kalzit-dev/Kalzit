@@ -47,6 +47,7 @@ export function Tabs<K extends string>({
   appearance = "plain",
   showCounts = false,
   panelIdOf,
+  asSelect = false,
 }: {
   /** The tab set's name for screen readers. */
   label: string;
@@ -70,6 +71,11 @@ export function Tabs<K extends string>({
    * the one `TabPanel`.
    */
   panelIdOf?: ((key: K) => string) | undefined;
+  /**
+   * One select instead of the row, also on a wide window: for tabs in a `Toolbar` at the step where
+   * it has no more room for them. The panels then need a name of their own (`aria-label`).
+   */
+  asSelect?: boolean | undefined;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const collapsed = useCollapseWhenCut(
@@ -170,10 +176,10 @@ export function Tabs<K extends string>({
       ])}
     </div>
   );
-  if (!collapsed) return row;
+  if (!collapsed && !asSelect) return row;
   return (
     <TabsFit>
-      {row}
+      {asSelect ? null : row}
       <TabsSelect
         label={label}
         value={value}
@@ -459,14 +465,23 @@ export function useTabsFit<E extends HTMLElement = HTMLDivElement>({
 export function TabPanel({
   idBase,
   value,
+  label,
   children,
 }: {
   idBase: string;
   value: string;
+  /** Its name where the tabs are always a select (`asSelect`): no tab is there to name it. */
+  label?: string | undefined;
   children: ReactNode;
 }) {
   return (
-    <div role="tabpanel" id={panelId(idBase)} aria-labelledby={tabId(idBase, value)}>
+    <div
+      role="tabpanel"
+      id={panelId(idBase)}
+      {...(label === undefined
+        ? { "aria-labelledby": tabId(idBase, value) }
+        : { "aria-label": label })}
+    >
       {children}
     </div>
   );

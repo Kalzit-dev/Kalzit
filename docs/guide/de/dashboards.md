@@ -58,6 +58,8 @@ Markierung **Bearbeiten**, und die Werkzeugzeile zeigt **Einstellungen**, **Bear
 (fragt vorher, wenn sich etwas geändert hat) und **Dashboard speichern**. Auf dem Handy stehen
 **Speichern** und **Verwerfen** stattdessen in einer Leiste am unteren Rand, und Mehr enthält den
 Rest.
+Beim Bearbeiten liegen die Schritte des Zeitraums und **Teilen** unter Mehr. In einem schmalen
+Fenster kommt weiteres dazu; eine laufende Aktualisierung und Live bleiben sichtbar.
 
 - Zieh ein Panel an seinem Titel, um es zu verschieben, oder nimm die Schaltfläche zum Anordnen
   und die Pfeiltasten (Umschalt und Pfeiltasten ändern die Größe). Zeilen verschiebst du per
