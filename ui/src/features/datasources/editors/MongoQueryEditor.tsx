@@ -271,7 +271,7 @@ function keptStages(kept: string | undefined, texts: readonly string[]): Entry[]
     const entries = stages.map(
       (stage, id): Entry => ({ id, text: String(stage?.text), enabled: stage?.enabled === true }),
     );
-    const enabled = entries.filter((entry) => entry.enabled).map((entry) => entry.text);
+    const enabled = entries.filter((entry) => entry.enabled).map((entry) => entry.text.trim());
     return JSON.stringify(enabled) === JSON.stringify(texts) ? entries : null;
   } catch {
     return null;
