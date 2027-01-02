@@ -414,11 +414,13 @@ not a member of the organization), `validation` `role`, `403`. Audit `team.membe
 **`DELETE .../members/{userId}`** Errors: `404` (team, or not in the team), `403`. Audit
 `team.member_removed`.
 
-**`PUT .../roles`** `{ "roles": string[] }` replaces the team's roles (duplicates collapse, at most
-20). The caller must hold the permissions of every role given and every role taken; a role that
+**`PUT .../roles`** `{ "add"?: string[], "remove"?: string[] }` gives and takes roles; the others
+stay as they are stored, also when someone else changed them since the caller read the team.
+`{ "roles": string[] }` instead replaces the team's roles. Duplicates collapse, a team has at most
+20. The caller must hold the permissions of every role given and every role taken; a role that
 stays changes nothing, so a Team-Admin keeps a stronger role an admin gave and still changes the
 others. Errors: `validation` `roles`
-(unknown key, `owner`, more than 20), `403`. Audit `team.roles_changed`.
+(unknown key, `owner`, more than 20, both forms or none), `403`. Audit `team.roles_changed`.
 
 ### Team sync
 
@@ -605,8 +607,10 @@ allowed. Errors: `validation` `name` / `description` / `permissions` (unknown pe
 to case), `409 conflict` (100 custom roles), `403` (permissions the caller does not hold). Audit
 `role.created`.
 
-**`PATCH`** `{ "name"?, "description"?, "permissions"? }` (each optional; `permissions` replaces
-the set). Errors: `403` (a built-in role id, or the current or new permissions exceed the
+**`PATCH`** `{ "name"?, "description"?, "addPermissions"?, "removePermissions"? }` (each optional).
+The role gains and loses the permissions named; the others stay as they are stored, also when
+someone else changed them since the caller read the role. `"permissions"` instead replaces the set;
+with one of the other two it is refused (`validation` `permissions`). Errors: `403` (a built-in role id, or the current or new permissions exceed the
 caller's), `404` (unknown id), validation and name conflicts as for `POST`. Audit `role.updated`
 with the changed field names.
 

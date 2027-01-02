@@ -1140,7 +1140,12 @@ async fn remove_member(
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RolesRequest {
-    roles: Vec<String>,
+    /// All of them, in place of what the team has.
+    roles: Option<Vec<String>>,
+    /// The difference instead: the roles given and the roles taken; the others stay as they are
+    /// stored, whoever changed them since the caller read the team.
+    add: Option<Vec<String>>,
+    remove: Option<Vec<String>>,
 }
 
 async fn set_roles(
@@ -1150,15 +1155,28 @@ async fn set_roles(
     Path((_, team_id)): Path<(String, String)>,
     JsonBody(req): JsonBody<RolesRequest>,
 ) -> ApiResult<Json<Team>> {
-    let keys: BTreeSet<String> = req.roles.into_iter().collect();
-    if keys.len() > MAX_TEAM_ROLES {
-        return Err(ApiError::validation(format!("a team can have at most {MAX_TEAM_ROLES} roles")).with_field("roles"));
+    if req.roles.is_some() == (req.add.is_some() || req.remove.is_some()) {
+        return Err(ApiError::validation("send roles, or add and remove").with_field("roles"));
     }
     let mut tx = crate::db::begin(&state.db).await?;
     lock_org(&mut tx, &ctx.org_id).await?;
     ensure_team_admin(&mut tx, &ctx, &team_id, Permission::TeamsWrite).await?;
     load(&mut tx, &ctx, &team_id, false).await?;
     let current: BTreeSet<String> = team_roles(&mut *tx, &team_id).await?.into_iter().collect();
+    let keys: BTreeSet<String> = match req.roles {
+        Some(roles) => roles.into_iter().collect(),
+        None => {
+            let mut keys = current.clone();
+            keys.extend(req.add.into_iter().flatten());
+            for key in req.remove.into_iter().flatten() {
+                keys.remove(&key);
+            }
+            keys
+        }
+    };
+    if keys.len() > MAX_TEAM_ROLES {
+        return Err(ApiError::validation(format!("a team can have at most {MAX_TEAM_ROLES} roles")).with_field("roles"));
+    }
     let mut changed = BTreeSet::new();
     for key in &keys {
         // Owners are members with that org role, so the last-owner rule can hold.

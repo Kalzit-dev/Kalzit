@@ -1,6 +1,7 @@
 //! Organizations, members, teams, roles, grants, server administration and self service through
 //! the real router (SQLite; PostgreSQL when `KALZIT_TEST_POSTGRES_URL` is set).
 
+use std::collections::BTreeSet;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -2054,6 +2055,64 @@ async fn check_people_search(t: &TestApp, owner: &Session, org: &str) {
     assert_eq!(found, ["Özlem Ak", "Özlem Can"]);
 }
 
+/// Two people editing a role and a team at once: each sends what they ticked, and the change of the
+/// other one stays, also when both arrive together.
+async fn check_roles_changed_by_two(t: &TestApp, owner: &Session, org: &str) {
+    let roles = format!("/api/orgs/{org}/roles");
+    let body = json!({ "name": "Zu zweit", "permissions": ["audit:read", "users:read"] });
+    let id = t.post(&roles, body, owner).await.body["id"].as_str().unwrap().to_string();
+    let role = format!("{roles}/{id}");
+    // The first takes one and gives one; the second still sees the role as it was created.
+    let first = json!({ "addPermissions": ["teams:read"], "removePermissions": ["audit:read"] });
+    let r = t.patch(&role, first, owner).await;
+    assert_eq!(r.body["permissions"], json!(["users:read", "teams:read"]), "{}", r.body);
+    let r = t.patch(&role, json!({ "addPermissions": ["roles:read"], "description": "Neu" }), owner).await;
+    let held: BTreeSet<&str> = r.body["permissions"].as_array().unwrap().iter().map(|p| p.as_str().unwrap()).collect();
+    assert_eq!(held, BTreeSet::from(["roles:read", "teams:read", "users:read"]), "{}", r.body);
+    assert_eq!(r.body["description"], "Neu");
+    let both = json!({ "permissions": [], "addPermissions": ["audit:read"] });
+    let r = t.patch(&role, both, owner).await;
+    assert_eq!((r.code(), r.field()), ("validation", "permissions"), "{}", r.body);
+    let r = t.patch(&role, json!({ "addPermissions": ["org:delete"] }), owner).await;
+    assert_eq!((r.code(), r.field()), ("validation", "permissions"), "{}", r.body);
+    let (a, b) = tokio::join!(
+        t.patch(&role, json!({ "addPermissions": ["audit:read"] }), owner),
+        t.patch(&role, json!({ "addPermissions": ["dashboards:read"] }), owner),
+    );
+    assert_eq!((a.status, b.status), (StatusCode::OK, StatusCode::OK), "{} {}", a.body, b.body);
+    let list = t.get(&roles, owner).await;
+    let stored = list.body["items"].as_array().unwrap().iter().find(|r| r["id"] == id.as_str()).unwrap();
+    assert_eq!(stored["permissions"].as_array().unwrap().len(), 5, "{stored}");
+
+    let team = t.post(&format!("/api/orgs/{org}/teams"), json!({ "name": "Zu zweit" }), owner).await;
+    let team = format!("/api/orgs/{org}/teams/{}/roles", team.body["id"].as_str().unwrap());
+    assert_eq!(t.put(&team, json!({ "roles": ["viewer"] }), owner).await.status, StatusCode::OK);
+    let r = t.put(&team, json!({ "add": ["editor"], "remove": ["viewer"] }), owner).await;
+    assert_eq!(r.body["roles"], json!(["editor"]), "{}", r.body);
+    let r = t.put(&team, json!({ "add": [id] }), owner).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let (a, b) = tokio::join!(
+        t.put(&team, json!({ "add": ["viewer"] }), owner),
+        t.put(&team, json!({ "remove": ["editor"] }), owner),
+    );
+    assert_eq!((a.status, b.status), (StatusCode::OK, StatusCode::OK), "{} {}", a.body, b.body);
+    let stored = t.get(team.strip_suffix("/roles").unwrap(), owner).await.body["roles"].clone();
+    let stored: BTreeSet<&str> = stored.as_array().unwrap().iter().map(|r| r.as_str().unwrap()).collect();
+    assert_eq!(stored, BTreeSet::from([id.as_str(), "viewer"]));
+    for body in [json!({}), json!({ "roles": [], "add": ["editor"] }), json!({ "add": ["owner"] })] {
+        let r = t.put(&team, body.clone(), owner).await;
+        assert_eq!((r.code(), r.field()), ("validation", "roles"), "{body}: {}", r.body);
+    }
+}
+
+#[tokio::test]
+async fn two_people_change_a_role_and_a_team_at_once() {
+    let t = test_app(None).await;
+    let (owner, org) = t.setup().await;
+    check_roles_changed_by_two(&t, &owner, &org).await;
+    t.finish().await;
+}
+
 #[tokio::test]
 async fn people_of_a_team_are_searched_by_unicode_rules() {
     let t = test_app(None).await;
@@ -2092,6 +2151,7 @@ async fn postgres_access_model() {
     let r = t.patch(&format!("/api/admin/users/{}", owner.user_id), json!({ "disabled": true }), &owner).await;
     assert_eq!(r.code(), "conflict");
     check_people_search(&t, &owner, &org).await;
+    check_roles_changed_by_two(&t, &owner, &org).await;
     check_disable_races_member_changes(&t, &owner).await;
     check_concurrent_owner_demotions(&t, &owner, &org).await;
     check_concurrent_admin_revocations(&t, &owner).await;

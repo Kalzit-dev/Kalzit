@@ -410,6 +410,7 @@ macro_rules! on_both_databases {
 on_both_databases! {
     the_built_in_profiles_exist_and_standard_is_set_on_its_profile,
     the_old_proxy_settings_need_the_same_check,
+    two_people_edit_a_profile_at_once,
     https_goes_through_connect_to_the_checked_address_with_the_profiles_ca,
     socks5_gets_the_address_and_names_only_when_the_proxy_resolves_them,
     a_pinned_https_proxy_resolving_names_goes_through_the_bridge,
@@ -449,6 +450,71 @@ async fn the_built_in_profiles_exist_and_standard_is_set_on_its_profile(db: Opti
     let standard = shown.body["profiles"].as_array().unwrap().iter().find(|p| p["id"] == "standard").unwrap().clone();
     assert_eq!(standard["proxyUrl"], format!("http://{proxy}"));
     assert_eq!(standard["usage"]["routes"].as_array().unwrap().len(), 7, "{standard}");
+    t.finish().await;
+}
+
+/// A save names the version it was made on: after someone else's it is refused with what is stored.
+/// Single organizations are added and taken without touching the others.
+async fn two_people_edit_a_profile_at_once(db: Option<String>) {
+    let t = test_app(db).await;
+    let id = t.profile(json!({ "name": "Labor", "mode": "direct" })).await;
+    let path = format!("/admin/network/profiles/{id}");
+    let stored = async |id: &str| {
+        let r = t.send(Method::GET, "/admin/network", None).await;
+        r.body["profiles"].as_array().unwrap().iter().find(|p| p["id"] == id).unwrap().clone()
+    };
+    let opened = stored(&id).await["version"].clone();
+    let save = |name: &str, description: &str, version: &Value| {
+        json!({ "name": name, "description": description, "mode": "direct", "version": version })
+    };
+    let r = t.send(Method::PUT, &path, Some(save("Labor", "Von Ada", &opened))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let newer = r.body["version"].clone();
+    assert_ne!(newer, opened);
+    let r = t.send(Method::PUT, &path, Some(save("Labor 2", "", &opened))).await;
+    assert_eq!(
+        (r.status, &r.body["error"]["code"]),
+        (StatusCode::CONFLICT, &json!("version_conflict")),
+        "{}",
+        r.body
+    );
+    assert_eq!((&r.body["current"]["description"], &r.body["current"]["version"]), (&json!("Von Ada"), &newer));
+    assert_eq!(stored(&id).await["description"], "Von Ada");
+    let r = t.send(Method::PUT, &path, Some(save("Labor 2", "Von Ada", &newer))).await;
+    assert_eq!((r.status, &r.body["name"]), (StatusCode::OK, &json!("Labor 2")), "{}", r.body);
+
+    // "Standard" keeps part of it in settings, which also change on their own.
+    let standard = stored("standard").await["version"].clone();
+    let body = json!({ "value": [".intern.example"], "version": 0 });
+    let r = t.send(Method::PATCH, "/admin/settings/network.no_proxy", Some(body)).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let body = json!({ "name": "Standard", "mode": "manual", "version": standard });
+    let r = t.send(Method::PUT, "/admin/network/profiles/standard", Some(body)).await;
+    assert_eq!(r.body["error"]["code"], "version_conflict", "{}", r.body);
+    assert_eq!(r.body["current"]["noProxy"], json!([".intern.example"]));
+
+    let release = format!("{path}/release");
+    let r = t.send(Method::PUT, &release, Some(json!({ "addOrgs": [t.org] }))).await;
+    assert_eq!(r.body["error"]["code"], "version_conflict", "nothing named yet: {}", r.body);
+    let me = t.send(Method::GET, "/me", None).await.body["id"].clone();
+    let second = t.send(Method::POST, "/admin/orgs", Some(json!({ "name": "Zweite", "ownerUserId": me }))).await;
+    let second = second.body["id"].as_str().unwrap().to_string();
+    let opened = stored(&id).await["version"].clone();
+    let body = json!({ "shared": "some", "orgs": [t.org], "version": opened });
+    let r = t.send(Method::PUT, &release, Some(body)).await;
+    assert_eq!((r.status, &r.body["orgs"]), (StatusCode::OK, &json!([t.org])), "{}", r.body);
+    let r = t.send(Method::PUT, &release, Some(json!({ "shared": "server", "version": opened }))).await;
+    assert_eq!(r.body["error"]["code"], "version_conflict", "{}", r.body);
+    let r = t.send(Method::PUT, &release, Some(json!({ "addOrgs": [second] }))).await;
+    assert_eq!(r.body["orgs"].as_array().unwrap().len(), 2, "{}", r.body);
+    let r = t.send(Method::PUT, &release, Some(json!({ "removeOrgs": [t.org] }))).await;
+    assert_eq!(r.body["orgs"], json!([second]), "{}", r.body);
+    let r = t.send(Method::PUT, &release, Some(json!({ "removeOrgs": [second] }))).await;
+    assert_eq!(r.reason(), "network.orgs_missing", "{}", r.body);
+    for body in [json!({}), json!({ "shared": "all", "addOrgs": [second] })] {
+        let r = t.send(Method::PUT, &release, Some(body)).await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+    }
     t.finish().await;
 }
 

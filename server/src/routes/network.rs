@@ -10,7 +10,7 @@
 //! after a restart, decides the same. Routes apply at once; the answer carries the previous
 //! profile, so the UI can undo.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -276,6 +276,11 @@ pub struct ProfileBody {
     #[serde(default = "default_timeout")]
     #[cfg_attr(test, ts(type = "number"))]
     pub connect_timeout_secs: u64,
+    /// The `version` of the stored profile the values were made on (an update): another one is
+    /// stored meanwhile, and the save is refused. Left out, the last save counts.
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub version: Option<String>,
 }
 
 /// A checked profile body.
@@ -733,6 +738,40 @@ fn locked(p: &Profile) -> ApiError {
         .param("by", p.locked_by.clone().unwrap_or_default())
 }
 
+/// The profiles as the database has them now when a change names the version it was made on: a
+/// cached state of this server may be older than what the caller read from another one.
+async fn snapshot_for(state: &AppState, version: Option<&str>) -> ApiResult<Arc<network::Snapshot>> {
+    if version.is_some() {
+        crate::settings::cache(state).invalidate(None);
+        network::changed(state);
+    }
+    network::snapshot(state).await
+}
+
+/// The refusal of a change made on an older state, with the profile as it is stored now.
+async fn changed_since(state: &AppState, id: &str) -> ApiError {
+    match view_of(state, id).await {
+        Ok(view) => ApiError::version_conflict(json!(view)),
+        Err(e) => e,
+    }
+}
+
+/// Locks a profile's row for the rest of the transaction (as `authz::lock_role`); answers who may
+/// pick it and when it changed last.
+async fn lock_profile(conn: &mut sqlx::AnyConnection, id: &str) -> ApiResult<(Shared, i64)> {
+    sqlx::query("UPDATE network_profiles SET name = name WHERE id = $1").bind(id).execute(&mut *conn).await?;
+    let row: Option<(String, i64)> = sqlx::query_as("SELECT shared, updated_at FROM network_profiles WHERE id = $1")
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    match row {
+        Some((shared, updated_at)) => Ok((Shared::parse(&shared).unwrap_or(Shared::Server), updated_at)),
+        // Served even without its row (`network::snapshot`).
+        None if id == STANDARD => Ok((Shared::Server, 0)),
+        None => Err(ApiError::not_found()),
+    }
+}
+
 async fn view_of(state: &AppState, id: &str) -> ApiResult<ProfileView> {
     network::changed(state);
     let snap = network::snapshot(state).await?;
@@ -800,7 +839,7 @@ async fn update(
     Path(id): Path<String>,
     JsonBody(body): JsonBody<ProfileBody>,
 ) -> ApiResult<Json<ProfileView>> {
-    let snap = network::snapshot(&state).await?;
+    let snap = snapshot_for(&state, body.version.as_deref()).await?;
     let before = profile_of(&snap, &id)?.clone();
     if id == DIRECT {
         return Err(ApiError::new(StatusCode::CONFLICT, "conflict", "the profile direct is built in")
@@ -808,6 +847,9 @@ async fn update(
     }
     if before.locked || before.origin == Origin::File {
         return Err(locked(&before));
+    }
+    if body.version.as_ref().is_some_and(|version| *version != before.version) {
+        return Err(changed_since(&state, &id).await);
     }
     let standard = id == STANDARD;
     let c = check(&state, &body, standard).await?;
@@ -817,7 +859,6 @@ async fn update(
     if connection_changed(&c, &before) {
         verify_on_save(&state, &c, Some(&id)).await?;
     }
-    let now = state.clock.now_ms().max(before.updated_at + 1);
     // "Standard" keeps the settings of the proxy of earlier versions.
     let mut settings = Vec::new();
     if standard {
@@ -834,6 +875,13 @@ async fn update(
         }
     }
     let mut tx = crate::db::begin(&state.db).await?;
+    let (_, updated_at) = lock_profile(&mut tx, &id).await?;
+    // Saved by someone else while the proxy was checked.
+    if body.version.is_some() && updated_at != before.updated_at {
+        drop(tx);
+        return Err(changed_since(&state, &id).await);
+    }
+    let now = state.clock.now_ms().max(updated_at + 1);
     sqlx::query(
         "UPDATE network_profiles SET name = $1, description = $2, mode = $3, proxy_url = $4, resolve_by_proxy = $5, \
          no_proxy = $6, username = $7, ca_pem = $8, proxy_pin_sha256 = $9, connect_timeout_secs = $10, \
@@ -854,9 +902,11 @@ async fn update(
     .execute(&mut *tx)
     .await?;
     for (key, value, version) in &settings {
-        crate::settings::store(&mut tx, None, key, value, *version, &user.id, now)
-            .await?
-            .ok_or_else(|| ApiError::new(StatusCode::CONFLICT, "conflict", "the profile changed meanwhile"))?;
+        if crate::settings::store(&mut tx, None, key, value, *version, &user.id, now).await?.is_none() {
+            drop(tx);
+            crate::settings::cache(&state).invalidate(None);
+            return Err(changed_since(&state, &id).await);
+        }
     }
     match (&c.password, c.clear_password) {
         (Some(p), _) => {
@@ -920,10 +970,25 @@ async fn delete(
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, ts(rename = "NetworkReleaseBody"))]
 pub struct ReleaseBody {
-    shared: Shared,
+    /// Who may pick the profile; left out, only `addOrgs` and `removeOrgs` change.
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    shared: Option<Shared>,
+    /// With `shared: some`, all of them.
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     orgs: Option<Vec<String>>,
+    /// Organizations that come to the named ones, and those that go; the others stay.
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    add_orgs: Option<Vec<String>>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    remove_orgs: Option<Vec<String>>,
+    /// As in a save of the profile.
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    version: Option<String>,
 }
 
 async fn release(
@@ -933,7 +998,7 @@ async fn release(
     Path(id): Path<String>,
     JsonBody(body): JsonBody<ReleaseBody>,
 ) -> ApiResult<Json<ProfileView>> {
-    let snap = network::snapshot(&state).await?;
+    let snap = snapshot_for(&state, body.version.as_deref()).await?;
     let p = profile_of(&snap, &id)?.clone();
     if id == DIRECT {
         return Err(ApiError::new(StatusCode::CONFLICT, "conflict", "the profile direct is open to everyone")
@@ -942,22 +1007,44 @@ async fn release(
     if p.locked || p.origin == Origin::File {
         return Err(locked(&p));
     }
-    let mut orgs: Vec<String> = body.orgs.unwrap_or_default();
-    orgs.sort();
-    orgs.dedup();
-    if body.shared != Shared::Some {
-        orgs.clear();
-    } else if orgs.is_empty() {
-        return Err(invalid("orgs", "network.orgs_missing", "name the organizations"));
+    let differs = body.add_orgs.is_some() || body.remove_orgs.is_some();
+    if body.shared.is_some() == differs || (differs && body.orgs.is_some()) {
+        return Err(ApiError::validation("send shared with orgs, or addOrgs and removeOrgs").with_field("shared"));
+    }
+    if body.version.as_ref().is_some_and(|version| *version != p.version) {
+        return Err(changed_since(&state, &id).await);
     }
     let known: Vec<(String,)> = sqlx::query_as("SELECT id FROM orgs").fetch_all(&state.db).await?;
+    let mut tx = crate::db::begin(&state.db).await?;
+    let (stored_shared, updated_at) = lock_profile(&mut tx, &id).await?;
+    let stored: Vec<(String,)> =
+        sqlx::query_as("SELECT org_id FROM network_profile_orgs WHERE profile_id = $1 ORDER BY org_id")
+            .bind(&id)
+            .fetch_all(&mut *tx)
+            .await?;
+    let stored: BTreeSet<String> = stored.into_iter().map(|(org,)| org).collect();
+    // Saved by someone else meanwhile, or no named organizations any more to add to or take from.
+    if (body.version.is_some() && updated_at != p.updated_at) || (differs && stored_shared != Shared::Some) {
+        drop(tx);
+        return Err(changed_since(&state, &id).await);
+    }
+    let shared = body.shared.unwrap_or(Shared::Some);
+    let mut orgs: BTreeSet<String> = if differs { stored.clone() } else { BTreeSet::new() };
+    if shared == Shared::Some {
+        orgs.extend(body.orgs.into_iter().chain(body.add_orgs).flatten());
+        for org in body.remove_orgs.into_iter().flatten() {
+            orgs.remove(&org);
+        }
+        if orgs.is_empty() {
+            return Err(invalid("orgs", "network.orgs_missing", "name the organizations"));
+        }
+    }
     if let Some(unknown) = orgs.iter().find(|o| !known.iter().any(|(k,)| k == *o)) {
         return Err(invalid("orgs", "network.org_unknown", format!("{unknown} is not an organization")));
     }
-    let now = state.clock.now_ms().max(p.updated_at + 1);
-    let mut tx = crate::db::begin(&state.db).await?;
+    let now = state.clock.now_ms().max(updated_at + 1);
     sqlx::query("UPDATE network_profiles SET shared = $1, updated_at = $2 WHERE id = $3")
-        .bind(body.shared.as_str())
+        .bind(shared.as_str())
         .bind(now)
         .bind(&id)
         .execute(&mut *tx)
@@ -970,7 +1057,8 @@ async fn release(
             .execute(&mut *tx)
             .await?;
     }
-    let summary = json!({ "profileId": id, "shared": body.shared, "orgs": orgs, "before": { "shared": p.shared, "orgs": p.orgs } });
+    let summary = json!({ "profileId": id, "shared": shared, "orgs": orgs,
+                          "before": { "shared": stored_shared, "orgs": stored } });
     audit(&mut tx, &user, &info, "network.profile.released", &id, summary, now).await?;
     crate::db::commit(tx).await?;
     Ok(Json(view_of(&state, &id).await?))

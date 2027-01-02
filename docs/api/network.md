@@ -100,8 +100,8 @@ All routes below need a server administrator.
 `description`, `mode`, `proxyUrl`, `resolveByProxy`, `noProxy`, `username`, `hasPassword` (a
 password is stored for the current address), `passwordStale` (one is stored for another address
 and is not sent), `caPem`, `proxyPinSha256`, `connectTimeoutSecs`, `shared` (`server`, `all`,
-`some`), `orgs`, `origin` (`builtin`, `stored`, `file`), `locked`, `lockedBy`, `error`, `host`,
-and `usage` (`routes`, `datasources`, `contactPoints`). Each route: `route`, `profile`, `origin`
+`some`), `orgs`, `origin` (`builtin`, `stored`, `file`), `locked`, `lockedBy`, `error`, `version`
+(a text that names the stored state, see the save below), `host`, and `usage` (`routes`, `datasources`, `contactPoints`). Each route: `route`, `profile`, `origin`
 (`stored`, `file`, `env`, `default`), `locked`, `lockedBy`. `system` is what the environment of
 this server names for the mode `system` (`proxyUrl`, `noProxy`, `from`, `error`), or `null`.
 
@@ -121,7 +121,10 @@ check. Nothing of a test is remembered: a save runs the same steps itself (below
 
 Body: `name`, `description`, `mode`, `proxyUrl`, `resolveByProxy`, `noProxy`, `username`,
 `password` (left out: the stored one stays), `clearPassword`, `caPem`, `proxyPinSha256`,
-`connectTimeoutSecs`. The server runs the proxy steps of the test (`connect`, `tls`,
+`connectTimeoutSecs`. An update also takes `version`, the one of the profile the values were made
+on: when another one is stored by now, it is refused with `409 version_conflict` and the stored
+profile as `current`, so two people editing at once do not undo each other's changes. Without
+`version` the last save counts. The server runs the proxy steps of the test (`connect`, `tls`,
 `sign-in`) itself on every create, and on an update that changes the address, name resolution,
 sign-in, certificates, pin, timeout or mode; nothing of an earlier test is remembered, so it
 holds in a cluster and after a restart. Name, description and exceptions save without it. A
@@ -142,8 +145,10 @@ user by organization and name, so the dialog can link to each to switch it. Audi
 
 ### `PUT /admin/network/profiles/{id}/release`
 
-`{ shared: "server" | "all" | "some", orgs? }`: who may pick the profile besides Kalzit's
-services. Data sources and contact points of an organization that loses a profile stop
+`{ shared: "server" | "all" | "some", orgs?, version? }`: who may pick the profile besides Kalzit's
+services; `version` as in a save. `{ addOrgs?, removeOrgs? }` instead adds and takes single
+organizations of a profile that is `some`, and the others stay as they are stored; for a profile
+that is no longer `some` it is refused with `409 version_conflict`. Data sources and contact points of an organization that loses a profile stop
 connecting until they pick another; they never go out another way. Audited as
 `network.profile.released`.
 
