@@ -146,7 +146,8 @@ test("a copied link opens with the time range on screen (DATA-4)", async ({ page
   await expect(range("dashboards.time.last7d")).toBeVisible();
 });
 
-test("an analysis opens as it is stored now (DATA-5)", async ({ page }) => {
+test("an analysis opens as it is stored now (DATA-5)", async ({ page, glitches }) => {
+  glitches.allow("duplicate-request", /\/opens/, "the test opens the same analysis twice");
   const owner = await Api.owner();
   const { id } = await source(owner, "Stored now");
   const title = unique("Stored now");
