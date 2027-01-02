@@ -411,8 +411,8 @@ Network and power topology: 88 nodes, colored by label.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/gallery/ask-answer-light.webp"><img src="docs/screenshots/gallery/ask-answer-dark.webp" alt="Ask: a question about the hottest racks, the answer in words, its result as a table and one line on how it came about; on the right the source of the answer"></picture>
 
-Ask: a question in plain words, every step the assistant took with its query and result, then
-the answer.
+Ask: a question in plain words, the answer, the result it rests on, and one line that opens every
+step with its query.
 
 | | |
 |---|---|
