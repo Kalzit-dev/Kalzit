@@ -406,7 +406,7 @@ test("ADMIN-21 a role being created is not lost on Back without a question", asy
   await page.goBack();
   const question = page.getByRole("dialog").or(page.getByRole("alertdialog"));
   await expect(question, "it asks first").toBeVisible();
-  await question.getByRole("button", { name: t("common.cancel"), exact: true }).click();
+  await question.getByRole("button", { name: t("common.dialog.cancel"), exact: true }).click();
   await expect(page).toHaveURL(/roles\/new/);
   await expect(name, "the role is still there").toHaveValue("A role with many ticks");
   for (let index = 0; index < 5; index++) await expect(boxes.nth(index)).toBeChecked();
