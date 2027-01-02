@@ -21,12 +21,15 @@ function Editor({ kept }: { kept: boolean }) {
   return leave.dialog;
 }
 
+<<<<<<< HEAD
 /** A page with nothing to ask about that still holds something to keep. */
 function Holder({ kept }: { kept: () => boolean }) {
   const leave = useLeaveGuard(false, "Lost.", undefined, undefined, undefined, kept, true, true);
   return leave.dialog;
 }
 
+=======
+>>>>>>> origin/fix/bughunt-shell
 /** A page with unsaved changes and a dialog open on it. */
 function Dirty() {
   const [open, setOpen] = useState(true);
@@ -98,6 +101,7 @@ describe("the leave guard", () => {
       expect(await screen.findByText("Sign in")).toBeTruthy();
     }
   });
+<<<<<<< HEAD
 
   it.each([
     { to: "/login?expired=true", calls: 1 },
@@ -122,4 +126,6 @@ describe("the leave guard", () => {
     expect(await screen.findByText("Sign in")).toBeTruthy();
     expect(kept).toHaveBeenCalledTimes(given.calls);
   });
+=======
+>>>>>>> origin/fix/bughunt-shell
 });

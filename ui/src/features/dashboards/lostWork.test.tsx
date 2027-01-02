@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dismissToast } from "../../lib/toasts";
 import { installFakeServer, TEST_PASSWORD, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
@@ -136,6 +136,118 @@ describe("a session that ends while editing (DASH-14, SHELL-6)", () => {
     await signIn(user);
     expect(await screen.findByRole("article", { name: "Stock" })).toBeTruthy();
     expect(readDraft(OWNER, "d-main")).toBeNull();
+  });
+
+  it("asks when the browser cannot keep the latest change", async () => {
+    const { server } = setup();
+    const { user, location } = await openEditing();
+    await deleteStock(user);
+    // An earlier state of the work is kept; the latest finds no room.
+    expect(readDraft(OWNER, "d-main")).not.toBeNull();
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    server.state.signedIn = false;
+    await submitSave(user);
+    expect(await screen.findByRole("dialog", { name: "Leave without saving?" })).toBeTruthy();
+    expect(location().pathname).toBe("/dashboards/d-main");
+    full.mockRestore();
+  });
+});
+
+describe("another tab of the browser signs out or in while this one is editing", () => {
+  const original = window.location;
+  const reload = vi.fn();
+
+  beforeEach(() => {
+    reload.mockReset();
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...original, origin: original.origin, reload },
+    });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window, "location", { configurable: true, value: original });
+  });
+
+  const keptKeys = () =>
+    Object.keys(window.sessionStorage).filter((key) => key.startsWith("kalzit.draft."));
+
+  /** What signing out in another tab leaves in the storage the tabs share. */
+  function signedOutThere() {
+    const key = `kalzit.signedOut.${TEST_USER.id}`;
+    window.localStorage.setItem(key, "1");
+    return new StorageEvent("storage", { key, newValue: "1" });
+  }
+
+  it("gives way to the sign-in page at once and keeps nothing (1086-1)", async () => {
+    const { server } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    expect(keptKeys()).toHaveLength(1);
+    server.state.signedIn = false;
+    window.dispatchEvent(signedOutThere());
+    expect(await screen.findByText("You have signed out.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(keptKeys()).toEqual([]);
+  });
+
+  it("does so when it wakes up, before it keeps anything", async () => {
+    const { server } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    server.state.signedIn = false;
+    signedOutThere();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(keptKeys()).toEqual([]);
+    window.dispatchEvent(new Event("focus"));
+    expect(await screen.findByText("You have signed out.")).toBeTruthy();
+  });
+
+  /** Goes on to the data sources; the unsaved change is given up when asked. */
+  async function goOn(user: Rendered["user"]) {
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    await user.click(within(nav).getByRole("link", { name: "Data sources" }));
+    const leave = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    await user.click(within(leave).getByRole("button", { name: "Leave" }));
+  }
+
+  it("loads anew when another account has signed in, and keeps nothing for it", async () => {
+    const { server } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    server.state.user = { ...server.state.user, id: "u2", name: "Someone else" };
+    await goOn(user);
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    // What the page still writes while it goes.
+    window.dispatchEvent(new Event("pagehide"));
+    expect(keptKeys()).toEqual([]);
+    expect(screen.queryByRole("heading", { level: 1, name: "Data sources" })).toBeNull();
+  });
+
+  it("loads anew when only the organization changed", async () => {
+    const { server } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    server.state.user = {
+      ...server.state.user,
+      orgs: [{ id: "o2", name: "Other", role: "editor" }],
+    };
+    await goOn(user);
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    window.dispatchEvent(new Event("pagehide"));
+    expect(keptKeys().filter((key) => key.includes(".o2."))).toEqual([]);
+    expect(screen.queryByRole("heading", { level: 1, name: "Data sources" })).toBeNull();
+  });
+
+  it("stays as it is while the same person is signed in", async () => {
+    setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    await goOn(user);
+    expect(await screen.findByRole("heading", { level: 1, name: "Data sources" })).toBeTruthy();
+    expect(reload).not.toHaveBeenCalled();
   });
 });
 

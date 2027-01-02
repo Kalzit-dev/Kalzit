@@ -107,6 +107,16 @@ describe("the organization of a tab (SHELL-24, SHELL-10)", () => {
     expect(currentOrgOf(TWO_ORGS)?.id).toBe("o2");
   });
 
+  it("is where a link opened in a new tab starts: the tab in use names it (1086-3)", async () => {
+    installFakeServer({ signedIn: true, user: TWO_ORGS });
+    renderApp("/dashboards");
+    await screen.findByRole("heading", { level: 1, name: "Dashboards" });
+    window.localStorage.setItem(key, "o2");
+    window.dispatchEvent(new Event("focus"));
+    window.sessionStorage.clear();
+    expect(currentOrgOf(TWO_ORGS)?.id).toBe("o1");
+  });
+
   it("changes in the tab that switches, also when the browser stores nothing for good", () => {
     const assign = stubAssign();
     expect(currentOrgOf(TWO_ORGS)?.id).toBe("o1");

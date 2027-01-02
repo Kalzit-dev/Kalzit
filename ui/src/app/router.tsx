@@ -46,6 +46,7 @@ import {
 } from "./baseRoutes";
 import { grafanaAddressRoutes } from "./grafanaAddresses";
 import { primeOnNavigation } from "./primePage";
+import { watchTab } from "./tabSession";
 
 export { type LoginSearch, parseLoginSearch, type RouterContext } from "./baseRoutes";
 
@@ -121,6 +122,7 @@ export function createAppRouter(queryClient: QueryClient, history?: RouterHistor
   // Another page may put the same charts into other scroll boxes: tooltips look up again what
   // clips them (lib/tooltipPlace.ts caches it between pointer moves).
   router.subscribe("onResolved", forgetClippingAncestors);
+  watchTab(queryClient, router, appRoute.id);
   primeOnNavigation(router, queryClient);
   return router;
 }

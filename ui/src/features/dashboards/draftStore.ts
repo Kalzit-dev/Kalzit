@@ -71,10 +71,13 @@ function isModel(value: unknown): value is DashboardModel {
   );
 }
 
-/** Keeps `draft` for the dashboard, or forgets it with `null`. */
-export function writeDraft(owner: DraftOwner, dashboardId: string, draft: KeptDraft | null): void {
-  if (!writeKept(owner, "dashboard", dashboardId, draft) && draft !== null) {
-    // No room for both: the draft matters more than what it was made on.
-    writeKept(owner, "dashboard", dashboardId, { ...draft, base: undefined });
-  }
+/** Keeps `draft` for the dashboard, or forgets it with `null`. False when it could not be kept. */
+export function writeDraft(
+  owner: DraftOwner,
+  dashboardId: string,
+  draft: KeptDraft | null,
+): boolean {
+  // No room for both: the draft matters more than what it was made on.
+  const leaner = draft === null ? undefined : { ...draft, base: undefined };
+  return writeKept(owner, "dashboard", dashboardId, draft, leaner);
 }
