@@ -39,6 +39,7 @@ All under `/api/orgs/{orgId}`.
 | Method and path | Who | Answer |
 |---|---|---|
 | `GET /start` | member | `200 StartPage`: the own views, or the default, and the kinds of blocks the person may use |
+| `GET /start/attention?kinds=` | member | `200 Attention`, see "Needs attention". `kinds` names some of them, separated by commas; an unknown one is `422`, field `kinds` |
 | `POST /start/views` `{name, from, viewId?, doc?}` | member | `201 StartView`, after the other views. `from` is `empty`, `default` (the default in effect) or `view` (the own view `viewId`; any other id is `422`, field `viewId`). `doc` is what the person already changed in it; without it the view is a copy. At most 8 views (`422`) |
 | `GET /start/views/{viewId}` | its person, else `404` | `200 StartView` |
 | `PUT /start/views/{viewId}` `{version, name, doc}` | its person, else `404` | `200 StartView`. `409 version_conflict` with `current` when `version` is not the stored one (another device saved in between) |
@@ -146,6 +147,30 @@ The values in brackets start with the default. A block with rights per part is t
 part is. A `title` has up to 200 characters. `vars` fixes variables of the dashboard and follows the
 rules of a query's variables (docs/api/datasources.md, "Variables"). The `kinds` a view names may
 include one the person has no right to: the block's data leaves it out.
+
+## Needs attention
+
+The rows of the block `attention`. Nothing is evaluated, tested or sent for it: it reads what is
+stored. A kind without its right is left out, and so is one the request does not name.
+
+```ts
+interface Attention {
+  rows: { kind: string; id: string; name: string | null; reason: string; at: number | null }[];
+  more: boolean;                  // some kind has more than the 50 rows that are answered
+}
+```
+
+| `kind`, in this order | Right | Rows | `reason` | `at` |
+|---|---|---|---|---|
+| `rules` | `alerts:read` | rules that are not paused, once, in their most severe state | `firing`, `error`, `noData` | since |
+| `sources` | `datasources:read` on the source | the last connection test failed | `unreachable` | since |
+| `reports` | `reports:read`, and the read right on the dashboard | the person's own, not paused | `suspended`, `failed` (the last finished run) | since |
+| `shares` | `dashboards:share` | the person's own public links of dashboards, of the 20 that end first | `suspended`, `ending` (within 7 days) | until; `null` when suspended |
+| `silences` | `alerts:read` | silences in effect | `ending` (within 2 hours) | until |
+
+`name` is the name of the rule, source or report, the title of the linked dashboard (`null` when the
+person may not read it any more), or the comment of the silence. No row has labels, values or error
+texts. The kind `server` has no rows yet.
 
 ## Kalzit's default
 

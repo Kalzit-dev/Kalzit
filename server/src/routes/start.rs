@@ -18,9 +18,11 @@ use super::table::{RouteDef, route};
 use crate::app::AppState;
 use crate::authz::{Access, AccessIndex, OrgCtx};
 use crate::error::{ApiError, ApiResult};
-use crate::extract::JsonBody;
+use crate::extract::{JsonBody, QueryParams};
+use crate::start::attention::{self, Attention};
 use crate::start::blocks::{BlockKind, Person, READS};
 use crate::start::document::{self, StartDocument, StoredView};
+use crate::start::settings::AttentionPart;
 use crate::start::targets::Targets;
 
 /// Views per person and organization.
@@ -39,6 +41,7 @@ pub fn routes() -> Vec<RouteDef> {
         route(Method::PUT, "/orgs/{orgId}/start/views/{viewId}", OrgMember, save).people_only().body_limit(BODY_LIMIT),
         route(Method::DELETE, "/orgs/{orgId}/start/views/{viewId}", OrgMember, delete).people_only(),
         route(Method::POST, "/orgs/{orgId}/start/views/{viewId}/reset", OrgMember, reset).people_only(),
+        route(Method::GET, "/orgs/{orgId}/start/attention", OrgMember, get_attention).people_only(),
         // Not below `/start/views`, where it would look like a view.
         route(Method::PUT, "/orgs/{orgId}/start/order", OrgMember, order).people_only(),
     ]
@@ -336,6 +339,35 @@ async fn page(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx) -> ApiResult<StartPa
 async fn get_start(State(state): State<AppState>, Extension(ctx): Extension<OrgCtx>) -> ApiResult<Json<StartPage>> {
     let mut conn = state.db.acquire().await?;
     Ok(Json(page(&mut conn, &ctx).await?))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AttentionQuery {
+    /// Comma separated, as the block's setting names them; every kind without.
+    kinds: Option<String>,
+}
+
+async fn get_attention(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<OrgCtx>,
+    QueryParams(q): QueryParams<AttentionQuery>,
+) -> ApiResult<Json<Attention>> {
+    let kinds: Option<Vec<AttentionPart>> = match &q.kinds {
+        None => None,
+        Some(kinds) => Some(
+            kinds
+                .split(',')
+                .map(|kind| serde_json::from_value(Value::from(kind)))
+                .collect::<Result<_, _>>()
+                .map_err(|_| ApiError::validation("kinds names a kind that is not known").with_field("kinds"))?,
+        ),
+    };
+    let person = {
+        let mut conn = state.db.acquire().await?;
+        person(&mut conn, &ctx).await?
+    };
+    Ok(Json(attention::load(&state, &person, kinds.as_deref()).await?))
 }
 
 async fn get_one(

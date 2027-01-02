@@ -1866,6 +1866,29 @@ export type LearnSettings = { parts?: Array<LearnPart>, };
 
 export type FirstStepsSettings = Record<symbol, never>;
 
+export type AttentionReason = "firing" | "error" | "noData" | "unreachable" | "failed" | "suspended" | "ending";
+
+export type AttentionRow = { kind: AttentionPart, id: string, 
+/**
+ * Of the rule, source or report, the title of the linked dashboard, or the comment of the
+ * silence; `null` for a dashboard the person may not read any more.
+ */
+name: string | null, reason: AttentionReason, 
+/**
+ * Since when, for something that ends soon until when; `null` when that is not known.
+ */
+at: number | null, };
+
+export type Attention = { 
+/**
+ * By kind: rules, sources, reports, links, silences.
+ */
+rows: Array<AttentionRow>, 
+/**
+ * Some kind has more rows than are answered.
+ */
+more: boolean, };
+
 export type StartOrigin = "own" | "team" | "org" | "builtin";
 
 export type StartView = { 
