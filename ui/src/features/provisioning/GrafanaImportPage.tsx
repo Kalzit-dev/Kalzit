@@ -122,7 +122,15 @@ export function GrafanaImportPage() {
   const [detail, setDetail] = useState<Record<string, string> | null>(null);
   const [name, setName] = useState("");
   const [folder, setFolder] = useState<string | null>(search.folder ?? null);
-  const [mapping, setMapping] = useState<Record<string, string>>({});
+  // What the person chose; everything else follows the proposal, also once the list of data
+  // sources arrives after the file was read.
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const mapping: Record<string, string> = {
+    ...Object.fromEntries(
+      (read?.sources ?? []).map((source) => [source.key, suggestSource(source, available).id]),
+    ),
+    ...chosen,
+  };
   // The constants an export for another instance asks for, as Grafana asks on its import (GI-26).
   const [constants, setConstants] = useState<Record<string, string>>({});
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -166,11 +174,7 @@ export function GrafanaImportPage() {
       );
       if (same !== undefined) setFolder(same.id);
     }
-    setMapping(
-      Object.fromEntries(
-        result.sources.map((source) => [source.key, suggestSource(source, available).id]),
-      ),
-    );
+    setChosen({});
     setReport(null);
     setPrevious(null);
   }
@@ -234,6 +238,13 @@ export function GrafanaImportPage() {
       });
     },
   });
+
+  /** A step back; what failed is asked again the next time, not shown again. */
+  function back(to: Step) {
+    preview.reset();
+    create.reset();
+    setStep(to);
+  }
 
   const canWriteTop = permissions.has("dashboards:write");
   const folderName =
@@ -353,7 +364,13 @@ export function GrafanaImportPage() {
                 className="prov-json"
                 spellCheck={false}
                 value={pasted}
-                onChange={(event) => setPasted(event.currentTarget.value)}
+                onChange={(event) => {
+                  setPasted(event.currentTarget.value);
+                  // What was read is no longer what stands here.
+                  setRead(null);
+                  setFile(null);
+                  setProblem(null);
+                }}
               />
               <div>
                 <Button disabled={pasted.trim() === ""} onClick={() => take(pasted, null)}>
@@ -503,7 +520,7 @@ export function GrafanaImportPage() {
                             value={chosen}
                             aria-label={t("provisioning.import.sourceFor", { name: label })}
                             onChange={(id) =>
-                              setMapping((current) => ({ ...current, [source.key]: id }))
+                              setChosen((current) => ({ ...current, [source.key]: id }))
                             }
                           >
                             <option value="">{t("provisioning.import.leaveOut")}</option>
@@ -552,7 +569,7 @@ export function GrafanaImportPage() {
             </Notice>
           ) : null}
           <div className="prov-card__actions">
-            <Button onClick={() => setStep("file")}>{t("provisioning.import.back")}</Button>
+            <Button onClick={() => back("file")}>{t("provisioning.import.back")}</Button>
             <span className="prov-card__summary">
               {t("provisioning.import.mapped", { mapped, total: read.sources.length, left })}
             </span>
@@ -571,9 +588,14 @@ export function GrafanaImportPage() {
           <p className="prov-card__lead">{t("provisioning.import.reportLeadBefore")}</p>
           {report === null ? (
             preview.isError ? (
-              <Notice tone="danger" icon={null} role="alert">
-                {failure(preview.error)}
-              </Notice>
+              <>
+                <Notice tone="danger" icon={null} role="alert">
+                  {failure(preview.error)}
+                </Notice>
+                <div>
+                  <Button onClick={() => preview.mutate()}>{t("common.retry")}</Button>
+                </div>
+              </>
             ) : (
               <ReportLoader run={() => preview.mutate()} pending={preview.isPending} />
             )
@@ -616,7 +638,7 @@ export function GrafanaImportPage() {
             </Notice>
           ) : null}
           <div className="prov-card__actions">
-            <Button onClick={() => setStep(read.sources.length > 0 ? "sources" : "file")}>
+            <Button onClick={() => back(read.sources.length > 0 ? "sources" : "file")}>
               {t("provisioning.import.back")}
             </Button>
             {report === null ? null : (

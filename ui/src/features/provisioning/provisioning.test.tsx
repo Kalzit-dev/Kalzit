@@ -721,6 +721,95 @@ describe("the Grafana import", () => {
     await user.click(await screen.findByRole("button", { name: "See what changes" }));
   }
 
+  /** A dashboard without data sources: its report follows the file at once. */
+  const noSources = (title: string) =>
+    JSON.stringify({
+      title,
+      schemaVersion: 39,
+      panels: [{ id: 1, type: "text", title: "Note", gridPos: { x: 0, y: 0, w: 12, h: 6 } }],
+    });
+
+  async function paste(user: Awaited<ReturnType<typeof openAdmin>>["user"], text: string) {
+    const json = screen.getByRole("textbox", { name: "JSON text" });
+    await user.clear(json);
+    await user.click(json);
+    await user.paste(text);
+  }
+
+  it("waits for the text to be read again once it was changed", async () => {
+    const { user } = await openAdmin("/dashboards/import/grafana", { permissions: ADMIN });
+    await user.click(await screen.findByRole("radio", { name: "Paste JSON" }));
+    await paste(user, noSources("Eins"));
+    await user.click(screen.getByRole("button", { name: "Read JSON" }));
+    const next = screen.getByRole("button", { name: "Next" });
+    expect(next).toHaveProperty("disabled", false);
+    await paste(user, noSources("Zwei"));
+    expect(next).toHaveProperty("disabled", true);
+    expect(screen.queryByText("Grafana dashboard “Eins”")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Read JSON" }));
+    await user.click(next);
+    expect(await screen.findByRole("heading", { name: "What becomes of “Zwei”" })).toBeTruthy();
+  });
+
+  it("asks for the report again after a failure, with Back and with Try again", async () => {
+    const { user, server } = await openAdmin("/dashboards/import/grafana", { permissions: ADMIN });
+    await user.click(await screen.findByRole("radio", { name: "Paste JSON" }));
+    await paste(user, noSources("Eins"));
+    await user.click(screen.getByRole("button", { name: "Read JSON" }));
+    const fail = () =>
+      server.failNext("/api/orgs/o1/dashboards/import/grafana", 503, "busy", "POST");
+    fail();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("alert");
+    fail();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Import" })).toHaveProperty("disabled", false),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("proposes the data sources although their list arrives after the file was read", async () => {
+    const { user, server } = await openAdmin("/dashboards/import/grafana", {
+      permissions: ADMIN,
+      setupServer: (fake) => {
+        release = fake.holdNext("/api/orgs/o1/datasources");
+      },
+    });
+    await user.click(await screen.findByRole("radio", { name: "Paste JSON" }));
+    const own = server.areas.datasources.datasources.find((d) => d.kind === "prometheus");
+    await paste(
+      user,
+      JSON.stringify({
+        title: "Spät",
+        schemaVersion: 39,
+        panels: [
+          {
+            id: 1,
+            type: "stat",
+            title: "Oben",
+            datasource: { type: "prometheus", uid: own?.name ?? "" },
+            gridPos: { x: 0, y: 0, w: 12, h: 6 },
+            targets: [{ refId: "A", expr: "up" }],
+          },
+        ],
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Read JSON" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "Map the data sources" });
+    release();
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: /^Kalzit data source for/ })).toHaveProperty(
+        "value",
+        own?.id,
+      ),
+    );
+  });
+  let release: () => void = () => undefined;
+
   it("reads a chosen file and says at the drop target why it cannot", async () => {
     const { user } = await openAdmin("/dashboards/import/grafana", { permissions: ADMIN });
     const drop = await screen.findByLabelText(/^Drag a JSON file here/);
