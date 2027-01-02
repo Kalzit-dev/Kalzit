@@ -34,7 +34,7 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   tooltip (`useEllipsisTitle`, in every select) observed its element anew with each new text; it
   now keeps observing it.
   `ui/e2e/size-reports.spec.ts` covers it. The commit inside the callback, the two workarounds and
-  a control that really changes its size in that commit stay for 0.9.2: sizes rendered in the next
+  a control that really changes its size in that commit stayed after 0.9.0: sizes rendered in the next
   frame draw a chart one frame after its panel, which has to be weighed first.
   In 0.9.2 two more parts are fixed. The panel editor's column, as high as its content on a phone,
   rendered inside the report of its own height; that render put the query editor in place of its
