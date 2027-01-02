@@ -153,32 +153,57 @@ test("typing on a closed long select searches for the whole word", async ({ page
   await expect(page.getByRole("option")).toHaveCount(1);
 });
 
-/** The topmost thing in the middle of the box is the box itself. */
-const isFree = (box: Locator) =>
-  box.evaluate((element) => {
-    const { x, y, width, height } = element.getBoundingClientRect();
-    return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
-  });
+/** What the notification covers of the box, in pixels of height; the two are measured at once. */
+const covered = async (toast: Locator, box: Locator) =>
+  toast.evaluate(
+    (element, other) => {
+      const a = element.getBoundingClientRect();
+      const b = (other as Element).getBoundingClientRect();
+      const wide = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      return wide <= 0 ? 0 : Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    },
+    await box.elementHandle(),
+  );
 
-for (const width of [1280, 390]) {
-  test(`a notification leaves Save free at ${width} px`, async ({ page, world }) => {
+for (const width of [1280, 820, 390]) {
+  test(`a rule is saved twice in a row with the pointer at ${width} px`, async ({ page, world }) => {
     const id = await rule(world.sourceId, unique("Kit Regel"));
     await page.setViewportSize({ width, height: 800 });
     await signInPerson(page, "admin");
-    await page.goto(`/alerting/rules/${id}/edit`);
+    await page.goto(`/alerting/rules/${id}`);
+    await page.getByRole("link", { name: t("alerting.overview.edit"), exact: true }).click();
     const threshold = page.getByLabel(t("alerting.editor.threshold"), { exact: true });
     await threshold.fill("250");
-    const save = page
-      .getByRole("region", { name: t("common.saveBar.label"), exact: true })
-      .getByRole("button", { name: t("common.saveBar.save"), exact: true });
-    await save.click();
+    const bar = page.getByRole("region", { name: t("common.saveBar.label"), exact: true });
+    const save = bar.getByRole("button", { name: t("common.saveBar.save"), exact: true });
+    const middle = async () => {
+      const box = await save.boundingBox();
+      expect(box).not.toBeNull();
+      return [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2] as const;
+    };
+    await expect(save).toBeVisible();
+    await page.mouse.click(...(await middle()));
     const toast = page.locator(".toaster .toast").first();
     await expect(toast).toBeVisible();
-    // The pointer rests where Save was pressed; the next change is typed.
+    await expect(bar).toHaveCount(0);
+    // The pointer rests where Save was pressed, on the notification or not; the next change is typed.
     await threshold.fill("260");
     await expect(save).toBeVisible();
-    await expect.poll(() => isFree(save)).toBe(true);
-    await expect(toast, "nothing holds it on the page").toBeHidden({ timeout: 15_000 });
+    expect(await toast.count(), "the notification is still there").toBe(1);
+    expect(await covered(toast, bar)).toBe(0);
+    // A bare click where the button is: it does not wait for the notification to go.
+    await page.mouse.click(...(await middle()));
+    await expect(bar).toHaveCount(0);
+    const stored = await owner.context.get(org(`/alerting/rules/${id}`));
+    expect(((await stored.json()) as { condition: { value: number } }).condition.value).toBe(260);
+    if (width < 768) {
+      // On a phone the rule's page has its actions at the lower edge: they stay free too.
+      await page.goBack();
+      const actions = page.getByRole("region", { name: t("alerting.overview.actions") });
+      await expect(actions).toBeVisible();
+      await expect(toast).toBeVisible();
+      expect(await covered(toast, actions)).toBe(0);
+    }
   });
 }
 
