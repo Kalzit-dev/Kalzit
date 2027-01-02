@@ -75,9 +75,7 @@ export function AnswerSources({
               ) : (
                 one.name
               )}
-              {one.sizes.length === 0 ? null : (
-                <p className="ask-quiet">{one.sizes.join(" · ")}</p>
-              )}
+              {one.sizes.length === 0 ? null : <p className="ask-quiet">{one.sizes.join(" · ")}</p>}
             </div>
           </li>
         ))}

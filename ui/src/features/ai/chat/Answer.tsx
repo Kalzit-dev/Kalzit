@@ -229,84 +229,86 @@ export function Answer({
             </div>
           )}
           <div className="ask-answer__rest">
-      {proposals.map((record, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: proposals stand in the answer's order.
-        <section key={index} className="ask-proposal" aria-label={t("ai.chat.proposal")}>
-          {record.proposal?.title ? (
-            <h3 className="ask-proposal__title">{record.proposal.title}</h3>
-          ) : null}
-          {record.proposal?.explanation ? <p>{record.proposal.explanation}</p> : null}
-          {record.query === undefined || record === last?.record ? null : (
-            <CodeBlock
-              code={queryText(record.query)}
-              language={queryLanguage(record.query)}
-              caption={record.datasource?.name}
-              maxLines={12}
-            />
-          )}
-          <p className="ask-quiet">{t("ai.chat.proposalHint")}</p>
-        </section>
-      ))}
-      {long ? <p className="ask-quiet">{t("ai.chat.takesLong")}</p> : null}
-      <HowAnswered
-        steps={steps}
-        running={running}
-        writing={words !== ""}
-        provider={provider}
-        usage={usage}
-        last={last}
-        changed={changed}
-        open={running ? (stepsOpen ?? late) : open || editing}
-        onToggle={running ? setStepsOpen : setOpen}
-        onEdit={
-          actions !== undefined && !withheld && mayQuery && last?.call.name === "run_query"
-            ? () => {
-                setOpen(true);
-                setEditing(true);
-              }
-            : undefined
-        }
-        editor={
-          editing && actions !== undefined && last !== undefined ? (
-            <EditQuery
-              orgId={rights.orgId}
-              datasource={last.datasource}
-              query={last.query}
-              onRun={(query) => actions.onRunChanged(last.call.id, query)}
-              onDone={() => {
-                setEditing(false);
-                setFirst(false);
-              }}
-            />
-          ) : undefined
-        }
-      />
-      {running ? null : (
-        <AnswerBar
-          words={withheld ? "" : words}
-          last={mayQuery ? last : undefined}
-          title={last?.record.proposal?.title ?? question}
-          dashboard={shown.find((one) => one.record.dashboard !== undefined)?.record.dashboard}
-          rights={rights}
-          actions={actions}
-        />
-      )}
-      {running || followUps.length === 0 ? null : (
-        <section className="ask-on" aria-labelledby={askOnId}>
-          <h3 id={askOnId} className="ask-label">
-            {t("ai.chat.askOn")}
-          </h3>
-          <ul className="ask-plain ask-plain--rows">
-            {followUps.slice(0, 3).map((text) => (
-              <li key={text}>
-                <RowButton icon="ask" onClick={() => onFollowUp(text)}>
-                  {text}
-                </RowButton>
-              </li>
+            {proposals.map((record, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: proposals stand in the answer's order.
+              <section key={index} className="ask-proposal" aria-label={t("ai.chat.proposal")}>
+                {record.proposal?.title ? (
+                  <h3 className="ask-proposal__title">{record.proposal.title}</h3>
+                ) : null}
+                {record.proposal?.explanation ? <p>{record.proposal.explanation}</p> : null}
+                {record.query === undefined || record === last?.record ? null : (
+                  <CodeBlock
+                    code={queryText(record.query)}
+                    language={queryLanguage(record.query)}
+                    caption={record.datasource?.name}
+                    maxLines={12}
+                  />
+                )}
+                <p className="ask-quiet">{t("ai.chat.proposalHint")}</p>
+              </section>
             ))}
-          </ul>
-        </section>
-      )}
+            {long ? <p className="ask-quiet">{t("ai.chat.takesLong")}</p> : null}
+            <HowAnswered
+              steps={steps}
+              running={running}
+              writing={words !== ""}
+              provider={provider}
+              usage={usage}
+              last={last}
+              changed={changed}
+              open={running ? (stepsOpen ?? late) : open || editing}
+              onToggle={running ? setStepsOpen : setOpen}
+              onEdit={
+                actions !== undefined && !withheld && mayQuery && last?.call.name === "run_query"
+                  ? () => {
+                      setOpen(true);
+                      setEditing(true);
+                    }
+                  : undefined
+              }
+              editor={
+                editing && actions !== undefined && last !== undefined ? (
+                  <EditQuery
+                    orgId={rights.orgId}
+                    datasource={last.datasource}
+                    query={last.query}
+                    onRun={(query) => actions.onRunChanged(last.call.id, query)}
+                    onDone={() => {
+                      setEditing(false);
+                      setFirst(false);
+                    }}
+                  />
+                ) : undefined
+              }
+            />
+            {running ? null : (
+              <AnswerBar
+                words={withheld ? "" : words}
+                last={mayQuery ? last : undefined}
+                title={last?.record.proposal?.title ?? question}
+                dashboard={
+                  shown.find((one) => one.record.dashboard !== undefined)?.record.dashboard
+                }
+                rights={rights}
+                actions={actions}
+              />
+            )}
+            {running || followUps.length === 0 ? null : (
+              <section className="ask-on" aria-labelledby={askOnId}>
+                <h3 id={askOnId} className="ask-label">
+                  {t("ai.chat.askOn")}
+                </h3>
+                <ul className="ask-plain ask-plain--rows">
+                  {followUps.slice(0, 3).map((text) => (
+                    <li key={text}>
+                      <RowButton icon="ask" onClick={() => onFollowUp(text)}>
+                        {text}
+                      </RowButton>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
         </div>
       </div>

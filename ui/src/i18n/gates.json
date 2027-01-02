@@ -58,6 +58,7 @@
   "features/admin/server/UsersPage.tsx": ["admin", "core", "people", "security", "sso"],
   "features/ai/chat/AskPage.tsx": [
     "ai",
+    "ai.chat",
     "alerting",
     "analyses",
     "analysis",
@@ -76,7 +77,7 @@
     "panels",
     "toolbar"
   ],
-  "features/ai/chat/ChatHistoryPage.tsx": ["ai", "core"],
+  "features/ai/chat/ChatHistoryPage.tsx": ["ai.chat", "core"],
   "features/alerting/ContactPointEditorPage.tsx": [
     "alerting",
     "analysis",

@@ -8,12 +8,12 @@ export const AREAS = [
   "admin",
   "admin.settings",
   "ai",
+  "ai.chat",
   "alerting",
   "analyses",
   "analysis",
   "annotations",
   "apps",
-  "ask",
   "comments",
   "core",
   "dashboards",
@@ -90,12 +90,12 @@ export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/admin.json") &
   typeof import("./en/admin.settings.json") &
   typeof import("./en/ai.json") &
+  typeof import("./en/ai.chat.json") &
   typeof import("./en/alerting.json") &
   typeof import("./en/analyses.json") &
   typeof import("./en/analysis.json") &
   typeof import("./en/annotations.json") &
   typeof import("./en/apps.json") &
-  typeof import("./en/ask.json") &
   typeof import("./en/comments.json") &
   typeof import("./en/core.json") &
   typeof import("./en/dashboards.json") &
