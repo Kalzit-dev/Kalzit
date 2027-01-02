@@ -101,6 +101,13 @@ async fn current(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, choices: &[Choice
     })
 }
 
+/// The team the caller works in, by id and name: one of those they may pick.
+pub async fn current_team(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx) -> ApiResult<Option<(String, String)>> {
+    let choices = choices(conn, ctx).await?;
+    let team = current(conn, ctx, &choices).await?;
+    Ok(team.and_then(|id| choices.into_iter().find(|c| c.id == id)).map(|c| (c.id, c.name)))
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Space {

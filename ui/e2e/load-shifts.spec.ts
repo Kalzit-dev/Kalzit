@@ -1,8 +1,10 @@
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import type { BackupRun, BackupsView } from "../src/features/settings/backupsApi";
+import type { SwitchArea } from "../src/lib/switches";
 import { Api, fixturesDir, OWNER, SQL, unique } from "./support/api";
 import { pattern, t } from "./support/i18n";
+import { enableSwitches } from "./support/switches";
 import { expect, test } from "./support/test";
 
 /*
@@ -260,6 +262,8 @@ interface Case {
   name: string;
   path: (sourceId: string) => string;
   viewer?: boolean;
+  /** Feature switches the page is behind. */
+  switches?: SwitchArea[];
   answers?: readonly Answer[];
   /** The answer that comes when all others are there. */
   held?: RegExp;
@@ -276,6 +280,15 @@ const CASES: readonly Case[] = [
     ready: async (page) => {
       await heading("shell.start.recent")(page);
       await heading("shell.start.hints")(page);
+    },
+  },
+  {
+    name: "Start made of blocks",
+    path: () => "/",
+    switches: ["start_blocks"],
+    ready: async (page) => {
+      await heading("start.block.favorites")(page);
+      await heading("start.block.recents")(page);
     },
   },
   {
@@ -418,6 +431,9 @@ for (const one of CASES) {
     }) => {
       const who = one.viewer === true ? viewer : OWNER;
       const page = await pageAs(who.email, who.password, { viewport: size });
+      if (one.switches !== undefined) {
+        await enableSwitches(page, ...one.switches);
+      }
       const load = await shiftsOf(
         page,
         one.path(world.sourceId),

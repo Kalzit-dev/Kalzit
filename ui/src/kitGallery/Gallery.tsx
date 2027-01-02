@@ -75,6 +75,7 @@ import { Reading } from "./GalleryReading";
 import { Results } from "./GalleryResults";
 import { Rows } from "./GalleryRows";
 import { Settings } from "./GallerySettings";
+import { Start } from "./GalleryStart";
 import { Steps } from "./GallerySteps";
 import { TagInputs } from "./GalleryTagInputs";
 import { TextInputs } from "./GalleryTextInputs";
@@ -1047,6 +1048,7 @@ export function Gallery() {
       <FocusPoints />
       <NoticeStrips />
       <Popovers />
+      <Start />
     </main>
   );
 }

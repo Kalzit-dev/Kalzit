@@ -10,7 +10,9 @@ on_both_databases! {
     layouts_out_of_bounds_are_refused;
     saves_at_the_same_time_do_not_overwrite_each_other;
     the_default_follows_rights_and_setup;
+    the_default_of_the_team_comes_before_the_one_of_the_organization;
     views_of_a_later_version_stay_as_they_are;
+    attention_has_one_kind_per_right;
     a_grant_or_a_team_is_right_enough;
     views_go_with_what_they_belong_to;
 }
@@ -530,6 +532,71 @@ async fn the_default_follows_rights_and_setup(t: TestApp) {
     assert!(!page["blockTypes"].as_array().unwrap().iter().any(|b| b["type"] == "learn"));
 }
 
+/// Their routes are still to come, so the rows are written here.
+async fn the_default_of_the_team_comes_before_the_one_of_the_organization(t: TestApp) {
+    let vera = t.member("Vera", "viewer").await;
+    let team = id_of(t.post("~/teams", json!({ "name": "Vertrieb" }), &t.owner).await);
+    let other = id_of(t.post("~/teams", json!({ "name": "Technik" }), &t.owner).await);
+    let path = t.path(&format!("~/teams/{team}/members/{}", t.user_id("Vera").await));
+    let r = t.send(Method::PUT, &path, Some(json!({ "role": "member" })), Some(&t.owner)).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let (org_name,): (String,) =
+        sqlx::query_as("SELECT name FROM orgs WHERE id = $1").bind(&t.org).fetch_one(&t.state.db).await.unwrap();
+    let default = async |kind: &str, team: Option<&str>, text: &str| {
+        let blocks = [
+            block("n", "note", [0, 0, 8, 3], json!({ "text": text })),
+            block("q", "quickActions", [8, 0, 8, 4], json!({})),
+        ];
+        sqlx::query(
+            "INSERT INTO start_views (id, org_id, owner_kind, team_id, name, position, doc, version, updated_at) \
+             VALUES ($1, $2, $3, $4, 'Vorgabe', 1, $5, 1, 0)",
+        )
+        .bind(format!("v{text}"))
+        .bind(&t.org)
+        .bind(kind)
+        .bind(team)
+        .bind(json!({ "schema": 1, "blocks": blocks, "narrowOrder": [] }).to_string())
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    };
+    let text = |page: &Value| page["views"][0]["doc"]["blocks"][0]["settings"]["text"].clone();
+    let work_in = async |team: Value| {
+        let body = json!({ "teamId": team });
+        let r = t.send(Method::PUT, &t.path("~/team-context"), Some(body), Some(&vera)).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    };
+
+    let page = t.start(&vera).await;
+    assert_eq!((&page["origin"], &page["default"]), (&json!("builtin"), &json!({ "origin": "builtin", "name": null })));
+
+    default("org", None, "org").await;
+    default("team", Some(&other), "other").await;
+    let page = t.start(&vera).await;
+    assert_eq!((&page["origin"], &page["default"]), (&json!("org"), &json!({ "origin": "org", "name": org_name })));
+    assert_eq!((text(&page), kinds(&page["views"][0])), (json!("org"), vec!["note"]), "only what a viewer may use");
+    assert!(!page.to_string().contains("Technik"), "{page}");
+
+    default("team", Some(&team), "team").await;
+    let of_team = json!({ "origin": "team", "name": "Vertrieb" });
+    let page = t.start(&vera).await;
+    assert_eq!((&page["origin"], &page["default"], text(&page)), (&json!("team"), &of_team, json!("team")));
+    // All areas: no team, so the organization's.
+    work_in(Value::Null).await;
+    assert_eq!(t.start(&vera).await["origin"], "org");
+    work_in(json!(team)).await;
+
+    // A view of one's own remembers where it came from, and still says what a reset goes back to.
+    let made = t.post("~/start/views", json!({ "name": "Alltag", "from": "default" }), &vera).await;
+    assert_eq!((made.status, &made.body["basedOn"]), (StatusCode::CREATED, &json!("team")), "{}", made.body);
+    let page = t.start(&vera).await;
+    assert_eq!((&page["origin"], &page["default"]), (&json!("own"), &of_team));
+
+    // One this version cannot read counts as none.
+    t.sql("UPDATE start_views SET doc = '{\"schema\": 99}' WHERE id = $1", "vteam").await;
+    assert_eq!(t.start(&vera).await["default"]["origin"], "org");
+}
+
 /// After going back to this version from a later one, and with a damaged row.
 async fn views_of_a_later_version_stay_as_they_are(t: TestApp) {
     let vera = t.member("Vera", "viewer").await;
@@ -609,7 +676,15 @@ async fn a_grant_or_a_team_is_right_enough(t: TestApp) {
 
     // A grant on the dashboard: its panel, and nothing of the folder it is in.
     let grant = t.grant("Gast", "dashboard", &dashboard, "view").await;
-    assert_eq!(types().await, ["panel", "activity", "note", "learn"]);
+    assert_eq!(types().await, ["favorites", "recents", "panel", "activity", "note", "learn"]);
+    // What they marked and opened is in the lists, whose kind the blocks offer.
+    let page = t.start(&gast).await;
+    let favorites = page["blockTypes"].as_array().unwrap().iter().find(|b| b["type"] == "favorites").unwrap();
+    assert_eq!(favorites["parts"], json!(["dashboards"]));
+    assert_eq!(kinds(&page["views"][0]), ["favorites", "recents", "activity", "learn"]);
+    let star = t.path(&format!("~/dashboards/{dashboard}/star"));
+    assert!(t.send(Method::PUT, &star, None, Some(&gast)).await.status.is_success());
+    assert_eq!(t.get("~/stars", &gast).await.body["items"][0]["id"], json!(dashboard));
     let view = create("Panel", vec![panel()]).await;
     assert_eq!((view.status, &view.body["doc"]["blocks"][0]["available"]), (StatusCode::CREATED, &json!(true)));
     let in_folder = || block("f", "folder", [0, 0, 8, 7], json!({ "folderId": folder }));
@@ -629,7 +704,7 @@ async fn a_grant_or_a_team_is_right_enough(t: TestApp) {
         .execute(&t.state.db)
         .await
         .unwrap();
-    assert_eq!(types().await, ["folder", "panel", "graph", "activity", "note", "learn"]);
+    assert_eq!(types().await, ["favorites", "recents", "folder", "panel", "graph", "activity", "note", "learn"]);
     let graph = block("g", "graph", [8, 0, 8, 7], json!({ "explorationId": exploration }));
     let r = create("Alles", vec![panel(), in_folder(), graph]).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
@@ -684,4 +759,166 @@ async fn views_go_with_what_they_belong_to(t: TestApp) {
     t.sql("DELETE FROM dashboards WHERE org_id = $1", &other).await;
     t.sql("DELETE FROM orgs WHERE id = $1", &other).await;
     assert_eq!(t.rows().await, 0);
+}
+
+/// Rows are written straight into the tables: what makes them is tested in its own area.
+async fn attention_has_one_kind_per_right(t: TestApp) {
+    let now = t.clock.now_ms();
+    let hour = 3_600_000;
+    let vera = t.member("Vera", "viewer").await;
+    let owner_id = t.user_id("Jörg Müller").await;
+    assert_eq!(t.get("~/start/attention", &vera).await.body, json!({ "rows": [], "more": false }));
+
+    let source = t.datasource("Lagerdatenbank").await;
+    sqlx::query("INSERT INTO datasource_health (datasource_id, ok, warnings, tested_at) VALUES ($1, 0, '[]', $2)")
+        .bind(&source)
+        .bind(now - hour)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    for (id, name, paused, states) in [
+        (
+            "r1",
+            "Fehlerrate",
+            0_i64,
+            vec![("firing", now - hour), ("no_data", now - 2 * hour), ("firing", now - 3 * hour)],
+        ),
+        ("r2", "Umsatz", 0, vec![("error", now)]),
+        ("r3", "Ruhig", 0, vec![("ok", now), ("pending", now)]),
+        ("r4", "Angehalten", 1, vec![("firing", now)]),
+    ] {
+        sqlx::query(
+            "INSERT INTO alert_rules (id, org_id, name, description, datasource_id, query, range_secs, reduce, \
+             condition, interval_secs, for_secs, no_data_state, error_state, labels, reminder_secs, paused, version, \
+             created_at, updated_at) VALUES ($1, $2, $3, '', $4, '{}', 60, '{}', '{}', 60, 0, 'no_data', 'error', \
+             '{\"kunde\":\"Geheim\"}', 0, $5, 1, 0, 0)",
+        )
+        .bind(id)
+        .bind(&t.org)
+        .bind(name)
+        .bind(&source)
+        .bind(paused)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+        for (i, (state, since)) in states.into_iter().enumerate() {
+            sqlx::query(
+                "INSERT INTO alert_instances (rule_id, fingerprint, org_id, labels, state, state_since) \
+                 VALUES ($1, $2, $3, '{\"kunde\":\"Geheim\"}', $4, $5)",
+            )
+            .bind(id)
+            .bind(format!("f{i}"))
+            .bind(&t.org)
+            .bind(state)
+            .bind(since)
+            .execute(&t.state.db)
+            .await
+            .unwrap();
+        }
+    }
+    for (id, starts, ends) in [
+        ("s1", now - hour, now + hour),
+        ("s2", now - hour, now + 5 * hour),
+        ("s3", now + hour / 2, now + hour),
+        ("s4", now - 2 * hour, now - hour),
+    ] {
+        sqlx::query(
+            "INSERT INTO alert_silences (id, org_id, matchers, starts_at, ends_at, comment, created_at) \
+             VALUES ($1, $2, '[]', $3, $4, 'Wartung Lager', 0)",
+        )
+        .bind(id)
+        .bind(&t.org)
+        .bind(starts)
+        .bind(ends)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    }
+    let dashboard = t.dashboard("Umsatz", None).await;
+    let emil = t.member("Emil", "editor").await;
+    let emil_id = t.user_id("Emil").await;
+    for (id, owner, suspended, runs) in [
+        ("p1", &owner_id, None, vec!["ok", "failed"]),
+        ("p2", &owner_id, None, vec!["failed", "ok"]),
+        ("p3", &owner_id, Some(now - hour), vec![]),
+        ("p4", &emil_id, None, vec!["failed"]),
+    ] {
+        sqlx::query(
+            "INSERT INTO reports (id, org_id, name, description, dashboard_id, variables, schedule, time_zone, formats, \
+             language, recipients, owner_id, suspended_at, unsubscribe_key, version, created_at, updated_at) \
+             VALUES ($1, $2, $3, '', $4, '{}', '{}', 'UTC', '[]', 'de', '[]', $5, $6, 'k', 1, 0, 0)",
+        )
+        .bind(id)
+        .bind(&t.org)
+        .bind(format!("Bericht {id}"))
+        .bind(&dashboard)
+        .bind(owner)
+        .bind(suspended)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+        for (i, status) in (0_i64..).zip(runs) {
+            sqlx::query(
+                "INSERT INTO report_runs (id, org_id, report_id, trigger_kind, status, not_before, created_at, \
+                 finished_at) VALUES ($1, $2, $3, 'schedule', $4, 0, $5, $6)",
+            )
+            .bind(format!("{id}-{i}"))
+            .bind(&t.org)
+            .bind(id)
+            .bind(status)
+            .bind(i)
+            .bind(now - hour)
+            .execute(&t.state.db)
+            .await
+            .unwrap();
+        }
+    }
+    sqlx::query(
+        "INSERT INTO public_links (id, org_id, dashboard_id, token_hash, created_by, created_at, expires_at, \
+         max_window_ms, time_from, time_to, variables) VALUES ('l1', $1, $2, 'h', $3, 0, $4, 1000, 'now-6h', 'now', '{}')",
+    )
+    .bind(&t.org)
+    .bind(&dashboard)
+    .bind(&owner_id)
+    .bind(now + 24 * hour)
+    .execute(&t.state.db)
+    .await
+    .unwrap();
+
+    let rows = async |query: &str, who: &str| -> Vec<(String, String, String, Value)> {
+        let r = t.get(&format!("~/start/attention{query}"), who).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        assert_eq!(r.body["more"], false);
+        assert!(!r.body.to_string().contains("Geheim"), "{}", r.body);
+        let of = |row: &Value, key: &str| row[key].as_str().unwrap_or_default().to_string();
+        let rows = r.body["rows"].as_array().unwrap().iter();
+        rows.map(|row| (of(row, "kind"), of(row, "name"), of(row, "reason"), row["at"].clone())).collect()
+    };
+    let row = |kind: &str, name: &str, reason: &str, at: Value| (kind.into(), name.into(), reason.into(), at);
+    let firing = row("rules", "Fehlerrate", "firing", json!(now - 3 * hour));
+    let broken = row("rules", "Umsatz", "error", json!(now));
+    let silence = row("silences", "Wartung Lager", "ending", json!(now + hour));
+
+    // A viewer: what everybody with the alerts sees, and nothing of the source, reports and links.
+    assert_eq!(rows("", &vera).await, [firing.clone(), broken.clone(), silence.clone()]);
+    assert_eq!(rows("?kinds=silences,sources", &vera).await, [silence.clone()]);
+    // Public sharing is off, so the link is suspended.
+    let all = rows("", &t.owner).await;
+    assert_eq!(all[..3], [firing, broken, row("sources", "Lagerdatenbank", "unreachable", json!(now - hour))]);
+    let mut reports = all[3..5].to_vec();
+    reports.sort_by(|a, b| a.1.cmp(&b.1));
+    assert_eq!(
+        reports,
+        [
+            row("reports", "Bericht p1", "failed", json!(now - hour)),
+            row("reports", "Bericht p3", "suspended", json!(now - hour))
+        ]
+    );
+    assert_eq!(all[5..], [row("shares", "Umsatz", "suspended", Value::Null), silence]);
+    // Another person's reports and links are theirs.
+    let own = rows("?kinds=reports,shares", &emil).await;
+    assert_eq!(own, [row("reports", "Bericht p4", "failed", json!(now - hour))]);
+
+    let r = t.get("~/start/attention?kinds=rules,weather", &vera).await;
+    assert_eq!((r.status, r.field()), (StatusCode::UNPROCESSABLE_ENTITY, "kinds"));
 }

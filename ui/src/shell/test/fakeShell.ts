@@ -137,7 +137,12 @@ export function shellFake(areas: FakeAreaStates): FakeArea<FakeShellState> {
         .map((s) => entry(s.dashboardId, s.at))
         .filter((e) => e !== undefined)
         .sort((a, b) => a.title.localeCompare(b.title));
-      return json(200, { items, nextCursor: null });
+      const start = Number(search.get("cursor") ?? 0);
+      const end = start + Number(search.get("limit") ?? 50);
+      return json(200, {
+        items: items.slice(start, end),
+        nextCursor: end < items.length ? String(end) : null,
+      });
     }
     const visiblePins = () =>
       state.pins.map((p) => entry(p.dashboardId, p.at)).filter((e) => e !== undefined);

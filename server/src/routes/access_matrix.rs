@@ -382,6 +382,8 @@ fn organization() -> Vec<Row> {
         r("PUT /orgs/{orgId}/pins", "member", 200).body(r#"{"dashboardIds":[]}"#),
         r("GET /orgs/{orgId}/recents", "member", 200),
         r("GET /orgs/{orgId}/start", "member", 200).people_only(),
+        // Each kind of row with its own right (tests/shell/start.rs).
+        r("GET /orgs/{orgId}/start/attention", "member", 200).people_only(),
         r("POST /orgs/{orgId}/start/views", "member", 201).body(r#"{"name":"Neu","from":"default"}"#).people_only(),
         r("GET /orgs/{orgId}/start/views/{viewId}", "holder", 200).people_only(),
         r("PUT /orgs/{orgId}/start/views/{viewId}", "holder", 200)

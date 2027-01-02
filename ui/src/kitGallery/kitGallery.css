@@ -310,4 +310,19 @@
     align-items: center;
     gap: var(--space-1);
   }
+
+  /* A place on the Start page's grid: a block takes its height from it (board Start089, frame 9). */
+  .kit-gallery__block {
+    flex: 0 1 20rem;
+    min-width: 0;
+    block-size: 10.75rem;
+  }
+
+  .kit-gallery__block--compact {
+    block-size: 7rem;
+  }
+
+  .kit-gallery__block--normal {
+    block-size: 17rem;
+  }
 }

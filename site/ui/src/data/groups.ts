@@ -100,7 +100,7 @@ export const GROUPS: readonly Group[] = [
   {
     id: "feedback",
     title: { en: "Feedback and status", de: "Rückmeldung und Status" },
-    files: ["Notice", "Badge", "Progress", "Skeleton", "EmptyState"],
+    files: ["Notice", "Badge", "StatusDot", "Progress", "Skeleton", "EmptyState"],
   },
   {
     id: "data",
@@ -111,6 +111,7 @@ export const GROUPS: readonly Group[] = [
       "TreeToggle",
       "List",
       "ListArea",
+      "FitList",
       "RowButton",
       "ListToolbar",
       "FigureTile",
@@ -131,7 +132,16 @@ export const GROUPS: readonly Group[] = [
   {
     id: "layout",
     title: { en: "Page and layout", de: "Seite und Aufteilung" },
-    files: ["Page", "PageHeader", "Card", "Toolbar", "SaveBar", "Splitter"],
+    files: [
+      "Page",
+      "PageHeader",
+      "Card",
+      "StartBlock",
+      "BlockGrid",
+      "Toolbar",
+      "SaveBar",
+      "Splitter",
+    ],
   },
 ];
 

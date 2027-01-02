@@ -1,0 +1,46 @@
+@layer features {
+  /*
+   * A dashboard and what to take of it (PanelPicker.tsx): layout only, the looks are the kit's.
+   */
+
+  /* The kit's segmented control in a cell of its own, so its width check sees its real room. */
+  .panel-picker__scope {
+    min-width: 0;
+  }
+
+  /* Positioned: its visually hidden legend stays inside it, not against the page. */
+  .panel-picker__panels {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .panel-picker__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .panel-picker__item {
+    display: grid;
+    padding: var(--space-half) var(--space-2);
+    border-radius: var(--radius-md);
+  }
+
+  /* Only while the pointer is on the label, which takes the click; the inset around it does not. */
+  .panel-picker__item:has(label:hover) {
+    background: var(--bg-hover);
+  }
+
+  .panel-picker__name {
+    font-weight: var(--font-weight-medium);
+  }
+}

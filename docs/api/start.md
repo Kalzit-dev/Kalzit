@@ -2,8 +2,8 @@
 
 What the start page shows is a view: blocks on the grid of the dashboards (24 columns, rows of the
 same height). Every member may build up to eight views of their own per organization; whoever has
-none follows the default. Today that is Kalzit's own one; the defaults of an organization and of a
-team are not there yet. Implemented in `server/src/start/` and `server/src/routes/start.rs`, stored
+none follows the default: the one of the team they work in (docs/api/access.md, "Team spaces"), else
+the organization's, else Kalzit's own. The first two are read, but cannot be set yet. Implemented in `server/src/start/` and `server/src/routes/start.rs`, stored
 in `start_views` (`server/migrations/additions/0002_start_views.sql`; docs/operations/updates.md
 says what that means for going back to 0.9.1). The conventions of `docs/api/access.md`
 ("Conventions") apply: paths under `/api`, `422 validation` with `field`, unknown fields refused.
@@ -39,6 +39,7 @@ All under `/api/orgs/{orgId}`.
 | Method and path | Who | Answer |
 |---|---|---|
 | `GET /start` | member | `200 StartPage`: the own views, or the default, and the kinds of blocks the person may use |
+| `GET /start/attention?kinds=` | member | `200 Attention`, see "Needs attention". `kinds` names some of them, separated by commas; an unknown one is `422`, field `kinds` |
 | `POST /start/views` `{name, from, viewId?, doc?}` | member | `201 StartView`, after the other views. `from` is `empty`, `default` (the default in effect) or `view` (the own view `viewId`; any other id is `422`, field `viewId`). `doc` is what the person already changed in it; without it the view is a copy. At most 8 views (`422`) |
 | `GET /start/views/{viewId}` | its person, else `404` | `200 StartView` |
 | `PUT /start/views/{viewId}` `{version, name, doc}` | its person, else `404` | `200 StartView`. `409 version_conflict` with `current` when `version` is not the stored one (another device saved in between) |
@@ -51,10 +52,16 @@ A name has 1 to 40 characters after trimming and is unique among the person's vi
 
 ```ts
 interface StartPage {
-  origin: "own" | "team" | "org" | "builtin"; // "team" and "org" are not answered yet
+  origin: "own" | "team" | "org" | "builtin"; // where the views come from
+  default: StartDefault;          // the one in effect, also for those with views of their own
   views: StartView[];             // the own ones in their order, or the one default
   blockTypes: StartBlockType[];   // only what the person may use
   limits: { views: 8; blocks: 24; queryBlocks: 6; bytes: 65536 };
+}
+
+interface StartDefault {
+  origin: "team" | "org" | "builtin";
+  name: string | null;            // the team's or the organization's; null for Kalzit's
 }
 
 interface StartView {
@@ -118,8 +125,8 @@ an empty one is refused.
 |---|---|---|---|---|
 | `attention` | one per part: `rules`, `silences` `alerts:read`; `reports` `reports:read`; `shares` `dashboards:share`; `sources` `datasources:read`; `server` server admin | 8×3, 14×5 | `kinds` | once |
 | `alertRules` | `alerts:read`; read right on the folder | 6×3, 8×5 | `states` (`ok`, `pending`, `firing`, `no_data`, `error`), `folderId`, `labels` (up to 20) | several |
-| `favorites` | `dashboards` `dashboards:read`; `analyses` `analyses:read` | 6×3, 8×7 | `kinds`, `display` (`list`, `cards`), `order` (`starred`, `title`) | once |
-| `recents` | `dashboards` `dashboards:read`; `analyses` `analyses:read`; `queries` `datasources:query` | 6×3, 8×7 | `kinds` | once |
+| `favorites` | `dashboards` `dashboards:read` or the read right on some dashboard; `analyses` `analyses:read` or the read right on some analysis | 6×3, 8×7 | `kinds`, `display` (`list`, `cards`), `order` (`starred`, `title`) | once |
+| `recents` | `dashboards` and `analyses` as for `favorites`; `queries` `datasources:query` | 6×3, 8×7 | `kinds` | once |
 | `folder` | read right on the folder | 6×3, 8×7 | `folderId`, `subfolders` (`false`), `title` | several |
 | `analyses` | `analyses:read` | 6×3, 8×5 | `scope` (`all`, `mine`), `shapes` (`frame`, `documents`, `graph`, `trace`) | once |
 | `panel` | read right on the dashboard | 4×3, 8×5 | `dashboardId`, `panelId`, `title`, `range` (`dashboard`, `15m`, `30m`, `1h`, `3h`, `6h`, `12h`, `24h`, `2d`, `7d`, `30d`), `vars`, `refresh` (`5m`, `1m`, `15m`, `off`) | several, up to 6 with graphs |
@@ -133,10 +140,37 @@ an empty one is refused.
 | `learn` | none; not while the person's tips are off (`showTips`, docs/api/shell.md) | 6×3, 8×4 | `parts` (`tip`, `next`, `handbook`, `keys`) | once |
 | `firstSteps` | per step: `datasource` `datasources:write`; `explore` `datasources:query`; `dashboard` `dashboards:write`; `members` `users:read` with `users:invite` or `users:write` | 8×4, 16×6 | none | once |
 
+A read right on some dashboard or analysis comes from a grant or a team. The lists themselves hold
+only what the person may read.
+
 The values in brackets start with the default. A block with rights per part is there as long as one
 part is. A `title` has up to 200 characters. `vars` fixes variables of the dashboard and follows the
 rules of a query's variables (docs/api/datasources.md, "Variables"). The `kinds` a view names may
 include one the person has no right to: the block's data leaves it out.
+
+## Needs attention
+
+The rows of the block `attention`. Nothing is evaluated, tested or sent for it: it reads what is
+stored. A kind without its right is left out, and so is one the request does not name.
+
+```ts
+interface Attention {
+  rows: { kind: string; id: string; name: string | null; reason: string; at: number | null }[];
+  more: boolean;                  // some kind has more than the 50 rows that are answered
+}
+```
+
+| `kind`, in this order | Right | Rows | `reason` | `at` |
+|---|---|---|---|---|
+| `rules` | `alerts:read` | rules that are not paused, once, in their most severe state | `firing`, `error`, `noData` | since |
+| `sources` | `datasources:read` on the source | the last connection test failed | `unreachable` | since |
+| `reports` | `reports:read`, and the read right on the dashboard | the person's own, not paused | `suspended`, `failed` (the last finished run) | since |
+| `shares` | `dashboards:share` | the person's own public links of dashboards, of the 20 that end first | `suspended`, `ending` (within 7 days) | until; `null` when suspended |
+| `silences` | `alerts:read` | silences in effect | `ending` (within 2 hours) | until |
+
+`name` is the name of the rule, source or report, the title of the linked dashboard (`null` when the
+person may not read it any more), or the comment of the silence. No row has labels, values or error
+texts. The kind `server` has no rows yet.
 
 ## Kalzit's default
 

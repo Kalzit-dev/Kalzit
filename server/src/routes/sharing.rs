@@ -975,6 +975,37 @@ async fn list_links(
     Ok(Json(paging.page(items, |l| (l.created_at, l.id.as_str()))))
 }
 
+/// A public link of the caller's own that has neither expired nor been revoked.
+pub(crate) struct OwnLink {
+    pub id: String,
+    /// `None` for a dashboard the caller may not read any more.
+    pub title: Option<String>,
+    pub expires_at: i64,
+    pub suspended: bool,
+}
+
+/// The caller's own open links, those that end first, each checked as its visitors would find it.
+pub(crate) async fn own_open_links(state: &AppState, ctx: &OrgCtx, now: i64, limit: usize) -> ApiResult<Vec<OwnLink>> {
+    let rows: Vec<LinkRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{LINK_COLUMNS} WHERE l.org_id = $1 AND l.created_by = $2 AND l.revoked_at IS NULL AND l.expires_at > $3 \
+         ORDER BY l.expires_at, l.id LIMIT $4"
+    )))
+    .bind(&ctx.org_id)
+    .bind(&ctx.user.id)
+    .bind(now)
+    .bind(limit as i64)
+    .fetch_all(&state.db)
+    .await?;
+    let readable = readable_dashboards(state, ctx, rows.iter().map(|r| r.dashboard_id.as_str())).await?;
+    let mut out = Vec::with_capacity(rows.len());
+    for row in rows {
+        let suspended = matches!(link_status(state, &row).await?.0, ShareStatus::Suspended);
+        let title = readable.contains(&row.dashboard_id).then_some(row.dashboard_title);
+        out.push(OwnLink { id: row.id, title, expires_at: row.expires_at, suspended });
+    }
+    Ok(out)
+}
+
 /// A link the caller manages; someone else's does not exist for a member who cannot list it.
 async fn managed_link(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, id: &str) -> ApiResult<LinkRow> {
     let row = fetch_link(conn, &ctx.org_id, id).await?.ok_or_else(ApiError::not_found)?;

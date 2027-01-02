@@ -2199,10 +2199,14 @@ mod tests {
             crate::start::settings::LearnPart::decl(&cfg),
             crate::start::settings::LearnSettings::decl(&cfg),
             crate::start::settings::FirstStepsSettings::decl(&cfg),
+            crate::start::attention::AttentionReason::decl(&cfg),
+            crate::start::attention::AttentionRow::decl(&cfg),
+            crate::start::attention::Attention::decl(&cfg),
             crate::routes::start::StartOrigin::decl(&cfg),
             crate::routes::start::StartView::decl(&cfg),
             crate::routes::start::StartBlockType::decl(&cfg),
             crate::routes::start::StartLimits::decl(&cfg),
+            crate::routes::start::StartDefault::decl(&cfg),
             crate::routes::start::StartPage::decl(&cfg),
         ];
         let mut out = String::from(

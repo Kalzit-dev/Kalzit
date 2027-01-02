@@ -13,14 +13,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::new_id;
-use super::support::conflict;
+use super::support::{QueryParams, conflict};
 use super::table::{RouteDef, route};
 use crate::app::AppState;
 use crate::authz::{Access, AccessIndex, OrgCtx};
 use crate::error::{ApiError, ApiResult};
 use crate::extract::JsonBody;
+use crate::start::attention::{self, Attention};
 use crate::start::blocks::{BlockKind, Person, READS};
 use crate::start::document::{self, StartDocument, StoredView};
+use crate::start::settings::AttentionPart;
 use crate::start::targets::Targets;
 
 /// Views per person and organization.
@@ -39,6 +41,7 @@ pub fn routes() -> Vec<RouteDef> {
         route(Method::PUT, "/orgs/{orgId}/start/views/{viewId}", OrgMember, save).people_only().body_limit(BODY_LIMIT),
         route(Method::DELETE, "/orgs/{orgId}/start/views/{viewId}", OrgMember, delete).people_only(),
         route(Method::POST, "/orgs/{orgId}/start/views/{viewId}/reset", OrgMember, reset).people_only(),
+        route(Method::GET, "/orgs/{orgId}/start/attention", OrgMember, get_attention).people_only(),
         // Not below `/start/views`, where it would look like a view.
         route(Method::PUT, "/orgs/{orgId}/start/order", OrgMember, order).people_only(),
     ]
@@ -110,11 +113,24 @@ pub struct StartLimits {
     bytes: usize,
 }
 
+/// The default a person without views of their own follows, and what a reset goes back to.
+#[derive(Clone, Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct StartDefault {
+    /// Never `own`.
+    origin: StartOrigin,
+    /// The name of the team the person works in or of their organization; `null` for Kalzit's.
+    name: Option<String>,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StartPage {
     origin: StartOrigin,
+    /// The default in effect for the person, whether they follow it or not.
+    default: StartDefault,
     /// The person's own views in their order, or the one default they follow.
     views: Vec<StartView>,
     block_types: Vec<StartBlockType>,
@@ -200,15 +216,58 @@ async fn is_new(conn: &mut sqlx::AnyConnection, person: &Person<'_>) -> ApiResul
     Ok(false)
 }
 
-/// The default in effect for the person, already without the blocks they may not use. Today that is
-/// Kalzit's; the defaults of their team and organization will come before it.
-async fn default_view(
+impl StartOrigin {
+    /// As `based_on` holds it.
+    fn based_on(self) -> Option<&'static str> {
+        match self {
+            StartOrigin::Own => None,
+            StartOrigin::Team => Some("team"),
+            StartOrigin::Org => Some("org"),
+            StartOrigin::Builtin => Some("builtin"),
+        }
+    }
+}
+
+/// The default in effect for the person: the one of the team they work in, else the
+/// organization's, else Kalzit's (`None`). One this version cannot read counts as none.
+async fn default_in_effect(
     conn: &mut sqlx::AnyConnection,
-    person: &Person<'_>,
-) -> ApiResult<(StartOrigin, &'static str, StoredView)> {
-    let view = document::built_in(is_new(conn, person).await?);
+    ctx: &OrgCtx,
+) -> ApiResult<(StartDefault, Option<StoredView>)> {
+    if let Some((team, name)) = super::team_context::current_team(conn, ctx).await? {
+        let row: Option<(String,)> =
+            sqlx::query_as("SELECT doc FROM start_views WHERE org_id = $1 AND owner_kind = 'team' AND team_id = $2")
+                .bind(&ctx.org_id)
+                .bind(&team)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if let Some(view) = row.and_then(|(doc,)| StoredView::read(&doc)) {
+            return Ok((StartDefault { origin: StartOrigin::Team, name: Some(name) }, Some(view)));
+        }
+    }
+    let row: Option<(String, String)> = sqlx::query_as(
+        "SELECT v.doc, o.name FROM start_views v JOIN orgs o ON o.id = v.org_id \
+         WHERE v.org_id = $1 AND v.owner_kind = 'org'",
+    )
+    .bind(&ctx.org_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let org = row.and_then(|(doc, name)| Some((StoredView::read(&doc)?, name)));
+    Ok(match org {
+        Some((view, name)) => (StartDefault { origin: StartOrigin::Org, name: Some(name) }, Some(view)),
+        None => (StartDefault { origin: StartOrigin::Builtin, name: None }, None),
+    })
+}
+
+/// The default in effect, already without the blocks the person may not use.
+async fn default_view(conn: &mut sqlx::AnyConnection, person: &Person<'_>) -> ApiResult<(StartDefault, StoredView)> {
+    let (default, stored) = default_in_effect(conn, person.ctx).await?;
+    let view = match stored {
+        Some(view) => view,
+        None => document::built_in(is_new(conn, person).await?),
+    };
     let targets = Targets::load(conn, person.ctx, view.references().iter()).await?;
-    Ok((StartOrigin::Builtin, "builtin", view.filtered(person, &targets)))
+    Ok((default, view.filtered(person, &targets)))
 }
 
 fn view(row: &ViewRow, stored: Option<&StoredView>, person: &Person<'_>, targets: &Targets) -> StartView {
@@ -249,15 +308,16 @@ async fn shown_one(conn: &mut sqlx::AnyConnection, person: &Person<'_>, id: &str
 async fn page(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx) -> ApiResult<StartPage> {
     let person = person(conn, ctx).await?;
     let rows = own_views(conn, ctx).await?;
-    let (origin, views) = if rows.is_empty() {
-        let (origin, _, stored) = default_view(conn, &person).await?;
+    let (origin, default, views) = if rows.is_empty() {
+        let (default, stored) = default_view(conn, &person).await?;
         let targets = Targets::load(conn, ctx, stored.references().iter()).await?;
         let doc = stored.shown(&person, &targets);
         let view =
             StartView { id: None, name: None, version: None, based_on: None, updated_at: None, readable: true, doc };
-        (origin, vec![view])
+        (default.origin, default, vec![view])
     } else {
-        (StartOrigin::Own, shown(conn, &person, &rows).await?)
+        let (default, _) = default_in_effect(conn, ctx).await?;
+        (StartOrigin::Own, default, shown(conn, &person, &rows).await?)
     };
     let block_types = BlockKind::ALL.into_iter().filter(|kind| person.may_use(*kind)).map(|kind| {
         let d = kind.definition();
@@ -270,12 +330,41 @@ async fn page(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx) -> ApiResult<StartPa
         query_blocks: document::MAX_QUERY_BLOCKS,
         bytes: document::MAX_BYTES,
     };
-    Ok(StartPage { origin, views, block_types: block_types.collect(), limits })
+    Ok(StartPage { origin, default, views, block_types: block_types.collect(), limits })
 }
 
 async fn get_start(State(state): State<AppState>, Extension(ctx): Extension<OrgCtx>) -> ApiResult<Json<StartPage>> {
     let mut conn = state.db.acquire().await?;
     Ok(Json(page(&mut conn, &ctx).await?))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AttentionQuery {
+    /// Comma separated, as the block's setting names them; every kind without.
+    kinds: Option<String>,
+}
+
+async fn get_attention(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<OrgCtx>,
+    QueryParams(q): QueryParams<AttentionQuery>,
+) -> ApiResult<Json<Attention>> {
+    let kinds: Option<Vec<AttentionPart>> = match &q.kinds {
+        None => None,
+        Some(kinds) => Some(
+            kinds
+                .split(',')
+                .map(|kind| serde_json::from_value(Value::from(kind)))
+                .collect::<Result<_, _>>()
+                .map_err(|_| ApiError::validation("kinds names a kind that is not known").with_field("kinds"))?,
+        ),
+    };
+    let person = {
+        let mut conn = state.db.acquire().await?;
+        person(&mut conn, &ctx).await?
+    };
+    Ok(Json(attention::load(&state, &person, kinds.as_deref()).await?))
 }
 
 async fn get_one(
@@ -362,8 +451,8 @@ async fn create(
             (readable(source)?, source.based_on.clone())
         }
         None if req.from == StartFrom::Default => {
-            let (_, origin, view) = default_view(&mut tx, &person).await?;
-            (view, Some(origin.to_string()))
+            let (default, view) = default_view(&mut tx, &person).await?;
+            (view, default.origin.based_on().map(str::to_string))
         }
         None => (StoredView::empty(), None),
     };
@@ -482,8 +571,8 @@ async fn reset(
         remove(&mut tx, &id).await?;
     } else {
         let person = person(&mut tx, &ctx).await?;
-        let (_, origin, stored) = default_view(&mut tx, &person).await?;
-        write(&mut tx, &state, &id, &row.name, &stored, Some(origin)).await?;
+        let (default, stored) = default_view(&mut tx, &person).await?;
+        write(&mut tx, &state, &id, &row.name, &stored, default.origin.based_on()).await?;
     }
     let page = page(&mut tx, &ctx).await?;
     crate::db::commit(tx).await?;
