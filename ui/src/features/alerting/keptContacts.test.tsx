@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
+import { failWhile } from "../../test/failWhile";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { FAKE_STATUS_ROUTING, fakePolicy, fakeRoot } from "./test/fakeAlerting";
@@ -29,7 +30,7 @@ const WEBHOOK = {
 };
 const HOOK = "/api/orgs/o1/alerting/contact-points/hook";
 
-function open(path: string) {
+function open(path: string, point: Record<string, unknown> = {}) {
   const server = installFakeServer({
     signedIn: true,
     user: {
@@ -40,7 +41,7 @@ function open(path: string) {
   });
   const alerting = server.areas.alerting;
   alerting.status = { ...FAKE_STATUS_ROUTING };
-  alerting.contactPoints = [{ ...WEBHOOK }];
+  alerting.contactPoints = [{ ...WEBHOOK, ...point }];
   alerting.policies = [
     fakeRoot({ contactPointIds: ["hook"] }),
     fakePolicy("p-lager", "org-root", 0, {
@@ -158,6 +159,158 @@ describe("a contact point", () => {
     );
     await user.click(await barButton("save"));
     await waitFor(() => expect(hook().url).toBe("https://hooks.example.test/neu"));
+  });
+});
+
+describe("a secret typed for a contact point", () => {
+  const PATH = "/alerting/contact-points/hook";
+  const JIRA = {
+    kind: "jira",
+    url: undefined,
+    jira: {
+      deployment: "datacenter",
+      url: "https://jira.lager.test",
+      project: "OPS",
+      issueType: "10001",
+      summary: "[Kalzit] {alertname}",
+    },
+  };
+  const CHAT = { kind: "slack", url: undefined, host: "hooks.slack.com" };
+
+  it("is no quiet replacement of a token someone saved meanwhile", async () => {
+    const { user, server, readAgain, colleague, hook } = open(PATH, JIRA);
+    await user.type(await screen.findByLabelText("Jira personal access token"), "mein-token");
+    // Another token was saved: nothing the server answers looks any different.
+    colleague.hook({});
+    await readAgain();
+    expect(await screen.findByText(t("alerting.contactPage.conflict"))).toBeTruthy();
+    await user.click(await barButton("save"));
+    await waitFor(() => expect(server.areas.alerting.contactSaves).toHaveLength(1));
+    expect(hook()).not.toHaveProperty("token");
+    await user.click(await choice("conflictOverwrite"));
+    await waitFor(() => expect(hook()).toHaveProperty("token", "mein-token"));
+  });
+
+  it("is no quiet replacement of a chat address someone saved meanwhile", async () => {
+    const { user, readAgain, colleague } = open(PATH, CHAT);
+    await user.click(await screen.findByRole("button", { name: t("alerting.contact.replace") }));
+    await user.type(await url(), "https://hooks.slack.com/services/neu");
+    colleague.hook({});
+    await readAgain();
+    expect(await screen.findByText(t("alerting.contactPage.conflict"))).toBeTruthy();
+    expect((await url()).value).toBe("https://hooks.slack.com/services/neu");
+  });
+
+  it("is let go once it was sent", async () => {
+    const { user, server, app, hook } = open(PATH);
+    const sent = () => app.queryClient.getMutationCache().getAll();
+    await fill(user, await url(), "https://hooks.example.test/neu");
+    await user.click(
+      await screen.findByRole("button", { name: t("alerting.contactPage.runTest") }),
+    );
+    await waitFor(() => expect(server.areas.alerting.contactFormTests).toHaveLength(1));
+    await screen.findByRole("button", { name: t("alerting.contactPage.again") });
+    await waitFor(() => expect(sent()).toHaveLength(0));
+    await user.click(await barButton("save"));
+    await waitFor(() => expect(hook().url).toBe("https://hooks.example.test/neu"));
+    await waitFor(() => expect(sent()).toHaveLength(0));
+  });
+});
+
+describe("the page of a contact point", () => {
+  const PATH = "/alerting/contact-points/hook";
+  const LIST = /\/alerting\/contact-points$/;
+
+  it("stays when reading it again fails", async () => {
+    const { user, readAgain, hook } = open(PATH);
+    await fill(user, await name(), "Getippt");
+    const { mend } = failWhile(LIST);
+    await readAgain();
+    expect(screen.queryByText(t("alerting.contactPage.loadFailed"))).toBeNull();
+    expect((await name()).value).toBe("Getippt");
+    mend();
+    await user.click(await barButton("save"));
+    await waitFor(() => expect(hook().name).toBe("Getippt"));
+  });
+
+  it("goes on showing a new secret when the list does not come after it", async () => {
+    const { user } = open(PATH);
+    const rotate = await screen.findByRole("button", { name: t("alerting.contact.rotate") });
+    failWhile(LIST);
+    await user.click(rotate);
+    const done = await screen.findByRole("button", { name: t("alerting.contact.secretDone") });
+    await waitFor(() => expect(rotate.getAttribute("aria-busy")).not.toBe("true"));
+    expect(done.isConnected).toBe(true);
+  });
+
+  it("is read anew when it opens, however fresh the list is (ALERTS-32)", async () => {
+    const { user, colleague } = open("/alerting/contact-points");
+    const link = await screen.findByRole("link", { name: WEBHOOK.name });
+    colleague.hook({ name: "Neuer Name" });
+    await user.click(link);
+    await waitFor(async () => expect((await name()).value).toBe("Neuer Name"));
+  });
+
+  it("shows that one's own version is being saved over the other", async () => {
+    const { user, server, colleague, hook } = open(PATH);
+    await fill(user, await name(), "Meins");
+    colleague.hook({ name: "Von der Kollegin" });
+    await user.click(await barButton("save"));
+    const mine = await choice("conflictOverwrite");
+    const answer = server.holdNext(HOOK);
+    await user.click(mine);
+    await waitFor(() => expect(mine.getAttribute("aria-busy")).toBe("true"));
+    answer();
+    await waitFor(() => expect(hook().name).toBe("Meins"));
+  });
+});
+
+describe("what is typed while something new is created", () => {
+  const create = async () => screen.findByRole("button", { name: t("common.saveBar.save") });
+
+  it("stays as a change of the new contact point", async () => {
+    const { user, server, app } = open("/alerting/contact-points/new?kind=webhook");
+    await user.type(await name(), "Neu");
+    await user.type(await url(), "https://hooks.example.test/b");
+    const answer = server.holdNext("/api/orgs/o1/alerting/contact-points");
+    await user.click(await create());
+    await user.type(await name(), " zwei");
+    answer();
+    // Its secret is shown, and closing it leaves the form.
+    await user.click(await screen.findByRole("button", { name: t("alerting.contact.secretDone") }));
+    expect((await name()).value).toBe("Neu zwei");
+    const made = () =>
+      server.areas.alerting.contactPoints.filter((point) => point.id !== WEBHOOK.id);
+    expect(made()).toMatchObject([{ name: "Neu", version: 1 }]);
+    await waitFor(async () => expect((await create()).getAttribute("aria-busy")).not.toBe("true"));
+    await user.click(await create());
+    await waitFor(() => expect(made()).toMatchObject([{ name: "Neu zwei", version: 2 }]));
+    await waitFor(() =>
+      expect(app.router.state.location.pathname).toBe(
+        `/alerting/contact-points/${made()[0]?.id}`,
+      ),
+    );
+  });
+
+  it("stays as a change of the new policy", async () => {
+    const { user, server, app } = open("/alerting/policies/new?parent=org-root&from=p-lager");
+    await fill(user, await name(), "Neu");
+    const answer = server.holdNext("/api/orgs/o1/alerting/policies");
+    await user.click(await screen.findByRole("button", { name: t("alerting.policies.create") }));
+    await user.type(await name(), " zwei");
+    answer();
+    const made = () =>
+      server.areas.alerting.policies.filter((one) => !["org-root", "p-lager"].includes(`${one.id}`));
+    await waitFor(() => expect(made()).toMatchObject([{ name: "Neu", version: 1 }]));
+    expect((await name()).value).toBe("Neu zwei");
+    await waitFor(async () =>
+      expect((await barButton("save")).getAttribute("aria-busy")).not.toBe("true"),
+    );
+    await user.click(await barButton("save"));
+    await waitFor(() => expect(made()).toMatchObject([{ name: "Neu zwei", version: 2 }]));
+    await waitFor(() =>
+      expect(app.router.state.location.pathname).toBe(`/alerting/policies/${made()[0]?.id}`),
+    );
   });
 });
 

@@ -120,6 +120,8 @@ function PolicyEditorLoader({
   const available = routingAvailable(status);
   const policies = useQuery({ ...policiesQuery(orgId), enabled: orgId !== "" && available });
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: orgId !== "" });
+  // One made here while something more was typed: the same form goes on as that policy's.
+  const [made, setMade] = useState<string>();
   if (permissions.loaded && !permissions.has("alerts:read")) {
     return (
       <PolicyFallbackPage>
@@ -158,7 +160,8 @@ function PolicyEditorLoader({
     return <p className="loading">{t("common.loading")}</p>;
   }
   const root = buildTree(policies.data);
-  const node = policyId === undefined ? undefined : findNode(root, policyId);
+  const own = policyId ?? made;
+  const node = own === undefined ? undefined : findNode(root, own);
   const parent = parentId === undefined ? (root ?? undefined) : findNode(root, parentId);
   if ((policyId !== undefined && node === undefined) || parent === undefined) {
     return (
@@ -189,7 +192,9 @@ function PolicyEditorLoader({
   return (
     <PolicyEditor
       // Not by version: a newer one never takes what is typed (useStoredForm decides).
-      key={node === undefined ? `new:${parent.policy.id}` : node.policy.id}
+      key={policyId ?? `new:${parent.policy.id}`}
+      fresh={policyId === undefined}
+      onMade={setMade}
       node={node}
       parent={node === undefined ? parent : node.parent}
       first={initial}
@@ -247,11 +252,17 @@ export function changedPolicyParts(initial: PolicyDraft, draft: PolicyDraft): Po
  * right how it runs. One explicit save with the version. Read-only without `alerts:contacts`.
  */
 function PolicyEditor({
+  fresh,
+  onMade,
   node,
   parent,
   first,
   points,
 }: {
+  /** The page of a new policy, also once it was made here. */
+  fresh: boolean;
+  /** It was made, and the form stays: what was typed meanwhile is not saved yet. */
+  onMade: (policyId: string) => void;
   node: PolicyNode | undefined;
   parent: PolicyNode | null;
   first: PolicyDraft;
@@ -300,16 +311,20 @@ function PolicyEditor({
   const save = useMutation({
     mutationFn: async ({ sent, over }: { sent: PolicyDraft; over: number }) => {
       const input = inputOfPolicy(sent, isRoot);
-      if (node === undefined) return createPolicy(orgId, parent?.policy.id ?? "", input);
-      return updatePolicy(orgId, node.policy.id, input, over);
+      if (stored === undefined) return createPolicy(orgId, parent?.policy.id ?? "", input);
+      return updatePolicy(orgId, stored.id, input, over);
     },
     onSuccess: async (saved, { sent }) => {
-      if (node === undefined) leave.release();
-      else form.onSaved(saved, sent);
+      // Made here with nothing typed since: on to its page, no change is lost on the way.
+      const goesOn = fresh && changedPolicyParts(sent, draft).length === 0;
+      if (!goesOn) form.onSaved(saved, sent);
       showToast({ message: t("alerting.policies.saved", { name: saved.name }) });
       await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
-      if (node === undefined) {
+      if (goesOn) {
+        leave.release();
         void navigate({ to: "/alerting/policies/$policyId", params: { policyId: saved.id } });
+      } else if (fresh) {
+        onMade(saved.id);
       }
     },
     onError: (error) => {
@@ -430,7 +445,12 @@ function PolicyEditor({
                 <Button size="small" onClick={() => startOver(conflict)}>
                   {t("alerting.editor.conflictLoad")}
                 </Button>
-                <Button variant="danger" size="small" onClick={() => submit(conflict.version)}>
+                <Button
+                  variant="danger"
+                  size="small"
+                  loading={save.isPending}
+                  onClick={() => submit(conflict.version)}
+                >
                   {t("alerting.editor.conflictOverwrite")}
                 </Button>
               </div>

@@ -11,6 +11,11 @@ interface StoredFormOptions<S, F> {
   fieldsOf: (stored: S) => F;
   /** Whether the person changed something that is not saved. */
   changed: (initial: F, draft: F) => boolean;
+  /**
+   * Whether the draft replaces something the server never tells (a token, a chat address): a newer
+   * version may have replaced it too, which no field shows, so each one is a conflict.
+   */
+  unseen?: (draft: F) => boolean;
   /** The form took a stored version over: what was said about the old fields goes. */
   onTake?: () => void;
   /** How the fields typed while a save ran are kept; field by field unless given. */
@@ -41,7 +46,8 @@ export interface StoredForm<S, F> {
  * The fields of a form for something the server stores under a version. Reading it again never
  * takes what the person typed: a newer version comes into the form only while nothing is changed;
  * otherwise it stands beside the form as a conflict. One that changed none of the fields (pausing
- * a rule, renewing a secret) is just the version the next save counts from.
+ * a rule, renewing a secret) is just the version the next save counts from, and one that holds what
+ * the form holds (its own save, answered while another tab stood open) leaves nothing to choose.
  */
 export function useStoredForm<S extends { version: number }, F extends object>({
   read,
@@ -49,6 +55,7 @@ export function useStoredForm<S extends { version: number }, F extends object>({
   typed = first,
   fieldsOf,
   changed,
+  unseen = () => false,
   onTake,
   keep = keepTyped,
 }: StoredFormOptions<S, F>): StoredForm<S, F> {
@@ -69,9 +76,9 @@ export function useStoredForm<S extends { version: number }, F extends object>({
 
   function meet(newer: S) {
     if (stored === undefined || newer.version <= (conflict ?? stored).version) return;
-    if (conflict === null && sameValue(fieldsOf(newer), initial)) {
+    if (conflict === null && sameValue(fieldsOf(newer), initial) && !unseen(draft)) {
       setStored(newer);
-    } else if (changed(initial, draft)) {
+    } else if (changed(initial, draft) && changed(fieldsOf(newer), draft)) {
       setConflict(newer);
     } else {
       startOver(newer);

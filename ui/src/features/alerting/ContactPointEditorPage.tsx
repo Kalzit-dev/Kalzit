@@ -21,7 +21,8 @@ import { Select } from "../../components/Select";
 import { Skeleton } from "../../components/Skeleton";
 import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
-import { keepTyped } from "../../lib/keepTyped";
+import { keepTyped, sameValue } from "../../lib/keepTyped";
+import { pageFailure } from "../../lib/loadFailure";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useStoredForm } from "../../lib/useStoredForm";
@@ -60,7 +61,13 @@ import { cleanJiraSettings, newJiraSettings } from "./jiraSettings";
 import { chatUrlText, contactSummary } from "./RuleEditorPage";
 import { alertingErrorText } from "./reasons";
 import type { NewContactPointSearch } from "./routes";
-import { AlertingForbidden, CodeSample, useAlerting, useAlertTime } from "./shared";
+import {
+  AlertingForbidden,
+  AlertingLoadFailed,
+  CodeSample,
+  useAlerting,
+  useAlertTime,
+} from "./shared";
 import "./alerting.css";
 import "./contactEditor.css";
 
@@ -123,6 +130,12 @@ function draftOf(point: ContactPoint | null, kind: ContactKind): Draft {
 function keepDraft(current: Draft, sent: Draft, stored: Draft): Draft {
   const next = keepTyped(current, sent, stored);
   return current.url === sent.url ? next : { ...next, replacing: current.replacing };
+}
+
+/** Whether the form replaces a secret the server keeps to itself: a Jira token, a chat address. */
+function replacesSecret(draft: Draft): boolean {
+  if (draft.kind === "jira") return draft.token !== "";
+  return (draft.kind === "slack" || draft.kind === "teams") && draft.replacing;
 }
 
 function recipientList(text: string): string[] {
@@ -259,6 +272,8 @@ export function ContactPointPage() {
   const points = useQuery({
     ...contactPointsQuery(orgId),
     enabled: orgId !== "" && permissions.has("alerts:read"),
+    // A form starts from what is stored now, not from a list read a moment ago.
+    refetchOnMount: "always",
   });
   const point = points.data?.find((each) => each.id === contactPointId);
   if (permissions.loaded && !permissions.has("alerts:read")) {
@@ -266,6 +281,20 @@ export function ContactPointPage() {
       <Page title={t("alerting.tab.contactPoints")}>
         <ContactCrumbs name={null} />
         <AlertingForbidden />
+      </Page>
+    );
+  }
+  // What was read once stays when reading it again fails: someone is typing in it.
+  const failure = pageFailure(points);
+  if (failure !== null) {
+    return (
+      <Page title={t("alerting.tab.contactPoints")}>
+        <ContactCrumbs name={null} />
+        <AlertingLoadFailed
+          title={t("alerting.contactPage.loadFailed")}
+          error={failure.error}
+          onRetry={failure.retry}
+        />
       </Page>
     );
   }
@@ -279,25 +308,19 @@ export function ContactPointPage() {
       </Page>
     );
   }
-  if (points.isError || point === undefined) {
+  if (point === undefined) {
     return (
       <Page title={t("alerting.tab.contactPoints")}>
         <ContactCrumbs name={null} />
         <EmptyState
           icon="alert"
-          title={t(
-            points.isError ? "alerting.contactPage.loadFailed" : "alerting.contactPage.gone",
-          )}
-          action={
-            points.isError
-              ? { label: t("common.retry"), onClick: () => void points.refetch() }
-              : {
-                  label: t("alerting.contactPage.toList"),
-                  link: (look) => <Link to="/alerting/contact-points" {...look} />,
-                }
-          }
+          title={t("alerting.contactPage.gone")}
+          action={{
+            label: t("alerting.contactPage.toList"),
+            link: (look) => <Link to="/alerting/contact-points" {...look} />,
+          }}
         >
-          {points.isError ? alertingErrorText(t, points.error) : t("alerting.contactPage.goneText")}
+          {t("alerting.contactPage.goneText")}
         </EmptyState>
       </Page>
     );
@@ -325,7 +348,13 @@ function ContactCrumbs({ name }: { name: string | null }) {
  * the mistake at its field; leaving with changes asks first. Without `alerts:contacts` the same
  * page shows what the list shows, without the bar.
  */
-function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: ContactKind }) {
+function ContactPointFrame({
+  point: read,
+  kind,
+}: {
+  point: ContactPoint | null;
+  kind: ContactKind;
+}) {
   const { t, language: uiLanguage } = useI18n();
   const ids = useId();
   const navigate = useNavigate();
@@ -334,18 +363,24 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
   const time = useAlertTime();
   const { orgId, canContacts, permissions, status } = useAlerting();
   const mailConfigured = status?.mailConfigured ?? true;
-  const title = point?.name ?? t("alerting.contact.newTitle");
-  useDocumentTitle(point === null ? "alerting.contact.newTitle" : "alerting.tab.contactPoints");
   const [problem, setProblem] = useState<Problem | null>(null);
   const form = useStoredForm<ContactPoint, Draft>({
-    read: point ?? undefined,
-    first: draftOf(point, kind),
+    read: read ?? undefined,
+    first: draftOf(read, kind),
     fieldsOf: (stored) => draftOf(stored, stored.kind),
     changed: (from, to) => changedParts(from, to).length > 0,
+    unseen: replacesSecret,
     onTake: () => setProblem(null),
     keep: keepDraft,
   });
   const { stored, initial, draft, setDraft, conflict } = form;
+  // One made here while something more was typed: this page goes on as its page.
+  const made = read === null ? stored?.id : undefined;
+  const points = useQuery({ ...contactPointsQuery(orgId), enabled: made !== undefined });
+  const latest = read ?? points.data?.find((each) => each.id === made);
+  const point = latest ?? stored ?? null;
+  const title = point?.name ?? t("alerting.contact.newTitle");
+  useDocumentTitle(point === null ? "alerting.contact.newTitle" : "alerting.tab.contactPoints");
   const [tested, setTested] = useState<{ result: TestResult | null; text: string } | null>(null);
   const [offer, setOffer] = useState<CertificateOffer | null>(null);
   const [trusting, setTrusting] = useState(false);
@@ -372,15 +407,21 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
       };
     },
     onSuccess: async (answer, { sent }) => {
-      if (point !== null) form.onSaved(answer.point, sent);
+      // Made here with nothing typed since: on to its page, no change is lost on the way.
+      // Otherwise the form stays, from now on as that contact point's.
+      const goesOn = read === null && sameValue(sent, draft);
+      if (!goesOn) form.onSaved(answer.point, sent);
       showToast({ message: t("alerting.contact.saved", { name: answer.point.name }) });
-      await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
-      if (point === null) {
-        // Saved: nothing is lost on the way to the new contact point's page.
+      if (answer.secret !== null) {
+        setSecret({
+          name: answer.point.name,
+          secret: answer.secret,
+          ...(goesOn ? { openAfter: answer.point.id } : {}),
+        });
+      }
+      if (goesOn) {
         leave.release();
-        if (answer.secret !== null) {
-          setSecret({ name: answer.point.name, secret: answer.secret, openAfter: answer.point.id });
-        } else {
+        if (answer.secret === null) {
           void navigate({
             to: "/alerting/contact-points/$contactPointId",
             params: { contactPointId: answer.point.id },
@@ -388,6 +429,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
           });
         }
       }
+      await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
     },
     onError: (error) => {
       const newer = isApiError(error, "version_conflict") ? parseContactPoint(error.current) : null;
@@ -397,6 +439,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
   });
   // A test sends what the form holds, saved or not (D14); a secret left empty is the stored one.
   const test = useMutation({
+    gcTime: 0,
     mutationFn: () => testContactPointForm(orgId, inputOf(draft), point?.id),
     onMutate: () => setOffer(null),
     onSuccess: (result) => {
@@ -420,7 +463,12 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
 
   // Renewing the secret raises the version, and someone else may have saved: what is read again
   // comes in here, never over what is typed. Not while a save runs, whose own version it may be.
-  if (!save.isPending && !rotate.isPending) form.follow(point ?? undefined);
+  if (!save.isPending && !rotate.isPending) form.follow(latest);
+
+  /** Sends the test; the form lets go of what was sent once it is done. */
+  function sendTest() {
+    test.mutate(undefined, { onSettled: () => test.reset() });
+  }
 
   function runTest() {
     if (test.isPending) return;
@@ -430,7 +478,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
       return;
     }
     if (draft.kind === "jira") setConfirmTest(true);
-    else test.mutate();
+    else sendTest();
   }
 
   /** Saves over version `over`: the one the form was started from, or a conflict's. */
@@ -443,7 +491,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
       return;
     }
     setProblem(null);
-    save.mutate({ sent: draft, over });
+    save.mutate({ sent: draft, over }, { onSettled: () => save.reset() });
   }
 
   const errorAt = (field: Problem["field"]) =>
@@ -507,7 +555,12 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
                 >
                   {t("alerting.editor.conflictLoad")}
                 </Button>
-                <Button variant="danger" size="small" onClick={() => submit(conflict.version)}>
+                <Button
+                  variant="danger"
+                  size="small"
+                  loading={save.isPending}
+                  onClick={() => submit(conflict.version)}
+                >
                   {t("alerting.editor.conflictOverwrite")}
                 </Button>
               </>
@@ -841,7 +894,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
         confirmLabel={t("alerting.jira.testConfirm")}
         onConfirm={() => {
           setConfirmTest(false);
-          test.mutate();
+          sendTest();
         }}
         onCancel={() => setConfirmTest(false)}
       >
