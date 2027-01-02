@@ -682,7 +682,17 @@ async fn send_mail(state: &AppState, out: &Outgoing) -> Attempt {
         }
     };
     let zone = crate::mail::time_zone(state, Some(&out.org_id)).await.ok().flatten();
-    let content = out.message.mail(Lang::parse(&out.settings.language), zone.as_deref(), &crate::mail::host(state));
+    let brand = crate::mail::brand_or_own(state).await;
+    // A form that is not saved yet has no name here; the mail then speaks of a contact point.
+    let contact: Option<String> =
+        sqlx::query_scalar("SELECT name FROM alert_contact_points WHERE id = $1 AND org_id = $2")
+            .bind(&out.contact_point_id)
+            .bind(&out.org_id)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
+    let content = out.message.mail(Lang::parse(&out.settings.language), zone.as_deref(), &brand, contact.as_deref());
     let mut sent_to = out.sent_to.clone();
     let mut result = "ok".to_string();
     for to in &out.settings.recipients {

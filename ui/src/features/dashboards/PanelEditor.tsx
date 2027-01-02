@@ -88,7 +88,6 @@ import { getPanel, panelName, useExternalPanels } from "../../panels/registry";
 import { type StyleSources, StyleSourcesContext } from "../../panels/styleSources";
 import { useStyleVars } from "../../panels/styleVars";
 import type { PanelField, TableColumn } from "../../panels/types";
-import { useElementSize } from "../../panels/useElementSize";
 import { KEYS_SLOT, KeysInText } from "../../shortcuts/Keys";
 import { matchesShortcut, shortcutAria, shortcutText } from "../../shortcuts/registry";
 import { errorText } from "../admin/errors";
@@ -128,6 +127,7 @@ import {
   panelDistribution,
   usePanelResults,
 } from "./usePanelResults";
+import { useQuietHeight } from "./useQuietHeight";
 import "./panelEditor.css";
 import { isInsideSelectPopup, Select } from "../../components/Select";
 import { isPhone, usePhone } from "../../styles/breakpoints";
@@ -1550,7 +1550,7 @@ function EditorSplits({
   const ref = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<EditorLayout>(() => readEditorLayout(userId));
-  const { height } = useElementSize(mainRef);
+  const height = useQuietHeight(mainRef);
   const previewMax = Math.max(PREVIEW_MIN, height - LOWER_MIN);
   const previewHeight = Math.min(Math.max(layout.preview ?? height / 2, PREVIEW_MIN), previewMax);
   const optionsWidth = layout.options ?? OPTIONS_DEFAULT;

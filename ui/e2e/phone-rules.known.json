@@ -87,13 +87,6 @@
     "page": "help: getting started",
     "width": 360,
     "rule": "tap-target",
-    "element": "a.access__brand",
-    "reason": "seed 2026-12-18 (M-19); 28 px x 28 px (\"Kalzit\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "help: getting started",
-    "width": 360,
-    "rule": "tap-target",
     "element": "a.help__tab",
     "reason": "seed 2026-12-18 (M-19); 89 px x 28 px (\"Installation\"), under 44 x 44 px (light)"
   },

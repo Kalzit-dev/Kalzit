@@ -69,4 +69,32 @@ describe("reportResizeLoops", () => {
     window.dispatchEvent(new ErrorEvent("error", { message: "something else" }));
     expect(errors.mock.calls.length).toBe(calls);
   });
+
+  it("names the observed boxes whose new size was not delivered", () => {
+    window.ResizeObserver = FakeObserver as unknown as typeof ResizeObserver;
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    reportResizeLoops();
+    const sized = (className: string, width: number, height: number) => {
+      const element = box(className);
+      document.body.append(element);
+      element.getBoundingClientRect = () => new DOMRect(0, 0, width, height);
+      return element;
+    };
+    const grown = sized("grown", 328, 840);
+    const steady = sized("steady", 100, 20);
+    const gone = sized("gone", 60, 60);
+    const observer = new window.ResizeObserver(() => {});
+    for (const element of [grown, steady, gone]) observer.observe(element);
+    FakeObserver.last?.deliver([
+      [grown, 328, 825],
+      [steady, 100, 20],
+      [gone, 10, 10],
+    ]);
+    observer.unobserve(gone);
+
+    window.dispatchEvent(new ErrorEvent("error", { message: LOOP }));
+    const text = String(errors.mock.lastCall?.[0]);
+    expect(text.endsWith(" (not delivered: div.grown 328x825 -> 328x840)")).toBe(true);
+    for (const element of [grown, steady, gone]) element.remove();
+  });
 });
