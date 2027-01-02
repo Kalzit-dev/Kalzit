@@ -21,8 +21,7 @@ import {
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-const button = (page: Page, key: string) =>
-  page.getByRole("button", { name: t(key), exact: true });
+const button = (page: Page, key: string) => page.getByRole("button", { name: t(key), exact: true });
 
 /** Two clicks as a hand makes them: `gap` ms apart, on the same spot. */
 
@@ -104,9 +103,11 @@ test("DASH-15 Grafana import: text changed after reading is not left out silentl
   const [first, second] = [unique("Grafana eins"), unique("Grafana zwei")];
   await signInOwner(page);
   await page.goto("/dashboards/import/grafana");
-  await page.getByRole("radio", { name: t("provisioning.import.paste") }).or(
-    page.getByRole("button", { name: t("provisioning.import.paste") }),
-  ).first().click();
+  await page
+    .getByRole("radio", { name: t("provisioning.import.paste") })
+    .or(page.getByRole("button", { name: t("provisioning.import.paste") }))
+    .first()
+    .click();
   const text = page.getByRole("textbox", { name: t("provisioning.import.json"), exact: true });
   await text.fill(grafana(first));
   await page.getByRole("button", { name: t("provisioning.import.readJson") }).click();
@@ -129,9 +130,11 @@ test("DASH-16 Grafana import: the report can be asked for again after a failure"
   const title = unique("Grafana Wiederholung");
   await signInOwner(page);
   await page.goto("/dashboards/import/grafana");
-  await page.getByRole("radio", { name: t("provisioning.import.paste") }).or(
-    page.getByRole("button", { name: t("provisioning.import.paste") }),
-  ).first().click();
+  await page
+    .getByRole("radio", { name: t("provisioning.import.paste") })
+    .or(page.getByRole("button", { name: t("provisioning.import.paste") }))
+    .first()
+    .click();
   await page
     .getByRole("textbox", { name: t("provisioning.import.json"), exact: true })
     .fill(grafana(title));
@@ -293,9 +296,7 @@ test("DASH-10b an imported panel still follows its data source variable", async 
   await page.goto("/dashboards?create=import");
   const dialog = page.getByRole("dialog", { name: t("dashboardTools.import.title") });
   await dialog.getByLabel(t("dashboardTools.import.text")).fill(text);
-  await dialog
-    .getByRole("button", { name: t("dashboardTools.import.check"), exact: true })
-    .click();
+  await dialog.getByRole("button", { name: t("dashboardTools.import.check"), exact: true }).click();
   const confirm = dialog.getByRole("button", {
     name: t("dashboardTools.import.confirm"),
     exact: true,
@@ -377,16 +378,14 @@ for (const gap of [40, 90]) {
     await signInOwner(page);
     await page.goto("/dashboards?create=import");
     const dialog = page.getByRole("dialog", { name: t("dashboardTools.import.title") });
-    await dialog
-      .getByLabel(t("dashboardTools.import.text"))
-      .fill(
-        JSON.stringify({
-          kalzit: "dashboard",
-          exportVersion: 1,
-          model: plainModel(title),
-          datasources: [],
-        }),
-      );
+    await dialog.getByLabel(t("dashboardTools.import.text")).fill(
+      JSON.stringify({
+        kalzit: "dashboard",
+        exportVersion: 1,
+        model: plainModel(title),
+        datasources: [],
+      }),
+    );
     await dialog
       .getByRole("button", { name: t("dashboardTools.import.check"), exact: true })
       .click();
@@ -430,9 +429,7 @@ test("DASH-19 an import names its data sources although they load slowly", async
         type: "table",
         title: "First",
         grid: { x: 0, y: 0, w: 12, h: 8 },
-        targets: [
-          { refId: "A", datasourceId: world.sourceId, query: { sql: "SELECT 1 AS one" } },
-        ],
+        targets: [{ refId: "A", datasourceId: world.sourceId, query: { sql: "SELECT 1 AS one" } }],
       },
     ],
   });
@@ -444,9 +441,7 @@ test("DASH-19 an import names its data sources although they load slowly", async
       datasources: [{ id: world.sourceId, kind: "sqlite", name: "Sales" }],
     }),
   );
-  await dialog
-    .getByRole("button", { name: t("dashboardTools.import.check"), exact: true })
-    .click();
+  await dialog.getByRole("button", { name: t("dashboardTools.import.check"), exact: true }).click();
   const confirm = dialog.getByRole("button", {
     name: t("dashboardTools.import.confirm"),
     exact: true,
@@ -467,7 +462,13 @@ test("DASH-10 an exported dashboard with a data source variable imports with it 
   const id = await create(
     plainModel(title, {
       variables: [
-        { name: "ds", label: "Source", type: "datasource", datasourceKind: "sqlite", current: world.sourceId },
+        {
+          name: "ds",
+          label: "Source",
+          type: "datasource",
+          datasourceKind: "sqlite",
+          current: world.sourceId,
+        },
       ],
       panels: [
         {

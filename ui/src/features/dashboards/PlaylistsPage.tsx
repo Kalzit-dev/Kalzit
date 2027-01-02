@@ -432,10 +432,7 @@ function PlaylistDialog({
               }}
               autoComplete="off"
             />
-            <Button
-              disabled={tag.trim() === ""}
-              onClick={withTypedTag}
-            >
+            <Button disabled={tag.trim() === ""} onClick={withTypedTag}>
               {t("playlists.addTagButton")}
             </Button>
           </div>

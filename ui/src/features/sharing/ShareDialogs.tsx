@@ -106,7 +106,9 @@ export function ExpiryDialog({
   // The last day the hint names counts whole: its end may lie past the limit, the limit itself
   // is what is saved then.
   const chosen =
-    picked !== undefined && latest !== undefined && toDateInput(picked, timeZone) === toDateInput(latest, timeZone)
+    picked !== undefined &&
+    latest !== undefined &&
+    toDateInput(picked, timeZone) === toDateInput(latest, timeZone)
       ? Math.min(picked, latest)
       : picked;
 

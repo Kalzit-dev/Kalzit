@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import type { Provisioned } from "../../api/generated/shapes";
 import { type Translate, translate } from "../../i18n/i18n";
@@ -760,7 +760,7 @@ describe("the Grafana import", () => {
       server.failNext("/api/orgs/o1/dashboards/import/grafana", 503, "busy", "POST");
     fail();
     await user.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByRole("alert");
+    await screen.findByText(/server is busy/);
     fail();
     await user.click(screen.getByRole("button", { name: "Back" }));
     await user.click(screen.getByRole("button", { name: "Next" }));
@@ -768,14 +768,14 @@ describe("the Grafana import", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Import" })).toHaveProperty("disabled", false),
     );
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/server is busy/)).toBeNull();
   });
 
   it("proposes the data sources although their list arrives after the file was read", async () => {
     const { user, server } = await openAdmin("/dashboards/import/grafana", {
       permissions: ADMIN,
-      setupServer: (fake) => {
-        release = fake.holdNext("/api/orgs/o1/datasources");
+      setupServer: () => {
+        release = holdSources();
       },
     });
     await user.click(await screen.findByRole("radio", { name: "Paste JSON" }));
@@ -809,6 +809,19 @@ describe("the Grafana import", () => {
     );
   });
   let release: () => void = () => undefined;
+  /** Holds the list of data sources back until the answered function is called. */
+  function holdSources(): () => void {
+    const answer = globalThis.fetch;
+    let go: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      go = resolve;
+    });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (/\/datasources(\?|$)/.test(String(input))) await held;
+      return answer(input, init);
+    });
+    return () => go();
+  }
 
   it("reads a chosen file and says at the drop target why it cannot", async () => {
     const { user } = await openAdmin("/dashboards/import/grafana", { permissions: ADMIN });

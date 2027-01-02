@@ -469,7 +469,12 @@ describe("import and export", () => {
     expect(referencedSources(follows)).toEqual(["ds-1", "ds-7", "ds-8"]);
     const mapped = remapSources(follows, { "ds-1": "a", "ds-7": "b", "ds-8": "c", "ds-9": "x" });
     expect(mapped.panels.map((p) => p.targets[0]?.datasourceId)).toEqual(["$ds", "a"]);
-    expect(mapped.variables.map((v) => v.current)).toEqual(["b", ["c", ALL_VALUE], "ds-9", undefined]);
+    expect(mapped.variables.map((v) => v.current)).toEqual([
+      "b",
+      ["c", ALL_VALUE],
+      "ds-9",
+      undefined,
+    ]);
     expect(mapped.variables[3]?.datasourceId).toBe("$ds");
     expect(mapped.variables[3]).not.toHaveProperty("current");
   });

@@ -318,7 +318,15 @@ describe("the import of a dashboard", () => {
   });
 
   it("proposes the data source once the list of them is there", async () => {
-    const release = server.holdNext("/api/orgs/o1/datasources");
+    const answer = globalThis.fetch;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (/\/datasources(\?|$)/.test(String(input))) await held;
+      return answer(input, init);
+    });
     const { user } = renderApp("/dashboards?create=import");
     const source = { refId: "A", datasourceId: SOURCE.id, query: { sql: "SELECT 1" } };
     const dialog = await check(
@@ -326,18 +334,20 @@ describe("the import of a dashboard", () => {
       file({ panels: [{ ...panel("p1", "Orders"), targets: [source] }] }, shop?.name),
     );
     const mapping = await dialog.findByRole("combobox", { name: new RegExp(shop?.name ?? "") });
+    expect(mapping).toHaveProperty("value", "");
     release();
     await waitFor(() => expect(mapping).toHaveProperty("value", PG_ID));
   });
 
   it("stays in the way until the imported dashboard opens", async () => {
     const { user, location } = renderApp("/dashboards?create=import");
+    const list = await screen.findByRole("heading", { level: 1, name: "Dashboards" });
     const dialog = await check(user, file({}, undefined));
     const confirm = await dialog.findByRole("button", { name: "Import" });
-    // Whether the dialog ever went while the list was still the page.
+    // Whether the dialog ever went while the list was still there to be clicked.
     let gone = false;
     const watch = new MutationObserver(() => {
-      if (location().pathname === "/dashboards" && !confirm.isConnected) gone = true;
+      if (list.isConnected && !confirm.isConnected) gone = true;
     });
     watch.observe(document.body, { childList: true, subtree: true });
     onTestFinished(() => watch.disconnect());
