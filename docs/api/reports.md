@@ -148,8 +148,8 @@ results.
 - `included`: in every file the report made. A text panel in the PDF counts, as it holds no
   table.
 - `leftOut`: drawn as a placeholder in the PDF (`reports.panel_removed`,
-  `reports.panel_no_queries`, `reports.no_data`, `reports.shape_mismatch`) or missing from the CSV
-  files (`reports.csv_needs_projection`, `reports.csv_no_table`).
+  `reports.panel_no_queries`, `reports.no_data`, `reports.no_slice`, `reports.shape_mismatch`) or
+  missing from the CSV files (`reports.csv_needs_projection`, `reports.csv_no_table`).
 - `failed`: its query or steps failed. The preview shows the reason in its place; a run fails as a
   whole, its outcome has `made: false` and says for the other panels what they would have been.
   The preview's outcome says the same: `made` is `false` when a panel failed, as a run of the
@@ -269,6 +269,7 @@ UI, with `message` as the English fallback.
 | `reports.panel_removed` | | a PDF placeholder: the panel is no longer on the dashboard |
 | `reports.panel_no_queries` | | a PDF placeholder: the panel has no query |
 | `reports.no_data` | | a PDF placeholder: no data in the time range |
+| `reports.no_slice` | | a PDF placeholder: no slice of a pie has a value above zero |
 | `reports.shape_mismatch` | | a PDF placeholder: the result's shape does not fit the panel type |
 | `reports.csv_needs_projection` | | a panel left out of the CSV files: documents, a graph or a trace without a step to a table |
 | `reports.csv_no_table` | | outcome of a CSV-only report: a text panel holds no table, so it is in no file |

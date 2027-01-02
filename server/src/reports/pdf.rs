@@ -117,6 +117,8 @@ struct Words {
     generated: &'static str,
     not_shown: &'static str,
     no_data: &'static str,
+    /// A pie whose numbers are all zero or below.
+    no_slice: &'static str,
     more_rows: &'static str,
     more_series: &'static str,
     more_documents: &'static str,
@@ -158,6 +160,7 @@ const DE: Words = Words {
     generated: "Erstellt",
     not_shown: "Nicht dargestellt",
     no_data: "Keine Daten im Zeitraum.",
+    no_slice: "Ein Kreisdiagramm zeigt nur Werte über null, und kein Kreisstück hat einen.",
     more_rows: "weitere Zeilen nicht gezeigt (vollständig in der CSV-Datei).",
     more_series: "weitere Reihen nicht gezeigt.",
     more_documents: "weitere Dokumente oder Zeilen nicht gezeigt.",
@@ -195,6 +198,7 @@ const EN: Words = Words {
     generated: "Generated",
     not_shown: "Not shown",
     no_data: "No data in the time range.",
+    no_slice: "A pie shows values above zero only, and no slice has one.",
     more_rows: "more rows not shown (all of them in the CSV file).",
     more_series: "more series not shown.",
     more_documents: "more documents or lines not shown.",
@@ -614,6 +618,13 @@ fn is_numeric(t: FieldType) -> bool {
     matches!(t, FieldType::Number | FieldType::Int64 | FieldType::Decimal)
 }
 
+/// The field a frame goes by in time: its first time field, else its first date field, as the
+/// panels and the alert rules choose it.
+fn time_field(frame: &Frame) -> Option<&crate::shapes::Field> {
+    let first = |t: FieldType| frame.fields().iter().find(|x| x.field_type == t);
+    first(FieldType::Time).or_else(|| first(FieldType::Date))
+}
+
 fn is_time(t: FieldType) -> bool {
     matches!(t, FieldType::Time | FieldType::Date)
 }
@@ -834,6 +845,7 @@ pub fn placeholder(panel: &PanelOut) -> Option<(String, String)> {
             let message = match (&panel.content, code.as_str()) {
                 (Content::Unavailable { .. }, _) => message,
                 (_, "reports.no_data") => "no data in the time range".to_string(),
+                (_, "reports.no_slice") => "no slice of the pie has a value above zero".to_string(),
                 (Content::Results(r), "reports.shape_mismatch") => {
                     format!(
                         "the panel shows another result shape than the query returns ({}: {})",
@@ -857,7 +869,7 @@ fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: T
             let mut series = Vec::new();
             let mut options = Vec::new();
             for f in &results.frames {
-                let Some(time) = f.frame.fields().iter().find(|x| is_time(x.field_type)) else { continue };
+                let Some(time) = time_field(&f.frame) else { continue };
                 for field in f.frame.fields().iter().filter(|x| is_numeric(x.field_type)) {
                     let mut points: Vec<(i64, Option<f64>)> = time
                         .values
@@ -895,6 +907,11 @@ fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: T
         "piechart" => {
             let slices = pie_slices(panel, results, &config, zone, w);
             if slices.is_empty() {
+                let fields = results.frames.iter().flat_map(|f| f.frame.fields());
+                let numbers = fields.filter(|x| is_numeric(x.field_type));
+                if numbers.flat_map(|x| &x.values).any(|v| number_at(v).is_some()) {
+                    return Body::Placeholder { message: w.no_slice.into(), code: "reports.no_slice".into() };
+                }
                 return Body::Placeholder { message: w.no_data.into(), code: "reports.no_data".into() };
             }
             let donut = panel.options.get("pieType").and_then(Value::as_str) == Some("donut");
@@ -1202,7 +1219,7 @@ fn table_height(part: &TablePart<'_>, tables: usize) -> f32 {
 /// first), else by row. Rows without a time come before all others, rows of one time keep their
 /// order.
 pub fn values_by_time(frame: &Frame, field: &crate::shapes::Field) -> Vec<f64> {
-    let times = frame.fields().iter().find(|x| is_time(x.field_type));
+    let times = time_field(frame);
     let at = |row: usize| times.and_then(|t| t.values.get(row)?.as_f64()).unwrap_or(f64::NEG_INFINITY);
     let mut rows: Vec<(f64, f64)> =
         field.values.iter().enumerate().filter_map(|(row, v)| Some((at(row), number_at(v)?))).collect();
@@ -3224,6 +3241,20 @@ mod tests {
         assert!(fill_colors(&rendered.bytes).contains(&color), "{color:?}");
     }
 
+    #[test]
+    fn a_pie_without_a_value_above_zero_says_so() {
+        let pie = |values: Vec<Value>, reducer: &str| {
+            let content = Content::Results(frame(vec![field("v", FieldType::Number, values)]));
+            PanelOut { options: json!({ "reducer": reducer }), ..panel("p", "piechart", "Pie", content) }
+        };
+        let code = |p: &PanelOut| placeholder(p).map(|(code, _)| code);
+        let sum = pie(vec![json!(5), json!(-10)], "sum");
+        assert_eq!(code(&sum).as_deref(), Some("reports.no_slice"));
+        assert!(render_all(vec![sum], ReportLanguage::De).1.contains("nurWerteübernull"));
+        assert_eq!(code(&pie(vec![Value::Null], "last")).as_deref(), Some("reports.no_data"));
+        assert_eq!(code(&pie(vec![json!(5)], "last")), None);
+    }
+
     /// A query may answer with its newest row first.
     #[test]
     fn the_last_value_is_the_one_with_the_latest_time() {
@@ -3240,6 +3271,9 @@ mod tests {
         assert_eq!(last(vec![times(&[Some(T0), Some(T0), None]), numbers("v", &[1.0, 2.0, 3.0])]), Some(2.0));
         assert_eq!(last(vec![times(&[None, None]), numbers("v", &[1.0, 2.0])]), Some(2.0));
         assert_eq!(last(vec![numbers("v", &[69.0, 10.0])]), Some(10.0));
+        // A time field goes before a date field, whichever comes first.
+        let day = field("day", FieldType::Date, vec![json!(0), json!(86_400_000)]);
+        assert_eq!(last([vec![day], falling()].concat()), Some(69.0));
         // So it is on the card, and in what is kept of a result while the report is gathered.
         for kind in ["stat", "gauge", "bargauge", "piechart"] {
             let make = || panel("p", kind, kind, Content::Results(frame(falling())));
