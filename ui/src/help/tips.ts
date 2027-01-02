@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useI18n } from "../i18n/i18n";
+import { showErrorToast } from "../lib/toasts";
 import { preferencesQuery, usePreferenceChange } from "../preferences/preferences";
+import { apiErrorText } from "../shell/shellErrors";
 import { defineRegistry } from "./registry";
 
 /**
@@ -81,7 +84,16 @@ export function useTipFor(userId: string | undefined, id: TipId, when: boolean):
     ...preferencesQuery(userId ?? NO_PREFERENCES),
     enabled: signedIn,
   });
-  const change = usePreferenceChange(userId ?? NO_PREFERENCES, {});
+  const { t } = useI18n();
+  const change = usePreferenceChange(userId ?? NO_PREFERENCES, {
+    // A tip that only could not be marked as seen shows once more; tips meant to be off would
+    // come back without a word.
+    onFailed: (error, patch) => {
+      if (patch.showTips !== undefined) {
+        showErrorToast(apiErrorText(t, error));
+      }
+    },
+  });
   const onScreen = useSyncExternalStore(activeStore.subscribe, activeStore.get, activeStore.get);
   const [phase, setPhase] = useState<"waiting" | "shown" | "closed">("waiting");
   const enabled = signedIn && preferences.data?.showTips === true;
