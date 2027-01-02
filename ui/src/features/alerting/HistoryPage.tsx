@@ -501,15 +501,7 @@ export const STATE_TONES: Readonly<Record<AlertState, StripTone>> = {
 /** Where the timeline's axis has a time, as shares of the range; "now" stands at its end. */
 const AXIS_SHARES = [0, 0.25, 0.5, 0.75];
 
-function Timeline({
-  rows,
-  from,
-  to,
-}: {
-  rows: readonly TimelineRow[];
-  from: number;
-  to: number;
-}) {
+function Timeline({ rows, from, to }: { rows: readonly TimelineRow[]; from: number; to: number }) {
   const { t, dateLocale, timeZone } = useI18n();
   const clock = dateTimeFormat(dateLocale, { timeStyle: "short", ...zoneOption(timeZone) });
   if (rows.length === 0) {

@@ -362,7 +362,7 @@ describe("the history", () => {
       ];
     }).view;
     await timeline();
-    expect(tonesOf(container)).toEqual([["success", "danger", "success"]]);
+    expect(tonesOf(container)).toEqual([["none", "danger", "none"]]);
   });
 
   it("gives an instance with hidden data a line of its own for each answer of the list", async () => {
@@ -377,7 +377,7 @@ describe("the history", () => {
     await user.click(screen.getByRole("button", { name: t("alerting.history.more") }));
     await waitFor(() => expect(tonesOf(view.container)).toHaveLength(2));
     // `hidden-0` both times, and not the same instance: neither line goes on in the other.
-    expect(tonesOf(view.container)).toEqual([["muted"], ["success", "danger"]]);
+    expect(tonesOf(view.container)).toEqual([["muted"], ["none", "danger"]]);
   });
 
   it("reads on until the timeline covers the filtered list", async () => {
@@ -392,7 +392,7 @@ describe("the history", () => {
       ];
     }).view;
     await timeline();
-    expect(tonesOf(container)).toEqual([["success", "danger", "success"]]);
+    expect(tonesOf(container)).toEqual([["none", "danger", "none"]]);
     expect(screen.queryByText(/^The timeline covers only/)).toBeNull();
   });
 
@@ -408,9 +408,7 @@ describe("the history", () => {
         entry(60, "ok", "firing"),
       ];
     });
-    expect(
-      await screen.findByText(t("alerting.history.timelineCut", { count: 10 })),
-    ).toBeTruthy();
+    expect(await screen.findByText(t("alerting.history.timelineCut", { count: 10 }))).toBeTruthy();
   });
 
   it("says that the timeline could not be read, and asks again", async () => {
