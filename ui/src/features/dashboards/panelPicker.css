@@ -31,15 +31,12 @@
 
   .panel-picker__item {
     display: grid;
-  }
-
-  /* The label is the row, its inset included, so all that is tinted takes the click. */
-  .panel-picker__choice {
-    padding: calc(var(--space-checkbox-pad) + var(--space-half)) var(--space-2);
+    padding: var(--space-half) var(--space-2);
     border-radius: var(--radius-md);
   }
 
-  .panel-picker__choice:hover {
+  /* Only while the pointer is on the label, which takes the click; the inset around it does not. */
+  .panel-picker__item:has(label:hover) {
     background: var(--bg-hover);
   }
 

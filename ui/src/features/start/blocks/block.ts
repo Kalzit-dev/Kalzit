@@ -50,7 +50,8 @@ export function useListState(
   if (read.data.items.length === 0) {
     return empty;
   }
-  const cutOff = read.fetchStatus === "paused" || (read.isError && isApiError(read.error, "network"));
+  const cutOff =
+    read.fetchStatus === "paused" || (read.isError && isApiError(read.error, "network"));
   return cutOff
     ? { kind: "offline", time: changeTime(read.dataUpdatedAt, Date.now(), dateLocale, timeZone) }
     : undefined;

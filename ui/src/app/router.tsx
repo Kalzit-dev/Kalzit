@@ -23,6 +23,7 @@ import { forgetClippingAncestors } from "../lib/tooltipPlace";
 import { HomePage } from "../pages/HomePage";
 import { PendingPage } from "../pages/StatusPages";
 import { redirectToStartDashboard } from "../preferences/startDashboard";
+import { recentsQuery, starsQuery } from "../shell/homeApi";
 import {
   activityQuery,
   dashboardCountQuery,

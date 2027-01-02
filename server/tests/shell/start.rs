@@ -703,10 +703,7 @@ async fn a_grant_or_a_team_is_right_enough(t: TestApp) {
         .execute(&t.state.db)
         .await
         .unwrap();
-    assert_eq!(
-        types().await,
-        ["favorites", "recents", "folder", "panel", "graph", "activity", "note", "learn"]
-    );
+    assert_eq!(types().await, ["favorites", "recents", "folder", "panel", "graph", "activity", "note", "learn"]);
     let graph = block("g", "graph", [8, 0, 8, 7], json!({ "explorationId": exploration }));
     let r = create("Alles", vec![panel(), in_folder(), graph]).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
