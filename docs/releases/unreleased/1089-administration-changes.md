@@ -12,7 +12,8 @@
 - Settings: a value whose save failed can be sent again with Enter, "Keep saved value" shows the
   saved value, and a value refused after you left the page is reported instead of lost.
 - Mail server, certificates, map images and backup target: if someone else saved in the meantime,
-  the form keeps what you typed, says so, and can be saved.
+  the form keeps what you typed, says so, and can be saved or removed.
+- Administration: forms let go of typed values once they are done.
 - Mail server: a port outside 1 to 65535 is refused at its field instead of being replaced, and a
   change made while the test runs no longer counts as tested.
 - Network profiles and new roles: leaving the page asks first when something is not saved.
