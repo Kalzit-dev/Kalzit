@@ -136,6 +136,7 @@ export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/shortcuts.json") &
   typeof import("./en/signInPage.json") &
   typeof import("./en/sso.json") &
+  typeof import("./en/start.json") &
   typeof import("./en/toolbar.json") &
   typeof import("./en/traces.json") &
   typeof import("./en/usage.json");

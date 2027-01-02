@@ -517,6 +517,7 @@
     "sharing",
     "toolbar"
   ],
+  "features/start/StartPage.tsx": ["core", "start"],
   "features/usage/UsagePage.tsx": [
     "admin",
     "admin.settings",

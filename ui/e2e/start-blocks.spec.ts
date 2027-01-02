@@ -51,7 +51,11 @@ test.beforeAll(async ({ world }) => {
   owner = await Api.owner();
   const org = `/api/orgs/${owner.orgId}`;
   const dashboards: string[] = [];
-  for (const title of ["Tagesgeschäft", "Lieferkette", "Lagerbestand der Außenlager Nord und Ost"]) {
+  for (const title of [
+    "Tagesgeschäft",
+    "Lieferkette",
+    "Lagerbestand der Außenlager Nord und Ost",
+  ]) {
     const id = await owner.createDashboard(regionDashboard(unique(title), world.sourceId));
     made.push(`${org}/dashboards/${id}`);
     dashboards.push(id);
@@ -156,9 +160,7 @@ for (const size of SIZES) {
       expect(second.y).toBeCloseTo(third.y, 0);
       expect(third.x + third.width).toBeCloseTo(grid.x + grid.width, 0);
       const inset = grid.x - (main?.x ?? 0);
-      expect((main?.x ?? 0) + (main?.width ?? 0) - (grid.x + grid.width)).toBeLessThan(
-        inset + 24,
-      );
+      expect((main?.x ?? 0) + (main?.width ?? 0) - (grid.x + grid.width)).toBeLessThan(inset + 24);
     }
     // No block scrolls in itself, and nothing in it is cut at its lower edge.
     for (const key of ["favorites", "recents", "quickActions"]) {
@@ -189,9 +191,7 @@ for (const size of SIZES) {
   test(`a member without rights at ${size.width} px`, async ({ page }) => {
     await page.setViewportSize(size);
     await open(page, guest);
-    await expect(
-      page.getByRole("heading", { name: t("start.nothingShared.title") }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: t("start.nothingShared.title") })).toBeVisible();
     await expect(page.locator(".block-grid")).toHaveCount(0);
     await picture(page, `guest-${size.width}`);
   });

@@ -59,6 +59,15 @@ export { type LoginSearch, parseLoginSearch, type RouterContext } from "./baseRo
 /** The Start page made of blocks (board Start089), loaded only where its switch is on. */
 const BlocksPage = lazyRouteComponent(() => import("../features/start/StartPage"), "StartPage");
 
+/** `preload` is what the router waits for before it draws the page. */
+const Home = Object.assign(() => (switchOn("start_blocks") ? <BlocksPage /> : <HomePage />), {
+  preload: async () => {
+    if (switchOn("start_blocks")) {
+      await BlocksPage.preload?.();
+    }
+  },
+});
+
 const homeRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/",
@@ -80,7 +89,7 @@ const homeRoute = createRoute({
       }
     },
   },
-  component: () => (switchOn("start_blocks") ? <BlocksPage /> : <HomePage />),
+  component: Home,
 });
 
 const routeTree = rootRoute.addChildren([

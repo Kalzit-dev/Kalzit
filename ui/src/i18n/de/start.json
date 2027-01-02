@@ -7,7 +7,7 @@
   "start.nothingShared.title": "Für dich ist noch nichts freigegeben",
   "start.nothingShared.text": "Sobald dir jemand ein Dashboard oder einen Ordner freigibt, findest du es hier. Die Verwaltung von {org} kann dir Rechte geben.",
   "start.unreadable.title": "Diese Ansicht lässt sich nicht anzeigen",
-  "start.unreadable.text": "Sie wurde mit einer neueren Version von Kalzit gespeichert. Nichts davon ist verloren; nach einem Update ist sie wieder da.",
+  "start.unreadable.text": "Gespeichert hat sie eine neuere Version von Kalzit. Nichts davon ist verloren; nach einem Update ist sie wieder da.",
   "start.block.favorites": "Favoriten",
   "start.block.recents": "Zuletzt verwendet",
   "start.block.quickActions": "Schnellaktionen",

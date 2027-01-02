@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { usePhone } from "../styles/breakpoints";
 import "./blockGrid.css";
 
@@ -48,19 +48,30 @@ export function BlockGrid<T extends BlockPlace>({
   return (
     <div className="block-grid">
       {shown.map((item) => (
-        <div key={item.id} className="block-grid__cell" style={placeStyle(item)}>
+        <Cell key={item.id} grid={item.grid}>
           {children(item)}
-        </div>
+        </Cell>
       ))}
     </div>
   );
 }
 
-function placeStyle({ grid }: BlockPlace): CSSProperties {
-  return {
-    "--col": grid.x + 1,
-    "--row": grid.y + 1,
-    "--w": grid.w,
-    "--h": grid.h,
-  } as CSSProperties;
+/** A place of the grid, set before the first paint. */
+function Cell({
+  grid: { x, y, w, h },
+  children,
+}: Pick<BlockPlace, "grid"> & { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const style = ref.current?.style;
+    style?.setProperty("--col", String(x + 1));
+    style?.setProperty("--row", String(y + 1));
+    style?.setProperty("--w", String(w));
+    style?.setProperty("--h", String(h));
+  }, [x, y, w, h]);
+  return (
+    <div ref={ref} className="block-grid__cell">
+      {children}
+    </div>
+  );
 }

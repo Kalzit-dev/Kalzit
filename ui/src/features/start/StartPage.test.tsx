@@ -27,7 +27,9 @@ const links = (region: HTMLElement) =>
     .getAllByRole("link")
     .map((link) => link.textContent);
 const blockNames = () =>
-  screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+  within(screen.getByRole("main"))
+    .getAllByRole("heading", { level: 2 })
+    .map((heading) => heading.textContent);
 
 beforeEach(() => overrideSwitch("start_blocks", true));
 
@@ -67,13 +69,11 @@ describe("Start made of blocks", () => {
     const { view } = renderApp("/");
     await screen.findByRole("link", { name: "Supply chain" });
     const favorites = await block("Favorites");
-    expect(links(favorites)).toEqual(["Supply chain", "Daily business", "All dashboards"]);
+    expect(links(favorites)).toEqual(["Supply chain", "Daily business"]);
     expect(within(favorites).getByText("Sales")).toBeTruthy();
     view.unmount();
 
-    areas.start.own = [
-      startBlock("favorites", [0, 0, 8, 7], { settings: { order: "title" } }),
-    ];
+    areas.start.own = [startBlock("favorites", [0, 0, 8, 7], { settings: { order: "title" } })];
     renderApp("/");
     await screen.findByRole("link", { name: "Supply chain" });
     expect(links(await block("Favorites")).slice(0, 2)).toEqual(["Daily business", "Supply chain"]);
@@ -112,8 +112,8 @@ describe("Start made of blocks", () => {
       within(actions)
         .getAllByRole("link")
         .map((link) => link.getAttribute("aria-label")),
-    ).toEqual(["Open Explore", "Create dashboard"]);
-    await user.click(within(actions).getByRole("link", { name: "Create dashboard" }));
+    ).toEqual(["Open Explore", "New dashboard"]);
+    await user.click(within(actions).getByRole("link", { name: "New dashboard" }));
     await screen.findByRole("heading", { level: 1, name: "Dashboards" });
     expect(location().pathname).toBe("/dashboards");
   });
@@ -134,11 +134,13 @@ describe("Start made of blocks", () => {
   it("says that a block is gone without naming what it showed", async () => {
     const { areas } = signedIn();
     areas.start.own = [
-      startBlock("favorites", [0, 0, 8, 7], { available: false, settings: undefined }),
+      startBlock("favorites", [0, 0, 8, 7], { available: false }),
     ];
     renderApp("/");
     expect(
-      await within(await block("Favorites")).findByText("This block is no longer available to you."),
+      await within(await block("Favorites")).findByText(
+        "This block is no longer available to you.",
+      ),
     ).toBeTruthy();
   });
 
