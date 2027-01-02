@@ -192,9 +192,7 @@ test("SHELL-6 nobody else gets the changes of a session that ended", async ({ pa
 });
 
 const keptKeys = (page: Page) =>
-  page.evaluate(() =>
-    Object.keys(sessionStorage).filter((key) => key.startsWith("kalzit.draft.")),
-  );
+  page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith("kalzit.draft.")));
 
 /** Two tabs of one browser, signed in as one person; the second has an unsaved change. */
 async function editingInSecondTab(page: Page) {
