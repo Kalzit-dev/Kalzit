@@ -219,8 +219,8 @@ jobs:
           retention-days: 14
 
   # The artifact `visual-baselines`: the locked baselines with the changes of every part. It also
-  # runs after a part with a failed screen, whose other pictures are there; a part without its patch
-  # fails it, so the artifact never lacks a part's pictures without a word.
+  # runs after a part that failed, whose other pictures are there: the artifact may then lack some,
+  # which the last step says, and the job fails. A part without its patch fails it at once.
   baselines:
     name: visual baselines
     needs: visual
@@ -263,3 +263,10 @@ jobs:
           path: ${{ runner.temp }}/kalzit-visual/baselines
           if-no-files-found: error
           retention-days: 14
+      - name: Every part wrote all its pictures
+        if: ${{ needs.visual.result != 'success' }}
+        run: |
+          echo "::error::a part of the update did not finish; visual-baselines may lack pictures"
+          echo "**Not complete:** a part of the update did not finish; \`visual-baselines\` may lack pictures." \
+            >> "$GITHUB_STEP_SUMMARY"
+          exit 1

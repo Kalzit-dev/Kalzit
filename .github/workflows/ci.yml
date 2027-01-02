@@ -1030,8 +1030,8 @@ jobs:
   # services and a server of its own; the fast gate's smoke set takes 6 minutes and stays whole.
   # ui/e2e/tools/parts-check.ts, a step of `ui checks`, holds the tests Playwright lists for the
   # parts against those of one whole run. Three parts, for the 20 jobs GitHub runs at once for the
-  # organization: with them the browser tests end before the longest server jobs, and more would
-  # only take runners from a run beside this one. The required checks `e2e (<os>)` follow this job
+  # organization: with them the browser tests end within minutes of the longest server jobs, and
+  # more would only take runners from a run beside this one. The required checks `e2e (<os>)` follow this job
   # (end of this file): a part that fails, is cancelled or does not run fails them.
   e2e:
     name: e2e tests (${{ matrix.os }}${{ matrix.part != 'all' && format(', {0}', matrix.part) || '' }})
