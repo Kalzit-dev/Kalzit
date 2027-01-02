@@ -499,9 +499,10 @@ describe("a table's column filter", () => {
       fireEvent.change(field, { target: { value } });
       return written.times - before;
     };
-    // The first key writes the column; after it only the rows in view are written.
-    expect(type("1")).toBeGreaterThanOrEqual(rows);
-    for (const text of ["1/", "1/2", "1/2/", "1/2"]) {
+    // No raw value holds the text, so the first one asks for what every cell shows; after it only
+    // the rows in view are written.
+    expect(type("1/")).toBeGreaterThanOrEqual(rows);
+    for (const text of ["1/2", "1/2/", "1/2"]) {
       expect(type(text), text).toBeLessThan(rows / 10);
     }
     expect(container.querySelectorAll("tbody td.vt__cell").length).toBeGreaterThan(0);
