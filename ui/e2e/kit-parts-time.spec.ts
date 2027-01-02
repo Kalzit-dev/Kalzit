@@ -188,10 +188,13 @@ for (const width of [1280, 820, 390]) {
       ] as const;
     };
     // On a phone the bar stays for its own action and says that nothing is open.
-    const saved = () =>
-      width < 768
-        ? expect(bar).toContainText(t("common.saveBar.none"))
-        : expect(bar).toHaveCount(0);
+    const saved = async () => {
+      if (width < 768) {
+        await expect(bar).toContainText(t("common.saveBar.none"));
+      } else {
+        await expect(bar).toHaveCount(0);
+      }
+    };
     await expect(save).toBeVisible();
     await page.mouse.click(...(await middle()));
     const toast = page.locator(".toaster .toast").first();
