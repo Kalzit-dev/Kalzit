@@ -21,7 +21,8 @@ describe("Tag", () => {
   it("is its text in a chip, read where it stands", () => {
     render(<Tag mono>region = eu</Tag>);
     const tag = screen.getByText("region = eu");
-    expect(tag.className).toBe("tag tag--mono");
+    expect(tag.className).toBe("tag__text");
+    expect(tag.parentElement?.className).toBe("tag tag--mono");
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -122,5 +123,26 @@ describe("Tag", () => {
     expect(button.getAttribute("aria-disabled")).toBe("true");
     await userEvent.click(button);
     expect(onRemove).not.toHaveBeenCalled();
+  });
+
+  it("holds its own words in one box that can be cut, and leaves the other parts alone", () => {
+    const { container } = render(
+      <Tag icon="filter" onRemove={() => undefined} removeLabel="Remove">
+        {"team"} = {7} <strong>shop</strong>
+      </Tag>,
+    );
+    const texts = [...container.querySelectorAll(".tag__text")].map((text) => text.textContent);
+    expect(texts).toEqual(["team = 7 "]);
+    const tag = container.querySelector(".tag") as HTMLElement;
+    expect(tag.textContent).toBe("team = 7 shop");
+    expect(tag.querySelector("strong")?.parentElement).toBe(tag);
+  });
+
+  it("has the whole text in its title while it is cut", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(300);
+    render(<Tag>alertname = A very long name of a rule</Tag>);
+    expect(screen.getByTitle("alertname = A very long name of a rule").className).toBe("tag__text");
+    vi.restoreAllMocks();
   });
 });

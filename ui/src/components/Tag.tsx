@@ -1,4 +1,5 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import { Children, Fragment, type HTMLAttributes, type ReactNode } from "react";
+import { CutText } from "./CutText";
 import { Icon, type IconName } from "./Icon";
 import "./tag.css";
 
@@ -68,10 +69,39 @@ type Pressable =
 export type TagProps = TagBase & Removable & Selectable & Pressable;
 
 /**
+ * The tag's own words in a box that ends in an ellipsis where the tag has no room for them, with
+ * all of them in its tooltip. What else stands in the tag (an icon, a part with a look of its own)
+ * stays as it is, and so does a mere space between two parts.
+ */
+function wordsOf(children: ReactNode): ReactNode {
+  const parts: ReactNode[] = [];
+  let words = "";
+  const end = () => {
+    if (words.trim() === "") {
+      parts.push(words);
+    } else {
+      parts.push(<CutText text={words} className="tag__text" />);
+    }
+    words = "";
+  };
+  Children.forEach(children, (child) => {
+    if (typeof child === "string" || typeof child === "number") {
+      words += String(child);
+    } else if (child !== null && child !== undefined && typeof child !== "boolean") {
+      end();
+      parts.push(child);
+    }
+  });
+  end();
+  // biome-ignore lint/suspicious/noArrayIndexKey: the parts keep their order
+  return parts.map((part, index) => <Fragment key={index}>{part}</Fragment>);
+}
+
+/**
  * A small chip for a value that belongs to something (a label, a filter, a step), optionally
  * with a button that removes it (board KitCss087, frame 8: `region = eu` and its close button),
  * or as a whole a toggle that can be chosen or a button. A neutral pill in a hairline, never a colored frame.
- * Its text is read where it stands.
+ * Its text is read where it stands; one longer than the place ends in an ellipsis.
  */
 export function Tag(props: TagProps) {
   const {
@@ -97,6 +127,7 @@ export function Tag(props: TagProps) {
   ]
     .filter((part) => part !== null)
     .join(" ");
+  const content = wordsOf(children);
   const sign = icon === undefined ? null : <Icon name={icon} />;
   if (onToggle !== undefined || onPress !== undefined) {
     // The span's own handlers do not fit a button; such a tag takes its title, id, data-*
@@ -117,14 +148,14 @@ export function Tag(props: TagProps) {
         onClick={onPress ?? (() => onToggle?.(selected !== true))}
       >
         {sign}
-        {children}
+        {content}
       </button>
     );
   }
   return (
     <span className={classes} {...rest}>
       {sign}
-      {children}
+      {content}
       {onRemove === undefined ? null : (
         <button
           type="button"
