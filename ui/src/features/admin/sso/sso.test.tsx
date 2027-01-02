@@ -70,6 +70,12 @@ describe("sign-in administration, providers", () => {
       (within(dialog).getByLabelText("Redirect URI to enter at the provider") as HTMLInputElement)
         .value,
     ).toBe("https://kalzit.example/auth/oidc/partner-portal/callback");
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("denied"));
+    const copy = within(dialog).getByRole("button", { name: "Copy" });
+    await user.click(copy);
+    expect(await within(dialog).findByText(/^Copying did not work\./)).toBeTruthy();
+    await user.click(copy);
+    expect(await within(dialog).findByText("Copied to the clipboard.")).toBeTruthy();
     await user.type(within(dialog).getByLabelText("Issuer URL"), "https://idp.example/realm");
     await user.type(within(dialog).getByLabelText("Client ID"), "kalzit");
     await user.type(within(dialog).getByLabelText("Client secret"), "top-secret");

@@ -361,6 +361,16 @@ describe("setup, step 1: the setup code", () => {
     expect(screen.getByText("KALZIT_SETUP_TOKEN")).toBeTruthy();
   });
 
+  it("selects a path it could not copy and says so", async () => {
+    installFakeServer({ setupNeeded: true });
+    const { user } = renderApp("/setup");
+    const copy = await screen.findByRole("button", { name: `Copy ${CODE_PATHS.linux}` });
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("denied"));
+    await user.click(copy);
+    expect(await within(copy).findByText("Could not copy")).toBeTruthy();
+    expect(window.getSelection()?.toString()).toBe(CODE_PATHS.linux);
+  });
+
   it("on a Windows server, shows the PowerShell command for administrators", async () => {
     installFakeServer({ setupNeeded: true, setupOs: "windows" });
     renderApp("/setup");

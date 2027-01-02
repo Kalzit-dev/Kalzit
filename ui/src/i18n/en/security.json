@@ -43,6 +43,7 @@
   "security.codes.lead": "Visible only now. Kalzit stores them only as a hash.",
   "security.codes.list": "Recovery codes",
   "security.codes.download": "Download (.txt)",
+  "security.copyRefused": "Could not copy",
   "security.codes.copy": "Copy",
   "security.codes.copied": "Copied",
   "security.codes.print": "Print",

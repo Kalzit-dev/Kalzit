@@ -84,6 +84,13 @@ describe("resolveTime", () => {
     expect(resolveTime("2026-02-30", now)).toBeNull();
   });
 
+  it("refuses minutes and seconds that no clock shows", () => {
+    expect(resolveTime("2026-12-10T10:59:59", now)).toBe(local(2026, 12, 10, 10, 59, 59));
+    expect(resolveTime("2026-12-10T10:99", now)).toBeNull();
+    expect(resolveTime("2026-12-10T10:00:99", now)).toBeNull();
+    expect(resolveTime("2026-12-10T10:00:60", now)).toBeNull();
+  });
+
   it("refuses what the server's time grammar refuses", () => {
     // Epoch milliseconds, steps of more than five digits.
     expect(resolveTime("1760947200000", now)).toBeNull();

@@ -22,6 +22,7 @@ import { SEQUENCE_MS } from "../../features/dashboards/timeShortcuts";
 import { noticeText } from "../../features/datasources/reasons";
 import type { ExplorationShareDialogProps } from "../../features/sharing/ExplorationShareDialog";
 import { translate, useI18n } from "../../i18n/i18n";
+import { writeClipboard } from "../../lib/clipboard";
 import { isComposingKey } from "../../lib/ime";
 import { useEscapeLayer } from "../../lib/layers";
 import { matchesShortcut, shortcutSpoken } from "../../shortcuts/registry";
@@ -2648,9 +2649,8 @@ export function GraphPanelBody({
   /** Copies an element's properties as JSON, for "Copy properties". */
   function copyProperties(properties: Record<string, unknown>) {
     const text = JSON.stringify(properties, null, 2);
-    void navigator.clipboard?.writeText(text).then(
-      () => setAnnouncement(t("graphCanvas.announce.copied")),
-      () => setAnnouncement(t("graphCanvas.announce.notCopied")),
+    void writeClipboard(text).then((copied) =>
+      setAnnouncement(t(`graphCanvas.announce.${copied ? "copied" : "notCopied"}`)),
     );
   }
 

@@ -195,7 +195,8 @@ function SamlForm({
   const [confirmEntity, setConfirmEntity] = useState<string | null>(null);
   const [test, setTest] = useState<TestSignInStart | null>(null);
   const [blocked, setBlocked] = useState(false);
-  const [copied, setCopied] = useState<"entity" | "acs" | null>(null);
+  // Whether one of the addresses was copied; null before the first try.
+  const [copied, setCopied] = useState<boolean | null>(null);
   const refs = {
     name: useRef<HTMLInputElement>(null),
     slug: useRef<HTMLInputElement>(null),
@@ -529,7 +530,7 @@ function SamlForm({
             aria-disabled={value === null}
             onClick={() => {
               if (value !== null) {
-                void writeClipboard(value).then((ok) => setCopied(ok ? which : null));
+                void writeClipboard(value).then((ok) => setCopied(ok));
               }
             }}
           >
@@ -763,7 +764,9 @@ function SamlForm({
           {copyRow("entity", t("sso.saml.spEntityId"), entityAddress)}
           {copyRow("acs", t("sso.saml.acsUrl"), acsAddress)}
           <Hint role="status">
-            {copied === null ? t("sso.saml.addressesHint") : t("sso.form.copied")}
+            {copied === null
+              ? t("sso.saml.addressesHint")
+              : t(copied ? "sso.form.copied" : "common.code.copyFailed")}
           </Hint>
           <div className="sso-form__trio">
             {textInput("emailAttribute", emailAttribute, setEmailAttribute, {

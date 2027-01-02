@@ -127,6 +127,16 @@ describe("invitations", () => {
     const link = within(created).getByLabelText("Link for nora@example.com") as HTMLInputElement;
     expect(link.value).toMatch(/^https:\/\/kalzit\.example\.com\/invite#/);
     expect(within(created).getByText(/No mail server is set up\./)).toBeTruthy();
+    const copying = vi.spyOn(navigator.clipboard, "writeText");
+    copying.mockRejectedValueOnce(new Error("denied"));
+    const copy = within(created).getByRole("button", {
+      name: "Copy the link for nora@example.com",
+    });
+    await user.click(copy);
+    expect(await screen.findByText("Copying did not work. Select the text instead.")).toBeTruthy();
+    await user.click(copy);
+    expect(await screen.findByText("Link copied.")).toBeTruthy();
+    expect(copying).toHaveBeenLastCalledWith(link.value);
     // Information only: one Close, the X in the title line, and no button at the bottom.
     expect(within(created).getAllByRole("button", { name: "Close" })).toHaveLength(1);
     expect(within(created).queryByRole("button", { name: "Done" })).toBeNull();

@@ -175,9 +175,15 @@ export function resolveTime(
       second: Number(full[6] ?? 0),
       millisecond: Number((full[7] ?? "0").padEnd(3, "0")),
     };
-    // Only real calendar times: Feb 30 or 25:00 would roll over into another day.
+    // Only real times: Feb 30, 25:00 or 10:00:99 would roll over into another day, hour or minute.
     const normal = normalizeWall(wall);
-    if (normal.month !== wall.month || normal.day !== wall.day || normal.hour !== wall.hour) {
+    if (
+      normal.month !== wall.month ||
+      normal.day !== wall.day ||
+      normal.hour !== wall.hour ||
+      normal.minute !== wall.minute ||
+      normal.second !== wall.second
+    ) {
       return null;
     }
     return fromWall(wall, zone);
@@ -284,6 +290,24 @@ export function toLocalInput(ms: number): string {
 /** Stored text for an absolute time: ISO in UTC, unambiguous for every reader of the dashboard. */
 export function toStoredAbsolute(ms: number): string {
   return new Date(ms).toISOString();
+}
+
+/**
+ * A stored end of a range as the picker's fields show it: an absolute time as the wall clock of
+ * the zone in effect ("2026-10-20 08:00", with seconds and milliseconds where it has them), as
+ * people type it. Relative text and a date or time without an offset stay as they are.
+ */
+export function typedText(text: string, settings: TimeSettings = getTimeSettings()): string {
+  const value = text.trim();
+  const time = /(Z|[+-]\d{2}:\d{2})$/.test(value) ? resolveTime(value, 0, false, settings) : null;
+  if (time === null) {
+    return text;
+  }
+  const w = wallOf(time, settings.timeZone);
+  const pad = (n: number, length = 2) => String(n).padStart(length, "0");
+  const fraction = w.millisecond === 0 ? "" : `.${pad(w.millisecond, 3)}`;
+  const seconds = w.second === 0 && fraction === "" ? "" : `:${pad(w.second)}${fraction}`;
+  return `${pad(w.year, 4)}-${pad(w.month)}-${pad(w.day)} ${pad(w.hour)}:${pad(w.minute)}${seconds}`;
 }
 
 /** Points the server should return per series for a range: about one per pixel of a wide panel. */

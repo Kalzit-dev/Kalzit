@@ -293,6 +293,44 @@ describe("time picker", () => {
     ).toHaveLength(1);
   });
 
+  it("opens on a stored range with the times of the zone in effect, and keeps them", async () => {
+    setup("viewer", { timeZone: "Europe/Berlin" });
+    // The second pass of the hour the clocks repeat: its wall clock alone would mean the first.
+    const range = { from: "2026-10-25T01:30:00.000Z", to: "2026-12-10T17:00:05.250Z" };
+    const { user, location } = renderApp(`/dashboards/d-main?from=${range.from}&to=${range.to}`);
+    await user.click(await screen.findByRole("button", { name: /^Time range: / }));
+    const picker = screen.getByRole("dialog", { name: "Time range" });
+    const from = within(picker).getByRole("textbox", { name: "From" }) as HTMLInputElement;
+    const to = within(picker).getByRole("textbox", { name: "To" }) as HTMLInputElement;
+    expect(from.value).toBe("2026-10-25 02:30");
+    expect(to.value).toBe("2026-12-10 18:00:05.250");
+    await user.clear(to);
+    await user.type(to, "2026-12-10 19:00");
+    await user.click(within(picker).getByRole("button", { name: "Apply time range" }));
+    expect(location().search).toMatchObject({ from: range.from, to: "2026-12-10T18:00:00.000Z" });
+  });
+
+  it("keeps the focus while days are picked with the keyboard", async () => {
+    setup("viewer");
+    const { user } = renderApp("/dashboards/d-main");
+    await user.click(await screen.findByRole("button", { name: /^Time range: Last 6 hours/ }));
+    const picker = screen.getByRole("dialog", { name: "Time range" });
+    await user.click(within(picker).getByRole("button", { name: "Pick the start day" }));
+    const day = (grid: HTMLElement) =>
+      grid.querySelector('button[tabindex="0"]') as HTMLButtonElement;
+    day(within(picker).getByRole("grid", { name: /Pick the start day/ })).focus();
+    await user.keyboard("{Enter}");
+    // On with the end: the focus is on the day its calendar opens with.
+    expect(document.activeElement).toBe(
+      day(within(picker).getByRole("grid", { name: /Pick the end day/ })),
+    );
+    await user.keyboard("{Enter}");
+    expect(within(picker).queryByRole("grid")).toBeNull();
+    expect(document.activeElement).toBe(
+      within(picker).getByRole("button", { name: "Pick the end day" }),
+    );
+  });
+
   it("moves through the calendar with the keyboard", async () => {
     setup("viewer");
     const { user } = renderApp("/dashboards/d-main");

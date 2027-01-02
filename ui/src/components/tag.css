@@ -8,6 +8,7 @@
     display: inline-flex;
     gap: var(--space-1);
     align-items: center;
+    max-width: 100%;
     padding: 0 var(--space-2);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-pill);
@@ -16,6 +17,13 @@
     font-size: var(--font-size-2xs);
     line-height: var(--line-height);
     white-space: nowrap;
+  }
+
+  /* A text longer than the place the tag stands in ends in an ellipsis; its tooltip has all of it. */
+  .tag__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .tag--mono {

@@ -10,7 +10,7 @@ import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { shareColumns } from "../../../components/ListArea";
 import { type Translate, useI18n } from "../../../i18n/i18n";
-import { writeClipboard } from "../../../lib/clipboard";
+import { copyText, writeClipboard } from "../../../lib/clipboard";
 import { KEYS_SLOT, KeysInText } from "../../../shortcuts/Keys";
 import { errorReason } from "../../datasources/reasons";
 import { adminKeys, listTeams, MAX_PAGE_SIZE } from "../api";
@@ -499,7 +499,6 @@ export function LinksDialog({
 }) {
   const { dateLocale, t, timeZone } = useI18n();
   const access = useAdminAccess();
-  const notice = useNotice();
   const first = items[0]?.invitation;
   // Information only: the X in the title line is its one way out, no button at the bottom.
   return (
@@ -513,11 +512,7 @@ export function LinksDialog({
         {items.map(({ invitation, link }) =>
           link === null ? null : (
             <li key={invitation.id}>
-              <LinkRow
-                email={invitation.email}
-                link={link}
-                onCopied={() => notice.show({ message: t("admin.invitations.copied") })}
-              />
+              <LinkRow email={invitation.email} link={link} />
             </li>
           ),
         )}
@@ -538,7 +533,7 @@ export function LinksDialog({
   );
 }
 
-function LinkRow({ email, link, onCopied }: { email: string; link: string; onCopied: () => void }) {
+function LinkRow({ email, link }: { email: string; link: string }) {
   const { t } = useI18n();
   return (
     <Field label={t("admin.invitations.linkFor", { email })}>
@@ -546,9 +541,9 @@ function LinkRow({ email, link, onCopied }: { email: string; link: string; onCop
         <Input mono readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
         <Button
           aria-label={t("admin.invitations.copyNamed", { email })}
-          onClick={async () => {
-            if (await writeClipboard(link)) onCopied();
-          }}
+          onClick={() =>
+            void copyText(link, t("admin.invitations.copied"), t("common.code.copyFailed"))
+          }
         >
           <Icon name="copy" />
           {t("admin.invitations.copy")}

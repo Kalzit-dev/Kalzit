@@ -4,10 +4,15 @@
  * neutral raised surface with a fine border, red only for errors, no accent color.
  */
 @layer kit.composed {
+  /*
+   * Above a bar to save at the window's edge (SaveBar.tsx tells its room), so its buttons stay
+   * free. Moved, not placed anew: the bar comes and goes, and nothing is laid out again for it.
+   */
   .toaster {
     position: fixed;
     inset-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
     inset-inline: 0;
+    translate: 0 calc(-1 * var(--save-bar-room, 0px));
     z-index: var(--z-toast);
     display: flex;
     flex-direction: column;

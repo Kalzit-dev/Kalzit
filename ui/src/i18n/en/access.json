@@ -3,6 +3,7 @@
   "access.ownPage.back": "Back to {product}",
   "access.top.setupContext": "Setup",
   "access.copy": "Copy",
+  "access.copyRefused": "Could not copy",
   "access.copied": "Copied",
   "access.copyLabel": "Copy {text}",
   "access.next": "Next",

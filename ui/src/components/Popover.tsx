@@ -15,7 +15,7 @@ import { sizeObserver } from "../lib/quietResizeObserver";
 import { isPhone } from "../styles/breakpoints";
 import { focusables } from "./focus";
 import { returnWhenClosed } from "./focusReturn";
-import { placePopover } from "./popoverPlacement";
+import { placePopover, roomEnd } from "./popoverPlacement";
 import { isInsideSelectPopup } from "./selectPopup";
 import "./popover.css";
 
@@ -233,7 +233,7 @@ export function Popover({
     // Lined up with the button's end, unless that runs past the window's start edge: then with
     // its start, so it stays under its button rather than against the edge.
     const wanted = align === "start" || at.right - width < EDGE ? at.left : at.right - width;
-    const left = Math.max(EDGE, Math.min(wanted, window.innerWidth - width - EDGE));
+    const left = Math.max(EDGE, Math.min(wanted, roomEnd(anchor) - width - EDGE));
     const below = at.bottom + EDGE / 2;
     const top =
       below + height > window.innerHeight - EDGE

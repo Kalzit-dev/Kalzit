@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -156,6 +156,20 @@ describe("Select", () => {
     await user.keyboard("{ArrowDown}{Enter}");
     expect((control as HTMLButtonElement).value).toBe("fruit 11");
     expect(document.activeElement).toBe(control);
+  });
+
+  it("searches a long list for the whole word typed on the closed control", async () => {
+    const user = userEvent.setup();
+    render(<Fruit initial="apple" count={20} />);
+    const control = screen.getByRole("combobox", { name: "Fruit" });
+    act(() => control.focus());
+    await user.keyboard("blue");
+    const search = screen.getByRole("combobox", { name: "Search options" }) as HTMLInputElement;
+    expect(document.activeElement).toBe(search);
+    expect(search.value).toBe("blue");
+    expect(optionLabels(control)).toEqual(["Blueberry"]);
+    await user.keyboard("{Enter}");
+    expect((control as HTMLButtonElement).value).toBe("blueberry");
   });
 
   it("shows groups and closes before a surrounding dialog on Escape", async () => {

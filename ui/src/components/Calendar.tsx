@@ -30,6 +30,11 @@ function sameDay(a: Day | null, b: Day | null): boolean {
   return a !== null && b !== null && order(a) === order(b);
 }
 
+/** The same day, or both times none. */
+function sameChoice(a: Day | null, b: Day | null): boolean {
+  return a === b || sameDay(a, b);
+}
+
 const lastOfMonth = (day: Day): Day => normal({ ...day, month: day.month + 1, day: 0 });
 
 /** The same day some months on, or the last one of a shorter month. */
@@ -52,7 +57,10 @@ export function dayText(day: Day): string {
 }
 
 export interface CalendarProps {
-  /** The first chosen day, or null for none. It is the day the calendar opens on. */
+  /**
+   * The first chosen day, or null for none. It is the day the calendar opens on; while it is open,
+   * it turns to the month of a day that is changed from outside (typed into the field beside it).
+   */
   start: Day | null;
   /** The last chosen day: the same as `start` for a single day, a later one for a range. */
   end: Day | null;
@@ -82,6 +90,15 @@ export function Calendar({ start, end, today, min, max, onPick, label }: Calenda
   const firstDay = weekStartDay(weekStart);
   // The one day in the tab order; the month shown is always its month.
   const [focus, setFocus] = useState<Day>(() => clamp(start ?? today, min, max));
+  // A chosen day that changed since (typed beside it) brings its month, also the end's alone.
+  const [shown, setShown] = useState({ start, end });
+  if (!sameChoice(shown.start, start) || !sameChoice(shown.end, end)) {
+    const typed = sameChoice(shown.start, start) ? end : start;
+    setShown({ start, end });
+    if (typed !== null) {
+      setFocus(clamp(typed, min, max));
+    }
+  }
   const gridRef = useRef<HTMLTableElement>(null);
   const moved = useRef(false);
 

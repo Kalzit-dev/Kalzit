@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { keepInArea, placePopover } from "./popoverPlacement";
+import { keepInArea, placePopover, roomEnd } from "./popoverPlacement";
 
 describe("keepInArea", () => {
   it("moves a popover off the sidebar into the main area", () => {
@@ -49,5 +49,28 @@ describe("placePopover", () => {
     at.mockReturnValue(new DOMRect(900, 40, 80, 24));
     placePopover(button, popover, "start");
     expect(popover.style.getPropertyValue("--popover-left")).toBe("650px");
+  });
+
+  it("ends before the scroll bar of the main area, not in a dialog or kiosk mode", () => {
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1000);
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(800);
+    const main = document.createElement("main");
+    main.className = "shell__main";
+    main.innerHTML = "<button></button><dialog><button></button></dialog>";
+    const [button, inDialog] = main.querySelectorAll("button") as unknown as HTMLElement[];
+    vi.spyOn(main, "getBoundingClientRect").mockReturnValue(new DOMRect(240, 0, 760, 800));
+    vi.spyOn(main, "clientWidth", "get").mockReturnValue(745);
+    expect(roomEnd(button as HTMLElement)).toBe(985);
+    expect(roomEnd(inDialog as HTMLElement)).toBe(1000);
+    const popover = document.createElement("div");
+    vi.spyOn(popover, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 350, 200));
+    vi.spyOn(button as HTMLElement, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(900, 40, 80, 24),
+    );
+    placePopover(button as HTMLElement, popover, "start");
+    expect(popover.style.getPropertyValue("--popover-left")).toBe("635px");
+    main.classList.add("dashboard--kiosk");
+    main.classList.remove("shell__main");
+    expect(roomEnd(button as HTMLElement)).toBe(1000);
   });
 });

@@ -79,7 +79,7 @@ describe("the frame of Explore", () => {
     fireEvent.change(await screen.findByRole("textbox", { name: "Query" }), {
       target: { value: "SELECT name FROM customers" },
     });
-    const mark = await within(trail()).findByText("Changed");
+    const mark = (await within(trail()).findByText("Changed")).closest(".tag") as HTMLElement;
     expect(mark.title).toMatch(/^Unsaved changes · Saved /);
     // Save's menu says when it was saved, and has the same six entries as before.
     await user.click(screen.getByRole("button", { name: "More save options" }));

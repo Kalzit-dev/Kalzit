@@ -5,8 +5,7 @@ import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
 import { pieceSource } from "../../components/LazyPiece";
 import { type Translate, useI18n } from "../../i18n/i18n";
-import { writeClipboard } from "../../lib/clipboard";
-import { showToast } from "../../lib/toasts";
+import { copyText } from "../../lib/clipboard";
 import { errorReason } from "../datasources/reasons";
 import type { ContactPoint, ContactPointInput, TestResult } from "./api";
 import type { JiraContactFormProps } from "./JiraContactForm";
@@ -150,10 +149,10 @@ export function SecretDialog({
         <>
           <Button
             onClick={() =>
-              void writeClipboard(value?.secret ?? "").then((ok) =>
-                showToast({
-                  message: t(ok ? "alerting.contact.copied" : "alerting.contact.copyFailed"),
-                }),
+              void copyText(
+                value?.secret ?? "",
+                t("alerting.contact.copied"),
+                t("alerting.contact.copyFailed"),
               )
             }
           >

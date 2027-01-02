@@ -11,7 +11,7 @@ import { RowButton } from "../../components/RowButton";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { useI18n } from "../../i18n/i18n";
-import { writeClipboard } from "../../lib/clipboard";
+import { copyText } from "../../lib/clipboard";
 import { isComposingKey } from "../../lib/ime";
 import { useSettled } from "../../lib/useSettled";
 import { isPhone } from "../../styles/breakpoints";
@@ -513,7 +513,11 @@ export function PatternBuilder({
               size="small"
               disabled={compiled.data === undefined}
               onClick={() =>
-                void writeClipboard(compiled.data?.text ?? "").then((ok) => setCopied(ok))
+                void copyText(
+                  compiled.data?.text ?? "",
+                  undefined,
+                  t("common.code.copyFailed"),
+                ).then(setCopied)
               }
             >
               {copied ? t("graphPatterns.query.copied") : t("graphPatterns.query.copy")}

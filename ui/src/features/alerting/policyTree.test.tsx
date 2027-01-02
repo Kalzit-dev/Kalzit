@@ -237,7 +237,9 @@ describe("the policies with the alerting switch (board Redesign089, frame 16)", 
     ]);
     const lager = within(tree).getByRole("treeitem", { name: "Lager" });
     expect(lager.getAttribute("data-way")).toBe("end");
-    const end = within(lager).getByText(t("alerting.policyTree.end"));
+    const end = within(lager)
+      .getByText(t("alerting.policyTree.end"))
+      .closest(".tag") as HTMLElement;
     expect((lager.getAttribute("aria-describedby") ?? "").split(" ")).toContain(end.id);
     expect(end.id).not.toBe("");
     expect(within(tree).getByRole("treeitem", { name: "Standard" }).getAttribute("data-way")).toBe(

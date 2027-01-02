@@ -47,7 +47,7 @@ import { useHelpPanelShortcut } from "../../help/shortcut";
 import { type Hint, hintFor, problemOf } from "../../help/sources/errors";
 import { useTip } from "../../help/tips";
 import { useI18n } from "../../i18n/i18n";
-import { writeClipboard } from "../../lib/clipboard";
+import { copyText } from "../../lib/clipboard";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { readPreference, writePreference } from "../../lib/storage";
@@ -1017,9 +1017,7 @@ function Explore({
       }
       url = shareUrl(window.location.origin, { share: value });
     }
-    void writeClipboard(url).then((done) =>
-      showToast({ message: done ? t("explore.share.copied") : t("explore.share.failed") }),
-    );
+    void copyText(url, t("explore.share.copied"), t("explore.share.failed"));
   }
   /**
    * Puts a query from the guide into the editor (a starter, a schema action, a cheat sheet

@@ -26,7 +26,7 @@
   "features/admin/org/TeamsPage.tsx": ["admin", "core"],
   "features/admin/server/InstancesPage.tsx": ["admin", "core"],
   "features/admin/server/OrgPage.tsx": ["admin", "core", "people", "security"],
-  "features/admin/server/OrgsPage.tsx": ["admin", "core"],
+  "features/admin/server/OrgsPage.tsx": ["admin", "core", "security"],
   "features/admin/server/ServerAuditPage.tsx": [
     "admin",
     "admin.settings",
@@ -172,6 +172,7 @@
     "panelPlugins",
     "panels",
     "provisioning",
+    "security",
     "shell",
     "toolbar"
   ],
@@ -188,6 +189,7 @@
     "libraryPanels",
     "playlists",
     "provisioning",
+    "security",
     "shell"
   ],
   "features/dashboards/LibraryPanelsPage.tsx": ["core", "dashboards", "libraryPanels"],
@@ -213,6 +215,7 @@
     "panels",
     "playlists",
     "provisioning",
+    "security",
     "shell",
     "toolbar"
   ],
@@ -325,6 +328,7 @@
     "reports.empty"
   ],
   "features/reports/ReportsPage.tsx": ["admin", "core", "reports", "reports.empty"],
+  "features/security/ConfirmFactorDialog.tsx": ["security"],
   "features/security/RecoveryCodesPanel.tsx": ["security"],
   "features/settings/AccountRulesSection.tsx": [
     "access",
@@ -529,7 +533,7 @@
     "toolbar",
     "usage"
   ],
-  "handbook/HandbookPage.tsx": ["admin", "handbook", "settings"],
+  "handbook/HandbookPage.tsx": ["admin", "core", "handbook", "settings"],
   "help/HelpPage.tsx": ["access"],
   "panels/graph/GraphPanels.tsx": [
     "analysis",

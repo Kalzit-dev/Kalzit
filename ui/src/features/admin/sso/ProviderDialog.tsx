@@ -193,7 +193,8 @@ function ProviderForm({
   const [confirmIssuer, setConfirmIssuer] = useState<string | null>(null);
   const [test, setTest] = useState<TestSignInStart | null>(null);
   const [blocked, setBlocked] = useState(false);
-  const [copied, setCopied] = useState(false);
+  // Whether the address was copied; null before the first try.
+  const [copied, setCopied] = useState<boolean | null>(null);
   const refs: Record<Field, RefObject<HTMLInputElement | null>> = {
     name: useRef<HTMLInputElement>(null),
     slug: useRef<HTMLInputElement>(null),
@@ -559,7 +560,9 @@ function ProviderForm({
               </Button>
             </div>
             <Hint id={`${ids}-redirect-hint`} role="status">
-              {copied ? t("sso.form.copied") : t("sso.form.redirectUriHint")}
+              {copied === null
+                ? t("sso.form.redirectUriHint")
+                : t(copied ? "sso.form.copied" : "common.code.copyFailed")}
             </Hint>
           </KitField>
           <div className="sso-form__pair">

@@ -34,6 +34,7 @@
   "handbook.language.de": "Deutsch",
   "handbook.anchor": "Link zu diesem Abschnitt",
   "handbook.anchorCopied": "Link zum Abschnitt kopiert",
+  "handbook.anchorFailed": "Der Link ließ sich nicht kopieren. Er steht in der Adresszeile.",
   "handbook.copy": "Kopieren",
   "handbook.copied": "Kopiert",
   "handbook.code": "Codeblock: {language}",

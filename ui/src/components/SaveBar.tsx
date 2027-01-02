@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { useI18n } from "../i18n/i18n";
+import { sizeObserver } from "../lib/quietResizeObserver";
 import { Button } from "./Button";
 import "./saveBar.css";
 
@@ -48,6 +49,74 @@ export interface SaveBarProps {
   placement?: "edge" | "form" | "inline" | undefined;
 }
 
+/** As far above the window's lower edge the notifications can reach: below it, a bar is in their way. */
+const TOASTS_REACH = 200;
+
+/**
+ * The room a bar takes at the window's lower edge, as `--save-bar-room` on the root: the
+ * notifications stand above it (toast.css), so they never cover Discard and Save. None while the
+ * bar stands higher up, right under the content of a page that does not fill the window.
+ */
+function useBarRoom(ref: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    if (bar === null) {
+      return;
+    }
+    const root = document.documentElement;
+    let published = "";
+    const publish = () => {
+      const box = bar.getBoundingClientRect();
+      const taken = window.innerHeight - box.bottom < TOASTS_REACH && box.height > 0;
+      const room = taken ? `${Math.max(0, Math.ceil(window.innerHeight - box.top))}px` : "";
+      if (room === published) {
+        return;
+      }
+      published = room;
+      if (room === "") {
+        root.style.removeProperty("--save-bar-room");
+      } else {
+        root.style.setProperty("--save-bar-room", room);
+      }
+    };
+    publish();
+    // Its own height (a text that wraps), and the page's above it.
+    const sizes = typeof ResizeObserver === "undefined" ? null : sizeObserver(publish);
+    sizes?.observe(bar);
+    if (bar.parentElement !== null) {
+      sizes?.observe(bar.parentElement);
+    }
+    window.addEventListener("resize", publish);
+    // At the page's end the bar stands where the page put it, not at the window's edge.
+    window.addEventListener("scroll", publish, { capture: true, passive: true });
+    return () => {
+      sizes?.disconnect();
+      window.removeEventListener("resize", publish);
+      window.removeEventListener("scroll", publish, { capture: true });
+      root.style.removeProperty("--save-bar-room");
+    };
+  }, [ref]);
+}
+
+/** The bar's frame at the window's edge. */
+function EdgeBar({
+  className,
+  label,
+  children,
+}: {
+  className: string;
+  label: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  useBarRoom(ref);
+  return (
+    <section ref={ref} className={className} aria-label={label}>
+      {children}
+    </section>
+  );
+}
+
 /**
  * The bar to save an editor (board Redesign089, frames 4 and 20, D3): it appears at the lower
  * edge as soon as something is changed, says what is changed and offers Discard and Save, and
@@ -74,17 +143,9 @@ export function SaveBar({
     return null;
   }
   const fields = changes.join(", ");
-  return (
-    <section
-      className={
-        placement === "inline"
-          ? "save-bar save-bar--inline"
-          : placement !== "edge"
-            ? "save-bar save-bar--form"
-            : "save-bar"
-      }
-      aria-label={label ?? t("common.saveBar.label")}
-    >
+  const name = label ?? t("common.saveBar.label");
+  const content = (
+    <>
       <p className="save-bar__text">
         {changes.length === 0
           ? // A new item: nothing changed yet, nothing kept yet (and the bar is not a lone button
@@ -113,7 +174,19 @@ export function SaveBar({
           {saveLabel ?? t("common.saveBar.save")}
         </Button>
       </div>
-    </section>
+    </>
+  );
+  if (placement === "inline") {
+    return (
+      <section className="save-bar save-bar--inline" aria-label={name}>
+        {content}
+      </section>
+    );
+  }
+  return (
+    <EdgeBar className={placement !== "edge" ? "save-bar save-bar--form" : "save-bar"} label={name}>
+      {content}
+    </EdgeBar>
   );
 }
 

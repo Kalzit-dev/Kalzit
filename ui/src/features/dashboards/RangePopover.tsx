@@ -1,7 +1,7 @@
 // The time picker's popover: quick ranges with a search, recently used ranges, an absolute range
 // typed or picked on a calendar, copy and paste. Its own chunk, fetched in the background once a
 // picker shows (TimeRangePicker.tsx), so a page with a picker does not wait for it.
-import { type RefObject, useId, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { Calendar, type Day, dayText } from "../../components/Calendar";
 import { Field, FieldHint, Input } from "../../components/Field";
@@ -26,6 +26,7 @@ import {
   resolveTime,
   type TextRange,
   toStoredAbsolute,
+  typedText,
 } from "./timeRange";
 import "./dashboards.css";
 import "./toolbar.css";
@@ -89,8 +90,16 @@ export function RangePopover({
   const hintId = useId();
   const formId = useId();
   const searchId = useId();
-  const [from, setFrom] = useState(value.from);
-  const [to, setTo] = useState(value.to);
+  const endButtonRef = useRef<HTMLButtonElement>(null);
+  // Set when a picked start moves the calendar on to the end, which then takes the focus.
+  const toEnd = useRef(false);
+  // The fields start with the times of the zone in effect, as people type them.
+  const [opened] = useState(() => ({
+    from: { stored: value.from, text: typedText(value.from, settings) },
+    to: { stored: value.to, text: typedText(value.to, settings) },
+  }));
+  const [from, setFrom] = useState(opened.from.text);
+  const [to, setTo] = useState(opened.to.text);
   const [submitted, setSubmitted] = useState(false);
   const [query, setQuery] = useState("");
   // Which end the calendar picks: open for the start, then for the end.
@@ -100,7 +109,13 @@ export function RangePopover({
   const clipboard = useRangeClipboard();
   // "Now" as the dashboard reads it, so the preview shows the range its queries will get.
   const now = delayedNow(Date.now(), nowDelay, settings);
-  const resolved = resolveRange({ from: normalize(from), to: normalize(to) }, now, settings);
+  // An end nobody changed keeps its stored text: an hour that the clocks repeat has two.
+  const unchanged = { from: from === opened.from.text, to: to === opened.to.text };
+  const typed = {
+    from: unchanged.from ? opened.from.stored : normalize(from),
+    to: unchanged.to ? opened.to.stored : normalize(to),
+  };
+  const resolved = resolveRange(typed, now, settings);
   const format = dateTimeFormat(dateLocale, {
     dateStyle: "medium",
     timeStyle: "medium",
@@ -123,7 +138,10 @@ export function RangePopover({
   function applyTyped() {
     setSubmitted(true);
     if (resolved.ok) {
-      onApply({ from: toStored(from, settings), to: toStored(to, settings) });
+      onApply({
+        from: unchanged.from ? opened.from.stored : toStored(from, settings),
+        to: unchanged.to ? opened.to.stored : toStored(to, settings),
+      });
     }
   }
 
@@ -132,11 +150,26 @@ export function RangePopover({
     if (calendar === "to") {
       setTo(`${dayText(day)} 23:59:59`);
       setCalendar(null);
+      endButtonRef.current?.focus();
     } else {
       setFrom(`${dayText(day)} 00:00:00`);
       setCalendar("to");
+      toEnd.current = true;
     }
   }
+
+  // The picked day goes away with the calendar for the start: the focus goes on to the one for
+  // the end, whose name says what is picked now.
+  useEffect(() => {
+    if (calendar !== "to" || !toEnd.current) {
+      return;
+    }
+    toEnd.current = false;
+    document
+      .getElementById(formId)
+      ?.querySelector<HTMLElement>('[role="grid"] button[tabindex="0"]')
+      ?.focus();
+  }, [calendar, formId]);
 
   async function copy() {
     await clipboard.copy(value);
@@ -151,8 +184,8 @@ export function RangePopover({
   }
 
   const today = wallOf(now, settings.timeZone);
-  const fromTime = resolveTime(normalize(from), now, false, settings);
-  const toTime = resolveTime(normalize(to), now, true, settings);
+  const fromTime = resolveTime(typed.from, now, false, settings);
+  const toTime = resolveTime(typed.to, now, true, settings);
   const dayOf = (ms: number | null): Day | null => {
     if (ms === null) return null;
     const w = wallOf(ms, settings.timeZone);
@@ -254,6 +287,7 @@ export function RangePopover({
                     autoComplete="off"
                   />
                   <IconButton
+                    ref={endButtonRef}
                     icon="calendar"
                     label={t("toolbar.calendar.pickEnd")}
                     aria-pressed={calendar === "to"}

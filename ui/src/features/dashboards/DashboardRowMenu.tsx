@@ -7,7 +7,7 @@ import type { MenuEntry } from "../../components/Menu";
 import { Select } from "../../components/Select";
 import { useI18n } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
-import { writeClipboard } from "../../lib/clipboard";
+import { copyText } from "../../lib/clipboard";
 import { showErrorToast, showToast } from "../../lib/toasts";
 import { useOrgPermissions } from "../../org/useOrg";
 import { pinsQuery, setPinned } from "../../shell/homeApi";
@@ -113,11 +113,7 @@ export function useDashboardRowMenu({
         icon: "link",
         onSelect: () => {
           const url = new URL(path, window.location.origin);
-          void writeClipboard(url.toString()).then((done) =>
-            showToast({
-              message: done ? t("analyses.row.linkCopied") : t("analyses.row.linkFailed"),
-            }),
-          );
+          void copyText(url.toString(), t("analyses.row.linkCopied"), t("analyses.row.linkFailed"));
         },
       },
       { kind: "separator", key: "personal-sep" },
