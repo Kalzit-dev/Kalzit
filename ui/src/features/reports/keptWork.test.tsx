@@ -93,7 +93,9 @@ describe("a report's unsaved changes", () => {
     await waitFor(async () => expect((await description()).value).toBe(""));
     await user.type(await description(), "danach");
     await user.click(await save());
-    await waitFor(() => expect(stored()).toMatchObject({ name: "Von Grace", description: "danach" }));
+    await waitFor(() =>
+      expect(stored()).toMatchObject({ name: "Von Grace", description: "danach" }),
+    );
   });
 
   it("stay when it is read again, and a pause in between is no conflict", async () => {
@@ -164,7 +166,7 @@ describe("a report's fixed values", () => {
     expect(needsDashboard({ ...draft, dashboardId: "d2" }, report)).toBe(true);
     const choices = new Map([["gebiet", ["Berlin, Mitte", "Berlin"]]]);
     const list = (text: string) =>
-      inputOf({ ...draft, variables: { gebiet: text } }, choices, 1, report).variables.gebiet;
+      inputOf({ ...draft, variables: { gebiet: text } }, choices, 1, report).variables?.gebiet;
     expect(list("Berlin, Mitte ,Nord,, Berlin")).toEqual(["Berlin, Mitte", "Nord", "Berlin"]);
     expect(list("Berlin, Mitten")).toEqual(["Berlin", "Mitten"]);
   });

@@ -114,11 +114,7 @@ export function NewReportPage() {
     };
   }
   return (
-    <ReportEditor
-      key={`${search.dashboard}:${search.copy}`}
-      first={initial}
-      copyOf={copy.data}
-    />
+    <ReportEditor key={`${search.dashboard}:${search.copy}`} first={initial} copyOf={copy.data} />
   );
 }
 

@@ -813,9 +813,7 @@ function PolicyEditor({
           saveLabel={node === undefined ? t("alerting.policies.create") : undefined}
           saving={save.isPending}
           onSave={() => submit(stored?.version ?? 0)}
-          onDiscard={
-            stored === undefined ? undefined : () => startOver(conflict ?? stored)
-          }
+          onDiscard={stored === undefined ? undefined : () => startOver(conflict ?? stored)}
         />
       ) : null}
       {leave.dialog}

@@ -176,9 +176,7 @@ export function needsDashboard(draft: ReportDraft, stored: StoredValues | undefi
 
 /** Values typed one after the other with commas; a `known` value with a comma in it stays whole. */
 function splitValues(text: string, known: readonly string[]): string[] {
-  const whole = known
-    .filter((value) => value.includes(","))
-    .sort((a, b) => b.length - a.length);
+  const whole = known.filter((value) => value.includes(",")).sort((a, b) => b.length - a.length);
   const values: string[] = [];
   let rest = text.trim();
   while (rest !== "") {
