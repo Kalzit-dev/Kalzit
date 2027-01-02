@@ -118,6 +118,7 @@ export const VENDOR_SHEETS: ReadonlySet<string> = new Set(["panels/timeseries/up
  */
 export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   Avatar: ["avatar"],
+  AvatarRow: ["avatar-row"],
   Badge: ["badge"],
   Button: ["button", "link-button"],
   LinkButton: ["button", "link-button"],
@@ -152,6 +153,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   InputWithButton: ["input-with-button"],
   LabelledSelect: ["labelled-select"],
   List: ["list"],
+  ListArea: [],
   ListToolbar: ["list-toolbar"],
   Menu: ["menu"],
   MenuAnchor: ["menu-anchor"],

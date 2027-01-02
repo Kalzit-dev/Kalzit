@@ -1556,8 +1556,15 @@ const isSession = shape<Session>({
   current: isBoolean,
 });
 
-export async function updateMyName(name: string) {
-  await request("PATCH", "/api/me", { name });
+/** The parts of the own account a person changes themselves; only those named change. */
+export interface MyProfile {
+  name?: string;
+  /** What they do, one line that others see at their picture; "" for nothing. */
+  job?: string;
+}
+
+export async function updateMe(patch: MyProfile) {
+  await request("PATCH", "/api/me", patch);
 }
 
 /** Changes the password; the server ends every other session of the account. */

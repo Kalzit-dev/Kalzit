@@ -1,13 +1,13 @@
 /**
  * Display names for the access model: permissions grouped by area with what each one allows,
- * built-in roles, grant levels, audit actions and settings. Typed against the generated
- * permission and setting lists, so a permission or setting the server adds fails the typecheck
- * until it has a text.
+ * built-in roles, grant levels and audit actions. Typed against the generated permission list, so
+ * a permission the server adds fails the typecheck until it has a text. The names of the settings
+ * are in settingTexts.ts: the first page load uses this module and never shows one.
  */
 import { ORG_ROLES, type OrgRole } from "../../api/auth";
-import type { Permission, SettingKey } from "../../api/generated/shapes";
+import type { Permission } from "../../api/generated/shapes";
 import { catalogs, hasMessage, type MessageKey, type Translate } from "../../i18n/i18n";
-import type { GrantLevel, ResourceType, Role, Setting, SubjectType } from "./api";
+import type { GrantLevel, ResourceType, Role, SubjectType } from "./api";
 
 export const PERMISSION_TEXT: Record<Permission, MessageKey> = {
   "dashboards:read": "admin.permission.dashboards.read",
@@ -26,6 +26,7 @@ export const PERMISSION_TEXT: Record<Permission, MessageKey> = {
   "analyses:write": "admin.permission.analyses.write",
   "data:export": "admin.permission.data.export",
   "annotations:write": "admin.permission.annotations.write",
+  "comments:write": "admin.permission.comments.write",
   "alerts:read": "admin.permission.alerts.read",
   "alerts:write": "admin.permission.alerts.write",
   "alerts:contacts": "admin.permission.alerts.contacts",
@@ -82,6 +83,7 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
       "analyses:write",
       "data:export",
       "annotations:write",
+      "comments:write",
     ],
   },
   {
@@ -121,6 +123,27 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     ],
   },
 ];
+
+/**
+ * Permissions of something that is not there yet: a role keeps them, nobody is asked about them.
+ * They leave this list with the pages they are for.
+ */
+export const HIDDEN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>();
+
+/** A custom role that reads dashboards and may not comment on them, as all from before 0.9.2. */
+export function lacksComments(role: Role): boolean {
+  return (
+    !role.builtin &&
+    role.permissions.includes("dashboards:read") &&
+    !role.permissions.includes("comments:write")
+  );
+}
+
+/** How many permissions of a role there are to see: without the hidden ones. */
+export function shownPermissionCount(permissions: readonly string[]): number {
+  return permissions.filter((permission) => !HIDDEN_PERMISSIONS.has(permission as Permission))
+    .length;
+}
 
 export function isKnownPermission(value: string): value is Permission {
   return Object.hasOwn(PERMISSION_TEXT, value);
@@ -203,48 +226,6 @@ export function knownAuditActions(): string[] {
 }
 
 /**
- * The catalog key of a setting's label or description (`admin.settings.<key>.label`). Typed
- * against the generated registry keys, so a setting the server adds fails the typecheck until
- * both texts exist.
- */
-export function settingMessage(key: SettingKey, part: "label" | "description"): MessageKey {
-  return `admin.settings.${key}.${part}`;
-}
-
-/** Whether the UI has texts for a setting; a newer server may send keys this UI does not know. */
-export function isKnownSetting(key: string): key is SettingKey {
-  return hasMessage(`admin.settings.${key}.label`);
-}
-
-export interface SettingText {
-  /** Undefined for a setting this UI does not know; the key is then the heading. */
-  label: string | undefined;
-  description: string;
-  /** True when the description is the server's English text, for a setting this UI does not know. */
-  fromServer: boolean;
-}
-
-/** A setting's label and description in the user's language, the server's text as fallback. */
-export function settingText(
-  t: Translate,
-  setting: Pick<Setting, "key" | "description">,
-): SettingText {
-  if (isKnownSetting(setting.key)) {
-    return {
-      label: t(settingMessage(setting.key, "label")),
-      description: t(settingMessage(setting.key, "description")),
-      fromServer: false,
-    };
-  }
-  return { label: undefined, description: setting.description, fromServer: true };
-}
-
-/** A setting's name in notices and dialogs: its label, or the key for a setting not known here. */
-export function settingName(t: Translate, key: string): string {
-  return isKnownSetting(key) ? t(settingMessage(key, "label")) : key;
-}
-
-/**
  * Areas of audit actions. The server filters `action` by prefix, so "team." finds every team
  * change; each area has a readable name.
  */
@@ -264,6 +245,7 @@ export const AUDIT_AREAS: Record<string, MessageKey> = {
   "exploration.": "admin.auditArea.exploration",
   "datasource.": "admin.auditArea.datasource",
   "annotation.": "admin.auditArea.annotation",
+  "comment.": "admin.auditArea.comment",
   "library_panel.": "admin.auditArea.library_panel",
   "playlist.": "admin.auditArea.playlist",
   "sso.": "admin.auditArea.sso",
@@ -288,6 +270,7 @@ const VIEWER: Permission[] = [
   "dashboards:read",
   "folders:read",
   "analyses:read",
+  "comments:write",
   "alerts:read",
   "teams:read",
 ];
@@ -363,6 +346,12 @@ export function holdsAll(
   permissions: readonly string[] | undefined,
 ): boolean {
   return (
-    permissions?.every((permission) => isKnownPermission(permission) && has(permission)) === true
+    permissions?.every(
+      (permission) =>
+        isKnownPermission(permission) &&
+        // As on the server (`authz::covers`): commenting goes with reading, for giving
+        // and taking roles. A custom role gains only what the person has (`RoleEditorPage`).
+        (has(permission) || (permission === "comments:write" && has("dashboards:read"))),
+    ) === true
   );
 }

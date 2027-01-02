@@ -1,10 +1,11 @@
 {
+  "security.factor.confirm": "Confirm",
+  "security.dialog.confirmTitle": "Confirm with your second factor",
   "security.factor.passkey": "Confirm with a passkey",
   "security.factor.passkeyWaiting": "Waiting for your passkey…",
   "security.factor.or": "or a code from your authenticator app",
   "security.factor.appFirst": "or confirm with a passkey below",
   "security.factor.code": "Six-digit code",
-  "security.factor.confirm": "Confirm",
   "security.factor.useRecovery": "Use a recovery code",
   "security.factor.recovery": "Recovery code",
   "security.factor.recoveryHint": "Format xxxx-xxxx-xxxx-xxxx. Each code works exactly once.",
@@ -33,6 +34,5 @@
   "security.totp.qrLabel": "QR code of the key",
   "security.dialog.cancel": "Cancel",
   "security.dialog.confirmFirst": "Confirm with your second factor first.",
-  "security.dialog.confirmTitle": "Confirm with your second factor",
   "security.dialog.settingText": "Who must have a second factor, and which methods people may set up, change for everyone at once; so Kalzit asks for your own second factor first."
 }

@@ -1,9 +1,18 @@
 import { Link } from "@tanstack/react-router";
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Button, buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
+import { sizeObserver } from "../../lib/quietResizeObserver";
 import { nextAnnouncement } from "../../lib/readAloud";
 import { useOrgPermissions } from "../../org/useOrg";
 import { matchesShortcut, shortcutProps } from "../../shortcuts/registry";
@@ -71,6 +80,59 @@ export function AnswerText({ text }: { text: string }) {
   );
 }
 
+/**
+ * Up to 16 lines of an answer; "Show more" opens the rest. Inside the editor's frame nothing
+ * scrolls on its own. The hidden lines stay in the page for screen readers.
+ */
+function Clamped({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const id = useId();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const [cut, setCut] = useState(false);
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const text = textRef.current;
+    if (open || box === null || text === null) {
+      return;
+    }
+    const check = () => setCut(box.scrollHeight > box.clientHeight + 1);
+    check();
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+    // The text grows while it is written; the box stops growing at its limit.
+    const observer = sizeObserver(check);
+    observer.observe(box);
+    observer.observe(text);
+    return () => observer.disconnect();
+  }, [open]);
+  const look = open ? null : cut ? "ai-answer__clamp ai-answer__clamp--cut" : "ai-answer__clamp";
+  return (
+    <>
+      <div ref={boxRef} id={id} className={look ?? undefined}>
+        <div ref={textRef} className="ai-answer__text">
+          {children}
+        </div>
+      </div>
+      {cut ? (
+        <div>
+          <Button
+            variant="ghost"
+            size="small"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? t("ai.call.less") : t("ai.call.more")}
+          </Button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 export interface AiAnswerProps {
   /** The heading ("Explanation of query A"). */
   title: string;
@@ -81,6 +143,8 @@ export interface AiAnswerProps {
   actions?: ReactNode;
   /** A line under the answer (what was sent). */
   footnote?: ReactNode;
+  /** Inside another frame (the editor's): no card of its own, and a long answer is folded. */
+  framed?: boolean;
   /** The answer is code (a draft): it is not read out while written, only "Draft ready". */
   code?: boolean;
   /** Where a source closed to AI is opened: shown with that refusal for people who may. */
@@ -100,6 +164,7 @@ export function AiAnswer({
   body,
   actions,
   footnote,
+  framed = false,
   code = false,
   sourceLink,
   onClose,
@@ -125,6 +190,8 @@ export function AiAnswer({
   if (state.phase === "idle") {
     return null;
   }
+
+  const look = framed ? "ai-answer ai-answer--framed" : "ai-answer";
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (running && matchesShortcut("explore.aiStop", event) && !isComposingKey(event)) {
@@ -163,7 +230,7 @@ export function AiAnswer({
         ? t("ai.call.state.closed")
         : t("ai.call.state.error");
     return (
-      <section className="ai-answer" aria-labelledby={titleId} onKeyDown={onKeyDown}>
+      <section className={look} aria-labelledby={titleId} onKeyDown={onKeyDown}>
         <header className="ai-answer__head">
           <h3 id={titleId} className="ai-answer__title">
             {title}
@@ -220,12 +287,7 @@ export function AiAnswer({
 
   return (
     <>
-      <section
-        className="ai-answer"
-        aria-labelledby={titleId}
-        aria-busy={running}
-        onKeyDown={onKeyDown}
-      >
+      <section className={look} aria-labelledby={titleId} aria-busy={running} onKeyDown={onKeyDown}>
         <header className="ai-answer__head">
           <Icon name="sparkle" className="ai-answer__mark" />
           <h3 id={titleId} className="ai-answer__title">
@@ -248,6 +310,8 @@ export function AiAnswer({
               {t("ai.call.waiting")}
               {slow ? <span className="ai-answer__hint"> {t("ai.call.slow")}</span> : null}
             </p>
+          ) : framed ? (
+            <Clamped>{body ?? <AnswerText text={state.text} />}</Clamped>
           ) : (
             (body ?? <AnswerText text={state.text} />)
           )}

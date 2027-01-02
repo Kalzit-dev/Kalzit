@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect, useState } from "react";
+import { sizeObserver } from "../../lib/quietResizeObserver";
 
 /**
  * Below this height (in rem) a graph panel shows the explorer's steps in their compact form: one
@@ -28,7 +29,7 @@ export function useShortPanel(ref: RefObject<HTMLElement | null>): boolean {
     if (element === null || typeof ResizeObserver === "undefined") return;
     const measure = (height: number) => setShort(isShort(height, rootRem()));
     measure(element.clientHeight);
-    const observer = new ResizeObserver((entries) => {
+    const observer = sizeObserver((entries) => {
       for (const entry of entries) measure(entry.contentRect.height);
     });
     observer.observe(element);

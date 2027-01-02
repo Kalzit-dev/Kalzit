@@ -21,6 +21,8 @@ export interface PanelAnnotation {
   allDay?: boolean | undefined;
   /** Where the annotation comes from (an http or https address of its source, a query's `link`). */
   link?: string | undefined;
+  /** Shown on screen only, and left out of the panel's picture (the time of a comment). */
+  screenOnly?: boolean | undefined;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { isRecord } from "../../api/client";
-import type { AdhocFilter, FilterOperator } from "../../api/generated/shapes";
+import type * as shapes from "../../api/generated/shapes";
 
 /**
  * Ad hoc filters ("Freie Filter", board ParityEditors frame 10): a variable of type `adhoc` holds
@@ -10,7 +10,9 @@ import type { AdhocFilter, FilterOperator } from "../../api/generated/shapes";
  * before a request.
  */
 
-export type { AdhocFilter, FilterOperator };
+/** The comparisons with a single value: those with a list belong to the selection. */
+export type FilterOperator = Exclude<shapes.FilterOperator, "in" | "not_in" | "between">;
+export type AdhocFilter = Pick<shapes.AdhocFilter, "key" | "value"> & { operator: FilterOperator };
 
 /** Every operator the model allows, in the order the editor offers them. */
 export const FILTER_OPERATORS: readonly FilterOperator[] = ["=", "!=", "=~", "!~", "<", ">"];

@@ -78,6 +78,21 @@ export function undoChange(
     : { key, value: previous.value, version };
 }
 
+/**
+ * Where undo finds a setting's value: with the setting itself when a reset leads to another one.
+ * Who may comment shows a value of its own without having one stored, where the server's default
+ * changed after the organization was made.
+ */
+export function sourceToUndo<S extends string | null | undefined>(
+  source: S,
+  value: unknown,
+  resetsTo: unknown,
+): S | "database" {
+  return source === "default" && JSON.stringify(value) !== JSON.stringify(resetsTo)
+    ? "database"
+    : source;
+}
+
 /** Removes a setting's stored value so its default applies again; answers it as it is now. */
 export async function resetSetting(
   scope: SettingsScope,

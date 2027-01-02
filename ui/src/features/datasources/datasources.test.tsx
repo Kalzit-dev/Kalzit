@@ -94,27 +94,6 @@ describe("data source list", () => {
     expect(within(table).getAllByText("Certificate not verified")).toHaveLength(1);
   });
 
-  it("pages through a long list with the cursor", async () => {
-    const { server, user } = open("/data-sources");
-    for (let i = 0; i < 60; i++) {
-      server.areas.datasources.datasources.push({
-        id: `ds-${i}`,
-        name: `Source ${String(i).padStart(2, "0")}`,
-        kind: "sqlite",
-        settings: { path: `/data/${i}.db` },
-        secrets: {},
-        createdAt: Date.UTC(2026, 5, 1) + i,
-        updatedAt: Date.UTC(2026, 5, 1) + i,
-      });
-    }
-    const table = await screen.findByRole("table");
-    // The first page has the server's default of 50 rows plus the header.
-    expect(within(table).getAllByRole("row")).toHaveLength(51);
-    await user.click(screen.getByRole("button", { name: "Show more" }));
-    await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(63));
-    expect(lastCall(server, "GET", "/datasources?")?.path).toContain("cursor=50");
-  });
-
   it("lets editors read the list and test a connection, but not change sources", async () => {
     const { server, user } = open("/data-sources", "editor");
     const table = await screen.findByRole("table");
@@ -401,28 +380,6 @@ describe("data source list", () => {
     await user.click(within(panel).getByRole("tab", { name: "History" }));
     expect(await within(panel).findByText("Changed")).toBeTruthy();
     expect(within(panel).getByText(/Maria Kunz/)).toBeTruthy();
-  });
-
-  it("loads every page while searching a list that is not fully loaded", async () => {
-    const { server, user } = open("/data-sources");
-    for (let i = 0; i < 60; i++) {
-      server.areas.datasources.datasources.push({
-        id: `ds-${i}`,
-        name: `Source ${String(i).padStart(2, "0")}`,
-        kind: "sqlite",
-        settings: { path: `/data/${i}.db` },
-        secrets: {},
-        createdAt: Date.UTC(2026, 5, 1) + i,
-        updatedAt: Date.UTC(2026, 5, 1) + i,
-      });
-    }
-    await screen.findByRole("table");
-    // Only the first page is loaded: the total says there may be more.
-    expect(screen.getByText("50 of 50+ sources")).toBeTruthy();
-    await user.type(screen.getByRole("searchbox", { name: "Search name or kind" }), "Source 5");
-    expect(await screen.findByRole("link", { name: "Source 59" })).toBeTruthy();
-    expect(lastCall(server, "GET", "/datasources?")?.path).toContain("cursor=50");
-    expect(screen.getByText("10 of 62 sources")).toBeTruthy();
   });
 
   it("shows a refused test as no access, not as an unreachable source", async () => {

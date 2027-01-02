@@ -1,0 +1,124 @@
+/*
+ * Verwaltung > Anmeldeseite (SignInPageSection.tsx): the groups and beside them the preview, which
+ * stays in view. The page in the preview is laid out at its real width (1280 or 360 px) and drawn
+ * smaller; its own look comes from auth/auth.css.
+ */
+@layer features {
+  .signin-page__body {
+    display: grid;
+    gap: var(--space-cards);
+    min-width: 0;
+    container: signin-page / inline-size;
+  }
+
+  .signin-page__columns {
+    display: grid;
+    gap: var(--space-cards);
+    align-items: start;
+    min-width: 0;
+  }
+
+  .signin-page__groups,
+  .signin-page__stack,
+  .signin-page__picture {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .signin-page__groups {
+    gap: var(--space-cards);
+  }
+
+  .signin-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .signin-page__languages {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-settings-control)), 1fr));
+    gap: var(--space-3);
+    align-items: start;
+  }
+
+  .signin-page__part {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .signin-page__part-title {
+    margin: 0;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .signin-page__name {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .signin-page__address {
+    overflow-wrap: anywhere;
+  }
+
+  .signin-preview {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    min-width: 0;
+  }
+
+  .signin-preview__bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .signin-page__cell,
+  .signin-preview__cell {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .signin-preview__room {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .signin-preview__stage {
+    width: calc(var(--preview-width) * var(--preview-scale));
+    height: calc(var(--preview-height) * var(--preview-scale));
+    overflow: clip;
+    border-radius: var(--radius-lg);
+    border: var(--border-width) solid var(--border);
+  }
+
+  .signin-preview__page {
+    width: var(--preview-width);
+    height: var(--preview-height);
+    overflow: clip;
+    transform: scale(var(--preview-scale));
+    transform-origin: 0 0;
+  }
+
+  .signin-preview__page .access-frame {
+    --access-height: var(--preview-height);
+  }
+
+  @container signin-page (width >= 44rem) {
+    .signin-page__columns {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+
+    .signin-page__columns .signin-preview {
+      position: sticky;
+      top: calc(var(--top-bar-height, 0px) + var(--space-4));
+    }
+  }
+}

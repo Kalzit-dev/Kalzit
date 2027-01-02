@@ -72,7 +72,8 @@ The API (`/api/orgs/{orgId}/reports`) is below.
   the gap ends (02:30 becomes 03:00); a time that happens twice when they go back runs once.
 - **Format.** PDF, CSV or both. CSV files need the right to export data (`data:export`): the creator
   needs it, and only recipients who hold it get the CSV files. Everyone else, and every address
-  outside the organization, gets the PDF only; the run history counts them.
+  outside the organization, gets the PDF only; the run history counts them. **All queries in one CSV
+  file** puts everything into a single file (below); without it each query has a file of its own.
 - **Language.** German or English, for the PDF and the mail.
 - **Recipients.** Members of the organization, and addresses outside it where the organization
   allows them (below). At most 20 per report by default.
@@ -108,6 +109,22 @@ decimal commas in German, commas and points in English). Several files arrive as
 A documents, graph or trace panel is in the CSV files only when it has a step that makes a table of it
 ("Project into a table", a graph step with a table result, or "Spans as a table" (`spanTable`) or "Traces as a table" (`traceTable`) for traces); otherwise the
 mail names it as left out.
+
+With **All queries in one CSV file** the report sends one `.csv`, named like the report, whatever the
+number of queries:
+
+- The rows of each query stand one below the other, in the order of the panels and their queries.
+- The first column, `Query`, names the query a row comes from (A, B, ...). When the report has several
+  panels, the column `Panel` stands before it with the panel's title; panels of the same title get a
+  number.
+- After them come the columns of all queries. Columns of the same name are one column; each value is
+  written as in its own query, even when the types differ. Where a query does not have a column, its
+  rows are empty there. A query without rows adds only its columns.
+- When the data has a column called `Query` or `Panel` too, it keeps its name, and the one in front gets a
+  number (`Query 2`).
+
+The one file is not compressed, so it takes more room in the mail than the zip file of several. When it is
+larger than a mail may be, the run fails as for any report that is too large.
 
 Values that are not the source's raw, exact ones (Zabbix's hourly averages, counts estimated by Jira
 Cloud) are marked as on the dashboard: with a line under the panel in the PDF and, for CSV files, in
@@ -146,7 +163,8 @@ By default reports go to members only. Organization admins turn on
 public address (`server.public_url`). Add members by their account. A member's address follows the
 rules for members at every run; when it stops being theirs, take it off the report and add it again
 if it should get the report as an outside address. A run shows how many recipients were left out, not
-who or why. Mails to outside addresses contain no link into Kalzit apart from a
+who or why. Members find a button to the dashboard in the mail when the server has a public address.
+Mails to outside addresses contain no link into Kalzit apart from a
 one-click unsubscribe (the link at the bottom and the unsubscribe button of mail programs). After
 unsubscribing, the address is left out of that report's runs. Unsubscribe links keep working after
 the secrets key is rotated.
@@ -204,11 +222,14 @@ A report body:
   "schedule": { "kind": "weekly", "time": "07:00", "weekdays": ["mon"] },
   "timeZone": "Europe/Berlin",
   "formats": ["pdf", "csv"],
+  "csvOneFile": true,
   "language": "de",
   "recipients": [{ "userId": "0192..." }, { "email": "partner@example.com" }],
   "paused": false
 }
 ```
+
+`csvOneFile` puts all queries into one CSV file; without it each query has its own.
 
 Schedules: `{"kind": "daily", "time": "08:00"}`, `{"kind": "weekly", "time": "08:00", "weekdays":
 ["mon", "fri"]}`, `{"kind": "monthly", "time": "06:00", "day": 1}`, `{"kind": "cron",

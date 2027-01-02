@@ -1,4 +1,5 @@
 import { type RefCallback, useCallback, useState } from "react";
+import { sizeObserver } from "../lib/quietResizeObserver";
 
 export interface ScrollStop {
   /** For the box that scrolls. */
@@ -52,7 +53,7 @@ export function useScrollStop({
         setWide(box.scrollWidth > box.clientWidth + 1);
         setTall(box.scrollHeight > box.clientHeight + 1);
       };
-      const resize = new ResizeObserver(check);
+      const resize = sizeObserver(check);
       // The box and what it holds now: content that replaces a loading state is watched too.
       const watch = () => {
         resize.disconnect();

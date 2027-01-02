@@ -157,6 +157,8 @@ export function StepCatalog({
   sample,
   previewOf,
   onAdd,
+  open: given,
+  onOpenChange,
 }: {
   entries: readonly CatalogEntry[];
   /** The shapes there are steps for now, in order; the first one is chosen at first. */
@@ -166,9 +168,14 @@ export function StepCatalog({
   sample: Frame | undefined;
   previewOf: (key: string) => StepPreview;
   onAdd: (key: string) => void;
+  /** Whether the dialog is open, where a button elsewhere opens it too. */
+  open?: boolean | undefined;
+  onOpenChange?: ((open: boolean) => void) | undefined;
 }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = given ?? own;
+  const setOpen = onOpenChange ?? setOwn;
   const label = t("analysis.steps.add");
   return (
     <div className="step-catalog">

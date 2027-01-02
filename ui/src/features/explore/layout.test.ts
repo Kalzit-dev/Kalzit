@@ -88,7 +88,7 @@ describe("panel body layout outside dashboards", () => {
   });
 
   it("lets a trace with a span open take the trace's least room on a desktop", () => {
-    // In a narrow body the span's details lie over the waterfall; a short waterfall alone would
+    // In a narrow body the span's details stand below the waterfall; a short waterfall alone would
     // cut them off.
     const css = read("features/explore/explore.css");
     const rule = css.indexOf(

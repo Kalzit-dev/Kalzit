@@ -106,4 +106,24 @@
     margin: 0;
     white-space: nowrap;
   }
+
+  /* On a phone the foot is one row: what is marked to give way (the time range) gets shorter. */
+  @media (width < 48rem) {
+    .editor-frame__offers {
+      flex-wrap: nowrap;
+    }
+
+    .editor-frame__offers > * {
+      flex: none;
+    }
+
+    .editor-frame__offers > .editor-frame__lead {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    .editor-frame__lead > * {
+      max-width: 100%;
+    }
+  }
 }

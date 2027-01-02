@@ -913,12 +913,12 @@ describe("editing a dashboard", () => {
     setup();
     const { user } = renderApp("/dashboards/d-sales");
     const edit = await screen.findByRole("button", { name: "Edit" });
-    const tools = edit.parentElement as HTMLElement;
-    expect([...tools.children].at(-2)).toBe(edit);
+    expect([...(edit.parentElement as HTMLElement).children].at(-2)).toBe(edit);
     await user.click(edit);
-    const done = await screen.findByRole("button", { name: "Finish editing" });
-    const save = screen.getByRole("button", { name: "Save dashboard" });
-    expect([...tools.children].slice(-3, -1)).toEqual([done, save]);
+    const tools = await screen.findByRole("group", { name: "Edit dashboard" });
+    const done = within(tools).getByRole("button", { name: "Finish editing" });
+    const save = within(tools).getByRole("button", { name: "Save dashboard" });
+    expect(within(tools).getAllByRole("button").slice(-3, -1)).toEqual([done, save]);
     // Nothing unsaved: Save stays disabled; adding is one Add button with its popover.
     expect(save.hasAttribute("disabled")).toBe(true);
     expect(within(tools).queryByRole("button", { name: "Add panel" })).toBeNull();

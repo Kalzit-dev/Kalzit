@@ -931,6 +931,125 @@ pub const REGISTRY: &[SettingDef] = &[
                       they answer as not available; they are kept.",
     },
     SettingDef {
+        key: crate::pictures::ENABLED,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Profile pictures. Off, everyone is shown with their initials; stored pictures are kept.",
+    },
+    SettingDef {
+        key: crate::pictures::FROM_SIGN_IN,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Take a person's picture from their sign-in service when they sign in. Their own picture goes \
+                      first.",
+    },
+    SettingDef {
+        key: crate::pictures::MAX_BYTES,
+        scope: Scope::Server,
+        default: || json!(5 * 1024 * 1024),
+        ui_editable: true,
+        description: "The largest file a person may upload as their picture, in bytes. Kalzit keeps only small copies.",
+    },
+    SettingDef {
+        key: crate::pictures::ORG_ENABLED,
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Profile pictures in this organization, while the server allows them. Off, its members see each \
+                      other's initials.",
+    },
+    SettingDef {
+        key: crate::presence::ENABLED,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Show who has a dashboard open right now to the others who may read it. Nothing is kept.",
+    },
+    SettingDef {
+        key: crate::presence::IDLE_MINUTES,
+        scope: Scope::Server,
+        default: || json!(5),
+        ui_editable: true,
+        description: "After this many minutes without anything done in the window a person is shown as idle.",
+    },
+    SettingDef {
+        key: crate::live::MAX_CONNECTIONS,
+        scope: Scope::Server,
+        default: || json!(crate::live::DEFAULT_CONNECTIONS),
+        ui_editable: true,
+        description: "How many live connections one server holds at once, all people together. Every open \
+                      window that shows live updates, presence or comments has one; beyond the limit a window \
+                      loads its data without them.",
+    },
+    SettingDef {
+        key: crate::presence::ORG_ENABLED,
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Show who has a dashboard open in this organization, while the server allows it.",
+    },
+    SettingDef {
+        key: crate::comments::ENABLED,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Comments on dashboards and panels. Off, they are kept and not shown.",
+    },
+    SettingDef {
+        key: crate::comments::KEEP_RESOLVED_DAYS,
+        scope: Scope::Server,
+        default: || json!(0),
+        ui_editable: true,
+        description: "Delete comment threads this many days after they were marked as done; 0 keeps them.",
+    },
+    SettingDef {
+        key: crate::comments::FROM_DEFAULT,
+        scope: Scope::Server,
+        default: || json!("view"),
+        ui_editable: true,
+        description: "Who may comment in a new organization: whoever may view the dashboard, or only who may edit \
+                      it. Each organization sets it for itself.",
+    },
+    SettingDef {
+        key: crate::comments::ORG_ENABLED,
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Comments on this organization's dashboards, while the server allows them.",
+    },
+    SettingDef {
+        key: crate::comments::ORG_FROM,
+        scope: Scope::Org,
+        default: || json!("view"),
+        ui_editable: true,
+        description: "Who may comment, next to the permission comments:write: whoever may view the dashboard, or \
+                      only who may edit it.",
+    },
+    SettingDef {
+        key: "cross_filter.enabled",
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Selections at the data source: what someone marks in one panel of a dashboard narrows the \
+                      queries of the others. Off, no panel's query takes a selection.",
+    },
+    SettingDef {
+        key: "cross_filter.org_enabled",
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Selections at the data source in this organization, while the server allows them.",
+    },
+    SettingDef {
+        key: "cross_filter.requests_per_minute",
+        scope: Scope::Server,
+        default: || json!(120),
+        ui_editable: true,
+        description: "Selections one person may make in a minute. The panels that follow one count once.",
+    },
+    SettingDef {
         key: "paths.plugins_dir",
         scope: Scope::Server,
         // The folder in use is shown, so the default is `plugins` in the default data directory.
@@ -1301,6 +1420,93 @@ pub const REGISTRY: &[SettingDef] = &[
         ui_editable: true,
         description: "Whether the panel next to the sign-in form shows its picture, the calcite crystal with a \
                       table, a document and a graph. Off, the panel is a plain surface.",
+    },
+    SettingDef {
+        key: "signin.layout",
+        scope: Scope::Server,
+        default: || json!("split"),
+        ui_editable: true,
+        description: "What stands next to the sign-in form: split (a picture area beside it), full (the picture behind it) or \
+                      none.",
+    },
+    SettingDef {
+        key: "signin.form_side",
+        scope: Scope::Server,
+        default: || json!("left"),
+        ui_editable: true,
+        description: "Where the sign-in form stands: left, center (not with the split layout) or right.",
+    },
+    SettingDef {
+        key: "signin.picture_focus",
+        scope: Scope::Server,
+        default: || json!({ "x": 50, "y": 50 }),
+        ui_editable: true,
+        description: "The point of the background picture that stays visible when it is cropped, in percent.",
+    },
+    SettingDef {
+        key: "signin.picture_dim",
+        scope: Scope::Server,
+        default: || json!(30),
+        ui_editable: true,
+        description: "How much the background picture is dimmed (lightened in light themes), 0 to 80 percent.",
+    },
+    SettingDef {
+        key: "signin.scheme",
+        scope: Scope::Server,
+        default: || json!("visitor"),
+        ui_editable: true,
+        description: "Colors of the pages before sign-in: visitor (as each visitor has it), light or dark.",
+    },
+    SettingDef {
+        key: "signin.accent",
+        scope: Scope::Server,
+        default: || json!(""),
+        ui_editable: true,
+        description: "Accent color of the pages before sign-in; empty follows the server.",
+    },
+    SettingDef {
+        key: "signin.logo_size",
+        scope: Scope::Server,
+        default: || json!("small"),
+        ui_editable: true,
+        description: "Size of the logo on the pages before sign-in: small, medium or large.",
+    },
+    SettingDef {
+        key: "signin.logo_position",
+        scope: Scope::Server,
+        default: || json!("form"),
+        ui_editable: true,
+        description: "Place of the logo: form (above the form), corner or panel (in the picture area of the split layout).",
+    },
+    SettingDef {
+        key: "signin.links",
+        scope: Scope::Server,
+        default: || json!({}),
+        ui_editable: true,
+        description: "Footer links of the pages before sign-in, public links and the Help menu: imprint, privacy, support and \
+                      up to two of your own.",
+    },
+    SettingDef {
+        key: "signin.banner",
+        scope: Scope::Server,
+        default: || json!({}),
+        ui_editable: true,
+        description: "An announcement above the sign-in page, with a start and an end at most 90 days ahead; empty for none.",
+    },
+    SettingDef {
+        key: "signin.texts",
+        scope: Scope::Server,
+        default: || json!({}),
+        ui_editable: true,
+        description: "Welcome text, notice, organization and server name of the sign-in page per language.",
+    },
+    SettingDef {
+        key: "signin.methods",
+        scope: Scope::Server,
+        default: || json!([]),
+        ui_editable: false,
+        description: "Order, labels and visibility of the sign-in methods on the sign-in page. Hiding a method does not turn it \
+                      off.",
     },
     SettingDef {
         key: "appearance.accent",
@@ -1903,6 +2109,20 @@ fn rule(key: &str) -> Option<Rule> {
         "reports.history_retention_days" => Rule::Int { min: 1, max: 3_650 },
         // An organization may only turn public sharing off; the server's switch decides first.
         "sharing.public_enabled" | "sharing.org_public_enabled" => Rule::Bool,
+        crate::pictures::ENABLED | crate::pictures::FROM_SIGN_IN | crate::pictures::ORG_ENABLED => Rule::Bool,
+        crate::presence::ENABLED | crate::presence::ORG_ENABLED => Rule::Bool,
+        crate::comments::ENABLED | crate::comments::ORG_ENABLED => Rule::Bool,
+        crate::comments::KEEP_RESOLVED_DAYS => Rule::Int { min: 0, max: 3_650 },
+        crate::comments::ORG_FROM | crate::comments::FROM_DEFAULT => Rule::OneOf(&["view", "edit"]),
+        crate::presence::IDLE_MINUTES => Rule::Int { min: 1, max: 60 },
+        crate::live::MAX_CONNECTIONS => {
+            // Below the connections of every kind the server takes, so requests keep finding room.
+            Rule::Int { min: 10, max: 3 * crate::http_limits::MAX_CONNECTIONS as i64 / 4 }
+        }
+        crate::pictures::MAX_BYTES => Rule::Int { min: 100 * 1024, max: 20 * 1024 * 1024 },
+        // An organization may only turn the selection off; the server's switch decides first.
+        "cross_filter.enabled" | "cross_filter.org_enabled" => Rule::Bool,
+        "cross_filter.requests_per_minute" => Rule::Int { min: 1, max: 100_000 },
         "sharing.max_expiry_days" => Rule::Int { min: 1, max: 3_650 },
         "sharing.snapshot_max_bytes" => Rule::Int { min: 64 * 1024, max: 256 * 1024 * 1024 },
         "sharing.snapshots_per_org" => Rule::Int { min: 1, max: 100_000 },
@@ -1944,6 +2164,19 @@ fn rule(key: &str) -> Option<Rule> {
         "signin.notice" => Rule::Text { max_chars: 2000, multiline: true, required: false },
         "signin.organization" | "signin.server_name" => Rule::Text { max_chars: 80, multiline: false, required: false },
         "signin.product_line" | "signin.backdrop" => Rule::Bool,
+        // The freely designed sign-in page; what depends on two of them: `sign_in_page::check_change`.
+        "signin.layout" => Rule::OneOf(crate::sign_in_page::LAYOUTS),
+        "signin.form_side" => Rule::OneOf(crate::sign_in_page::FORM_SIDES),
+        "signin.picture_focus" => Rule::Custom(crate::sign_in_page::check_focus),
+        "signin.picture_dim" => Rule::Int { min: 0, max: crate::sign_in_page::MAX_DIM },
+        "signin.scheme" => Rule::OneOf(crate::sign_in_page::SCHEMES),
+        "signin.accent" => Rule::Custom(crate::sign_in_page::check_accent),
+        "signin.logo_size" => Rule::OneOf(crate::sign_in_page::LOGO_SIZES),
+        "signin.logo_position" => Rule::OneOf(crate::sign_in_page::LOGO_POSITIONS),
+        "signin.links" => Rule::Custom(crate::sign_in_page::check_links),
+        "signin.banner" => Rule::Custom(crate::sign_in_page::check_banner),
+        "signin.texts" => Rule::Custom(crate::sign_in_page::check_texts),
+        "signin.methods" => Rule::Custom(crate::sign_in_page::methods::check_value),
         "updates.channel" => Rule::OneOf(&["stable", "preview"]),
         "updates.check_daily" => Rule::Bool,
         "updates.window" => Rule::TimeWindow,

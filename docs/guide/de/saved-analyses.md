@@ -23,8 +23,9 @@ Abfrage, die noch nicht gespeichert ist:
   eingestellten Zeitraum, und ein Dashboard-Panel verwendet den Zeitraum des Dashboards.
   Schaltest du es ein, wird der verwendete Zeitraum mit ihr gespeichert.
 
-Nach dem Speichern zeigt Explore Ablage und Namen der Auswertung über der Werkzeugleiste,
-„Gespeichert … von dir“ neben den Schaltflächen und eine neutrale Markierung **Geändert**, sobald
+Nach dem Speichern zeigt Explore Ablage und Namen der Auswertung in der Kopfleiste,
+„Gespeichert … von dir“ neben der Datenquelle, wo Platz ist, und am Namen eine neutrale
+Markierung **Geändert**, sobald
 die Abfrage, die Schritte, die Visualisierung oder ein mitgespeicherter Zeitraum von der
 gespeicherten Version abweichen. **Speichern** speichert dann eine neue Version. Das Menü daneben
 bietet:

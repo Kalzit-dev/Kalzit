@@ -31,10 +31,10 @@ export interface RadioGroupProps<Value extends string> {
   /** Under each other, or side by side where there is room (short words in a toolbar). */
   layout?: "stack" | "row";
   /**
-   * Cards or tiles side by side: three (one on a phone), four (two on a phone), or as many as
-   * have room. Leave it out for one under the other.
+   * Cards or tiles side by side: three (one on a phone), four (two on a phone), eight small ones
+   * (four on a phone), or as many as have room. Leave it out for one under the other.
    */
-  columns?: 3 | 4 | "fit" | undefined;
+  columns?: 3 | 4 | 8 | "fit" | undefined;
   /** The group's id, and the base of the hint's and the error's; generated when left out. */
   id?: string | undefined;
   /** Further classes for the place the group sits in (layout only). */

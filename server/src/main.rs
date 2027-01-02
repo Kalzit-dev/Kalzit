@@ -46,6 +46,11 @@ enum Command {
         #[command(subcommand)]
         action: BackupCommand,
     },
+    /// The sign-in page.
+    SigninPage {
+        #[command(subcommand)]
+        action: SigninPageCommand,
+    },
     /// Kalzit's own database.
     Db {
         #[command(subcommand)]
@@ -271,6 +276,13 @@ enum BackupCommand {
 }
 
 #[derive(Subcommand)]
+enum SigninPageCommand {
+    /// Put the sign-in page back to its standard look, texts and methods, for a page nobody can
+    /// use any more. The background picture is kept and can be restored; the server may run.
+    Reset,
+}
+
+#[derive(Subcommand)]
 enum DbCommand {
     /// Copy all data from the configured SQLite database into a new, empty PostgreSQL database
     /// (one way). Stop the server first; the copy needs the same secrets key as the server.
@@ -409,6 +421,20 @@ fn main() -> ExitCode {
                 }
                 Err(e) => {
                     eprintln!("kalzit: restoring the backup failed: {e:#}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        Command::SigninPage { action: SigninPageCommand::Reset } => {
+            init_logging(&config.log);
+            let Some(runtime) = runtime() else { return ExitCode::FAILURE };
+            match runtime.block_on(kalzit::sign_in_page::reset::run(&config)) {
+                Ok(done) => {
+                    println!("{done}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("kalzit: resetting the sign-in page failed: {e:#}");
                     ExitCode::FAILURE
                 }
             }

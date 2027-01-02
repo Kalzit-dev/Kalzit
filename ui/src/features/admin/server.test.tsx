@@ -1,6 +1,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import * as people from "../../people/api";
 import { openOptions, optionLabels, pickOption } from "../../test/select";
 import { openAdmin, sent } from "./test/openAdmin";
 
@@ -50,6 +51,25 @@ describe("server users", () => {
     // Required and not set up: a warning beside the name, not one fact of many.
     expect(facts(rows[2])).not.toMatch(/second factor/i);
     expect(rows[2]?.querySelector(".list__title")?.textContent).toContain("Second factor missing");
+  });
+
+  it("removes a picture although the administrator's own organization shows none", async () => {
+    // The fake organization has pictures off; the server names them to its admins all the same.
+    vi.spyOn(people, "fetchPeople").mockImplementation(async (ids) =>
+      ids.map((userId) => ({ userId, job: "", picture: userId === "u2" ? "v1" : null })),
+    );
+    const remove = vi.spyOn(people, "removeUserPicture").mockResolvedValue();
+    const { user } = await openAdmin("/admin/server/users", { isServerAdmin: true });
+    await usersList();
+    await waitFor(() => expect(people.fetchPeople).toHaveBeenCalled());
+    await user.click(screen.getByRole("button", { name: "More for Alan Turing" }));
+    expect(screen.queryByRole("menuitem", { name: "Remove profile picture…" })).toBeNull();
+    await user.keyboard("{Escape}");
+    await choose(user, "Grace Hopper", "Remove profile picture…");
+    const dialog = screen.getByRole("dialog", { name: "Remove profile picture" });
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith("u2"));
+    vi.restoreAllMocks();
   });
 
   it("makes someone a server admin after confirming, with undo", async () => {
@@ -383,6 +403,7 @@ describe("administration section list", () => {
     expect(await listed()).toEqual([
       "/admin/org/general",
       "/admin/org/sharing",
+      "/admin/org/collaboration",
       "/admin/org/alerting",
       "/admin/org/reports",
       "/admin/org/ai",

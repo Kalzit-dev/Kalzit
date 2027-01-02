@@ -5,9 +5,6 @@
   "features/datasources/editors/MongoQueryEditor.tsx": 4,
   "features/datasources/editors/SearchQueryEditor.tsx": 1,
   "features/datasources/editors/TraceQueryEditor.tsx": 3,
-  "features/explore/AddToDashboardDialog.tsx": 5,
-  "features/explore/ExplorePage.tsx": 1,
-  "features/explore/HistoryPanel.tsx": 1,
   "panels/graph/layouts/LayoutMenu.tsx": 2,
   "shell/PinnedSection.tsx": 1
 }

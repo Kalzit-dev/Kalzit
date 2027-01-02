@@ -145,7 +145,7 @@ async fn writable(state: &AppState, ctx: &OrgCtx, dashboard_id: &str) -> ApiResu
 /// First statement of a change's transaction: the organization's lock (ordered against a trash
 /// or purge of the dashboard, which take it too, in `routes/dashboards.rs`), then the dashboard
 /// must still be there and outside the trash.
-async fn lock_live(conn: &mut sqlx::AnyConnection, org_id: &str, dashboard_id: &str) -> ApiResult<()> {
+pub(super) async fn lock_live(conn: &mut sqlx::AnyConnection, org_id: &str, dashboard_id: &str) -> ApiResult<()> {
     authz::lock_org(conn, org_id).await?;
     let live: Option<(Option<i64>,)> =
         sqlx::query_as("SELECT deleted_at FROM dashboards WHERE org_id = $1 AND id = $2")
@@ -168,7 +168,7 @@ fn check_time(field: &'static str, t: i64) -> ApiResult<()> {
     }
 }
 
-fn check_span(time: i64, end: Option<i64>) -> ApiResult<()> {
+pub(super) fn check_span(time: i64, end: Option<i64>) -> ApiResult<()> {
     check_time("time", time)?;
     if let Some(end) = end {
         check_time("timeEnd", end)?;

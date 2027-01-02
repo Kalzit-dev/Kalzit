@@ -1072,6 +1072,9 @@ export function datasourcesFake(areas: FakeAreaStates): FakeArea<FakeDatasources
       if (body.action !== "delete" && !restore) {
         return validation("action");
       }
+      if (ids.length > 100) {
+        return validation("ids");
+      }
       const chosen = ids.map((id) => state.datasources.find((d) => d.id === id));
       if (
         ids.length === 0 ||

@@ -39,6 +39,16 @@
     cursor: not-allowed;
   }
 
+  /* Not to be chosen, but reached, so its reason is read (`unavailable`). */
+  .choice-card:has(> .choice-card__input[aria-disabled="true"]) {
+    color: var(--text-muted);
+    cursor: default;
+  }
+
+  .choice-card:has(> .choice-card__input[aria-disabled="true"]:not(:checked)) {
+    background: transparent;
+  }
+
   /* One ring, around the card and not around the radio in it (its own is off below). */
   .choice-card:has(> .choice-card__input:focus-visible) {
     outline: var(--focus-outline);
@@ -92,6 +102,15 @@
     visibility: hidden;
   }
 
+  /* The check stands of a small tile at the corner on its own ground, so the name keeps the middle. */
+  .choice-card--small > .choice-card__line > .choice-card__check {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--bg-active);
+  }
+
   .choice-card:has(> .choice-card__input:checked) .choice-card__check {
     visibility: visible;
   }
@@ -121,6 +140,50 @@
 
   .choice-card--picture > .choice-card__description {
     font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
+  }
+
+  .choice-card__badge {
+    display: flex;
+    min-width: 0;
+  }
+
+  /* The picture at the start of a row, the words beside it; the row grows with its words. */
+  .choice-card--row {
+    grid-template-columns: var(--size-thumb-width) minmax(0, 1fr);
+    column-gap: var(--space-3);
+    min-height: var(--size-touch-target);
+  }
+
+  .choice-card--row > .choice-card__picture {
+    grid-row: 1 / span 3;
+    margin-block-end: 0;
+  }
+
+  .choice-card--row > :not(.choice-card__picture, .choice-card__input) {
+    grid-column: 2;
+  }
+
+  /* Many small pictures: no frame each, only the chosen one has a ground. */
+  .choice-card--small {
+    justify-items: center;
+    padding: var(--space-2) 0;
+    border-color: transparent;
+    font-size: var(--font-size-xs);
+    text-align: center;
+  }
+
+  .choice-card--small:not(:hover, :has(> .choice-card__input:checked)) {
+    background: transparent;
+  }
+
+  /* A tile and the button that makes it fit: the button is no part of the label. */
+  .choice-card-with-action {
+    display: grid;
+    grid-template-rows: 1fr;
+    justify-items: stretch;
+    gap: var(--space-1);
+    min-width: 0;
   }
 
   @media (forced-colors: active) {
@@ -128,7 +191,8 @@
       border-color: Highlight;
     }
 
-    .choice-card:has(> .choice-card__input:disabled) {
+    .choice-card:has(> .choice-card__input:disabled),
+    .choice-card:has(> .choice-card__input[aria-disabled="true"]) {
       color: GrayText;
     }
   }

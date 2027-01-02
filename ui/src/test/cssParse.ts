@@ -1,7 +1,7 @@
 /**
  * A deliberately small CSS reader for the style guard tests. It understands what our own
- * stylesheets use (style rules nested in @layer, @media and @supports, plain declarations) and
- * nothing more; it is not a general CSS parser.
+ * stylesheets use (style rules nested in @layer, @media, @supports and the like, plain
+ * declarations) and nothing more; it is not a general CSS parser.
  */
 
 import { readdirSync } from "node:fs";
@@ -39,7 +39,7 @@ export interface StyleRule {
 }
 
 // Keyframes too, so each frame is a rule of its own with the @keyframes in its context.
-const GROUPING_AT_RULES = /^@(layer|media|supports|container|keyframes)\b/;
+const GROUPING_AT_RULES = /^@(layer|media|supports|container|keyframes|starting-style)\b/;
 
 export function stripComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");

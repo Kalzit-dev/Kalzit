@@ -8,7 +8,7 @@ import { Hint } from "../../components/Hint";
 import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
 import { useCurrentOrg } from "../../org/useOrg";
-import { settingName } from "../admin/catalog";
+import { settingName } from "../admin/adminTexts";
 import { useNotice } from "../admin/components/Notice";
 import { errorText } from "../admin/errors";
 import {
@@ -17,6 +17,7 @@ import {
   type ImportItem,
   previewImport,
   type SettingsScope,
+  sourceToUndo,
   undoChange,
 } from "./api";
 import { shownValue } from "./rows";
@@ -114,7 +115,10 @@ export function TransferSection() {
               const item = changes.find((change) => change.key === setting.key);
               return undoChange(
                 setting.key,
-                { value: item?.current, source: item?.source },
+                {
+                  value: item?.current,
+                  source: sourceToUndo(item?.source, item?.current, setting.default),
+                },
                 setting.version,
               );
             }),

@@ -6,16 +6,19 @@
 export const AREAS = [
   "access",
   "admin",
+  "admin.settings",
   "ai",
   "alerting",
   "analyses",
   "analysis",
   "annotations",
   "apps",
+  "comments",
   "core",
   "dashboards",
   "dashboardTools",
   "datasources",
+  "datasources.connString",
   "dependencies",
   "documents",
   "explore",
@@ -35,16 +38,21 @@ export const AREAS = [
   "panelPlugins",
   "panels",
   "panelSave",
+  "people",
+  "picker",
   "playlists",
   "plugins",
+  "presence",
   "provisioning",
   "reports",
+  "reports.empty",
   "security",
   "serverAdmin",
   "settings",
   "sharing",
   "shell",
   "shortcuts",
+  "signInPage",
   "sso",
   "toolbar",
   "traces",
@@ -59,10 +67,9 @@ export const START_ONLY_AREAS: readonly string[] = [];
  * their keys are in the start catalog, so one it lacks does not exist.
  */
 export const START_FAMILIES: readonly string[] = [
+  "access.legal.*",
   "admin.auditAction.*",
   "admin.role.*",
-  "admin.settings.*.*",
-  "admin.settings.*.label",
   "analysis.export.formatName.*",
   "analysis.export.shape.*",
   "analysis.valueType.*",
@@ -70,6 +77,7 @@ export const START_FAMILIES: readonly string[] = [
   "datasources.status.*",
   "errors.*",
   "language.*",
+  "security.factor.*",
   "shell.start.changeAny.*",
   "shell.start.changeOf.*",
   "shell.start.since.*.*",
@@ -79,16 +87,19 @@ export const START_FAMILIES: readonly string[] = [
 /** The texts of every area's chunk, typed by the English files. */
 export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/admin.json") &
+  typeof import("./en/admin.settings.json") &
   typeof import("./en/ai.json") &
   typeof import("./en/alerting.json") &
   typeof import("./en/analyses.json") &
   typeof import("./en/analysis.json") &
   typeof import("./en/annotations.json") &
   typeof import("./en/apps.json") &
+  typeof import("./en/comments.json") &
   typeof import("./en/core.json") &
   typeof import("./en/dashboards.json") &
   typeof import("./en/dashboardTools.json") &
   typeof import("./en/datasources.json") &
+  typeof import("./en/datasources.connString.json") &
   typeof import("./en/dependencies.json") &
   typeof import("./en/documents.json") &
   typeof import("./en/explore.json") &
@@ -108,16 +119,21 @@ export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/panelPlugins.json") &
   typeof import("./en/panels.json") &
   typeof import("./en/panelSave.json") &
+  typeof import("./en/people.json") &
+  typeof import("./en/picker.json") &
   typeof import("./en/playlists.json") &
   typeof import("./en/plugins.json") &
+  typeof import("./en/presence.json") &
   typeof import("./en/provisioning.json") &
   typeof import("./en/reports.json") &
+  typeof import("./en/reports.empty.json") &
   typeof import("./en/security.json") &
   typeof import("./en/serverAdmin.json") &
   typeof import("./en/settings.json") &
   typeof import("./en/sharing.json") &
   typeof import("./en/shell.json") &
   typeof import("./en/shortcuts.json") &
+  typeof import("./en/signInPage.json") &
   typeof import("./en/sso.json") &
   typeof import("./en/toolbar.json") &
   typeof import("./en/traces.json") &

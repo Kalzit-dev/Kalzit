@@ -1,0 +1,20 @@
+{
+  "datasources.connString.mode": "Enter the connection as",
+  "datasources.connString.fields": "Fields",
+  "datasources.connString.string": "Connection string",
+  "datasources.connString.label": "Connection string",
+  "datasources.connString.hint": "Fills the fields as you type. A password you paste moves to the password field and shows here only as dots.",
+  "datasources.connString.asString": "As a connection string",
+  "datasources.connString.previewHint": "Fields and string stay in step. Passwords are stored encrypted and never shown again.",
+  "datasources.connString.error.format": "This is not a connection string of the form scheme://user@host:port/database.",
+  "datasources.connString.error.scheme": "The scheme {detail} does not fit this kind.",
+  "datasources.connString.error.param": "The parameter {detail} has no setting here and would be lost.",
+  "datasources.connString.error.value": "The value of {detail} is not one this kind accepts.",
+  "datasources.connString.error.host": "The host {detail} is not a host name or address.",
+  "datasources.connString.error.hostList": "This kind connects to one host; {detail} lists several.",
+  "datasources.connString.error.port": "The port {detail} is not between 1 and 65535.",
+  "datasources.connString.error.path": "After the host only the database name may follow, not {detail}.",
+  "datasources.connString.error.decode": "The part {detail} holds a broken %-escape.",
+  "datasources.connString.error.password": "A character in the login must be escaped: %2F for “/”, %3F for “?”, %23 for “#”. Enter the password again.",
+  "datasources.connString.noHost": "Enter a host to see the connection as a string."
+}

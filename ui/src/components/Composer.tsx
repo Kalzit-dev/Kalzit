@@ -1,4 +1,12 @@
-import { type KeyboardEvent, type ReactNode, type Ref, useId, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { useI18n } from "../i18n/i18n";
 import { isComposingKey } from "../lib/ime";
 import { usePhone } from "../styles/breakpoints";
@@ -10,17 +18,49 @@ import "./composer.css";
 const MAX_ROWS = 8;
 const MAX_ROWS_PHONE = 5;
 
+/**
+ * A list that completes what is typed (people after "@"). `useCombobox` holds its state and keys;
+ * the focus stays in the field, which points at the active entry.
+ */
+export interface ComposerSuggestions {
+  /** What `useCombobox` returned, for the keys and the ids. */
+  combobox: {
+    open: boolean;
+    listId: string;
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  };
+  /** The id of the active entry (`combobox.optionId(combobox.active)`). */
+  activeId: string | undefined;
+  /** Says above the entries what they are. */
+  title: string;
+  /** How many there are, or why there are none now: read out when it changes. */
+  status: string | undefined;
+  /** The `ComboboxList`. */
+  children: ReactNode;
+}
+
 export interface ComposerProps {
   /** Names the field ("Ask your data"). */
   label: string;
   /** What stands in the field; the caller holds it and empties it once it is sent. */
   value: string;
-  /** Called with the whole text on every change. */
-  onChange: (value: string) => void;
+  /** Called with the whole text on every change, and where the caret stands then. */
+  onChange: (value: string, caret: number) => void;
+  /** The caret moved without a change, by key or pointer. */
+  onCaret?: ((caret: number) => void) | undefined;
+  /** What completes the word at the caret; its keys come first while it is open. */
+  suggestions?: ComposerSuggestions | undefined;
   /** Sends what stands in the field; called only with text in it and nothing in the way. */
   onSubmit: () => void;
   /** An example or invitation in the empty field ("Ask your data …"); never its only name. */
   placeholder?: string | undefined;
+  /** Before the text: who writes (an `Avatar`). */
+  lead?: ReactNode;
+  /**
+   * One quiet line until the field is used or holds a text, for an answer under what it answers;
+   * then it has its row, and keeps it.
+   */
+  compact?: boolean;
   /** What the message goes with, at the start of the row under the field (sources, context). */
   controls?: ReactNode;
   /** A short remark before the button (requests left today), announced when it appears. */
@@ -62,8 +102,12 @@ export function Composer({
   label,
   value,
   onChange,
+  onCaret,
+  suggestions,
   onSubmit,
   placeholder,
+  lead,
+  compact = false,
   controls,
   note,
   busy = false,
@@ -85,10 +129,20 @@ export function Composer({
   // Set when Enter was pressed and nothing was sent, so the reason is announced then.
   const [refused, setRefused] = useState(false);
   const empty = value.trim() === "";
+  const [used, setUsed] = useState(false);
+  const line = compact && !used && value === "";
   const blocked =
     disabledReason ??
     (busy ? t("common.composer.busy") : empty ? t("common.composer.empty") : undefined);
   const stops = busy && onStop !== undefined;
+  const completes = suggestions?.combobox.open === true;
+  const listRef = useRef<HTMLDivElement>(null);
+  const status = suggestions?.status;
+  // The list stands below the box: where that is the end of what scrolls, it comes into view.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another status is another height
+  useEffect(() => {
+    if (completes) listRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [completes, status]);
 
   function submit() {
     if (blocked === undefined) {
@@ -101,6 +155,12 @@ export function Composer({
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (isComposingKey(event)) {
       return;
+    }
+    if (completes) {
+      suggestions.combobox.onKeyDown(event);
+      if (event.defaultPrevented) {
+        return;
+      }
     }
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
@@ -115,7 +175,11 @@ export function Composer({
 
   return (
     <div className="composer">
-      <div className={disabledReason === undefined ? "composer__box" : "composer__box is-blocked"}>
+      <div
+        className={disabledReason === undefined ? "composer__box" : "composer__box is-blocked"}
+        data-line={line ? "" : undefined}
+      >
+        {lead === undefined ? null : <span className="composer__lead">{lead}</span>}
         <Textarea
           ref={fieldRef}
           className="composer__field"
@@ -124,22 +188,31 @@ export function Composer({
           maxRows={phone ? MAX_ROWS_PHONE : MAX_ROWS}
           aria-label={label}
           aria-describedby={submitDetail === undefined ? undefined : detailId}
+          aria-autocomplete={suggestions === undefined ? undefined : "list"}
+          aria-controls={completes ? suggestions.combobox.listId : undefined}
+          aria-activedescendant={completes ? suggestions.activeId : undefined}
           placeholder={placeholder}
           maxLength={maxLength}
           enterKeyHint="send"
           value={value}
           onChange={(event) => {
             setRefused(false);
-            onChange(event.currentTarget.value);
+            onChange(event.currentTarget.value, event.currentTarget.selectionStart);
           }}
+          onSelect={
+            onCaret === undefined
+              ? undefined
+              : (event) => onCaret(event.currentTarget.selectionStart)
+          }
           onKeyDown={onKeyDown}
+          onFocus={() => setUsed(true)}
         />
         {submitDetail === undefined ? null : (
           <span id={detailId} className="visually-hidden">
             {submitDetail}
           </span>
         )}
-        <div className="composer__row">
+        <div className="composer__row" hidden={line}>
           <div className="composer__controls">{controls}</div>
           <span className="composer__note" role="status">
             {note}
@@ -168,6 +241,17 @@ export function Composer({
           />
         </div>
       </div>
+      {suggestions === undefined ? null : (
+        <>
+          <div ref={listRef} className="composer__suggestions" hidden={!completes}>
+            <p className="composer__suggestions-title">{suggestions.title}</p>
+            {completes ? suggestions.children : null}
+          </div>
+          <span className="visually-hidden" role="status">
+            {suggestions.status}
+          </span>
+        </>
+      )}
       <span className="visually-hidden" role="status">
         {refused ? blocked : null}
       </span>

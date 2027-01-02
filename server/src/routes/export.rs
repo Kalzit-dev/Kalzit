@@ -411,8 +411,13 @@ async fn make_panel(
     // Hidden targets stay with the panel but are not run, unless a step reads them: a panel with
     // only hidden ones nobody reads has nothing to export. The queries resolve as the panel's own
     // do (`query::stored_items`): data source variables, ad hoc filters, checked values.
-    let super::query::PanelRun { items, variables, identifiers, unfiltered, limits } =
+    let mut run =
         super::query::stored_items(state, ctx, &model, panel, &req.variables, None, &Default::default()).await?;
+    let asked = crate::selection::Asked { dashboard_id, panel_id, filters: req.filters, counted: false };
+    // Before any slot is taken: it refuses a malformed selection.
+    let plan =
+        super::query::selected(state, ctx, &model, &asked, panel, &req.variables, &mut run, req.time_range).await?;
+    let super::query::PanelRun { items, variables, identifiers, unfiltered, limits } = run;
     if items.is_empty() {
         return Err(ApiError::validation("the panel has no query to export").because("export.no_queries"));
     }
@@ -426,17 +431,21 @@ async fn make_panel(
     let sources: BTreeMap<String, String> = items.iter().map(|i| (i.ref_id.clone(), i.datasource_id.clone())).collect();
     // The panel's query options bound the export as they bound its runs.
     let (interval_ms, max_data_points) = limits.apply(req.time_range, req.interval_ms, req.max_data_points);
-    let mut response = run_queries_with(
-        state,
-        ctx,
-        items,
-        req.time_range,
-        interval_ms,
-        max_data_points,
-        &variables,
-        Some(&identifiers),
-    )
-    .await;
+    let range = req.time_range;
+    let run = |items, variables: BTreeMap<String, Value>, identifiers: BTreeSet<String>| async move {
+        let ids = Some(&identifiers);
+        run_queries_with(state, ctx, items, range, interval_ms, max_data_points, &variables, ids).await
+    };
+    let mut response = match plan {
+        Some(plan) => {
+            let withheld = super::query::unreadable_refs(state, ctx, &items).await?;
+            plan.run(state, items, &variables, &identifiers, &withheld, run).await
+        }
+        None => run(items, variables, identifiers).await,
+    };
+    let left = response.results.values().flat_map(crate::selection::not_narrowed);
+    crate::selection::refuse_unfiltered(left, req.accept_unfiltered == Some(true))?;
+    let not_narrowed = crate::selection::note_not_narrowed(&mut response);
     // A source's error text only for people who may read or query it, as when the panel runs
     // (`query::for_reader`).
     super::query::withhold_unreadable(state, ctx, &mut response, &sources).await?;
@@ -450,6 +459,7 @@ async fn make_panel(
     let stream = produce(state, response, &order, steps, wanted, slots).await?;
     let mut summary = wanted.summary();
     summary.insert("panelId".into(), json!(panel_id));
+    let unfiltered: BTreeSet<String> = unfiltered.into_iter().chain(not_narrowed).collect();
     if !unfiltered.is_empty() {
         summary.insert("filtersNotApplied".into(), json!(unfiltered));
     }

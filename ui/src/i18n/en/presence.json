@@ -1,0 +1,23 @@
+{
+  "presence.here": "{count} other people have this dashboard open",
+  "presence.oneHere": "1 other person has this dashboard open",
+  "presence.more": "And {count} more",
+  "presence.editingSince": "editing since {time}",
+  "presence.watchingSince": "watching since {time}",
+  "presence.idleMinutes": "idle for {count} min",
+  "presence.idleSince": "idle since {time}",
+  "presence.onPhone": "on a phone",
+  "presence.panel": "panel “{title}”",
+  "presence.tooMany": "Too many windows open: no presence here",
+  "presence.busy": "The server is at its limit of live connections: no presence here",
+  "presence.alsoEdits": "{name} is editing this dashboard",
+  "presence.alsoEditMany": "{name} and {count} more are editing this dashboard",
+  "presence.showMe": "Show me here",
+  "presence.showMeHint": "Applies to all dashboards. Off: you do not see the others either.",
+  "presence.shown": "Others see when you have a dashboard open",
+  "presence.notShown": "Others no longer see when you have a dashboard open",
+  "presence.account.title": "Presence",
+  "presence.account.lead": "Whoever has a dashboard open is shown to the others in its header.",
+  "presence.account.show": "Show others that I have a dashboard open",
+  "presence.account.showHint": "Off: you do not see the others either. While you edit, others who edit the same dashboard see you anyway."
+}

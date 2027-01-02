@@ -1,0 +1,125 @@
+/*
+ * The open chart picker (ChartPicker.tsx) and its live pictures (draw.tsx). The pictures have the
+ * panels' own colours, no motion and no text beside a number.
+ */
+@layer features {
+  .chart-picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .chart-picker__bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .chart-picker__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--size-picker-tile), 100%), 1fr));
+    gap: var(--space-2);
+  }
+
+  /* A row per type: picture, name and reason beside each other. */
+  @media (width < 48rem) {
+    .chart-picker__tiles {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* The live picture and the fixed drawing share one box, so nothing moves between them. */
+  .mini-box {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 5 / 3;
+  }
+
+  .mini {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .mini__fill {
+    fill: var(--series-color, var(--chart-1));
+  }
+
+  .mini__area {
+    fill: var(--series-color, var(--chart-1));
+    fill-opacity: 0.18;
+  }
+
+  .mini__line {
+    fill: none;
+    stroke: var(--series-color, var(--chart-1));
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  .mini__part {
+    stroke: var(--bg-raised);
+    stroke-width: 1;
+  }
+
+  .mini__point {
+    fill-opacity: 0.75;
+  }
+
+  .mini__quiet {
+    fill: var(--border-strong);
+  }
+
+  .mini__track {
+    fill: var(--bg-active);
+  }
+
+  .mini__edge {
+    fill: none;
+    stroke: var(--border-strong);
+    stroke-width: 0.8;
+  }
+
+  .mini__dial {
+    fill: none;
+    stroke: var(--series-color, var(--chart-1));
+    stroke-width: 16;
+  }
+
+  .mini__dial--track {
+    stroke: var(--bg-active);
+  }
+
+  .mini__number {
+    fill: var(--text);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .mini__number--color {
+    fill: var(--series-color, var(--text));
+  }
+
+  @media (forced-colors: active) {
+    .mini__fill,
+    .mini__area,
+    .mini__quiet,
+    .mini__number {
+      fill: CanvasText;
+    }
+
+    .mini__line,
+    .mini__edge,
+    .mini__dial {
+      stroke: CanvasText;
+    }
+
+    .mini__dial--track {
+      stroke: GrayText;
+    }
+
+    .mini__track {
+      fill: GrayText;
+    }
+  }
+}

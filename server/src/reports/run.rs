@@ -31,7 +31,7 @@ use crate::app::AppState;
 use crate::authz::{OrgCtx, Permission, Resource};
 use crate::error::ApiResult;
 use crate::mail::message::{Attachment, Content as MailContent};
-use crate::mail::templates::{html, text};
+use crate::mail::templates::{self, Brand, Details, Lang, Mail, Unsubscribe};
 
 /// The `trigger_kind` of a test run ("send only to me", Redesign089 D6).
 pub const TEST_TRIGGER: &str = "test";
@@ -55,7 +55,8 @@ const MAIL_TIMEOUT: Duration = Duration::from_secs(30);
 pub(crate) const COLUMNS: &str = "SELECT r.id, r.org_id, r.name, r.description, r.dashboard_id, r.panel_ids, r.time_from, \
      r.time_to, r.variables, r.schedule, r.time_zone, r.formats, r.language, r.recipients, r.paused, r.next_run_at, \
      r.owner_id, r.suspended_reason, r.suspended_at, r.failure_mailed_at, r.unsubscribe_key, r.version, r.created_by, r.created_at, \
-     r.updated_at FROM reports r";
+     r.updated_at, COALESCE(c.one_file, 0) AS csv_one_file FROM reports r \
+     LEFT JOIN report_csv_options c ON c.report_id = r.id";
 
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct Stored {
@@ -84,6 +85,7 @@ pub struct Stored {
     pub created_by: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
+    pub csv_one_file: i64,
 }
 
 impl Stored {
@@ -101,6 +103,11 @@ impl Stored {
     }
     pub fn formats(&self) -> Vec<ReportFormat> {
         serde_json::from_str(&self.formats).unwrap_or_default()
+    }
+    /// Whether every query goes into one CSV file. A release before 0.9.2 may have taken the CSV
+    /// format off the report without knowing the option, which then counts for nothing.
+    pub fn csv_one_file(&self) -> bool {
+        self.csv_one_file != 0 && self.formats().contains(&ReportFormat::Csv)
     }
     pub fn language(&self) -> ReportLanguage {
         ReportLanguage::parse(&self.language)
@@ -135,6 +142,19 @@ where
         .bind(id)
         .fetch_optional(db)
         .await?)
+}
+
+/// Stores a report's CSV options (`report_csv_options`, an addition the release before does not
+/// know); the defaults have no row.
+pub async fn store_csv_options(tx: &mut sqlx::AnyConnection, report_id: &str, one_file: bool) -> ApiResult<()> {
+    let sql = if one_file {
+        "INSERT INTO report_csv_options (report_id, one_file) VALUES ($1, 1) \
+         ON CONFLICT (report_id) DO UPDATE SET one_file = 1"
+    } else {
+        "DELETE FROM report_csv_options WHERE report_id = $1"
+    };
+    sqlx::query(sql).bind(report_id).execute(tx).await?;
+    Ok(())
 }
 
 pub(crate) const RUN_COLUMNS: &str = "SELECT id, trigger_kind, triggered_by, scheduled_for, status, attempt, created_at, \
@@ -263,6 +283,7 @@ pub async fn view(state: &AppState, ctx: &OrgCtx, s: Stored) -> ApiResult<Report
         variables: s.variables(),
         schedule: s.schedule().unwrap_or(Schedule::Daily { time: "08:00".into() }),
         formats: s.formats(),
+        csv_one_file: s.csv_one_file(),
         language: s.language(),
         recipients,
         paused: s.paused != 0,
@@ -334,10 +355,12 @@ pub struct Problem {
     pub code: String,
     pub message: String,
     pub params: BTreeMap<String, String>,
+    /// The panel it is about; `message` begins with it.
+    pub panel: Option<String>,
 }
 
 fn problem(code: &str, message: impl Into<String>) -> Problem {
-    Problem { code: code.to_string(), message: message.into(), params: BTreeMap::new() }
+    Problem { code: code.to_string(), message: message.into(), params: BTreeMap::new(), panel: None }
 }
 
 /// The creator as the caller the report runs as, or what is missing. A server admin without a
@@ -510,146 +533,213 @@ pub fn new_unsubscribe_key() -> String {
     hex::encode(bytes)
 }
 fn range_text(g: &Gathered, lang: ReportLanguage) -> String {
-    let format = |ms: i64| {
-        use chrono::TimeZone;
-        g.zone
-            .timestamp_millis_opt(ms)
-            .single()
-            .map(|t| t.format(if lang == ReportLanguage::De { "%d.%m.%Y %H:%M" } else { "%Y-%m-%d %H:%M" }).to_string())
-            .unwrap_or_default()
-    };
-    format!("{} – {} ({})", format(g.range.from), format(g.range.to), g.zone.name())
+    let zone = g.zone.name();
+    let at = |ms: i64| templates::moment(ms, Some(zone), lang.mail());
+    match lang {
+        ReportLanguage::De => format!("{} bis {} ({zone})", at(g.range.from), at(g.range.to)),
+        ReportLanguage::En => format!("{} to {} ({zone})", at(g.range.from), at(g.range.to)),
+    }
 }
 
-/// The mail with the report.
+/// The report's next time after `now` as its mails name it; none while it is paused.
+fn next_time(report: &Stored, now: i64) -> Option<String> {
+    let zone = report.zone();
+    let next = report.schedule().filter(|_| report.paused == 0)?.compile().ok()?.next_after(now, zone)?;
+    Some(templates::moment(next, Some(zone.name()), report.language().mail()))
+}
+
+/// The line of the mail that names the panels missing from the CSV files, or from the one CSV file.
+fn left_out_line(panels: &[&str], lang: ReportLanguage, one_file: bool) -> String {
+    let panels = panels.join(", ");
+    match lang {
+        ReportLanguage::De => {
+            let files = if one_file { "der CSV-Datei" } else { "den CSV-Dateien" };
+            format!(
+                "Nicht in {files}, weil sie Dokumente, Graphen oder Traces zeigen und keinen Schritt zur Tabelle haben: {panels}."
+            )
+        }
+        ReportLanguage::En => {
+            let files = if one_file { "the CSV file" } else { "the CSV files" };
+            format!("Not in {files}, since they show documents, graphs or traces without a step to a table: {panels}.")
+        }
+    }
+}
+
+/// Who a report's mail comes from, and where its button leads.
+struct Sender<'a> {
+    brand: &'a Brand,
+    org: Option<&'a str>,
+    /// The person the report belongs to.
+    creator: &'a str,
+    /// The dashboard's address, for members only: a mail to an outside address has no link into
+    /// Kalzit.
+    dashboard: Option<&'a str>,
+}
+
+/// The mail with the report (board Mails.dc.html, frame 12). `unsubscribe` is set for outside
+/// addresses only.
 #[expect(clippy::too_many_arguments, reason = "the parts of one mail, passed through")]
 fn report_mail(
     report: &Stored,
     g: &Gathered,
     files: &[Attachment],
     left_out: &[super::csv::LeftOut],
-    creator: &str,
-    host: &str,
+    from: &Sender<'_>,
     unsubscribe: Option<&str>,
     test: bool,
+    now: i64,
 ) -> MailContent {
-    let lang = report.language();
+    let language = report.language();
+    let lang = language.mail();
+    let word = |de: &str, en: &str| if lang == Lang::De { de.to_string() } else { en.to_string() };
     let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
     let left: Vec<&str> = left_out.iter().map(|l| l.panel.as_str()).collect();
-    // The CSV files hold only the values: what is not raw or exact among them is said here.
-    let has_csv = files.iter().any(|f| f.content_type != "application/pdf");
-    let csv_notes = if has_csv { super::value_notes::csv_lines(g, lang) } else { Vec::new() };
     let mut paragraphs = Vec::new();
-    let (subject, footer) = match lang {
-        ReportLanguage::De => {
-            if test {
-                paragraphs.push(
-                    "Ein Testlauf, nur an dich gesendet. Die Empfänger des Berichts haben nichts bekommen.".to_string(),
-                );
-            }
-            paragraphs.push(format!(
-                "Hier ist der Bericht „{}“ zum Dashboard „{}“, Zeitraum {}.",
-                report.name,
-                g.dashboard_title,
-                range_text(g, lang)
-            ));
-            if !report.description.is_empty() {
-                paragraphs.push(report.description.clone());
-            }
-            paragraphs.push(format!("Im Anhang: {}.", names.join(", ")));
-            if !left.is_empty() {
-                paragraphs.push(format!(
-                    "Nicht in den CSV-Dateien, weil sie Dokumente, Graphen oder Traces zeigen und keinen Schritt zur Tabelle haben: {}.",
-                    left.join(", ")
-                ));
-            }
-            paragraphs.extend(csv_notes.iter().cloned());
-            if unsubscribe.is_some() {
-                paragraphs.push("Diese Adresse ist als Empfänger des Berichts eingetragen. Abmelden kannst du dich mit einem Klick über den Link unten oder die Abmeldefunktion deines Mailprogramms.".to_string());
-            }
-            (
-                format!("Bericht: {}", report.name),
-                match unsubscribe {
-                    Some(_) => format!("Gesendet von Kalzit ({host})."),
-                    None => format!("Gesendet von Kalzit ({host}) im Auftrag von {creator}."),
-                },
-            )
-        }
-        ReportLanguage::En => {
-            if test {
-                paragraphs.push("A test run, sent only to you. The report's recipients received nothing.".to_string());
-            }
-            paragraphs.push(format!(
-                "Here is the report \"{}\" of the dashboard \"{}\", time range {}.",
-                report.name,
-                g.dashboard_title,
-                range_text(g, lang)
-            ));
-            if !report.description.is_empty() {
-                paragraphs.push(report.description.clone());
-            }
-            paragraphs.push(format!("Attached: {}.", names.join(", ")));
-            if !left.is_empty() {
-                paragraphs.push(format!(
-                    "Not in the CSV files, since they show documents, graphs or traces without a step to a table: {}.",
-                    left.join(", ")
-                ));
-            }
-            paragraphs.extend(csv_notes.iter().cloned());
-            if unsubscribe.is_some() {
-                paragraphs.push("This address is listed as a recipient of the report. Unsubscribe with one click through the link below or your mail program's unsubscribe function.".to_string());
-            }
-            (
-                format!("Report: {}", report.name),
-                match unsubscribe {
-                    Some(_) => format!("Sent by Kalzit ({host})."),
-                    None => format!("Sent by Kalzit ({host}) on behalf of {creator}."),
-                },
-            )
-        }
-    };
-    let button = unsubscribe.map(|u| (if lang == ReportLanguage::De { "Abmelden" } else { "Unsubscribe" }, u));
-    MailContent {
-        subject,
-        text: text(&paragraphs, unsubscribe, &footer),
-        html: html(&paragraphs, button, &footer),
-        images: Vec::new(),
+    if test {
+        paragraphs.push(word(
+            "Ein Testlauf, nur an dich gesendet. Die Empfänger des Berichts haben nichts bekommen.",
+            "A test run, sent only to you. The report's recipients received nothing.",
+        ));
     }
+    let range = range_text(g, language);
+    paragraphs.push(match lang {
+        Lang::De => format!("Der Bericht zum Dashboard „{}“ für den Zeitraum {range}.", g.dashboard_title),
+        Lang::En => format!("The report of the dashboard \"{}\" for the time range {range}.", g.dashboard_title),
+    });
+    paragraphs.extend(templates::paragraphs(&report.description));
+    let mut facts = vec![(word("Im Anhang", "Attached"), names.join(", "))];
+    if let Some(next) = next_time(report, now).filter(|_| !test) {
+        facts.push((word("Nächster Bericht", "Next report"), next));
+    }
+    let mut after = Vec::new();
+    if !left.is_empty() {
+        after.push(left_out_line(&left, language, report.csv_one_file()));
+    }
+    // The CSV files hold only the values: what is not raw or exact among them is said here.
+    if files.iter().any(|f| f.content_type != "application/pdf") {
+        after.extend(super::value_notes::csv_lines(g, language, report.csv_one_file()));
+    }
+    let why = match (unsubscribe, test) {
+        (Some(_), _) => word(
+            "Du bekommst diesen Bericht, weil diese Adresse als Empfänger eingetragen ist.",
+            "You get this report because this address is listed as a recipient.",
+        ),
+        (None, true) => word(
+            "Du bekommst diese Mail, weil du einen Testlauf des Berichts gestartet hast.",
+            "You get this mail because you started a test run of the report.",
+        ),
+        (None, false) => match lang {
+            Lang::De => format!(
+                "Du bekommst diesen Bericht, weil du als Empfänger eingetragen bist. {} oder ein Admin nimmt dich \
+                 wieder heraus.",
+                from.creator
+            ),
+            Lang::En => format!(
+                "You get this report because you are listed as a recipient. {} or an admin can take you off again.",
+                from.creator
+            ),
+        },
+    };
+    let note = unsubscribe.map(|_| {
+        let account = match (from.org, lang) {
+            (Some(org), Lang::De) => format!("ein Konto bei {org} brauchst du nicht"),
+            (None, Lang::De) => "ein Konto brauchst du nicht".to_string(),
+            (Some(org), Lang::En) => format!("you do not need an account at {org}"),
+            (None, Lang::En) => "you do not need an account".to_string(),
+        };
+        let text = match lang {
+            Lang::De => {
+                format!("Der Bericht liegt im Anhang; {account}, und diese Mail enthält keinen Link in das Dashboard.")
+            }
+            Lang::En => {
+                format!("The report is attached; {account}, and this mail holds no link into the dashboard.")
+            }
+        };
+        (String::new(), text)
+    });
+    Mail {
+        lang,
+        subject: format!("{}: {}", word("Bericht", "Report"), report.name),
+        kind: word("Bericht", "Report"),
+        heading: report.name.clone(),
+        paragraphs,
+        facts,
+        button: from.dashboard.map(|url| (word("Dashboard öffnen", "Open dashboard"), url.to_string())),
+        note,
+        why,
+        org: from.org.map(str::to_string),
+    }
+    .render_with(
+        from.brand,
+        &Details {
+            after,
+            // An outside address learns the organization, never who the report belongs to.
+            behalf: unsubscribe.is_none().then(|| from.creator.to_string()),
+            unsubscribe: unsubscribe.map(|link| Unsubscribe {
+                label: word("Berichte abbestellen", "Unsubscribe"),
+                rest: word(
+                    "geht mit einem Klick, auch über die Abmeldefunktion deines Mailprogramms.",
+                    "with one click, also through your mail program's unsubscribe function.",
+                ),
+                link: link.to_string(),
+            }),
+            ..Details::default()
+        },
+    )
 }
 
-/// The mail to the creator after the retry failed too.
-fn failure_mail(report: &Stored, error: &Problem, host: &str) -> MailContent {
-    let said = super::reasons::text(&error.code, &error.params, report.language());
+/// The mail to the creator after the retry failed too. `runs` is the address of the report's runs.
+fn failure_mail(
+    report: &Stored,
+    error: &Problem,
+    brand: &Brand,
+    org: Option<&str>,
+    runs: Option<&str>,
+    now: i64,
+) -> MailContent {
+    let lang = report.language().mail();
+    let word = |de: &str, en: &str| if lang == Lang::De { de.to_string() } else { en.to_string() };
+    let said = super::reasons::run_text(&error.code, &error.params, report.language());
     let reason = said.as_ref().unwrap_or(&error.message);
-    let (subject, paragraphs, footer) = match report.language() {
-        ReportLanguage::De => (
-            format!("Bericht nicht gesendet: {}", report.name),
-            vec![
-                format!(
-                    "Der Bericht „{}“ konnte auch beim zweiten Versuch nicht erstellt oder gesendet werden.",
-                    report.name
-                ),
-                format!("Grund: {reason} ({})", error.code),
-                "Die Empfänger haben nichts bekommen. Den Verlauf siehst du in Kalzit unter Berichte.".to_string(),
-            ],
-            format!("Gesendet von Kalzit ({host}). Höchstens eine solche Mail pro Bericht und Tag."),
+    let mut facts = vec![(word("Grund", "Reason"), format!("{reason} ({})", error.code))];
+    // The server's own text names the panel itself.
+    facts.extend(error.panel.clone().filter(|_| said.is_some()).map(|panel| ("Panel".to_string(), panel)));
+    let next = next_time(report, now);
+    let again = next.is_some();
+    facts.extend(next.map(|at| (word("Nächster Versuch", "Next attempt"), at)));
+    Mail {
+        lang,
+        subject: format!("{}: {}", word("Bericht nicht gesendet", "Report not sent"), report.name),
+        kind: word("Bericht", "Report"),
+        heading: match lang {
+            Lang::De => format!("Der Bericht „{}“ wurde nicht gesendet", report.name),
+            Lang::En => format!("The report \"{}\" was not sent", report.name),
+        },
+        paragraphs: vec![word(
+            "Auch der zweite Versuch ist gescheitert. Die Empfänger haben nichts bekommen. Den Verlauf siehst du \
+             unter Berichte.",
+            "The second attempt failed too. The recipients received nothing. Reports shows the history.",
+        )],
+        facts,
+        button: runs.map(|url| (word("Verlauf des Berichts öffnen", "Open the report's runs"), url.to_string())),
+        note: again.then(|| {
+            let text = word(
+                "Tust du nichts, läuft der Bericht zum nächsten Termin wieder.",
+                "If you do nothing, the report runs again at its next time.",
+            );
+            (String::new(), text)
+        }),
+        why: word(
+            "Du bekommst diese Mail, weil dir der Bericht gehört; höchstens eine solche Mail pro Bericht und Tag.",
+            "You get this mail because the report belongs to you; at most one such mail per report and day.",
         ),
-        ReportLanguage::En => (
-            format!("Report not sent: {}", report.name),
-            vec![
-                format!("The report \"{}\" could not be made or sent, on the second attempt either.", report.name),
-                format!("Reason: {reason} ({})", error.code),
-                "The recipients received nothing. Kalzit shows the history under Reports.".to_string(),
-            ],
-            format!("Sent by Kalzit ({host}). At most one such mail per report and day."),
-        ),
-    };
-    MailContent {
-        subject,
-        text: text(&paragraphs, None, &footer),
-        html: html(&paragraphs, None, &footer),
-        images: Vec::new(),
+        org: org.map(str::to_string),
     }
+    .render(brand)
+}
+
+async fn org_name(state: &AppState, org_id: &str) -> ApiResult<Option<String>> {
+    Ok(sqlx::query_scalar("SELECT name FROM orgs WHERE id = $1").bind(org_id).fetch_optional(&state.db).await?)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -888,7 +978,12 @@ pub async fn make(
     let failed = g.panels.iter().find_map(|p| match &p.content {
         Content::Unavailable { code, message, params } if !super::outcome::placeholder_only(code) => {
             let title = if p.title.is_empty() { p.id.as_str() } else { p.title.as_str() };
-            Some(Problem { code: code.clone(), message: format!("panel {title}: {message}"), params: params.clone() })
+            Some(Problem {
+                code: code.clone(),
+                message: format!("panel {title}: {message}"),
+                params: params.clone(),
+                panel: Some(title.to_string()),
+            })
         }
         _ => None,
     });
@@ -903,6 +998,9 @@ pub async fn make(
 pub struct Made {
     pub pdf: Option<Attachment>,
     pub csv: Option<Attachment>,
+    /// The one CSV file (`Report.csvOneFile`) would pass the limit it was written within, so it
+    /// was not finished.
+    pub csv_too_large: bool,
     pub left_out: Vec<super::csv::LeftOut>,
     pub pages: Option<usize>,
     pub gathered: Gathered,
@@ -921,18 +1019,22 @@ pub async fn rendering_place(state: &AppState) -> Result<tokio::sync::OwnedSemap
         .map_err(|_| problem("reports.internal", "the server is stopping"))
 }
 
-/// The files of a report, made while `permit` is held; the CSV files only when `with_csv`.
+/// The files of a report, made while `permit` is held; the CSV files only when `with_csv`. One CSV
+/// file for every query is written up to `max_bytes`: queries with few columns in common make it
+/// far larger than their results.
 pub async fn files(
     permit: tokio::sync::OwnedSemaphorePermit,
     report: &Stored,
     g: Gathered,
     now: i64,
     with_csv: bool,
+    max_bytes: u64,
 ) -> Result<Made, Problem> {
     let formats = report.formats();
     let lang = report.language();
     let title = report.name.clone();
     let base = crate::analysis::export::file_name(&report.name, "pdf");
+    let one_file = report.csv_one_file().then(|| crate::analysis::export::file_name(&report.name, "csv"));
     let work = move || -> Result<Made, Problem> {
         let _permit = permit;
         let pdf_wanted = formats.contains(&ReportFormat::Pdf);
@@ -940,6 +1042,7 @@ pub async fn files(
         let mut made = Made {
             pdf: None,
             csv: None,
+            csv_too_large: false,
             left_out: Vec::new(),
             pages: None,
             gathered: g,
@@ -953,15 +1056,20 @@ pub async fn files(
             made.pages = Some(rendered.pages);
             made.pdf = Some(Attachment { name: base.clone(), content_type: "application/pdf", data: rendered.bytes });
         }
-        if csv_made {
+        let table =
+            |f: super::csv::File| Attachment { name: f.name, content_type: "text/csv; charset=utf-8", data: f.data };
+        if let Some(name) = one_file.as_deref().filter(|_| csv_made) {
+            let max = usize::try_from(max_bytes).unwrap_or(usize::MAX);
+            let (csv, left) = super::csv::one_file(&made.gathered, lang, name, max);
+            made.left_out = left;
+            made.csv_too_large = csv.is_err();
+            made.csv = csv.ok().flatten().map(table);
+        } else if csv_made {
             let (csv, left) = super::csv::files(&made.gathered, lang);
             made.left_out = left;
             made.csv = match csv.len() {
                 0 => None,
-                1 => {
-                    let f = csv.into_iter().next().expect("one file");
-                    Some(Attachment { name: f.name, content_type: "text/csv; charset=utf-8", data: f.data })
-                }
+                1 => csv.into_iter().next().map(table),
                 _ => {
                     let data = super::csv::zip(&csv).map_err(|e| problem("reports.render_failed", e))?;
                     let name = base.trim_end_matches(".pdf").to_string() + ".zip";
@@ -971,9 +1079,9 @@ pub async fn files(
         }
         made.outcome = super::outcome::made(
             &made.gathered,
-            super::outcome::Formats { pdf: pdf_wanted, csv: csv_made },
+            super::outcome::Formats { pdf: pdf_wanted, csv: csv_made, csv_one: one_file.as_deref() },
             made.pdf.as_ref().map(|f| f.name.clone()),
-            made.csv.as_ref().map(|f| f.name.clone()),
+            made.csv.as_ref().map(|f| f.name.clone()).or(one_file.clone().filter(|_| made.csv_too_large)),
         );
         Ok(made)
     };
@@ -1056,7 +1164,8 @@ async fn attempt_as(
         Err(p) => return Ok(fail(p, true)),
     };
     let budget = super::gather::Budget::new(limits.max_attachment_bytes, !csv_wanted);
-    let formats_made = super::outcome::Formats { pdf: pdf_wanted, csv: csv_wanted };
+    let one_file = report.csv_one_file().then(|| crate::analysis::export::file_name(&report.name, "csv"));
+    let formats_made = super::outcome::Formats { pdf: pdf_wanted, csv: csv_wanted, csv_one: one_file.as_deref() };
     let g = match make(state, ctx, report, now, &budget).await? {
         Ok(g) => g,
         Err(NotMade { problem, gathered }) => {
@@ -1064,7 +1173,7 @@ async fn attempt_as(
             return Ok(Outcome::Failed { problem, retry: true, sent_to: sent_before.to_vec(), outcome });
         }
     };
-    let made = match files(permit, report, g, now, csv_wanted).await {
+    let made = match files(permit, report, g, now, csv_wanted, limits.max_attachment_bytes).await {
         Ok(made) => made,
         Err(p) => return Ok(fail(p, false)),
     };
@@ -1074,6 +1183,15 @@ async fn attempt_as(
         sent_to: sent_before.to_vec(),
         outcome: Some(made.outcome.clone()),
     };
+    if made.csv_too_large {
+        return Ok(with_outcome(problem(
+            "reports.attachment_too_large",
+            format!(
+                "the one CSV file takes more than the {} bytes a report mail may carry",
+                limits.max_attachment_bytes
+            ),
+        )));
+    }
     let largest: Vec<&Attachment> = made.pdf.iter().chain(made.csv.iter()).collect();
     if largest.is_empty() || (!pdf_wanted && made.csv.is_none()) {
         return Ok(with_outcome(problem(
@@ -1091,7 +1209,9 @@ async fn attempt_as(
             ),
         )));
     }
-    let host = crate::mail::host(state);
+    let brand = crate::mail::brand_or_own(state).await;
+    let org = org_name(state, &report.org_id).await?;
+    let dashboard = crate::mail::public_url(state).map(|base| format!("{base}/dashboards/{}", report.dashboard_id));
     let mut sent_to = sent_before.to_vec();
     let mut refused = 0;
     let mut csv_withheld = 0;
@@ -1128,10 +1248,15 @@ async fn attempt_as(
             &made.gathered,
             &files,
             left_out,
-            &ctx.user.name,
-            &host,
+            &Sender {
+                brand: &brand,
+                org: org.as_deref(),
+                creator: &ctx.user.name,
+                dashboard: dashboard.as_deref().filter(|_| !t.external),
+            },
             unsubscribe.as_deref(),
             test_for.is_some(),
+            now,
         );
         match mailer.send(&t.email, &content, &files, unsubscribe.as_deref()).await {
             Ok(()) => {
@@ -1385,9 +1510,160 @@ async fn tell_creator(state: &AppState, mailer: &dyn Mailer, report: &Stored, p:
             .fetch_optional(&state.db)
             .await?;
     let Some((email,)) = row else { return Ok(()) };
-    let content = failure_mail(report, p, &crate::mail::host(state));
+    let runs = crate::mail::public_url(state).map(|base| format!("{base}/reports/{}/runs", report.id));
+    let (brand, org) = (crate::mail::brand_or_own(state).await, org_name(state, &report.org_id).await?);
+    let content = failure_mail(report, p, &brand, org.as_deref(), runs.as_deref(), now);
     if let Err(e) = mailer.send(&email, &content, &[], None).await {
         tracing::warn!(report = %report.id, "the failure mail to the creator was not sent: {}", e.reason);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stored(language: &str) -> Stored {
+        Stored {
+            id: "r1".into(),
+            org_id: "o".into(),
+            name: "Vertrieb <Woche>".into(),
+            description: "Erste Zeile\nZweite Zeile".into(),
+            dashboard_id: "d1".into(),
+            panel_ids: None,
+            time_from: None,
+            time_to: None,
+            variables: "{}".into(),
+            schedule: r#"{"kind":"daily","time":"10:00"}"#.into(),
+            time_zone: "Europe/Berlin".into(),
+            formats: r#"["pdf","csv"]"#.into(),
+            language: language.into(),
+            recipients: "[]".into(),
+            paused: 0,
+            next_run_at: None,
+            owner_id: "u".into(),
+            suspended_reason: None,
+            suspended_at: None,
+            failure_mailed_at: None,
+            unsubscribe_key: String::new(),
+            version: 1,
+            created_by: None,
+            created_at: 0,
+            updated_at: 0,
+            csv_one_file: 0,
+        }
+    }
+
+    /// 2026-11-05T13:20:00Z.
+    const NOW: i64 = 1_793_884_800_000;
+    const PUBLIC: &str = "https://kalzit.example";
+
+    fn mail_of(language: &str, outside: bool) -> MailContent {
+        let g = Gathered {
+            dashboard_title: "Bestellungen je Region".into(),
+            range: crate::shapes::TimeRange { from: NOW - 7 * 86_400_000, to: NOW },
+            zone: chrono_tz::Europe::Berlin,
+            variables: BTreeMap::new(),
+            constants: BTreeMap::new(),
+            panels: Vec::new(),
+        };
+        let files = [Attachment { name: "vertrieb.pdf".into(), content_type: "application/pdf", data: Vec::new() }];
+        let brand = Brand::kalzit("kalzit.example");
+        let dashboard = format!("{PUBLIC}/dashboards/d1");
+        let from = Sender {
+            brand: &brand,
+            org: Some("Sunstone Analytics"),
+            creator: "Jonas Weber",
+            dashboard: (!outside).then_some(dashboard.as_str()),
+        };
+        let leave = format!("{PUBLIC}/api/reports/unsubscribe/tok");
+        let unsubscribe = outside.then_some(leave.as_str());
+        report_mail(&stored(language), &g, &files, &[], &from, unsubscribe, false, NOW)
+    }
+
+    fn links(html: &str) -> Vec<&str> {
+        html.split("href=\"").skip(1).map(|rest| &rest[..rest.find('"').unwrap()]).collect()
+    }
+
+    /// Board Mails.dc.html, frame 12: the shared frame; members get the way to the dashboard, an
+    /// outside address the way out of the report and no other link, and no name of a person.
+    #[test]
+    fn report_mails_have_the_shared_frame_and_outside_addresses_no_link_into_kalzit() {
+        let c = mail_of("de", false);
+        assert!(c.html.contains("class=\"k-card\"") && c.html.contains("src=\"cid:mark@kalzit\""), "{}", c.html);
+        assert_eq!(c.images.len(), 1, "the mark travels with the mail");
+        assert_eq!(c.subject, "Bericht: Vertrieb <Woche>");
+        assert!(c.html.contains(">Vertrieb &lt;Woche&gt;</h1>"), "{}", c.html);
+        assert!(c.html.contains(">Im Anhang</th>") && c.html.contains(">vertrieb.pdf</td>"), "{}", c.html);
+        assert!(c.html.contains(">6. November 2026, 10:00</td>"), "the next report: {}", c.html);
+        assert!(c.html.contains(">Zweite Zeile</p>"), "{}", c.html);
+        assert!(links(&c.html).iter().all(|l| *l == "https://kalzit.example/dashboards/d1"), "{}", c.html);
+        assert!(!links(&c.html).is_empty() && c.html.contains("im Auftrag von Jonas Weber."), "{}", c.html);
+
+        for language in ["de", "en"] {
+            let c = mail_of(language, true);
+            assert_eq!(links(&c.html), ["https://kalzit.example/api/reports/unsubscribe/tok"], "{}", c.html);
+            let addresses: Vec<&str> = c.text.split_whitespace().filter(|w| w.contains("://")).collect();
+            assert_eq!(addresses, ["https://kalzit.example/api/reports/unsubscribe/tok"], "{}", c.text);
+            for part in [&c.html, &c.text] {
+                assert!(!part.contains("Jonas") && part.contains("Sunstone Analytics"), "{part}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_failure_mail_says_why_and_leads_to_the_runs() {
+        let brand = Brand::kalzit("kalzit.example");
+        let runs = "https://kalzit.example/reports/r1/runs";
+        let p = problem("timeout", "the mail server <x> did not answer");
+        let c = failure_mail(&stored("en"), &p, &brand, Some("Sunstone"), Some(runs), NOW);
+        assert_eq!(c.subject, "Report not sent: Vertrieb <Woche>");
+        assert!(c.html.contains("class=\"k-card\"") && c.html.contains(">Reason</th>"), "{}", c.html);
+        assert!(!c.html.contains("<x>") && links(&c.html).iter().all(|l| *l == runs), "{}", c.html);
+        assert!(c.html.contains(">November 6, 2026, 10:00</td>"), "{}", c.html);
+        // A paused report names no next time and promises none.
+        let paused = Stored { paused: 1, ..stored("en") };
+        let c = failure_mail(&paused, &p, &brand, None, None, NOW);
+        assert!(!c.html.contains("Next attempt") && !c.html.contains("next time"), "{}", c.html);
+        assert!(links(&c.html).is_empty(), "{}", c.html);
+    }
+
+    /// A known reason reads in the report's language with its code, and names the panel it is
+    /// about; an unknown one keeps the server's text.
+    #[test]
+    fn the_failure_mail_says_why_in_the_reports_language() {
+        let brand = Brand::kalzit("kalzit.example");
+        let html = |language: &str, p: &Problem| failure_mail(&stored(language), p, &brand, None, None, NOW).html;
+        let lost = problem("mail.no_answer", "the mail server could not be reached or did not answer");
+        let de = html("de", &lost);
+        assert!(de.contains(">Der Mailserver hat nicht rechtzeitig geantwortet. (mail.no_answer)</td>"), "{de}");
+        assert!(!de.contains("the mail server") && !de.contains(">Panel</th>"), "{de}");
+        let en = html("en", &lost);
+        assert!(en.contains(">The mail server did not answer in time. (mail.no_answer)</td>"), "{en}");
+
+        let missing = Problem {
+            panel: Some("Umsatz".into()),
+            ..problem("reports.query_missing", "panel Umsatz: query A gave no answer")
+        };
+        let de = html("de", &missing);
+        assert!(de.contains(">Eine Abfrage hat keine Antwort geliefert. (reports.query_missing)</td>"), "{de}");
+        assert!(de.contains(">Panel</th>") && de.contains(">Umsatz</td>") && !de.contains("gave no answer"), "{de}");
+
+        let unknown = Problem { code: "steps.odd".into(), message: "panel Umsatz: odd".into(), ..missing };
+        let de = html("de", &unknown);
+        assert!(de.contains(">panel Umsatz: odd (steps.odd)</td>") && !de.contains(">Panel</th>"), "{de}");
+    }
+
+    #[test]
+    fn the_mail_speaks_of_one_csv_file_or_of_several() {
+        let start = |lang, one_file| {
+            let line = left_out_line(&["Bestellungen", "Trace"], lang, one_file);
+            assert!(line.ends_with(": Bestellungen, Trace."), "{line}");
+            line.split(',').next().unwrap().to_string()
+        };
+        assert_eq!(start(ReportLanguage::De, false), "Nicht in den CSV-Dateien");
+        assert_eq!(start(ReportLanguage::De, true), "Nicht in der CSV-Datei");
+        assert_eq!(start(ReportLanguage::En, false), "Not in the CSV files");
+        assert_eq!(start(ReportLanguage::En, true), "Not in the CSV file");
+    }
 }

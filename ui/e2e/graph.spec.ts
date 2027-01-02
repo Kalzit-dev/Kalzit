@@ -396,9 +396,13 @@ test.describe("Neo4j", () => {
       summary(GRAPH_FIXTURE.shop.nodes, GRAPH_FIXTURE.shop.edges),
       { timeout: STEP_MS },
     );
-    const steps = page.getByRole("complementary", { name: t("explore.aside") });
+    // The result's row adds the first step, the card of the steps the next ones; without a step
+    // left in the card both do the same.
+    const steps = page.getByRole("region", { name: new RegExp(`^${t("analysis.steps.title")}`) });
     // One "Add step" button opens the step catalog: a search, then the kinds of steps.
-    const addStep = steps.getByRole("button", { name: t("analysis.steps.add"), exact: true });
+    const addStep = page
+      .getByRole("button", { name: t("analysis.steps.add"), exact: true })
+      .first();
     const catalog = page.getByRole("dialog", { name: t("analysis.steps.add") });
     const kind = (name: string) =>
       catalog.getByRole("option").filter({ has: page.getByText(t(name), { exact: true }) });

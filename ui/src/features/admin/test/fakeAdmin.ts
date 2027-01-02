@@ -350,6 +350,7 @@ const ALL_PERMISSIONS = [
   "analyses:write",
   "data:export",
   "annotations:write",
+  "comments:write",
   "alerts:read",
   "alerts:write",
   "alerts:contacts",
@@ -372,7 +373,14 @@ const ALL_PERMISSIONS = [
   "org:write",
   "org:delete",
 ];
-const VIEWER = ["dashboards:read", "folders:read", "analyses:read", "alerts:read", "teams:read"];
+const VIEWER = [
+  "dashboards:read",
+  "folders:read",
+  "analyses:read",
+  "comments:write",
+  "alerts:read",
+  "teams:read",
+];
 const EDITOR = [
   ...VIEWER,
   "dashboards:write",

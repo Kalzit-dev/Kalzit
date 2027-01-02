@@ -331,6 +331,12 @@ impl RateLimiter {
         self.lock(now_ms).entries.get(&digest(key)).and_then(|e| self.blocked(e, now_ms))
     }
 
+    /// The attempts `key` has left in its window.
+    pub fn left(&self, key: &str, now_ms: i64) -> u32 {
+        let used = self.lock(now_ms).entries.get(&digest(key)).map_or(0, |e| e.count);
+        self.max_attempts.saturating_sub(used)
+    }
+
     /// The length of the counting window.
     pub fn window(&self) -> Duration {
         Duration::from_millis(self.window_ms as u64)
@@ -432,6 +438,18 @@ mod tests {
         // At least one second, even in the last millisecond of the window.
         assert_eq!(rl.try_acquire("a", "n", 59_999), Err(Duration::from_secs(1)));
         assert!(rl.try_acquire("a", "n", 60_000).is_ok());
+    }
+
+    #[test]
+    fn says_how_many_attempts_are_left_without_counting() {
+        let rl = RateLimiter::new(2, 60, Capacity::LARGE);
+        assert_eq!((rl.left("a", 0), rl.left("a", 0)), (2, 2));
+        assert!(rl.try_acquire("a", "n", 0).is_ok());
+        assert_eq!(rl.left("a", 0), 1);
+        rl.record("a", "n", 0);
+        rl.record("a", "n", 0);
+        assert_eq!(rl.left("a", 59_999), 0);
+        assert_eq!(rl.left("a", 60_000), 2);
     }
 
     #[test]

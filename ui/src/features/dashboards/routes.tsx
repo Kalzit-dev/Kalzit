@@ -1,5 +1,6 @@
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { appRoute } from "../../app/baseRoutes";
+import { dashboardQuery } from "./api";
 
 export interface DashboardsSearch {
   folder?: string | undefined;
@@ -34,6 +35,10 @@ export interface DashboardSearch {
    * leads back there (board ContextMenus086, D11). `from` already names the time range.
    */
   origin?: "view" | undefined;
+  /** A thread of comments to show in the drawer: where a link to it leads. */
+  comment?: string | undefined;
+  /** `open`: the panel editor opens with the chart picker open. */
+  viz?: "open" | undefined;
 }
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
@@ -83,7 +88,14 @@ const dashboardRoute = createRoute({
     viewPanel: text(search.viewPanel) ?? text(search.panel),
     section: text(search.section),
     origin: search.origin === "view" ? "view" : undefined,
+    comment: text(search.comment),
+    viz: search.viz === "open" ? "open" : undefined,
   }),
+  staticData: {
+    prime: (ask, { orgId, params }) => {
+      if (params.dashboardId !== undefined) ask(dashboardQuery(orgId, params.dashboardId));
+    },
+  },
   component: lazyRouteComponent(() => import("./DashboardPage"), "DashboardPage"),
 });
 

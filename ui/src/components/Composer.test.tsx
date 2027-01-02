@@ -183,6 +183,22 @@ describe("Composer", () => {
     expect(reason(field())).toBe("Shift+Enter starts a new line.");
   });
 
+  it("is one line with who writes until it is used, and stays open then", async () => {
+    const user = userEvent.setup();
+    render(<Writing compact lead={<span>MH</span>} />);
+    expect(screen.getByText("MH")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+    await user.click(field());
+    expect(send()).toBeTruthy();
+    await user.tab();
+    expect(send()).toBeTruthy();
+  });
+
+  it("shows its row for a text that was there before", () => {
+    render(<Writing compact start="Half a th" />);
+    expect(send()).toBeTruthy();
+  });
+
   it("grows to eight lines, on a phone to five", () => {
     const { unmount } = render(<Writing />);
     expect(field().style.getPropertyValue("--input-rows-max")).toBe("8");

@@ -860,6 +860,28 @@ async fn variables_stay_typed_parameters() {
     assert_eq!(fake.last_query.lock().unwrap().as_str(), "p=1%26tiefe%3D99&tiefe=2");
 }
 
+/// A selection reaches a query only through a parameter declared as a list, with values of its
+/// type (`selection`).
+#[tokio::test]
+async fn a_selection_takes_only_declared_lists() {
+    let (addr, _) = fake(false).await;
+    let conn = connection(addr, "leser", json!({})).await;
+    let gsql = |params: &str| json!({ "gsql": format!("INTERPRET QUERY ({params}) FOR GRAPH social {{ s = {{Person.*}}; PRINT s; }}") });
+    for (query, values, takes) in [
+        (gsql("SET<STRING> orte"), json!(["Wien", "x&orte=y", "\"); DROP ALL"]), true),
+        (gsql("SET<INT> orte"), json!([1, 2]), true),
+        (gsql("SET<INT> orte"), json!(["1 OR 1"]), false),
+        (gsql("STRING orte"), json!(["Wien"]), false),
+        (gsql("SET<VERTEX> orte"), json!(["Wien"]), false),
+        (gsql("SET<STRING> andere"), json!(["Wien"]), false),
+        (json!({ "gsql": gsql("SET<STRING> orte")["gsql"], "params": { "orte": ["Graz"] } }), json!(["Wien"]), false),
+        (json!({ "pattern": {} }), json!(["Wien"]), false),
+    ] {
+        let answer = TigerGraph.filter_parameter(&conn, &query, "orte", &values).await;
+        assert_eq!(answer.is_ok(), takes, "{query}, {values}: {answer:?}");
+    }
+}
+
 #[tokio::test]
 async fn patterns_run_as_checked_interpreted_queries_with_typed_parameters() {
     let (addr, fake) = fake(false).await;
@@ -1454,4 +1476,37 @@ async fn an_install_in_progress_keeps_steps_out_only_meanwhile() {
     assert_eq!(place.ran_in, crate::shapes::RanIn::Database, "not remembered: {place:?}");
     // A reader looking at the status takes no lock, so steps keep running in the database.
     assert!(crate::datasources::install_guard(&lock).is_ok());
+}
+
+/// A declared parameter takes the variable of its name without a `$` in the query, so a release does
+/// not hold for another value of it unless the query gives the value itself.
+#[test]
+fn a_declared_parameter_uses_the_variable_of_its_name() {
+    let text = "INTERPRET QUERY (STRING art) FOR GRAPH g { S = {Kunde.*}; PRINT S; }";
+    let value = |query: Value, name: &str| TigerGraph.only_a_value(&query, name);
+    assert!(!value(json!({ "gsql": text }), "art"));
+    assert!(value(json!({ "gsql": text }), "land"));
+    assert!(value(json!({ "gsql": text, "params": { "art": "Kunde" } }), "art"));
+    assert!(!value(json!({ "installed": "umsatz" }), "art"));
+    assert!(value(json!({ "installed": "umsatz", "params": { "art": "Kunde" } }), "art"));
+    assert!(!value(json!({ "gsql": "INTERPRET QUERY (" }), "land"));
+}
+
+/// Which variables an installed query takes is asked at the source: only a declared one ends a release.
+#[tokio::test]
+async fn an_installed_query_takes_only_the_variables_it_declares() {
+    let (addr, _) = fake(false).await;
+    let conn = connection(addr, "leser", json!({})).await;
+    let holds = async |query: Value, names: &[&str]| {
+        let names: Vec<String> = names.iter().map(ToString::to_string).collect();
+        TigerGraph.only_values_asks(&query) && matches!(TigerGraph.only_values(&conn, &query, &names).await, Ok(true))
+    };
+    let installed = json!({ "installed": "nachbarn" });
+    assert!(holds(installed.clone(), &["land", "ort"]).await);
+    assert!(!holds(installed.clone(), &["land", "tiefe"]).await);
+    assert!(holds(json!({ "installed": "nachbarn", "params": { "tiefe": 2 } }), &["tiefe"]).await);
+    assert!(!holds(json!({ "installed": "loescht" }), &["land"]).await, "a query that may not run shows nothing");
+    assert!(!holds(json!({ "installed": "../x" }), &["land"]).await);
+    assert!(!holds(json!({ "installed": "nachbarn", "pattern": {} }), &["land"]).await);
+    assert!(!holds(json!({ "gsql": "INTERPRET QUERY (STRING art) { PRINT art; }" }), &["art"]).await);
 }

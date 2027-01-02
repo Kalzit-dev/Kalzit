@@ -41,6 +41,10 @@
     border-start-end-radius: var(--radius-lg);
   }
 
+  .drawer--bottom.drawer--low {
+    max-height: 60dvh;
+  }
+
   /* A column where it stands in the page: as high as its place, on the page's ground. */
   .drawer--docked {
     position: static;
@@ -69,6 +73,17 @@
     flex: none;
     align-items: center;
     gap: var(--space-1);
+  }
+
+  .drawer__below {
+    min-width: 0;
+    padding: 0 var(--space-5) var(--space-2);
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  /* The X ends the line, also where a menu beside it goes to the end of its row (menu.css). */
+  .drawer__tools > :last-child {
+    order: 3;
   }
 
   .drawer__footer {

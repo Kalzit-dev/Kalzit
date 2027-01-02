@@ -16,7 +16,15 @@ import {
 } from "./fieldConfig";
 import { parseLegend } from "./legendOptions";
 import { compilePattern, loadPatternEngine, MAX_TESTED_CHARS } from "./pattern";
-import { axisTickFormat, formatUnit, fromNow, isKnownUnit, joinFormatted, UNITS } from "./units";
+import {
+  axisTickFormat,
+  formatUnit,
+  fromNow,
+  fromToday,
+  isKnownUnit,
+  joinFormatted,
+  UNITS,
+} from "./units";
 import { legacyUnit, upgradePanel } from "./upgrade";
 
 const NBSP = "\u00a0";
@@ -228,6 +236,31 @@ describe("thresholds and mappings", () => {
     expect(findMapping("a", mappings)?.text).toBe("OK");
     expect(findMapping("(binary, 9 B)", mappings)).toBeUndefined();
     expect(findMapping("(binary, 2 B)", mappings)?.text).toBe("Short");
+  });
+
+  it("counts a date in whole days of the calendar", () => {
+    const day = Date.UTC(2026, 2, 1);
+    const late = Date.UTC(2026, 2, 1, 22, 30);
+    expect(fromToday(day, "en", "UTC", late)).toBe("today");
+    expect(fromToday(day, "de", "UTC", late)).toBe("heute");
+    // It is the second of March in Berlin by then, and the first in New York all day.
+    expect(fromToday(day, "en", "Europe/Berlin", Date.UTC(2026, 2, 1, 23, 30))).toBe("yesterday");
+    expect(fromToday(day, "en", "America/New_York", Date.UTC(2026, 2, 2, 3))).toBe("today");
+    expect(fromToday(day, "en", "UTC", Date.UTC(2026, 1, 26, 23))).toBe("in 3 days");
+  });
+
+  it("writes a time under a date unit, and leaves it alone under any other", () => {
+    const at = Date.UTC(2026, 2, 1, 10);
+    const text = (type: "time" | "date", unit?: string) =>
+      displayText(
+        displayValue(at, type, unit === undefined ? {} : { unit }, "en", undefined, "UTC"),
+      );
+    expect(text("time", "dateIso")).toBe("2026-03-01T10:00:00.000Z");
+    expect(text("date", "dateIso")).toBe("2026-03-01");
+    expect(text("time", "fromNow")).toBe(fromNow(at, "en"));
+    expect(text("date", "fromNow")).toBe(fromToday(at, "en", "UTC"));
+    expect(text("time", "dateTime")).toBe(text("time"));
+    expect(text("time", "bytes")).toBe(text("time"));
   });
 
   it("formats a value through mappings, unit, decimals and thresholds", () => {

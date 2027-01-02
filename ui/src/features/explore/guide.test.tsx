@@ -94,8 +94,9 @@ describe("Explore's start panel", () => {
     await user.click(within(start).getByRole("button", { name: "Build without writing a query" }));
     expect(await screen.findByText("Grace")).toBeTruthy();
     expect(sent(server)).toEqual({ sql: "SELECT *\nFROM orders\nLIMIT 100" });
-    const aside = screen.getByRole("complementary", { name: /Steps/ });
-    await waitFor(() => expect(aside.contains(document.activeElement)).toBe(true));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add step" })),
+    );
   });
 
   it("follows the source: a MongoDB collection and a graph label", async () => {
@@ -275,15 +276,12 @@ describe("the query behind a group step", () => {
       within(start).getByRole("button", { name: "Show the first 100 rows of a table" }),
     );
     await screen.findByText("Grace");
-    const aside = screen.getByRole("complementary", { name: /Steps/ });
-    // One "Add step" button opens the kinds of steps.
-    await addStep(user, "Group", { scope: aside });
-    const show = await within(aside).findByText("Show the query of this step");
-    await user.click(show);
-    expect(within(aside).getByText(/FROM \( SELECT \*/)).toBeTruthy();
-    await user.click(
-      within(aside).getByRole("button", { name: "Use this query instead of the step" }),
-    );
+    // One "Add step" button opens the kinds of steps, and the card that holds the new one.
+    await addStep(user, "Group");
+    const card = within(await screen.findByRole("region", { name: /^Steps/ }));
+    await user.click(await card.findByText("Show the query of this step"));
+    expect(card.getByText(/FROM \( SELECT \*/)).toBeTruthy();
+    await user.click(card.getByRole("button", { name: "Use this query instead of the step" }));
     await waitFor(() =>
       expect((sent(server) as { sql: string }).sql).toMatch(/^SELECT .*\nFROM \(/),
     );

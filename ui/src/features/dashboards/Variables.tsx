@@ -10,6 +10,7 @@ import { useSourceKinds } from "../datasources/useSourceKinds";
 import { AdhocFilters } from "./AdhocFilters";
 import { decodeFilters, MAX_FILTERS, operatorsFor } from "./adhoc";
 import { fetchVariableOptions, previewVariableOptions, type VariableOption } from "./api";
+import { fitAddressValues } from "./links";
 import {
   ALL_VALUE,
   allWithoutQuery,
@@ -30,6 +31,7 @@ import {
   type VariableValues,
   valueList,
   valueText,
+  withValidCurrent,
 } from "./model";
 import type { TextRange } from "./timeRange";
 import { errorMessage } from "./ui/errors";
@@ -46,7 +48,7 @@ import { Switch } from "../../components/Switch";
  */
 export function initialVariables(variables: readonly VariableModel[]): VariableValues {
   return Object.fromEntries(
-    variables.map((v) => {
+    variables.map(withValidCurrent).map((v) => {
       if (v.type === "adhoc") return [v.name, filterTexts(v)];
       if (v.type === "switch") return [v.name, currentValue(v) ?? v.offValue ?? ""];
       const choices = optionChoices(v).map((c) => c.value);
@@ -62,6 +64,36 @@ export function initialVariables(variables: readonly VariableModel[]): VariableV
       return [v.name, currentValue(v) ?? first ?? ""];
     }),
   );
+}
+
+/**
+ * The values the variables go on with after their definitions changed (settings applied or saved,
+ * the JSON model, a new version): what was on screen where the variable still takes it, else the
+ * value it starts with. A fixed value that is no option any more is not kept, and a constant has
+ * the value of its definition.
+ */
+export function carriedVariables(
+  variables: readonly VariableModel[],
+  values: VariableValues,
+): VariableValues {
+  const kept = fitAddressValues(variables, values);
+  for (const v of variables) {
+    const value = values[v.name];
+    if (value === undefined) continue;
+    if (v.type === "interval") {
+      // An interval takes no value from an address, but keeps the one chosen here.
+      if (typeof value === "string" && optionChoices(v).some((c) => c.value === value)) {
+        kept[v.name] = value;
+      }
+    } else if (
+      valueList(value).length === 0 &&
+      (v.multi === true ? Array.isArray(value) : v.type === "textbox" || v.type === "query")
+    ) {
+      // Emptied on purpose: an empty text, no value picked.
+      kept[v.name] = value;
+    }
+  }
+  return { ...initialVariables(variables), ...kept };
 }
 
 /**

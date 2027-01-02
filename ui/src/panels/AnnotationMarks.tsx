@@ -79,7 +79,11 @@ function Mark({
   const when = annotationWhen(mark, dateLocale, t("annotations.allDay"));
   const color = mark.color === undefined ? "" : ` series-${mark.color}`;
   return (
-    <div ref={ref} className={`ann${mark.timeEnd === null ? "" : " ann--span"}${color}`}>
+    <div
+      ref={ref}
+      className={`ann${mark.timeEnd === null ? "" : " ann--span"}${color}`}
+      data-no-image={mark.screenOnly === true ? "" : undefined}
+    >
       {/* The line or band, drawn in SVG so its strength comes from fill and stroke opacity. */}
       <svg className="ann__mark" aria-hidden="true">
         {mark.timeEnd === null ? (

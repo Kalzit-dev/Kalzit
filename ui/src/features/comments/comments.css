@@ -1,0 +1,203 @@
+/*
+ * The comments of a dashboard (CommentsDrawer.tsx): threads under what they are about. The drawer
+ * and every control in it are the kit's; here is only how they stand.
+ */
+@layer features {
+  /* The body is one element, so that the focus can go to it when the drawer opens. */
+  .comments-drawer__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .comments-drawer__group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .comments-drawer__read-only {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .comments-drawer .comment-writer {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /*
+   * A thread has no frame inside the drawer's; room parts it from the next. Its text stands under
+   * the title, and the tint of the chosen one reaches a little beyond it.
+   */
+  .comment-thread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    margin-inline: calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    border-radius: var(--radius-lg);
+  }
+
+  /* It takes the focus only from a link, never by Tab: the tint below shows it, without a ring. */
+  .comment-thread:focus-visible {
+    --focus-outline: none;
+  }
+
+  /* The thread whose panel and time the dashboard shows: a quiet tint, no colour. */
+  .comment-thread.is-selected {
+    background: var(--bg-hover);
+  }
+
+  .comment-thread__head,
+  .comment-thread__more {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .comment-thread__head {
+    justify-content: space-between;
+  }
+
+  /* What it is about, and its time on a second line where both have no room in one. */
+  .comment-thread__about {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    /* Words without a frame stand on the edge of the text, not their inset. */
+    margin-inline-start: var(--space-ghost-pull);
+  }
+
+  .comment-thread__about > h3 {
+    display: grid;
+    min-width: 0;
+    font-size: var(--font-size-sm);
+  }
+
+  .comment-thread__done {
+    flex: none;
+    border-radius: var(--radius-pill);
+  }
+
+  /* On the tint the round button is seen as one, without a frame. */
+  .is-selected .comment-thread__done {
+    background: var(--bg-raised);
+  }
+
+  .comment-thread__more {
+    gap: var(--space-1);
+  }
+
+  /* The picture, and beside it the name and what was said. */
+  .comment {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--size-avatar) minmax(0, 1fr);
+    column-gap: var(--space-2);
+    padding-block-end: var(--space-3);
+  }
+
+  .comment:last-child {
+    padding-block-end: 0;
+  }
+
+  /* A hairline from picture to picture holds the answers together. */
+  .comment:not(:last-child)::before {
+    position: absolute;
+    inset-block: calc(var(--size-avatar) + var(--space-1)) var(--space-1);
+    inset-inline-start: calc(var(--size-avatar) / 2);
+    width: var(--border-width);
+    background: var(--border);
+    content: "";
+  }
+
+  .comment--deleted:not(:last-child)::before {
+    inset-block-start: 0;
+  }
+
+  .comment__head,
+  .comment__body {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .comment__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: calc(var(--control-height) - var(--space-2));
+  }
+
+  /* Under the name, beside the picture. */
+  .comment-thread__more,
+  .comment-thread__resolved {
+    margin-inline-start: calc(var(--size-avatar) + var(--space-2));
+  }
+
+  /* Its dots stand under the round button, which is wider. */
+  .comment__menu {
+    margin-inline: auto var(--space-1);
+  }
+
+  /* Only where somebody is: the keyboard and a screen reader reach it all the same. */
+  @media (hover: hover) {
+    .comment:not(:hover, :focus-within) .comment__menu:not(:has([aria-expanded="true"])) {
+      clip-path: inset(50%);
+    }
+  }
+
+  /* As large as a finger needs, without making the line of the name higher. */
+  @media (pointer: coarse) {
+    .comment__head {
+      min-height: var(--size-avatar);
+    }
+
+    .comment__menu {
+      margin-block: calc(-1 * var(--space-3));
+      margin-inline-end: 0;
+    }
+  }
+
+  .comment__author {
+    min-width: 0;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .comment__when,
+  .comment--deleted,
+  .comment-thread__resolved {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .mention-entry {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  /* As wide as a picture, so that all names start on one line. */
+  .mention-entry__team {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--avatar-size);
+  }
+
+  .mention-entry__detail {
+    flex: 1;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    text-align: end;
+  }
+
+  .comment__when {
+    flex: none;
+  }
+}

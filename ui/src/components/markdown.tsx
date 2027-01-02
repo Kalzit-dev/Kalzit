@@ -20,11 +20,35 @@ type Variables = Readonly<Record<string, string>>;
 const NONE: Variables = {};
 
 /**
- * How links are shown: followed (`follow`), or, for text nobody here wrote (a model's answer),
- * only those that stay on this server; one that leaves it is plain text with its host
- * (`external-as-text`), so a crafted link cannot carry data away with one click.
+ * How links are shown: followed (`follow`); followed in a new tab, which learns nothing about the
+ * page it came from (`new-tab`, for what people write to each other); or, for text nobody here
+ * wrote (a model's answer), only those that stay on this server; one that leaves it is plain text
+ * with its host (`external-as-text`), so a crafted link cannot carry data away with one click.
  */
-export type LinkMode = "follow" | "external-as-text";
+export type LinkMode = "follow" | "new-tab" | "external-as-text";
+
+/** What text that people write to each other has beside Markdown. */
+export interface PeopleText {
+  /**
+   * The name of who is mentioned by `@[user:<id>]` or `@[team:<id>]`. It is shown as text only,
+   * so a name can never add a link or markup.
+   */
+  mention: (kind: "user" | "team", id: string) => string;
+  /** What a screen reader hears after a link's words ("opens in a new tab"). */
+  newTab: string;
+}
+
+const MENTIONS = /@\[(user|team):([0-9a-f-]{36})\]/g;
+
+/** Code as typed, its mentions as names: nobody can read an id. */
+function codeText(text: string, people: PeopleText | undefined): string {
+  return people === undefined
+    ? text
+    : text.replace(
+        MENTIONS,
+        (_, kind: "user" | "team", id: string) => `@${people.mention(kind, id)}`,
+      );
+}
 
 /** What a screen reader calls a block of code and a table that scroll ("Code", "Table"). */
 export interface BlockNames {
@@ -91,7 +115,7 @@ export function interpolate(text: string, variables: Readonly<Record<string, str
 // so other backslashes stay as typed: `C:\Users\me\.ssh`, `\\server\share`, `\\\`, `\$name`.
 // A run of backslashes is matched whole, of any length, and `backslashes` decides what it shows.
 const INLINE =
-  /(`{1,10})([\s\S]{0,2000}?)\1|\*\*([^*]{1,500})\*\*|__([^_]{1,500})__|\*([^*\s][^*]{0,499})\*|_([^_\s][^_]{0,499})_|\[([^\]]{1,500})\]\(((?:[^()\s]|\([^()\s]{0,200}\)){1,2000})\)|(\\+)/;
+  /(`{1,10})([\s\S]{0,2000}?)\1|\*\*([^*]{1,500})\*\*|__([^_]{1,500})__|\*([^*\s][^*]{0,499})\*|_([^_\s][^_]{0,499})_|\[([^\]]{1,500})\]\(((?:[^()\s]|\([^()\s]{0,200}\)){1,2000})\)|(\\+)|@\[(user|team):([0-9a-f-]{36})\]/;
 
 /** The marks a backslash keeps as text inside a line. */
 const INLINE_MARKS = new Set(["*", "_", "`", "[", "]"]);
@@ -129,6 +153,7 @@ export function inline(
   key = "i",
   variables: Variables = NONE,
   links: LinkMode = "follow",
+  people?: PeopleText,
 ): ReactNode[] {
   const fill = (part: string) => interpolate(part, variables);
   const nodes: ReactNode[] = [];
@@ -144,37 +169,56 @@ export function inline(
       nodes.push(fill(rest.slice(0, match.index)));
     }
     const id = `${key}-${n++}`;
-    const [whole, , code, strong1, strong2, em1, em2, label, href, run] = match;
+    const [whole, , code, strong1, strong2, em1, em2, label, href, run, kind, who] = match;
     let taken = 0;
     if (run !== undefined) {
       const after = backslashes(run, rest[match.index + whole.length]);
       nodes.push(after.shown);
       taken = after.taken;
+    } else if (kind !== undefined && who !== undefined) {
+      if (people === undefined) {
+        // No mention here: the "@" is text, and what follows is read on its own.
+        nodes.push("@");
+        taken = 1 - whole.length;
+      } else {
+        nodes.push(
+          <bdi key={id} className="md-mention">
+            @{people.mention(kind as "user" | "team", who)}
+          </bdi>,
+        );
+      }
     } else if (code !== undefined) {
       // One space on each side pads a code that starts or ends with a backtick (CommonMark).
       const padded =
         code.length > 2 && code.startsWith(" ") && code.endsWith(" ") && code.trim() !== "";
-      nodes.push(<code key={id}>{fill(padded ? code.slice(1, -1) : code)}</code>);
+      nodes.push(<code key={id}>{codeText(fill(padded ? code.slice(1, -1) : code), people)}</code>);
     } else if (strong1 !== undefined || strong2 !== undefined) {
       nodes.push(
-        <strong key={id}>{inline(strong1 ?? strong2 ?? "", id, variables, links)}</strong>,
+        <strong key={id}>{inline(strong1 ?? strong2 ?? "", id, variables, links, people)}</strong>,
       );
     } else if (em1 !== undefined || em2 !== undefined) {
-      nodes.push(<em key={id}>{inline(em1 ?? em2 ?? "", id, variables, links)}</em>);
+      nodes.push(<em key={id}>{inline(em1 ?? em2 ?? "", id, variables, links, people)}</em>);
     } else if (label !== undefined && href !== undefined) {
       const safe = safeHref(href);
-      const host = safe === null || links === "follow" ? undefined : externalHost(safe);
+      const host = safe === null || links !== "external-as-text" ? undefined : externalHost(safe);
       nodes.push(
         host !== undefined ? (
           <span key={id}>
-            {inline(label, id, variables, links)}
+            {inline(label, id, variables, links, people)}
             <span className="md-link-text__host"> ({host})</span>
           </span>
         ) : safe === null ? (
           fill(label)
+        ) : links === "new-tab" ? (
+          <a key={id} href={safe} target="_blank" rel="noopener noreferrer">
+            {inline(label, id, variables, links, people)}
+            {people === undefined ? null : (
+              <span className="visually-hidden"> ({people.newTab})</span>
+            )}
+          </a>
         ) : (
           <a key={id} href={safe} rel="noopener noreferrer">
-            {inline(label, id, variables, links)}
+            {inline(label, id, variables, links, people)}
           </a>
         ),
       );
@@ -207,8 +251,10 @@ export function markdown(
   links: LinkMode = "follow",
   /** With names, code and tables that scroll are tab stops (Prose); else they are plain boxes. */
   names?: BlockNames,
+  /** Text people write to each other: its mentions, and its line breaks stay. */
+  people?: PeopleText,
 ): ReactNode[] {
-  const text = (part: string, key?: string) => inline(part, key, variables, links);
+  const text = (part: string, key?: string) => inline(part, key, variables, links, people);
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
   let i = 0;
@@ -229,7 +275,7 @@ export function markdown(
         i++;
       }
       i++;
-      const code = <code>{interpolate(body.join("\n"), variables)}</code>;
+      const code = <code>{codeText(interpolate(body.join("\n"), variables), people)}</code>;
       blocks.push(
         names === undefined ? (
           <pre key={key()}>{code}</pre>
@@ -262,7 +308,7 @@ export function markdown(
       }
       blocks.push(
         <blockquote key={key()}>
-          {markdown(quoted.join("\n"), variables, headingShift, links, names)}
+          {markdown(quoted.join("\n"), variables, headingShift, links, names, people)}
         </blockquote>,
       );
       continue;
@@ -342,7 +388,17 @@ export function markdown(
       paragraph.push(lineStart(line.trim()));
       i++;
     }
-    blocks.push(<p key={key()}>{text(paragraph.join(" "))}</p>);
+    blocks.push(
+      <p key={key()}>
+        {people === undefined
+          ? text(paragraph.join(" "))
+          : paragraph.flatMap((part, n) => [
+              // biome-ignore lint/suspicious/noArrayIndexKey: lines keep their order
+              ...(n === 0 ? [] : [<br key={`br${n}`} />]),
+              ...text(part, `p${n}`),
+            ])}
+      </p>,
+    );
   }
   return blocks;
 }

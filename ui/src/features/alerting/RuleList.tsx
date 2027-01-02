@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, memo, type ReactNode, useState } from "react";
+import type { Provisioned } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ContextMenu, type useRowContextMenu } from "../../components/ContextMenu";
@@ -9,6 +10,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { List, Row } from "../../components/List";
+import { useListRoom } from "../../components/ListArea";
 import { FilterSheet, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Notice } from "../../components/Notice";
 import { Skeleton } from "../../components/Skeleton";
@@ -35,7 +37,14 @@ import {
   type Silence,
 } from "./api";
 import { alertingErrorText, evalErrorText } from "./reasons";
-import { durationText, formatNumber, labelPairs, STATE_ORDER, silenceEnd } from "./ruleModel";
+import {
+  durationText,
+  formatNumber,
+  labelPairs,
+  STATE_ORDER,
+  scheduleText,
+  silenceEnd,
+} from "./ruleModel";
 import { listSentence } from "./sentence";
 import { LabelChips, StateLabel, stateKey, useAgo, useAlertTime, useShortEnd } from "./shared";
 import "./ruleList.css";
@@ -69,10 +78,77 @@ export interface RuleListProps {
   points: readonly ContactPoint[] | undefined;
   silences: readonly Silence[];
   managed: ReturnType<typeof useManagedOf>;
-  entries: (rule: Rule) => ToolbarMenuEntry[];
+  /** Stays the same function while the data changes, so rows that did not change are not drawn. */
+  entries: (rule: Rule, record: Provisioned | undefined) => ToolbarMenuEntry[];
   rowMenu: ReturnType<typeof useRowContextMenu>;
-  menuLabel: (rule: Rule) => string;
 }
+
+/**
+ * What a row says next to its rule, worked out in the list: the clock and the other requests of
+ * the page change these words, and a row is drawn again only when one of its own changed.
+ */
+interface RowTexts {
+  /** The name of the rule's data source; undefined while the sources load. */
+  source: string | undefined;
+  /** The names of the contact points the rule notifies. */
+  to: string;
+  since: string | null;
+  /** When a pending rule fires at the earliest. */
+  firesAt: string | null;
+  /** How long a firing or failing rule has been so. */
+  lasting: string | null;
+  checked: string | null;
+  silencedUntil: number | null;
+  /** When the rule was last changed. */
+  changed: string;
+  /** The end of the silence, short and in full. */
+  silenceEnd: string;
+  silenceEndFull: string;
+}
+
+interface RowProps extends RowTexts {
+  rule: Rule;
+  record: Provisioned | undefined;
+  entries: RuleListProps["entries"];
+  menuOpen: boolean;
+}
+
+function useRowTexts({ sources, points, silences }: RuleListProps): (rule: Rule) => RowTexts {
+  const { t } = useI18n();
+  const time = useAlertTime();
+  const end = useShortEnd();
+  const ago = useAgo();
+  const pointName = new Map((points ?? []).map((point) => [point.id, point.name]));
+  return (rule) => {
+    const since = stateSince(rule);
+    const until = silenceEnd(silences, rule.name, rule.labels);
+    const ids =
+      rule.routing === "direct"
+        ? rule.contactPointIds
+        : (rule.routes ?? []).flatMap((route) => (route.delivers ? route.contactPointIds : []));
+    return {
+      source: sources.get(rule.datasourceId)?.name,
+      to: [...new Set(ids)].flatMap((id) => pointName.get(id) ?? []).join(", "),
+      since: since === null ? null : time(since.since),
+      firesAt: since === null || since.firesAt === null ? null : time(since.firesAt),
+      lasting:
+        since !== null && (rule.state === "firing" || rule.state === "error")
+          ? durationText(t, Math.max(60, Math.round((Date.now() - since.since) / 60_000) * 60))
+          : null,
+      checked: rule.lastEvaluatedAt === null ? null : ago(rule.lastEvaluatedAt),
+      changed: time(rule.updatedAt),
+      silencedUntil: until,
+      silenceEnd: until === null ? "" : end(until),
+      silenceEndFull: until === null ? "" : time(until),
+    };
+  };
+}
+
+/** The attributes that make a row the target of the list's context menu (useRowContextMenu). */
+const menuRow = (id: string, open: boolean) => ({
+  "data-menu-row": id,
+  "data-menu-open": open ? "" : undefined,
+});
 
 /**
  * The rule list when the alerting switch is on (board Redesign089, frame 10 and the list states
@@ -87,12 +163,21 @@ export function RuleList(props: RuleListProps) {
   const { load, total, shown } = props;
   const phone = usePhone();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  function toggle(id: string) {
-    const next = new Set(open);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setOpen(next);
-  }
+  const toggle = (id: string) =>
+    setOpen((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const texts = useRowTexts(props);
+  const named = namesSources(props);
+  const rowOf = (rule: Rule): RowProps => ({
+    ...texts(rule),
+    rule,
+    record: props.managed.get(rule.id),
+    entries: props.entries,
+    menuOpen: props.rowMenu.row(rule.id)["data-menu-open"] !== undefined,
+  });
   const search = (
     <ListSearch label={t("alerting.rules.search")} value={props.text} onChange={props.onText} />
   );
@@ -175,23 +260,30 @@ export function RuleList(props: RuleListProps) {
           <ContextMenu {...props.rowMenu.props} />
           <List label={t("alerting.tab.rules")} {...props.rowMenu.trigger}>
             {shown.map((rule) => (
-              <PhoneRuleRow key={rule.id} rule={rule} {...props} />
+              <PhoneRuleRow key={rule.id} {...rowOf(rule)} />
             ))}
           </List>
         </>
       ) : (
         <TableScroll title={t("alerting.tab.rules")}>
           <ContextMenu {...props.rowMenu.props} />
-          <Table stack className="rule-list__table" {...props.rowMenu.trigger}>
+          <Table stack shared className="rule-list__table" {...props.rowMenu.trigger}>
             <TableHead>
               <TableRow>
-                <TableHeader>
+                <TableHeader share="fit">
                   <span className="visually-hidden">{t("alerting.rules.column.expand")}</span>
                 </TableHeader>
                 <TableHeader>{t("alerting.rules.column.state")}</TableHeader>
-                <TableHeader>{t("alerting.rules.column.rule")}</TableHeader>
+                <TableHeader share="name">{t("alerting.rules.column.rule")}</TableHeader>
+                {/* Only when at least one source is known to this person. */}
+                {named ? (
+                  <TableHeader step={2}>{t("alerting.rules.column.source")}</TableHeader>
+                ) : null}
+                <TableHeader step={2}>{t("alerting.rules.column.interval")}</TableHeader>
                 <TableHeader>{t("alerting.list.col.since")}</TableHeader>
                 <TableHeader>{t("alerting.list.col.checked")}</TableHeader>
+                <TableHeader step={3}>{t("alerting.list.col.changed")}</TableHeader>
+                <TableHeader step={3}>{t("alerting.list.col.changedBy")}</TableHeader>
                 <TableHeader actions>
                   <span className="visually-hidden">{t("alerting.rules.column.actions")}</span>
                 </TableHeader>
@@ -201,10 +293,12 @@ export function RuleList(props: RuleListProps) {
               {shown.map((rule) => (
                 <RuleRow
                   key={rule.id}
-                  rule={rule}
+                  {...rowOf(rule)}
+                  orgId={props.orgId}
+                  canWrite={props.canWrite}
+                  named={named}
                   expanded={open.has(rule.id)}
-                  onToggle={() => toggle(rule.id)}
-                  {...props}
+                  onToggle={toggle}
                 />
               ))}
             </TableBody>
@@ -246,23 +340,40 @@ export function stateSince(
   };
 }
 
-function RuleRow({
+/** Whether this person may see the name of the source of at least one rule. */
+function namesSources({ shown, sources }: Pick<RuleListProps, "shown" | "sources">): boolean {
+  return shown.some((rule) => sources.has(rule.datasourceId));
+}
+
+/** One rule. In a long list only the rows whose rule or words changed are drawn again. */
+const RuleRow = memo(function RuleRow({
   rule,
   expanded,
   onToggle,
-  ...props
-}: RuleListProps & { rule: Rule; expanded: boolean; onToggle: () => void }) {
+  orgId,
+  canWrite,
+  record,
+  entries,
+  menuOpen,
+  named,
+  ...texts
+}: RowProps & {
+  orgId: string;
+  canWrite: boolean;
+  /** Whether the source has a column of its own where there is room. */
+  named: boolean;
+  expanded: boolean;
+  onToggle: (id: string) => void;
+}) {
   const { t, language } = useI18n();
-  const time = useAlertTime();
-  const ago = useAgo();
-  const detail = useRuleDetail(props.orgId, rule, expanded && !rule.paused && rule.state !== null);
-  const since = stateSince(rule);
-  const source = props.sources.get(rule.datasourceId);
+  const { source, since, firesAt, lasting, checked, changed } = texts;
   const sentence = listSentence(t, language, rule);
+  const room = useListRoom();
+  const columns = 6 + (room >= 2 ? (named ? 2 : 1) : 0) + (room >= 3 ? 2 : 0);
   const instancesId = `rule-instances-${rule.id}`;
   return (
     <Fragment>
-      <TableRow {...props.rowMenu.row(rule.id)}>
+      <TableRow {...menuRow(rule.id, menuOpen)}>
         <TableCell>
           <IconButton
             icon="chevron"
@@ -271,31 +382,33 @@ function RuleRow({
             label={t("alerting.rules.instancesOf", { name: rule.name })}
             aria-expanded={expanded}
             aria-controls={expanded ? instancesId : undefined}
-            onClick={onToggle}
+            onClick={() => onToggle(rule.id)}
           />
         </TableCell>
         <TableCell label={t("alerting.rules.column.state")}>
-          <RuleState rule={rule} silences={props.silences} />
+          <RuleState rule={rule} {...texts} />
         </TableCell>
         <TableCell>
           <span className="rule-list__title">
             <Link to="/alerting/rules/$ruleId" params={{ ruleId: rule.id }}>
               {rule.name}
             </Link>
-            <ManagedBadge record={props.managed.get(rule.id)} name={rule.name} compact />
+            <ManagedBadge record={record} name={rule.name} compact />
             <LabelChips labels={rule.labels} />
           </span>
           <CutText
             className="rule-list__sub"
-            text={source === undefined ? sentence : `${sentence} · ${source.name}`}
+            text={source === undefined || room >= 2 ? sentence : `${sentence} · ${source}`}
           />
-          <RouteLine rule={rule} points={props.points} />
+          <RouteLine rule={rule} to={texts.to} />
           {rule.lastError === null || rule.paused ? null : (
             <span className="rule-list__problem">
               {evalErrorText(t, rule.lastError, rule.dataHidden)}
             </span>
           )}
         </TableCell>
+        {named ? <TableCell step={2}>{source}</TableCell> : null}
+        <TableCell step={2}>{scheduleText(t, rule.intervalSecs, rule.forSecs)}</TableCell>
         <TableCell label={t("alerting.list.col.since")}>
           {rule.paused ? (
             <span className="rule-list__sub">
@@ -307,28 +420,23 @@ function RuleRow({
             <span className="rule-list__sub">{t("alerting.list.unavailable")}</span>
           ) : (
             <span className="rule-list__lines">
-              <span>{t("alerting.rules.since", { since: time(since.since) })}</span>
-              {since.firesAt !== null ? (
+              <span>{t("alerting.rules.since", { since })}</span>
+              {firesAt !== null ? (
                 <span className="rule-list__sub">
-                  {t("alerting.list.firesAt", { at: time(since.firesAt) })}
+                  {t("alerting.list.firesAt", { at: firesAt })}
                 </span>
-              ) : rule.state === "firing" || rule.state === "error" ? (
-                <span className="rule-list__sub">
-                  {durationText(
-                    t,
-                    Math.max(60, Math.round((Date.now() - since.since) / 60_000) * 60),
-                  )}
-                </span>
+              ) : lasting !== null ? (
+                <span className="rule-list__sub">{lasting}</span>
               ) : null}
             </span>
           )}
         </TableCell>
         <TableCell label={t("alerting.list.col.checked")}>
-          {rule.paused || rule.lastEvaluatedAt === null ? (
+          {rule.paused || checked === null ? (
             <span className="rule-list__sub">–</span>
           ) : (
             <span className="rule-list__lines">
-              <span>{ago(rule.lastEvaluatedAt)}</span>
+              <span>{checked}</span>
               {rule.skippedEvaluations > 0 ? (
                 <span className="rule-list__sub">
                   {t("alerting.rules.skipped", { count: rule.skippedEvaluations })}
@@ -337,20 +445,26 @@ function RuleRow({
             </span>
           )}
         </TableCell>
+        <TableCell step={3}>{changed}</TableCell>
+        <TableCell step={3}>{rule.updatedByName ?? "–"}</TableCell>
         <TableCell actions>
-          <ToolbarMenu label={props.menuLabel(rule)} icon="more" entries={props.entries(rule)} />
+          <ToolbarMenu
+            label={t("alerting.rules.menu.label", { name: rule.name })}
+            icon="more"
+            entries={entries(rule, record)}
+          />
         </TableCell>
       </TableRow>
       {expanded ? (
         <TableRow>
-          <TableCell colSpan={6} id={instancesId}>
-            <Instances rule={rule} detail={detail} canWrite={props.canWrite} language={language} />
+          <TableCell colSpan={columns} id={instancesId}>
+            <Instances orgId={orgId} rule={rule} canWrite={canWrite} language={language} />
           </TableCell>
         </TableRow>
       ) : null}
     </Fragment>
   );
-}
+});
 
 /**
  * A rule on a phone (board Redesign089, frame 18): one column, the state and since when on top,
@@ -358,12 +472,17 @@ function RuleRow({
  * fire, until when it is silenced and when a pending rule fires go before the sentence. The name
  * opens the overview, and the touch on the row's text does too; the menu stays at the end.
  */
-function PhoneRuleRow({ rule, ...props }: RuleListProps & { rule: Rule }) {
+const PhoneRuleRow = memo(function PhoneRuleRow({
+  rule,
+  record,
+  entries,
+  menuOpen,
+  since,
+  firesAt,
+  silencedUntil,
+  silenceEnd: end,
+}: RowProps) {
   const { t, language } = useI18n();
-  const time = useAlertTime();
-  const end = useShortEnd();
-  const since = stateSince(rule);
-  const until = silenceEnd(props.silences, rule.name, rule.labels);
   const total = Object.values(rule.instanceCounts).reduce((a, b) => a + (b ?? 0), 0);
   const firing = rule.instanceCounts.firing ?? 0;
   const facts = [
@@ -372,11 +491,9 @@ function PhoneRuleRow({ rule, ...props }: RuleListProps & { rule: Rule }) {
         ? t("alerting.list.instances", { count: firing })
         : t("alerting.rules.seriesFiring", { firing, total })
       : null,
-    until === null ? null : t("alerting.rules.silencedUntil", { at: end(until) }),
+    silencedUntil === null ? null : t("alerting.rules.silencedUntil", { at: end }),
     listSentence(t, language, rule),
-    since?.firesAt === undefined || since.firesAt === null
-      ? null
-      : t("alerting.list.firesAt", { at: time(since.firesAt) }),
+    firesAt === null ? null : t("alerting.list.firesAt", { at: firesAt }),
   ].filter((part): part is string => part !== null);
   const problem =
     rule.lastError === null || rule.paused
@@ -384,10 +501,14 @@ function PhoneRuleRow({ rule, ...props }: RuleListProps & { rule: Rule }) {
       : evalErrorText(t, rule.lastError, rule.dataHidden);
   return (
     <Row
-      {...props.rowMenu.row(rule.id)}
+      {...menuRow(rule.id, menuOpen)}
       interactive
       actions={
-        <ToolbarMenu label={props.menuLabel(rule)} icon="more" entries={props.entries(rule)} />
+        <ToolbarMenu
+          label={t("alerting.rules.menu.label", { name: rule.name })}
+          icon="more"
+          entries={entries(rule, record)}
+        />
       }
     >
       <div className="rule-list__phone">
@@ -400,9 +521,7 @@ function PhoneRuleRow({ rule, ...props }: RuleListProps & { rule: Rule }) {
             <>
               <StateLabel state={rule.state} />
               {since === null ? null : (
-                <span className="rule-list__sub">
-                  {t("alerting.rules.since", { since: time(since.since) })}
-                </span>
+                <span className="rule-list__sub">{t("alerting.rules.since", { since })}</span>
               )}
             </>
           )}
@@ -421,18 +540,20 @@ function PhoneRuleRow({ rule, ...props }: RuleListProps & { rule: Rule }) {
       </div>
     </Row>
   );
-}
+});
 
 /** The rule's state with the line under it: how many series fire, or until when it is silenced. */
-function RuleState({ rule, silences }: { rule: Rule; silences: readonly Silence[] }) {
+function RuleState({
+  rule,
+  silencedUntil: until,
+  silenceEnd: end,
+  silenceEndFull: endFull,
+}: Pick<RowTexts, "silencedUntil" | "silenceEnd" | "silenceEndFull"> & { rule: Rule }) {
   const { t } = useI18n();
-  const time = useAlertTime();
-  const end = useShortEnd();
   if (rule.paused) return <StateLabel state="paused" />;
   if (rule.state === null) {
     return <span className="rule-list__sub">{t("alerting.rules.notEvaluated")}</span>;
   }
-  const until = silenceEnd(silences, rule.name, rule.labels);
   const total = Object.values(rule.instanceCounts).reduce((a, b) => a + (b ?? 0), 0);
   const firing = rule.instanceCounts.firing ?? 0;
   return (
@@ -446,15 +567,12 @@ function RuleState({ rule, silences }: { rule: Rule; silences: readonly Silence[
         </span>
       ) : null}
       {until === null ? null : (
-        <span
-          className="rule-list__sub"
-          title={t("alerting.rules.silencedUntil", { at: time(until) })}
-        >
+        <span className="rule-list__sub" title={t("alerting.rules.silencedUntil", { at: endFull })}>
           <time dateTime={new Date(until).toISOString()} aria-hidden="true">
-            {t("alerting.rules.silencedUntil", { at: end(until) })}
+            {t("alerting.rules.silencedUntil", { at: end })}
           </time>
           <span className="visually-hidden">
-            {t("alerting.rules.silencedUntil", { at: time(until) })}
+            {t("alerting.rules.silencedUntil", { at: endFull })}
           </span>
         </span>
       )}
@@ -466,19 +584,13 @@ function RuleState({ rule, silences }: { rule: Rule; silences: readonly Silence[
  * Where a rule notifies, the third line under its name: "→ Richtlinie „Vertrieb“ · Vertrieb
  * Bereitschaft", or "→ direkt · …" for a rule with its own contact points.
  */
-function RouteLine({ rule, points }: { rule: Rule; points: readonly ContactPoint[] | undefined }) {
+function RouteLine({ rule, to }: { rule: Rule; to: string }) {
   const { t } = useI18n();
-  const names = (ids: readonly string[]) =>
-    [...new Set(ids)].flatMap((id) => {
-      const point = points?.find((each) => each.id === id);
-      return point === undefined ? [] : [point.name];
-    });
   if (rule.routing === "direct") {
-    const to = names(rule.contactPointIds);
     return (
       <CutText
         className="rule-list__sub"
-        text={[t("alerting.list.direct"), ...(to.length === 0 ? [] : [to.join(", ")])].join(" · ")}
+        text={[t("alerting.list.direct"), ...(to === "" ? [] : [to])].join(" · ")}
       />
     );
   }
@@ -486,7 +598,6 @@ function RouteLine({ rule, points }: { rule: Rule; points: readonly ContactPoint
   const first = routes[0];
   if (first === undefined) return null;
   const policy = first.path[first.path.length - 1]?.name ?? "";
-  const to = names(routes.flatMap((route) => (route.delivers ? route.contactPointIds : [])));
   const parts = [
     t("alerting.list.viaPolicy", { name: policy }),
     ...(routes.length > 1
@@ -496,7 +607,7 @@ function RouteLine({ rule, points }: { rule: Rule; points: readonly ContactPoint
             : t("alerting.routing.more", { count: routes.length - 1 }),
         ]
       : []),
-    to.length === 0 ? t("alerting.policies.notDeliveredShort") : to.join(", "),
+    to === "" ? t("alerting.policies.notDeliveredShort") : to,
     // Without the source's data the way follows only the rule's own labels.
     ...(rule.dataHidden ? [t("alerting.routing.hiddenWayShort")] : []),
   ];
@@ -505,18 +616,19 @@ function RouteLine({ rule, points }: { rule: Rule; points: readonly ContactPoint
 
 /** The instances of an opened rule: state, labels, value, since when, and "Stummschalten". */
 function Instances({
+  orgId,
   rule,
-  detail,
   canWrite,
   language,
 }: {
+  orgId: string;
   rule: Rule;
-  detail: ReturnType<typeof useRuleDetail>;
   canWrite: boolean;
   language: string;
 }) {
   const { t } = useI18n();
   const time = useAlertTime();
+  const detail = useRuleDetail(orgId, rule, !rule.paused && rule.state !== null);
   if (rule.paused || rule.state === null) {
     return (
       <p className="rule-list__sub">

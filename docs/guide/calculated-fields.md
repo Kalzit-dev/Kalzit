@@ -11,7 +11,7 @@ shows. API reference: [analysis steps and expressions](../api/settings-dashboard
 
 ## Working with steps
 
-In the panel editor (tab **Steps**) and in Explore (**Steps and actions**):
+In the panel editor (tab **Steps**) and in Explore (**Add step** above the result):
 
 1. Press **Add step**: the catalog lists the steps for the result's shape in six groups (fields,
    rows, combine, reshape, calculate, display), the steps you added last, and on the right a

@@ -11,7 +11,8 @@ import { expect, test } from "./support/test";
  * after a sign-in; gone on narrow screens, in forced colors and where the server turned it off
  * (`signin.backdrop`). Every size attaches its picture to the report, in light and dark.
  *
- * One after another: the last tests change the server's setting, which every sign-in page reads.
+ * Here nothing changes the server: what an admin does to the page is in
+ * `signin-picture-server.spec.ts`, on a server of its own.
  */
 test.describe.configure({ mode: "serial" });
 
@@ -247,7 +248,7 @@ test.describe("sign-in picture, movement and fallbacks", () => {
   });
 });
 
-test.describe("sign-in picture, the server's switch", () => {
+test.describe("sign-in picture, what the server refuses", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test("only a server admin may turn the picture off", async ({ playwright }) => {
@@ -275,46 +276,23 @@ test.describe("sign-in picture, the server's switch", () => {
     }
   });
 
-  test("Settings > Appearance turns it off at once, and Undo brings it back", async ({
-    page,
-    pageAs,
-    consoleGuard,
-  }, testInfo) => {
-    consoleGuard.allow(/status of 401/);
-    const label = t("admin.settings.signin.backdrop.label");
-    const admin = await pageAs(OWNER.email, OWNER.password, {
-      viewport: { width: 1440, height: 900 },
-    });
+  test("the last way in cannot be taken off the page", async () => {
+    const owner = await Api.owner();
     try {
-      await admin.goto("/admin/server/appearance");
-      const picture = admin.getByRole("switch", { name: label });
-      await expect(picture).toBeChecked();
-      await picture.click();
-      await expect(admin.getByText(t("admin.settings.saved", { name: label }))).toBeVisible();
-
-      // A visitor sees the plain panel on the next page load, with the line on the product.
-      await openSignIn(page);
-      await expect(page.locator(".access__panel")).toBeVisible();
-      await expect(page.locator(".access-bd")).toHaveCount(0);
-      await expect(page.locator(".access__say")).toBeVisible();
-      await attach(page, testInfo, "sign-in without the picture");
-
-      await admin.getByRole("button", { name: t("common.undo") }).click();
-      await expect(picture).toBeChecked();
-      await page.reload();
-      await expect(page.locator(".access-art")).toBeVisible();
-    } finally {
-      // Whatever happened above, the other tests find the picture on.
-      const owner = await Api.owner();
-      const list = (await (await owner.context.get("/api/admin/settings")).json()) as {
-        items: { key: string; version: number; value: unknown }[];
+      const before = (await (await owner.context.get("/api/admin/sign-in/methods")).json()) as {
+        methods: { id: string; kind: string; label: unknown; shown: boolean }[];
+        version: number;
       };
-      const setting = list.items.find((item) => item.key === "signin.backdrop");
-      if (setting !== undefined && setting.value !== true) {
-        await owner.context.patch("/api/admin/settings/signin.backdrop", {
-          data: { value: true, version: setting.version },
-        });
-      }
+      const refused = await owner.context.put("/api/admin/sign-in/methods", {
+        data: {
+          methods: before.methods.map(({ id, label }) => ({ id, label, shown: false })),
+          passwordForm: "hidden",
+          version: before.version,
+        },
+      });
+      expect(refused.status()).toBe(409);
+      expect(await refused.text()).toContain("sign_in_page.last_method");
+    } finally {
       await owner.dispose();
     }
   });

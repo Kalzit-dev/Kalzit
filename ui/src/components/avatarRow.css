@@ -1,0 +1,104 @@
+/*
+ * People side by side (AvatarRow.tsx). The one place their look is defined (kit.test.ts, "keeps
+ * the kit in its own files").
+ */
+@layer kit.parts {
+  .avatar-row {
+    isolation: isolate;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .avatar-row__item {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    width: var(--size-avatar);
+  }
+
+  .avatar-row__item + .avatar-row__item {
+    margin-inline-start: var(--space-avatar-overlap);
+  }
+
+  /* The pen stands out at the side: the next one leaves it whole, its own ground included. */
+  .avatar-row__item:has(.avatar__pen) + .avatar-row__item {
+    margin-inline-start: calc(var(--space-1) + var(--size-avatar-gap));
+  }
+
+  /* The one pointed at or focused lies over its neighbors, whole. */
+  .avatar-row__item:is(:hover, :focus-within) {
+    z-index: var(--z-over-neighbor);
+  }
+
+  .avatar-row__button {
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--bg);
+    /* The ground between two avatars, not a frame of the picture. */
+    box-shadow: 0 0 0 var(--size-avatar-gap) var(--bg);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .avatar-row__more {
+    min-width: var(--size-avatar);
+    height: var(--size-avatar);
+    margin-inline-start: var(--space-1);
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--bg-hover);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  .avatar-row__more:is(:hover, [aria-expanded="true"]) {
+    background: var(--bg-active);
+    color: var(--text);
+  }
+
+  .avatar-row__item--new {
+    animation: avatar-row-in var(--duration-normal) ease-out;
+  }
+
+  .avatar-row__item--gone {
+    animation: avatar-row-out var(--duration-normal) ease-out forwards;
+  }
+
+  @keyframes avatar-row-in {
+    from {
+      transform: translateX(var(--space-3)) scale(0.5);
+    }
+  }
+
+  @keyframes avatar-row-out {
+    to {
+      transform: scale(0);
+    }
+  }
+
+  /* A finger needs more room than the avatars have; the row answers as one, whatever is pressed. */
+  @media (pointer: coarse) {
+    .avatar-row__button,
+    .avatar-row__more {
+      position: relative;
+    }
+
+    .avatar-row :is(.avatar-row__button, .avatar-row__more)::before {
+      position: absolute;
+      inset: calc((var(--size-avatar) - var(--size-touch-target)) / 2) 0;
+      content: "";
+    }
+  }
+}

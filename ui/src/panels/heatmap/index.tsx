@@ -405,6 +405,7 @@ function HeatmapEditor({ options, onChange }: PanelEditorProps<HeatmapOptions>) 
         min={X_BUCKETS.min}
         max={X_BUCKETS.max}
         step={1}
+        required
         onChange={(xBuckets) =>
           xBuckets !== undefined && Number.isInteger(xBuckets)
             ? onChange({ ...options, xBuckets })
@@ -418,6 +419,7 @@ function HeatmapEditor({ options, onChange }: PanelEditorProps<HeatmapOptions>) 
           min={Y_BUCKETS.min}
           max={Y_BUCKETS.max}
           step={1}
+          required
           onChange={(yBuckets) =>
             yBuckets !== undefined && Number.isInteger(yBuckets)
               ? onChange({ ...options, yBuckets })

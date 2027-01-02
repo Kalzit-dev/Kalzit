@@ -1,4 +1,5 @@
 import { memo, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { sizeObserver } from "../../../lib/quietResizeObserver";
 import { type FoldLevel, foldLevel } from "./rowFold";
 import { ToolStrip, type ToolStripProps } from "./ToolStrip";
 import "../graph.css";
@@ -111,7 +112,7 @@ export function RowTools(props: RowToolsProps) {
   useEffect(() => {
     if (row === null || typeof ResizeObserver === "undefined") return;
     const bump = () => setTick((n) => n + 1);
-    const sizes = new ResizeObserver(bump);
+    const sizes = sizeObserver(bump);
     const watch = () => {
       sizes.disconnect();
       sizes.observe(row);

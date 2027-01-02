@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import { sizeObserver } from "../../../lib/quietResizeObserver";
 
 /** How far from the end still counts as reading the end, in px. */
 const NEAR_PX = 32;
@@ -70,7 +71,7 @@ export function useFollowEnd(
     if (content.current === null || typeof ResizeObserver === "undefined") return;
     const thread = content.current;
     // Reported before the frame is painted, so the growth and the scroll show together.
-    const growth = new ResizeObserver(() => {
+    const growth = sizeObserver(() => {
       if (!following.current || end.current === null) return;
       // Only down to the end: one that is in view or above it needs no scroll.
       if (below(end.current, scrollerOf(end.current)) > 0) {

@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n/i18n";
 import { nextAnnouncement, spoken, withoutCode } from "../lib/readAloud";
-import { markdown } from "./markdown";
+import { markdown, type PeopleText } from "./markdown";
 import { Skeleton } from "./Skeleton";
 import "./prose.css";
 
@@ -19,6 +19,7 @@ export type ProseProps = ProseLook &
         children: ReactNode;
         text?: undefined;
         announce?: undefined;
+        mention?: undefined;
       }
     | {
         /** Text nobody here wrote (a model's answer), as Markdown. See the rules below. */
@@ -29,6 +30,11 @@ export type ProseProps = ProseLook &
          * by token, without code; `off` (default) where the page announces it itself.
          */
         announce?: "sentences" | "off";
+        /**
+         * For what people write to each other (a comment): names who `@[user:<id>]` and
+         * `@[team:<id>]` mention. Line breaks stay then, and links open in a new tab.
+         */
+        mention?: PeopleText["mention"] | undefined;
       }
   );
 
@@ -37,14 +43,24 @@ export type ProseProps = ProseLook &
  *
  * `text` is shown as elements and never as HTML: markup in it stands there as the characters it
  * is, no picture is loaded, and only a link that stays on this server can be followed. One that
- * leaves it is plain text with its host, so an answer cannot carry data away with a click.
+ * leaves it is plain text with its host, so an answer cannot carry data away with a click. With
+ * `mention` a person wrote it and another chooses to follow: links open in a new tab.
  */
-export function Prose({ children, text, streaming = false, muted = false, announce }: ProseProps) {
+export function Prose({
+  children,
+  text,
+  streaming = false,
+  muted = false,
+  announce,
+  mention,
+}: ProseProps) {
   const { t } = useI18n();
   const classes = ["prose", streaming ? "prose--streaming" : null, muted ? "prose--muted" : null]
     .filter((part) => part !== null)
     .join(" ");
   const names = { code: t("common.prose.code"), table: t("common.prose.table") };
+  const people = mention === undefined ? undefined : { mention, newTab: t("common.prose.newTab") };
+  const links = people === undefined ? "external-as-text" : "new-tab";
   const empty = text !== undefined && text.trim() === "";
   return (
     <div className={classes}>
@@ -54,7 +70,7 @@ export function Prose({ children, text, streaming = false, muted = false, announ
         ) : null
       ) : (
         <div className="prose__text">
-          {text === undefined ? children : markdown(text, {}, 2, "external-as-text", names)}
+          {text === undefined ? children : markdown(text, {}, 2, links, names, people)}
         </div>
       )}
       {/* In place of the blinking mark where the person asked for less motion (prose.css). */}

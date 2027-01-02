@@ -124,6 +124,11 @@ interface StepsEditorProps {
   ruleShape?: "graph" | undefined;
   /** Steps the list may hold; `MAX_STEPS` when absent. */
   maxSteps?: number | undefined;
+  /** Without its heading and its introduction: the card around it has both. */
+  bare?: boolean | undefined;
+  /** Whether the list of steps to add is open, where a button elsewhere opens it too. */
+  adding?: boolean | undefined;
+  onAdding?: ((adding: boolean) => void) | undefined;
 }
 
 /** Graph steps the graph databases run themselves (server/src/analysis/pushdown.rs). */
@@ -339,6 +344,9 @@ export function StepsEditor({
   onUseResult,
   ruleShape,
   maxSteps = MAX_STEPS,
+  bare = false,
+  adding,
+  onAdding,
 }: StepsEditorProps) {
   const { t, language } = useI18n();
   // The algorithm steps' words and forms, a deferred area loaded once a graph is there.
@@ -522,14 +530,7 @@ export function StepsEditor({
       ? "database"
       : "server";
   };
-  // What may be added: graph steps while a graph is left, table steps once there is a table
-  // (or before the queries ran, when nothing is known yet).
-  // A rule's graph steps are offered before anything ran: its query answers a graph.
-  const graphsLeft = hasData ? run.graphs.length > 0 : ruleShape === "graph";
-  // Trace steps while a trace is left; one the server has not answered yet may still make one.
-  const tracesLeft = hasData ? run.traces.length > 0 : false;
-  const tablesThere =
-    ruleShape === undefined && (!hasData || run.frames.length > 0 || frames.length > 0);
+  const { graphsLeft, tracesLeft, tablesThere } = stepInputs(inputs, run, ruleShape);
   const offered: StepType[] = [
     ...(tracesLeft ? TRACE_STEP_TYPES : []),
     ...(graphsLeft ? GRAPH_STEP_TYPES : []),
@@ -696,16 +697,28 @@ export function StepsEditor({
     return frame === undefined ? { kind: "noData" } : { kind: "frame", frame };
   };
 
+  // Inside a card that names it, it is no section of its own.
+  const Box = bare ? "div" : "section";
   return (
-    <section className="steps" aria-labelledby={headingId} ref={sectionRef}>
+    <Box
+      className="steps"
+      {...(bare ? {} : { "aria-labelledby": headingId })}
+      ref={(box: HTMLElement | null) => {
+        sectionRef.current = box;
+      }}
+    >
       <p className="visually-hidden" aria-live="polite">
         <span key={announcement.count}>{announcement.text}</span>
       </p>
-      <h3 className="steps__heading" id={headingId}>
-        {t("analysis.steps.title")}
-      </h3>
-      <Hint>{t("analysis.steps.lead")}</Hint>
-      {steps.length === 0 ? <Hint>{t("analysis.steps.empty")}</Hint> : null}
+      {bare ? null : (
+        <>
+          <h3 className="steps__heading" id={headingId}>
+            {t("analysis.steps.title")}
+          </h3>
+          <Hint>{t("analysis.steps.lead")}</Hint>
+          {steps.length === 0 ? <Hint>{t("analysis.steps.empty")}</Hint> : null}
+        </>
+      )}
       <ol className="steps__list">
         {steps.map((step, index) => {
           const outcome = outcomeAt(index);
@@ -922,6 +935,8 @@ export function StepsEditor({
           sample={sampleFrames[0]?.frame}
           previewOf={previewOf}
           onAdd={add}
+          open={adding}
+          onOpenChange={onAdding}
         />
       ) : null}
       {steps.length > 0 && ruleShape === undefined ? (
@@ -937,8 +952,37 @@ export function StepsEditor({
           onShowInput={previewAt < 0 ? undefined : () => setPreviewAt(-1)}
         />
       ) : null}
-    </section>
+    </Box>
   );
+}
+
+/** What a list of steps has left to work on, and with it the kinds of steps to add. */
+function stepInputs(
+  inputs: StepsEditorProps["inputs"],
+  run: Pick<NonNullable<StepsEditorProps["run"]>, "frames" | "graphs" | "traces">,
+  ruleShape?: StepsEditorProps["ruleShape"],
+) {
+  const hasData = inputs.length > 0;
+  return {
+    // Graph steps while a graph is left. A rule's are offered before anything ran: its query
+    // answers a graph.
+    graphsLeft: hasData ? run.graphs.length > 0 : ruleShape === "graph",
+    // Trace steps while a trace is left; one the server has not answered yet may still make one.
+    tracesLeft: hasData && run.traces.length > 0,
+    // Table steps once there is a table (or before the queries ran, when nothing is known yet).
+    tablesThere:
+      ruleShape === undefined &&
+      (!hasData || run.frames.length > 0 || inputs.some((input) => "frame" in input)),
+  };
+}
+
+/** Whether the editor has a step to add: not to documents alone, and not to a full list. */
+export function offersSteps(
+  steps: readonly Step[],
+  inputs: StepsEditorProps["inputs"],
+  run: NonNullable<StepsEditorProps["run"]>,
+): boolean {
+  return steps.length < MAX_STEPS && Object.values(stepInputs(inputs, run)).some(Boolean);
 }
 
 /** The frame a step writes. */
@@ -2039,6 +2083,29 @@ function ExpressionField({
   );
 }
 
+/**
+ * The percentiles in a typed list, and the parts that are none. Spaces, semicolons and commas
+ * separate them; where the language writes decimals with a comma ("99,5"), a part with a single
+ * comma is one number, and one with more ("50,90,99") a list.
+ */
+export function readPercentiles(
+  text: string,
+  language: string,
+): { values: number[]; unread: string[] } {
+  const comma = new Intl.NumberFormat(language).format(0.5).includes(",");
+  const parts = text
+    .split(/[\s;]+/)
+    // "99,5, 99,9": the comma before a space separates, it belongs to no number.
+    .map((part) => part.replace(/^,+|,+$/g, ""))
+    .flatMap((part) => (comma && /^\d+,\d+$/.test(part) ? part.replace(",", ".") : part.split(",")))
+    .filter((part) => part !== "");
+  const isPercentile = (part: string) => Number(part) >= 0 && Number(part) <= 100;
+  return {
+    values: [...new Set(parts.filter(isPercentile).map(Number))],
+    unread: parts.filter((part) => !isPercentile(part)),
+  };
+}
+
 function PercentilesField({
   value,
   onChange,
@@ -2046,26 +2113,26 @@ function PercentilesField({
   value: readonly number[];
   onChange: (value: number[]) => void;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const id = useId();
   const [text, setText] = useState(value.join(", "));
+  const { unread } = readPercentiles(text, language);
   return (
-    <FormField id={id} label={t("analysis.field.percentiles")}>
+    <FormField
+      id={id}
+      label={t("analysis.field.percentiles")}
+      hint={
+        unread.length === 0
+          ? undefined
+          : t("analysis.field.percentilesUnread", { parts: unread.join(", ") })
+      }
+    >
       <Input
         value={text}
         onChange={(event) => {
           const next = event.currentTarget.value;
           setText(next);
-          // "90, 99" and "90 99,5" both read: spaces or semicolons separate, a comma inside a
-          // number is the German decimal mark.
-          const parsed = next
-            .split(/[\s;]+/)
-            .map((p) => p.replace(/,$/, "").replace(",", "."))
-            .filter((p) => p !== "")
-            .map(Number)
-            .filter(
-              (p, i, all) => Number.isFinite(p) && p >= 0 && p <= 100 && all.indexOf(p) === i,
-            );
+          const parsed = readPercentiles(next, language).values;
           if (parsed.length > 0) onChange(parsed.slice(0, 10));
         }}
       />

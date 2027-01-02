@@ -8,6 +8,7 @@ import { Checkbox } from "../../../components/Checkbox";
 import { Field } from "../../../components/Field";
 import { Form } from "../../../components/Form";
 import { List, Row } from "../../../components/List";
+import { ListArea } from "../../../components/ListArea";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../../components/ListToolbar";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { TextField } from "../../../components/TextField";
@@ -190,63 +191,65 @@ export function OrgsPage() {
       {list.items === undefined ? (
         <LoadState error={list.query.error} onRetry={() => void list.query.refetch()} />
       ) : (
-        <List label={t("admin.orgs.title")} {...keys.listProps}>
-          {orgs.map((org, index) => (
-            <Row
-              key={org.id}
-              entry
-              {...keys.rowProps(index)}
-              title={
-                <Link to="/admin/server/organizations/$orgId" params={{ orgId: org.id }}>
-                  {org.name}
-                </Link>
-              }
-              facts={[
-                org.deletedAt === null
-                  ? org.yourRole === null
-                    ? t("admin.orgs.viaReach")
-                    : t("admin.orgs.yourRole", { role: roleLabel(t, org.yourRole, undefined) })
-                  : t("admin.orgs.inTrash", {
-                      deleted: formatDateTime(org.deletedAt, dateLocale, timeZone),
-                      purged: formatDateTime(org.purgeAt ?? org.deletedAt, dateLocale, timeZone),
-                    }),
-                t("admin.orgs.membersQuota", {
-                  usage: quotaText(org.memberCount, org.memberLimit),
-                }),
-                org.lastActiveAt === null
-                  ? t("admin.orgs.neverActive")
-                  : t("admin.orgs.lastActive", {
-                      date: formatDateTime(org.lastActiveAt, dateLocale, timeZone),
-                    }),
-                t("admin.orgs.content", {
-                  dashboards: org.dashboards,
-                  datasources: org.datasources,
-                }),
-              ]}
-              actions={
-                org.deletedAt !== null ? (
-                  <Button
-                    aria-label={t("admin.orgs.restoreNamed", { name: org.name })}
-                    aria-disabled={restore.isPending}
-                    onClick={() => {
-                      if (!restore.isPending) {
-                        restore.mutate(org);
-                      }
-                    }}
-                  >
-                    {t("admin.orgs.restore")}
-                  </Button>
-                ) : (
-                  <ToolbarMenu
-                    label={t("admin.users.moreFor", { name: org.name })}
-                    icon="more"
-                    entries={rowEntries(org)}
-                  />
-                )
-              }
-            />
-          ))}
-        </List>
+        <ListArea>
+          <List columns label={t("admin.orgs.title")} {...keys.listProps}>
+            {orgs.map((org, index) => (
+              <Row
+                key={org.id}
+                entry
+                {...keys.rowProps(index)}
+                title={
+                  <Link to="/admin/server/organizations/$orgId" params={{ orgId: org.id }}>
+                    {org.name}
+                  </Link>
+                }
+                facts={[
+                  org.deletedAt === null
+                    ? org.yourRole === null
+                      ? t("admin.orgs.viaReach")
+                      : t("admin.orgs.yourRole", { role: roleLabel(t, org.yourRole, undefined) })
+                    : t("admin.orgs.inTrash", {
+                        deleted: formatDateTime(org.deletedAt, dateLocale, timeZone),
+                        purged: formatDateTime(org.purgeAt ?? org.deletedAt, dateLocale, timeZone),
+                      }),
+                  t("admin.orgs.membersQuota", {
+                    usage: quotaText(org.memberCount, org.memberLimit),
+                  }),
+                  org.lastActiveAt === null
+                    ? t("admin.orgs.neverActive")
+                    : t("admin.orgs.lastActive", {
+                        date: formatDateTime(org.lastActiveAt, dateLocale, timeZone),
+                      }),
+                  t("admin.orgs.content", {
+                    dashboards: org.dashboards,
+                    datasources: org.datasources,
+                  }),
+                ]}
+                actions={
+                  org.deletedAt !== null ? (
+                    <Button
+                      aria-label={t("admin.orgs.restoreNamed", { name: org.name })}
+                      aria-disabled={restore.isPending}
+                      onClick={() => {
+                        if (!restore.isPending) {
+                          restore.mutate(org);
+                        }
+                      }}
+                    >
+                      {t("admin.orgs.restore")}
+                    </Button>
+                  ) : (
+                    <ToolbarMenu
+                      label={t("admin.users.moreFor", { name: org.name })}
+                      icon="more"
+                      entries={rowEntries(org)}
+                    />
+                  )
+                }
+              />
+            ))}
+          </List>
+        </ListArea>
       )}
       {list.hasMore ? <Button onClick={list.loadMore}>{t("admin.common.showMore")}</Button> : null}
       {quotas === null ? null : (

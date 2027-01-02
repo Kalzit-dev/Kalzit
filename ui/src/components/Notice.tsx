@@ -18,6 +18,12 @@ export interface NoticeProps extends Omit<HTMLAttributes<HTMLDivElement>, "class
   icon?: IconName | null;
   /** The icon plays its motion once (a check after a change the person made). */
   playIcon?: boolean;
+  /**
+   * One strip from edge to edge instead of a box, for what concerns the whole page (an
+   * announcement): square corners, nothing around it. Its text stands on the page's margins: the
+   * area around it sets `--space-notice-start` and `--space-notice-end` where they differ.
+   */
+  strip?: boolean;
   /** Buttons at the end (Undo, Dismiss); they wrap under the text when the notice is narrow. */
   actions?: ReactNode;
   className?: string | undefined;
@@ -41,6 +47,7 @@ export function Notice({
   tone = "info",
   icon,
   playIcon = false,
+  strip = false,
   actions,
   className,
   children,
@@ -50,6 +57,7 @@ export function Notice({
   const classes = [
     "notice",
     tone === "info" ? null : `notice--${tone}`,
+    strip ? "notice--strip" : null,
     actions === undefined ? null : "notice--actions",
     className ?? null,
   ]
@@ -58,7 +66,9 @@ export function Notice({
   return (
     <div className={classes} {...rest}>
       {shown === null ? null : <Icon name={shown} play={playIcon} />}
-      <div className="notice__body">{children}</div>
+      <div className="notice__body">
+        <div className="notice__text">{children}</div>
+      </div>
       {actions}
     </div>
   );

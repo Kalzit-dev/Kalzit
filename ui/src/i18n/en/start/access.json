@@ -10,5 +10,10 @@
   "access.setup.stepDone": ", done",
   "access.ssoTest.title": "Test sign-in finished",
   "access.ssoTest.text": "Test sign-in finished. You can close this window.",
-  "access.top.skip": "Skip to content"
+  "access.top.skip": "Skip to content",
+  "access.legal.label": "Legal",
+  "access.legal.imprint": "Imprint",
+  "access.legal.privacy": "Privacy",
+  "access.legal.support": "Support",
+  "access.banner.label": "Announcement"
 }

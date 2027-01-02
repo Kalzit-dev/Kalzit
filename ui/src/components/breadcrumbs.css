@@ -57,7 +57,7 @@
     overflow: hidden;
   }
 
-  .breadcrumbs--marked .breadcrumbs__item:not(:first-child, :last-child) {
+  .breadcrumbs--marked .breadcrumbs__item:not(:first-child, :last-child, .breadcrumbs__item--keep) {
     flex-shrink: 9999;
     min-width: var(--space-6);
   }

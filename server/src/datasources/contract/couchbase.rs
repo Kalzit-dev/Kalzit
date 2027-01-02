@@ -34,11 +34,16 @@ async fn statement(admin: &Url, statement: &str) -> (StatusCode, Value) {
 }
 
 /// Runs a statement until its results are the ones expected. A new collection is known to the query
-/// service a moment after it was made, and a scan sees a document once it is on the disk.
+/// service a moment after it was made, and a scan sees a document once it is on the disk. A statement
+/// the service leaves unanswered, as it can do with one of several changes of the bucket's scopes at
+/// the same time, is asked again; each one can be.
 async fn until(admin: &Url, sql: &str, expected: Value) {
     let ready = async {
         loop {
-            let (_, answer) = statement(admin, sql).await;
+            let Ok((_, answer)) = tokio::time::timeout(Duration::from_secs(10), statement(admin, sql)).await else {
+                println!("Couchbase did not answer: {sql}");
+                continue;
+            };
             if answer["status"] == "success" && answer["results"] == expected {
                 break;
             }

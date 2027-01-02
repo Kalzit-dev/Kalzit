@@ -42,11 +42,26 @@ pub struct OrgView {
     via: AccessVia,
     /// Whether the caller is a member here; a server admin working through their reach may not be.
     member: bool,
+    /// What of working together is on here, so the UI asks for nothing that is off.
+    together: Together,
+}
+
+/// The server's switch and the organization's own together, per part.
+#[derive(Serialize)]
+pub struct Together {
+    pictures: bool,
+    presence: bool,
+    comments: bool,
 }
 
 async fn current(State(state): State<AppState>, Extension(ctx): Extension<OrgCtx>) -> ApiResult<Json<OrgView>> {
     let (name,): (String,) =
         sqlx::query_as("SELECT name FROM orgs WHERE id = $1").bind(&ctx.org_id).fetch_one(&state.db).await?;
+    let together = Together {
+        pictures: crate::pictures::enabled(&state, &ctx.org_id).await?,
+        presence: crate::presence::enabled(&state, &ctx.org_id).await?,
+        comments: crate::comments::enabled(&state, &ctx.org_id).await?,
+    };
     Ok(Json(OrgView {
         id: ctx.org_id,
         name,
@@ -54,6 +69,7 @@ async fn current(State(state): State<AppState>, Extension(ctx): Extension<OrgCtx
         permissions: ctx.permissions.iter().map(|p| p.as_str()).collect(),
         via: ctx.via,
         member: ctx.member,
+        together,
     }))
 }
 

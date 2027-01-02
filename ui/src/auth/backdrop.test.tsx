@@ -16,7 +16,7 @@ function signInSettings(server: Server, values: Record<string, unknown>) {
 
 const picture = () => document.querySelector(".access__panel .access-bd");
 const answered = (server: Server) =>
-  waitFor(() => expect(server.calls.some((c) => c.path === "/api/branding")).toBe(true));
+  waitFor(() => expect(server.calls.some((c) => c.path.startsWith("/api/branding"))).toBe(true));
 
 describe("the picture next to the sign-in form", () => {
   it("shows the crystal with table, document and graph, hidden from screen readers", async () => {
