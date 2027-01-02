@@ -243,11 +243,19 @@ export function usePreferenceChange(
 ) {
   const queryClient = useQueryClient();
   const key = preferencesQuery(userId).queryKey;
+  // While a newer change waits, what it chose stays on screen: this answer does not hold it yet.
+  const isLast = () => queryClient.isMutating({ mutationKey: [PREFERENCES_KEY, userId] }) === 1;
   return useMutation({
     mutationKey: [PREFERENCES_KEY, userId],
-    mutationFn: (patch: PreferencesPatch) => updatePreferences(patch),
-    onMutate: async (patch) => {
+    // One after the other, in the order they were made: each answer holds all preferences, so the
+    // last one sent is the last one stored and the last one read.
+    scope: { id: `${PREFERENCES_KEY}:${userId}` },
+    mutationFn: async (patch: PreferencesPatch) => {
+      // Read when its turn comes: what the changes before it stored is what Undo goes back to.
       const previous = queryClient.getQueryData(key);
+      return { saved: await updatePreferences(patch), previous };
+    },
+    onMutate: async (patch) => {
       // Applied at once, before anything is awaited.
       if (patch.language !== undefined && patch.language !== null) {
         setLanguage(patch.language);
@@ -267,16 +275,19 @@ export function usePreferenceChange(
       }
       // A fetch on its way would answer with the value before this change.
       await queryClient.cancelQueries({ queryKey: key });
-      return { previous };
     },
-    onSuccess: (saved, patch, context) => {
+    onSuccess: ({ saved, previous }, patch) => {
       queryClient.setQueryData(key, saved);
-      applyPreferences(saved);
-      options.onSaved?.(patch, context?.previous);
+      if (isLast()) {
+        applyPreferences(saved);
+      }
+      options.onSaved?.(patch, previous);
     },
-    onError: (error, _patch, context) => {
-      if (context?.previous !== undefined) {
-        applyPreferences(context.previous);
+    onError: (error) => {
+      // Back to what the server holds: a change made before this one may be stored since.
+      const stored = queryClient.getQueryData(key);
+      if (stored !== undefined && isLast()) {
+        applyPreferences(stored);
       }
       options.onFailed?.(error);
     },

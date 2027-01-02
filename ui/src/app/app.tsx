@@ -82,13 +82,21 @@ export function createApp(options: AppOptions = {}): KalzitApp {
     queryCache: new QueryCache({ onError: onQueryError }),
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
+      // `networkMode`: a request is sent whatever the browser believes about the connection. Left
+      // at its default, one made "offline" waits without a word and is sent once the connection is
+      // back, even after Cancel; and a server on this machine or in the local network is not asked
+      // at all. Sent at once it is answered, or fails with the message every failure has.
       queries: {
+        networkMode: "always",
+        // Off by default with "always": what is on screen is still read again on a reconnect.
+        refetchOnReconnect: true,
         retry: options.retry === false ? false : shouldRetryQuery,
         retryDelay: retryDelayMs,
         refetchOnWindowFocus: false,
         staleTime: staleTimeOf,
       },
       mutations: {
+        networkMode: "always",
         retry: options.retry === false ? false : shouldRetryMutation,
         retryDelay: retryDelayMs,
       },

@@ -189,8 +189,11 @@ describe("organization group and cards", () => {
       ],
     };
     expect(currentOrgOf(me)?.id).toBe("o1");
+    // Each time in a new tab: an open one stays where it is (app/connection.test.tsx).
+    window.sessionStorage.clear();
     window.localStorage.setItem(`kalzit.org.${me.id}`, "o2");
     expect(currentOrgOf(me)?.id).toBe("o2");
+    window.sessionStorage.clear();
     window.localStorage.setItem(`kalzit.org.${me.id}`, "o-gone");
     expect(currentOrgOf(me)?.id).toBe("o1");
   });

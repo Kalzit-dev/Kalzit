@@ -214,7 +214,7 @@ export function ContactPointsPage() {
       <ContactPointList
         load={{
           pending: points.isPending,
-          error: points.isError ? points.error : null,
+          error: points.data === undefined ? points.error : null,
           retry: () => void points.refetch(),
         }}
         points={list}

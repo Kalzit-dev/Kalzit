@@ -174,7 +174,7 @@ function Runs({ stored }: { stored: Report }) {
   if (runs.isPending) {
     return <Skeleton lines={5} />;
   }
-  if (runs.isError) {
+  if (runs.isError && runs.data === undefined) {
     return (
       <EmptyState
         icon="alert"

@@ -1,6 +1,6 @@
 /**
  * Small preferences in localStorage. Access can throw (privacy modes, blocked storage, quota), and a
- * preference that cannot be saved must never break the page, so failures fall back silently.
+ * preference that cannot be saved must never break the page, so failures never throw.
  */
 
 export function readPreference(key: string): string | null {
@@ -11,11 +11,37 @@ export function readPreference(key: string): string | null {
   }
 }
 
-export function writePreference(key: string, value: string): void {
+/** False when it was not stored: the choice then applies for this page view only. */
+export function writePreference(key: string, value: string): boolean {
   try {
     window.localStorage.setItem(key, value);
+    return true;
   } catch {
-    // The choice still applies for this page view; it just is not remembered.
+    return false;
+  }
+}
+
+/** What this tab alone remembers (session storage): it survives a reload, not the tab. */
+export function readTabChoice(key: string): string | null {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** False when it was not stored; an earlier choice of this tab is gone then too. */
+export function writeTabChoice(key: string, value: string): boolean {
+  try {
+    window.sessionStorage.setItem(key, value);
+    return true;
+  } catch {
+    try {
+      window.sessionStorage.removeItem(key);
+    } catch {
+      // Refused altogether: there is none.
+    }
+    return false;
   }
 }
 

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCurrentOrg } from "../../org/useOrg";
+import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import type { NavItem } from "../../shell/navItem";
 import { datasourcesQuery } from "../datasources/api";
 
@@ -7,12 +7,18 @@ import { datasourcesQuery } from "../datasources/api";
  * Whether a source in the list may be queried by a grant (`access.query`). Shares the cache of
  * the Explore picker, so opening Explore after it loads nothing again.
  */
-function useQueryGrant(): boolean | undefined {
+export function useQueryGrant(): boolean | undefined {
   const org = useCurrentOrg();
+  const permissions = useOrgPermissions();
+  const byRole = permissions.has("datasources:query");
   const sources = useQuery({
     ...datasourcesQuery(org?.id ?? ""),
-    enabled: org !== undefined,
+    // With the right for every source there is nothing to ask.
+    enabled: org !== undefined && permissions.loaded && !byRole,
   });
+  if (byRole) {
+    return true;
+  }
   if (org === undefined || sources.isError) {
     return false;
   }

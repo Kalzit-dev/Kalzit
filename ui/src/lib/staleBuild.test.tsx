@@ -145,6 +145,14 @@ describe("a page being left for another address", () => {
     return event.defaultPrevented;
   }
 
+  it("does not reload without a connection, nor lets the router do it (SHELL-2)", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    expect(failingPreload()).toBe(false);
+    expect(reloadForNewBuild(new TypeError(CHROMIUM), { storage, reload })).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(MARK)).toBe("1");
+  });
+
   it("does not reload for code the browser stopped loading, nor lets the router do it", () => {
     target.dispatchEvent(new Event("beforeunload"));
     expect(failingPreload()).toBe(false);

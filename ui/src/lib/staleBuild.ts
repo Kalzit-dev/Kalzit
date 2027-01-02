@@ -62,6 +62,11 @@ export function isLeaving(): boolean {
   return leaving;
 }
 
+/** Whether the browser has no connection: code that did not load then is no sign of an update. */
+export function isOffline(): boolean {
+  return navigator.onLine === false;
+}
+
 /**
  * Follows whether the page is being left. Firefox and Safari stop the page's own loads when the
  * person goes to another address, and code that was still on its way then fails like a file of an
@@ -87,7 +92,7 @@ export function watchLeaving(target: Pick<Window, "addEventListener"> = window):
 }
 
 /**
- * Keeps the router's lazy pages from reloading for this failed import while the page is left:
+ * Keeps the router's lazy pages from reloading for this failed import now:
  * they do so once by themselves, unless their mark is there already.
  */
 function holdRouterReload(error: unknown): void {
@@ -121,7 +126,8 @@ function sessionStore(): Pick<Storage, "getItem" | "setItem" | "removeItem"> | u
 
 /**
  * Loads the page anew for a new version, unless that was just done in this tab. Answers whether
- * it reloads; without storage for the guard, or while the page is being left, it never does. The
+ * it reloads; without storage for the guard, without a connection (the browser's own error page
+ * would take the app's place), or while the page is being left, it never does. The
  * router's own lazy pages reload once by themselves for a failed import: their mark counts as a
  * reload just done.
  */
@@ -129,7 +135,7 @@ export function reloadForNewBuild(error?: unknown, deps: ReloadDeps = {}): boole
   const storage = "storage" in deps ? deps.storage : sessionStore();
   const reload = deps.reload ?? (() => window.location.reload());
   const now = (deps.now ?? Date.now)();
-  if (storage === undefined || leaving) {
+  if (storage === undefined || leaving || isOffline()) {
     return false;
   }
   try {
@@ -180,7 +186,7 @@ export function hasUnsavedChanges(history: GuardedHistory): boolean {
  * the person's pointer: its import fails as usual, the navigation that follows asks again and
  * reloads then, and a piece offers to try again. When the guard holds the reload back, the
  * import fails and the error page shows (pages/StatusPages.tsx). While the page is being left
- * nothing reloads (watchLeaving).
+ * or there is no connection, nothing reloads (watchLeaving, isOffline).
  */
 export function installStaleBuildReload(
   /** A navigation waits for the page, and nothing on the current page is unsaved. */
@@ -190,7 +196,7 @@ export function installStaleBuildReload(
 ): void {
   target.addEventListener("vite:preloadError", (event) => {
     const payload = (event as Event & { payload?: unknown }).payload;
-    if (leaving) {
+    if (leaving || isOffline()) {
       holdRouterReload(payload);
       return;
     }

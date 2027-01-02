@@ -1,5 +1,6 @@
 import { type ErrorComponentProps, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { fetchSetupStatus } from "../api/auth";
 import { isApiError } from "../api/client";
 import { AccessEnd, AccessLayout } from "../auth/AccessLayout";
 import { Button, buttonClass } from "../components/Button";
@@ -7,6 +8,7 @@ import { useI18n } from "../i18n/i18n";
 import {
   hasUnsavedChanges,
   isLeaving,
+  isOffline,
   isStaleBuildError,
   reloadForNewBuild,
 } from "../lib/staleBuild";
@@ -42,10 +44,57 @@ export function NotFoundPage() {
  * help, the page says so and offers to reload.
  */
 export function ErrorPage(props: ErrorComponentProps) {
-  return isStaleBuildError(props.error) ? (
-    <StaleBuildPage error={props.error} />
-  ) : (
-    <FailedPage {...props} />
+  // As it was when the page failed: the message stays until the person tries again.
+  const [offline] = useState(isOffline);
+  if (!isStaleBuildError(props.error)) {
+    return <FailedPage {...props} />;
+  }
+  return offline ? <UnreachablePage /> : <StaleBuildPage error={props.error} />;
+}
+
+/**
+ * The page's code was not loaded before the connection went. Trying again loads the app anew at
+ * this address, once the server answers: the browser's own error page never takes its place.
+ */
+function UnreachablePage() {
+  const { t } = useI18n();
+  useDocumentTitle("errorPage.title");
+  const [asking, setAsking] = useState(false);
+
+  async function retry() {
+    setAsking(true);
+    try {
+      await fetchSetupStatus();
+      window.location.reload();
+    } catch {
+      // Still not there: the message stands.
+    }
+    setAsking(false);
+  }
+
+  return (
+    <AccessLayout standard>
+      <div role="alert">
+        <AccessEnd
+          tone="danger"
+          icon="alert"
+          title={t("errorPage.title")}
+          text={t("errors.network")}
+          action={
+            <Button
+              variant="primary"
+              block
+              aria-disabled={asking}
+              onClick={() => {
+                if (!asking) void retry();
+              }}
+            >
+              {t("common.retry")}
+            </Button>
+          }
+        />
+      </div>
+    </AccessLayout>
   );
 }
 

@@ -8,7 +8,7 @@ import { featureUsable } from "../useAiStatus";
  * Shown only while AI is usable for the person; otherwise there is no entry, not even greyed.
  * Undefined while the AI status is on its way.
  */
-function useAiUsable(): boolean | undefined {
+export function useAiUsable(): boolean | undefined {
   const org = useCurrentOrg();
   const query = useQuery({ ...aiStatusQuery(org?.id ?? ""), enabled: org !== undefined });
   if (org === undefined || query.isError) {
