@@ -142,6 +142,12 @@
     }
   }
 
+  /* A data grid keeps its columns on a phone, and so the place of its numbers. */
+  .table[data-grid] :is(th, td).table__number {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
   /*
    * The name that opens a row: text color and weight, underlined on hover. A column of underlined
    * names read as a page of links rather than a list.
