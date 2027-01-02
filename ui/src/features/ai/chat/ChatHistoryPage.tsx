@@ -188,7 +188,7 @@ export function ChatHistoryPage() {
       ) : null}
       {items.length === 0 ? null : (
         <ListArea {...menu.trigger}>
-          <Table shared stack={false}>
+          <Table shared stack={false} className="ask-history">
             <TableHead>
               <TableRow>
                 <TableHeader share="fit">
