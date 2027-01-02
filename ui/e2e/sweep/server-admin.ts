@@ -32,7 +32,7 @@ async function answerGet<T>(page: Page, url: RegExp, json: T): Promise<void> {
 }
 
 /** A Tempo source's answers: a search is a table of traces, a trace id the trace. */
-async function tempoAnswers(page: Page): Promise<void> {
+export async function tempoAnswers(page: Page): Promise<void> {
   const answer = (query: Record<string, unknown>) =>
     typeof query.traceId === "string"
       ? { shape: "trace", trace: checkoutTrace() }

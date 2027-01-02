@@ -83,6 +83,7 @@ export function Table({
     <TableContext value={look}>
       <table
         ref={shared ? shareColumns : undefined}
+        data-columns={shared ? "" : undefined}
         className={join(
           "table",
           look.stack && "table--stack",

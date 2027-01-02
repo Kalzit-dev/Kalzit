@@ -5,6 +5,8 @@ import {
   type RefCallback,
   use,
   useCallback,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import { sizeObserver } from "../lib/quietResizeObserver";
@@ -54,8 +56,18 @@ export function useListRoom(): ListRoom {
 export function useMeasuredRoom(): { ref: RefCallback<HTMLElement>; room: ListRoom } {
   const [room, setRoom] = useState<ListRoom>(0);
   const shown = useShown();
+  const place = useRef<HTMLElement>(null);
+  // The columns of a table in it, in the render that gives them their room.
+  useLayoutEffect(() => {
+    if (room > 0) {
+      for (const table of place.current?.querySelectorAll("table") ?? []) {
+        counts.get(table)?.();
+      }
+    }
+  }, [room]);
   const ref = useCallback(
     (box: HTMLElement | null) => {
+      place.current = box;
       if (box === null || typeof ResizeObserver === "undefined") {
         return undefined;
       }
@@ -147,23 +159,37 @@ export function countShares(headers: ArrayLike<HTMLElement>, controls = 0.5): nu
   );
 }
 
+/** How the shares of each table are counted anew. */
+const counts = new WeakMap<HTMLTableElement, () => void>();
+
 /**
- * The ref of a table whose columns share its width: `<table ref={shareColumns}>` with
- * `data-share` on its headers (the kit's `Table` does it for `shared`). The count follows the
+ * The ref of a table whose columns share its width: `<table ref={shareColumns} data-columns="">`
+ * with `data-share` on its headers (the kit's `Table` does it for `shared`). The count follows the
  * header row, as a column may come and go with the room and with what the person may see.
+ *
+ * In a box without room for columns the count is not written: no rule reads it there, and a value
+ * on the table makes the browser work out the style of every row again while it is being shown.
  */
 export const shareColumns: RefCallback<HTMLTableElement> = (table) => {
   const head = table?.tHead;
   if (table === null || head === null || head === undefined) {
     return undefined;
   }
-  // A table with fixed columns of its own (`data-columns="own"`) takes only the count.
-  table.dataset.columns ??= "";
-  const controls = table.dataset.columns === "own" ? 0 : 0.5;
-  const count = () =>
+  const box = table.closest<HTMLElement>(".list-area, .table-scroll");
+  const count = () => {
+    if (box !== null && box.dataset.listRoom === undefined) {
+      return;
+    }
+    // A table with fixed columns of its own (`data-columns="own"`) takes only the count.
+    const controls = table.dataset.columns === "own" ? 0 : 0.5;
     table.style.setProperty("--columns", String(countShares(head.rows[0]?.cells ?? [], controls)));
+  };
+  counts.set(table, count);
   count();
   const observer = new MutationObserver(count);
   observer.observe(head, { childList: true, subtree: true });
-  return () => observer.disconnect();
+  return () => {
+    counts.delete(table);
+    observer.disconnect();
+  };
 };
