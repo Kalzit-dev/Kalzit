@@ -437,7 +437,8 @@ async function changesSince(
   const answers: HistoryEntry[][] = [];
   let cursor: string | null = null;
   do {
-    const page = await fetchHistory(orgId, cursor === null ? filter : { ...filter, cursor }, signal);
+    const part: HistoryFilter = cursor === null ? filter : { ...filter, cursor };
+    const page = await fetchHistory(orgId, part, signal);
     answers.push(page.items);
     const last = page.items.at(-1)?.at;
     cursor = last !== undefined && last >= oldest ? page.nextCursor : null;
