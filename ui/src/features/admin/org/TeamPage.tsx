@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { type FormEvent, useDeferredValue, useId, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { orgAppearanceQuery } from "../../../appearance/api";
 import { BackLink } from "../../../components/BackLink";
 import { Badge, BadgeItem, BadgeList } from "../../../components/Badge";
@@ -15,13 +15,15 @@ import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
+import { queued, useWaitingChanges } from "../../../lib/queuedChanges";
+import { SEARCH_DELAY_MS } from "../../../lib/searchDelay";
+import { useSettled } from "../../../lib/useSettled";
 import { useWaitAtMost } from "../../../lib/useWaitAtMost";
 import { PersonAvatar } from "../../../people/PersonAvatar";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import {
   adminKeys,
   fetchTeam,
-  listPickableMembers,
   listTeamCandidates,
   listTeamMembers,
   MAX_PAGE_SIZE,
@@ -30,6 +32,7 @@ import {
   removeTeamMember,
   setTeamRoles,
   TEAM_ROLES,
+  type Team,
   type TeamMember,
   type TeamRole,
 } from "../api";
@@ -37,7 +40,6 @@ import { isBuiltInRole, roleLabel } from "../catalog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
-import { PagedSelect } from "../components/PagedSelect";
 import { useRowKeys } from "../components/rows";
 import { LoadState, Section } from "../components/Section";
 import { errorText } from "../errors";
@@ -59,6 +61,19 @@ const teamRoute = getRouteApi("/_app/admin/org/teams/$teamId");
 export function TeamRoutePage() {
   const { teamId } = teamRoute.useParams();
   return <TeamPage key={teamId} teamId={teamId} listPath="/admin/org/teams" />;
+}
+
+/** A role given (`on`) or taken, or an undo: the roles before, if they are still `expected`. */
+type RolesChange =
+  | { role: string; on: boolean }
+  | { restore: readonly string[]; expected: readonly string[] };
+
+function rolesAfter(roles: readonly string[], change: RolesChange): string[] {
+  if ("restore" in change) {
+    return [...change.restore];
+  }
+  const rest = roles.filter((role) => role !== change.role);
+  return change.on ? [...rest, change.role] : rest;
 }
 
 function sameRoles(a: readonly string[], b: readonly string[]): boolean {
@@ -88,7 +103,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
   const seesMembers = access.has("users:read") || callerRole !== null;
   const members = usePagedList(
     [...adminKeys.team(orgId, teamId), "members"],
-    (cursor) => listTeamMembers(orgId, teamId, cursor),
+    (cursor) => listTeamMembers(orgId, teamId, { cursor }),
     canRead && orgId !== "" && team.data !== undefined && seesMembers,
   );
   const roles = useRoles(access.orgId, access.has("roles:read"));
@@ -106,18 +121,28 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
   const [adding, setAdding] = useState(false);
   const [changingRoles, setChangingRoles] = useState(false);
   const [removing, setRemoving] = useState<TeamMember | null>(null);
-  // "Mitglied suchen": a filter over the loaded members, by name or address (board frame 11).
+  // "Mitglied suchen", by name or address (board frame 11): a filter over the loaded members, and
+  // while more are on the server, its search over the whole team.
   const [search, setSearch] = useState("");
   const loaded = members.items ?? [];
   const needle = search.trim().toLowerCase();
-  const rows =
-    needle === ""
-      ? loaded
-      : loaded.filter(
-          (member) =>
-            member.name.toLowerCase().includes(needle) ||
-            member.email.toLowerCase().includes(needle),
-        );
+  const asked = useSettled(needle, SEARCH_DELAY_MS);
+  const searches = needle !== "" && members.hasMore;
+  const found = useQuery({
+    queryKey: [...adminKeys.team(orgId, teamId), "members", "search", asked],
+    queryFn: ({ signal }) =>
+      listTeamMembers(orgId, teamId, { q: asked, limit: MAX_PAGE_SIZE }, signal),
+    enabled: searches && asked !== "",
+    placeholderData: keepPreviousData,
+  });
+  const here = loaded.filter(
+    (member) =>
+      member.name.toLowerCase().includes(needle) || member.email.toLowerCase().includes(needle),
+  );
+  // Until the server answered for what is typed now, those who are loaded already.
+  const answered = asked === needle && !found.isPlaceholderData ? found.data?.items : undefined;
+  const rows = needle === "" ? loaded : searches ? (answered ?? here) : here;
+  const looking = searches && answered === undefined && found.error === null;
   const keys = useRowKeys(rows.length);
   const assigned = team.data?.roles ?? [];
 
@@ -141,8 +166,16 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
       queryClient.invalidateQueries({ queryKey: orgAppearanceQuery(orgId).queryKey }),
     ]);
 
+  // A team role chosen while another is being saved is saved after it, and shows at once.
+  const waitingTeamRoles = useWaitingChanges<{ member: TeamMember; role: TeamRole }>(
+    "team",
+    orgId,
+    teamId,
+    "memberRoles",
+  );
   // Team memberships carry no version: undo puts back the team role as it was when changed here.
   const changeTeamRole = useMutation({
+    ...queued("team", orgId, teamId, "memberRoles"),
     mutationFn: (input: { member: TeamMember; role: TeamRole; undo: boolean }) =>
       putTeamMember(orgId, teamId, input.member.userId, input.role),
     onSuccess: async (changed, { member, undo }) => {
@@ -172,27 +205,36 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
     },
   });
 
+  // Boxes ticked one after the other add up: each is a change of its own, made on what is stored
+  // when its turn comes, and shown at once.
+  const waitingRoles = useWaitingChanges<RolesChange>("team", orgId, teamId, "roles");
+  const assignedNext = waitingRoles.reduce<readonly string[]>(rolesAfter, assigned);
   const changeRoles = useMutation({
-    mutationFn: async (input: { next: string[]; previous: string[]; undo: boolean }) => {
-      if (input.undo) {
+    ...queued("team", orgId, teamId, "roles"),
+    mutationFn: async (input: RolesChange) => {
+      let stored = queryClient.getQueryData<Team>(adminKeys.team(orgId, teamId))?.roles ?? assigned;
+      if ("restore" in input) {
         // Roles carry no version: undo first checks that nobody changed them since.
-        const current = await fetchTeam(orgId, teamId);
-        if (!sameRoles(current.roles, input.previous)) {
+        stored = (await fetchTeam(orgId, teamId)).roles;
+        if (!sameRoles(stored, input.expected)) {
           throw new ChangedMeanwhile();
         }
       }
-      return setTeamRoles(orgId, teamId, input.next);
+      return {
+        changed: await setTeamRoles(orgId, teamId, rolesAfter(stored, input)),
+        previous: stored,
+      };
     },
-    onSuccess: async (changed, { previous, undo }) => {
+    onSuccess: async ({ changed, previous }, input) => {
       await refresh();
-      const message = t(undo ? "admin.teams.rolesRestored" : "admin.teams.rolesChanged");
+      const undone = "restore" in input;
+      const message = t(undone ? "admin.teams.rolesRestored" : "admin.teams.rolesChanged");
       notice.show(
-        undo
+        undone
           ? { message }
           : {
               message,
-              undo: () =>
-                changeRoles.mutate({ next: previous, previous: changed.roles, undo: true }),
+              undo: () => changeRoles.mutate({ restore: previous, expected: changed.roles }),
             },
       );
     },
@@ -209,7 +251,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
   const back = <BackLink link={{ to: listPath }}>{t("admin.teams.back")}</BackLink>;
 
   const offeredRoles = (roles.data ?? []).filter((role) => role.id !== "owner");
-  const full = assigned.length >= MAX_TEAM_ROLES;
+  const full = assignedNext.length >= MAX_TEAM_ROLES;
 
   // The header's line (board frame 11): members, Team-Admins, and the space when it is offered.
   const meta =
@@ -323,7 +365,13 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
               </CardBody>
             ) : rows.length === 0 ? (
               <CardBody>
-                <p className="admin-empty">{t("admin.teams.noMatch")}</p>
+                {looking ? (
+                  <LoadState error={null} onRetry={() => undefined} />
+                ) : searches && found.error !== null ? (
+                  <LoadState error={found.error} onRetry={() => void found.refetch()} />
+                ) : (
+                  <p className="admin-empty">{t("admin.teams.noMatch")}</p>
+                )}
               </CardBody>
             ) : (
               <List label={t("admin.teams.members")} flush {...keys.listProps}>
@@ -344,11 +392,13 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
                         <>
                           <Select
                             aria-label={t("admin.teams.teamRoleOf", { name: member.name })}
-                            value={member.role}
-                            aria-disabled={changeTeamRole.isPending}
+                            value={
+                              waitingTeamRoles.findLast((c) => c.member.userId === member.userId)
+                                ?.role ?? member.role
+                            }
                             onChange={(next) => {
                               const role = TEAM_ROLES.find((candidate) => candidate === next);
-                              if (role !== undefined && !changeTeamRole.isPending) {
+                              if (role !== undefined) {
                                 changeTeamRole.mutate({ member, role, undo: false });
                               }
                             }}
@@ -393,7 +443,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
                 </Hint>
               </CardBody>
             ) : null}
-            {members.hasMore ? (
+            {members.hasMore && needle === "" ? (
               <CardBody>
                 <Button onClick={members.loadMore}>{t("admin.common.showMore")}</Button>
               </CardBody>
@@ -483,7 +533,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
             <legend>{t("admin.teams.roles")}</legend>
             <div className="admin-checks">
               {offeredRoles.map((role) => {
-                const checked = assigned.includes(role.id);
+                const checked = assignedNext.includes(role.id);
                 // Giving and taking a team role both need holding its permissions. A role
                 // that stays changes nothing, so a stronger role an admin gave does not block
                 // the others (docs/api/access.md, Teams; board Access084, D13).
@@ -494,19 +544,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
                     key={role.id}
                     checked={checked}
                     disabled={blocked}
-                    aria-disabled={changeRoles.isPending}
-                    onChange={() => {
-                      if (changeRoles.isPending) {
-                        return;
-                      }
-                      changeRoles.mutate({
-                        next: checked
-                          ? assigned.filter((id) => id !== role.id)
-                          : [...assigned, role.id],
-                        previous: assigned,
-                        undo: false,
-                      });
-                    }}
+                    onChange={() => changeRoles.mutate({ role: role.id, on: !checked })}
                     label={roleLabel(t, role.id, roles.data)}
                   />
                 );
@@ -519,8 +557,6 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
         <AddTeamMemberDialog
           orgId={orgId}
           teamId={teamId}
-          present={loaded.map((member) => member.userId)}
-          pickByName={!access.has("users:read")}
           onClose={() => setAdding(false)}
           onAdded={async (name) => {
             setAdding(false);
@@ -594,44 +630,42 @@ class ChangedMeanwhile extends Error {}
 function AddTeamMemberDialog({
   orgId,
   teamId,
-  present,
-  pickByName,
   onClose,
   onAdded,
 }: {
   orgId: string;
   teamId: string;
-  present: readonly string[];
-  /** Without users:read: a search by name over who may join (Team-Admins, RG-24). */
-  pickByName: boolean;
   onClose: () => void;
   onAdded: (name: string) => void;
 }) {
   const { t } = useI18n();
-  const memberId = useId();
-  const candidates = usePagedList(
-    [...adminKeys.members(orgId), "pickable"],
-    (cursor) => listPickableMembers(orgId, cursor, MAX_PAGE_SIZE),
-    !pickByName,
-  );
+  // Who may join is asked from the server, which knows the whole team (RG-24).
   const [search, setSearch] = useState("");
-  const deferred = useDeferredValue(search.trim());
-  const named = useQuery({
-    queryKey: [...adminKeys.team(orgId, teamId), "candidates", deferred],
-    queryFn: ({ signal }) => listTeamCandidates(orgId, teamId, deferred, signal),
-    enabled: pickByName,
+  const asked = useSettled(search.trim(), SEARCH_DELAY_MS);
+  const candidates = useQuery({
+    queryKey: [...adminKeys.team(orgId, teamId), "candidates", asked],
+    queryFn: ({ signal }) => listTeamCandidates(orgId, teamId, asked, signal),
+    placeholderData: keepPreviousData,
   });
-  const options = pickByName
-    ? named.data?.map((candidate) => ({ id: candidate.userId, label: candidate.name }))
-    : candidates.items
-        ?.filter((member) => !present.includes(member.userId))
-        .map((member) => ({
-          id: member.userId,
-          label: t("admin.common.nameAndEmail", { name: member.name, email: member.email }),
-        }));
+  const options = candidates.data?.map((candidate) => ({
+    id: candidate.userId,
+    label:
+      candidate.email === undefined
+        ? candidate.name
+        : t("admin.common.nameAndEmail", { name: candidate.name, email: candidate.email }),
+  }));
   const [userId, setUserId] = useState("");
   const [role, setRole] = useState<TeamRole>("member");
-  const chosen = options?.find((option) => option.id === userId) ?? options?.[0];
+  const shown = options?.find((option) => option.id === userId) ?? options?.[0];
+  // The answer to an older search may still stand there: from it only who was picked, or fits what
+  // is typed now.
+  const typed = search.trim();
+  const answered = asked === typed && !candidates.isPlaceholderData;
+  const fits =
+    answered ||
+    shown?.id === userId ||
+    shown?.label.toLowerCase().includes(typed.toLowerCase()) === true;
+  const chosen = fits ? shown : undefined;
   const add = useMutation({
     mutationFn: (id: string) => putTeamMember(orgId, teamId, id, role),
     onSuccess: (added) => onAdded(added.name),
@@ -645,10 +679,7 @@ function AddTeamMemberDialog({
   }
 
   // Everyone is in the team already; with a search, only when nothing was typed.
-  const empty =
-    options !== undefined &&
-    options.length === 0 &&
-    (pickByName ? deferred === "" : !candidates.hasMore);
+  const empty = options?.length === 0 && asked === "" && !candidates.isPlaceholderData;
   return (
     <Dialog
       open
@@ -671,48 +702,30 @@ function AddTeamMemberDialog({
         <p>{t("admin.teams.everyoneIn")}</p>
       ) : (
         <>
-          {pickByName ? (
-            <>
-              <Field label={t("admin.teams.searchCandidate")}>
-                <Input
-                  type="search"
-                  value={search}
-                  autoComplete="off"
-                  data-autofocus
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </Field>
-              <Field label={t("admin.teams.member")}>
-                {options === undefined ? (
-                  <LoadState error={named.error} onRetry={() => void named.refetch()} />
-                ) : options.length === 0 ? (
-                  <p className="admin-empty">{t("admin.teams.noCandidate")}</p>
-                ) : (
-                  <Select value={chosen?.id ?? ""} onChange={setUserId}>
-                    {options.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-            </>
-          ) : (
-            <Field label={t("admin.teams.member")} id={memberId}>
-              <PagedSelect
-                id={memberId}
-                value={chosen?.id ?? ""}
-                onChange={setUserId}
-                options={options}
-                error={candidates.pickerError}
-                onRetry={() => void candidates.query.refetch()}
-                hasMore={candidates.hasMore}
-                onMore={candidates.loadMore}
-                loadingMore={candidates.loadingMore}
-              />
-            </Field>
-          )}
+          <Field label={t("admin.teams.searchCandidate")}>
+            <Input
+              type="search"
+              value={search}
+              autoComplete="off"
+              data-autofocus
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </Field>
+          <Field label={t("admin.teams.member")}>
+            {options === undefined ? (
+              <LoadState error={candidates.error} onRetry={() => void candidates.refetch()} />
+            ) : options.length === 0 ? (
+              <p className="admin-empty">{t("admin.teams.noCandidate")}</p>
+            ) : (
+              <Select value={shown?.id ?? ""} onChange={setUserId}>
+                {options.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           <Field label={t("admin.teams.teamRole")} hint={t("admin.teams.teamRoleHint")}>
             <Select
               value={role}

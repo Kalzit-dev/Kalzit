@@ -324,11 +324,17 @@ const isTeam = shape<Team>({
 export interface TeamCandidate {
   userId: string;
   name: string;
+  /** Only for those who read the members (`users:read`). */
+  email?: string | undefined;
 }
 
-const isTeamCandidate = shape<TeamCandidate>({ userId: isString, name: isString });
+const isTeamCandidate = shape<TeamCandidate>({
+  userId: isString,
+  name: isString,
+  email: (value) => value === undefined || isString(value),
+});
 
-/** Up to 20 members of the organization not in the team yet, by name (for Team-Admins). */
+/** Up to 20 members of the organization not in the team yet whose name or address fits. */
 export async function listTeamCandidates(
   orgId: string,
   teamId: string,
@@ -453,9 +459,15 @@ export async function deleteTeam(orgId: string, teamId: string, transferTo = "or
   await request("DELETE", orgPath(orgId, `/teams/${enc(teamId)}${query({ transferTo })}`));
 }
 
-export function listTeamMembers(orgId: string, teamId: string, cursor?: string) {
-  const path = orgPath(orgId, `/teams/${enc(teamId)}/members${query({ cursor })}`);
-  return getPage(path, isTeamMember, "team members");
+/** `q` keeps those whose name, or address where the caller reads it, contains it. */
+export function listTeamMembers(
+  orgId: string,
+  teamId: string,
+  page: { cursor?: string | undefined; q?: string; limit?: number },
+  signal?: AbortSignal,
+) {
+  const path = orgPath(orgId, `/teams/${enc(teamId)}/members${query(page)}`);
+  return getPage(path, isTeamMember, "team members", signal);
 }
 
 /** Adds the member to the team, or changes their team role. */

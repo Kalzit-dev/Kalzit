@@ -349,7 +349,7 @@ interface TeamMember {
 | `PATCH /orgs/{orgId}/teams/{teamId}` | `teams:write` or Team-Admin of the team | `200 Team` |
 | `DELETE /orgs/{orgId}/teams/{teamId}` | `teams:write` | `204` |
 | `GET /orgs/{orgId}/teams/{teamId}/members` | `teams:read`, and `users:read` or a member of the team | `200 Page<TeamMember>` |
-| `GET /orgs/{orgId}/teams/{teamId}/candidates` | `teams:members` or Team-Admin of the team | `200 { userId, name }[]` |
+| `GET /orgs/{orgId}/teams/{teamId}/candidates` | `teams:members` or Team-Admin of the team | `200 { userId, name, email? }[]` |
 | `PUT /orgs/{orgId}/teams/{teamId}/members/{userId}` | `teams:members` or maintainer of the team | `200 TeamMember` |
 | `DELETE /orgs/{orgId}/teams/{teamId}/members/{userId}` | `teams:members` or maintainer of the team | `204`; `409` `sso.team_managed` for a row an "IdP entscheidet" group keeps |
 | `PUT /orgs/{orgId}/teams/{teamId}/roles` | `teams:write` or Team-Admin of the team | `200 Team` |
@@ -363,8 +363,12 @@ its team spaces and its roles, up to what the Team-Admin holds (board Access084,
 a Team-Admin uses are declared for every member (`OrgMember`); the handlers require the
 permission or being a Team-Admin of this team (`403` otherwise, `404` for an unknown team).
 
+**`GET .../members`** `?q=` keeps the members whose name contains it, and for callers with
+`users:read` those whose address does; the search goes over the whole team, page by page.
+
 **`GET .../candidates`** `?q=` lists up to 20 enabled members of the organization who are not in
-the team yet, by name only (no address): the picker of Team-Admins without `users:read`.
+the team yet: the picker of everyone who may add members. Without `users:read` by name only;
+with it each has its `email`, and `q` searches the addresses too.
 
 **`POST`** and **`PATCH`** `{ "name": string }` (trimmed, 1 to 100 characters, no control
 characters). Errors: `validation` `name`, `409 conflict` `name` (name taken in the organization,

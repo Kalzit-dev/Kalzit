@@ -707,7 +707,10 @@ async fn team_admins_rename_their_team_set_roles_they_hold_and_find_candidates()
     let r = t.get(&format!("{candidates}?q=EDD"), &vera).await;
     assert_eq!(r.body, json!([{ "userId": ed.user_id, "name": "Edda" }]));
     assert_eq!(t.get(&format!("{candidates}?q=%25"), &vera).await.body, json!([]), "a percent sign is literal");
-    assert_eq!(t.get(&candidates, &owner).await.status, StatusCode::OK);
+    // An address is no answer and no search for them; those who read the members get both.
+    assert_eq!(t.get(&format!("{candidates}?q=edda%40"), &vera).await.body, json!([]));
+    let r = t.get(&format!("{candidates}?q=EDDA%40"), &owner).await;
+    assert_eq!(r.body, json!([{ "userId": ed.user_id, "name": "Edda", "email": "edda@example.de" }]));
     for who in [&max, &ed] {
         assert_eq!(t.get(&candidates, who).await.status, StatusCode::FORBIDDEN);
     }
@@ -734,6 +737,20 @@ async fn team_admins_rename_their_team_set_roles_they_hold_and_find_candidates()
         r.body["items"].as_array().unwrap().iter().map(|m| m["email"].as_str().unwrap()).collect();
     emails.sort_unstable();
     assert_eq!(emails, ["edda@example.de", "max@example.de", "vera@example.de"], "{}", r.body);
+
+    // The search of the member list goes over the whole team, not over one page of it.
+    let names = |body: &Value| -> Vec<String> {
+        body["items"].as_array().unwrap().iter().map(|m| m["name"].as_str().unwrap().to_string()).collect()
+    };
+    let r = t.get(&format!("{team}/members?limit=1"), &owner).await;
+    let first = names(&r.body);
+    for name in ["Max", "Vera", "Edda"] {
+        let r = t.get(&format!("{team}/members?limit=1&q={}", name.to_uppercase()), &owner).await;
+        assert_eq!(names(&r.body), [name], "the first page holds {first:?}: {}", r.body);
+    }
+    assert_eq!(names(&t.get(&format!("{team}/members?q=max%40"), &owner).await.body), ["Max"]);
+    assert_eq!(names(&t.get(&format!("{team}/members?q=max%40"), &vera).await.body), [""; 0], "addresses stay hidden");
+    assert_eq!(names(&t.get(&format!("{team}/members?q=%25"), &owner).await.body), [""; 0]);
 
     let actions = t.audit_actions().await;
     for action in ["team.renamed", "team.roles_changed", "team.member_added"] {

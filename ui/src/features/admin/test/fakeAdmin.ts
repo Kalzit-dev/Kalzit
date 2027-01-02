@@ -1347,9 +1347,18 @@ function teams(
       200,
       state.members
         .filter((member) => !team.members.some((inTeam) => inTeam.userId === member.userId))
-        .filter((member) => member.name.toLowerCase().includes(needle))
+        .filter(
+          (member) =>
+            member.name.toLowerCase().includes(needle) ||
+            (state.callerPermissions.has("users:read") &&
+              member.email.toLowerCase().includes(needle)),
+        )
         .slice(0, 20)
-        .map((member) => ({ userId: member.userId, name: member.name })),
+        .map((member) => ({
+          userId: member.userId,
+          name: member.name,
+          ...(state.callerPermissions.has("users:read") ? { email: member.email } : {}),
+        })),
     );
   }
   if (sub === "groups") {
@@ -1435,7 +1444,18 @@ function teams(
       if (!team.members.some((member) => member.userId === caller)) {
         needs(state, "users:read");
       }
-      return page(team.members, params(search, PAGING), state.pageSize);
+      const asked = params(search, [...PAGING, "q"]);
+      const needle = (asked.get("q") ?? "").toLowerCase();
+      const seesEmail = state.callerPermissions.has("users:read");
+      return page(
+        team.members.filter(
+          (member) =>
+            member.name.toLowerCase().includes(needle) ||
+            (seesEmail && member.email.toLowerCase().includes(needle)),
+        ),
+        asked,
+        state.pageSize,
+      );
     }
     if (!state.callerPermissions.has("teams:members") && !teamAdmin) {
       refuse("forbidden");
