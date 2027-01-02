@@ -82,24 +82,38 @@ describe("Page", () => {
       </Page>,
     );
     const page = container.querySelector(".page--reading");
-    expect(page?.lastElementChild?.className).toBe("page__footer");
-    expect(page?.lastElementChild?.contains(screen.getByRole("textbox"))).toBe(true);
+    const text = page?.querySelector(".page-frame__text");
+    expect(text?.contains(screen.getByText("Text"))).toBe(true);
+    expect(text?.lastElementChild?.className).toBe("page__footer");
+    expect(text?.lastElementChild?.contains(screen.getByRole("textbox"))).toBe(true);
     expect(screen.getByRole("button", { name: "History" }).closest(".page__top")).not.toBeNull();
     expect(container.querySelector(".page-frame__aside")).toBeNull();
   });
 
-  it("takes an aside and lets it go without starting the text anew", () => {
+  it("takes columns on both sides and lets them go without starting the text anew", () => {
     const onBuild = vi.fn();
-    const page = (aside: boolean) => (
-      <Page title="Ask" width="reading" aside={aside ? <p>History</p> : undefined}>
+    const page = (sides: boolean) => (
+      <Page
+        title="Ask"
+        width="reading"
+        start={sides ? <p>History</p> : undefined}
+        aside={sides ? <p>Sources</p> : undefined}
+      >
         <Draft onBuild={onBuild} />
       </Page>
     );
-    const { rerender } = render(page(false));
+    const { container, rerender } = render(page(false));
     rerender(page(true));
-    expect(screen.getByText("History").closest(".page-frame__aside")).not.toBeNull();
+    const places = [...(container.querySelector(".page-frame")?.children ?? [])];
+    expect(places.map((place) => place.className)).toEqual([
+      "page-frame__start",
+      "page-frame__text",
+      "page-frame__aside",
+    ]);
+    expect(places[0]?.textContent).toBe("History");
     rerender(page(false));
     expect(screen.queryByText("History")).toBeNull();
+    expect(screen.queryByText("Sources")).toBeNull();
     expect(onBuild).toHaveBeenCalledTimes(1);
   });
 

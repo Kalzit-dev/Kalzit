@@ -900,39 +900,50 @@
   }
 
   /*
-   * A page to read (Page width="reading"): one column of running text in the middle of the main
-   * area, at least a window high, so its footer stands at the lower edge from the start. A place
-   * with another height than the window sets --page-height.
+   * A page to read (Page width="reading"): running text from the left edge over the whole width, at
+   * least a window high, so its footer stands at the lower edge from the start. A place with another
+   * height than the window sets --page-height.
    */
-  .page-frame {
-    --page-room: var(--page-height, calc(100dvh - var(--top-bar-height, 0px)));
-
-    display: flex;
-    min-width: 0;
-    min-height: var(--page-room);
-  }
-
   .page--reading {
+    --page-room: var(--page-height, calc(100dvh - var(--top-bar-height, 0px)));
+    --page-text: var(--size-reading);
+
     display: flex;
-    flex: 1 1 0;
     flex-direction: column;
-    min-width: 0;
-    max-width: var(--size-reading);
-    margin-inline: auto;
+    max-width: none;
+    min-height: var(--page-room);
   }
 
   @media (width >= 120rem) {
     .page--reading {
-      max-width: var(--size-reading-wide);
+      --page-text: var(--size-reading-wide);
     }
   }
 
-  .page--reading > * {
+  .page-frame {
+    display: flex;
+    flex: 1;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+
+  .page-frame__text {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+
+  .page-frame__text > * {
     flex: none;
     min-width: 0;
   }
 
-  /* The page's ground behind it: the text goes away under it. */
+  /*
+   * As wide as the text, on the page's ground: the text goes away under it. Blocks wider than the
+   * text go under that ground too, so it reaches over the whole column.
+   */
   .page__footer {
     position: sticky;
     inset-block-end: var(--keyboard-inset, 0px);
@@ -942,6 +953,11 @@
     background: var(--bg);
   }
 
+  .page__footer > * {
+    max-width: var(--page-text);
+  }
+
+  .page-frame__start,
   .page-frame__aside {
     position: sticky;
     inset-block-start: var(--top-bar-height, 0px);
@@ -949,11 +965,15 @@
     align-self: flex-start;
     width: var(--size-drawer);
     height: var(--page-room);
-    margin-inline-start: var(--space-5);
     padding-block-end: var(--space-3);
   }
 
+  .page-frame__start {
+    width: var(--size-page-start);
+  }
+
   /* A drawer in it that is closed or floats over the page takes no room beside the text. */
+  .page-frame__start:empty,
   .page-frame__aside:empty {
     display: none;
   }
