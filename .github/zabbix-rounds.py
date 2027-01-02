@@ -9,9 +9,29 @@ def named(l):
     for ip, c in ips.items():
         if ip: l = l.replace(f'] {ip} ', f'] {c} ')
     return l
+def psql(q, db='postgres'): return sh('docker', 'exec', 'zabbix-db', 'psql', '-U', 'zabbix', '-d', db, '-Atc', q).strip()
+def until_ready():
+    for _ in range(120):
+        out = sh('curl', '-s', 'http://127.0.0.1:8088/api_jsonrpc.php', '-H', 'Content-Type: application/json-rpc', '-d',
+                 '{"jsonrpc":"2.0","method":"user.login","params":{"username":"Admin","password":"zabbix"},"id":1}')
+        if '"result"' in out: return
+        time.sleep(0.5)
+    sys.exit('Zabbix did not come back: ' + out)
+# The database as it is when the job finds Zabbix ready, kept as a template for every round.
+sh('docker', 'stop', 'zabbix-server')
+print('kept:', psql("select pg_terminate_backend(pid) from pg_stat_activity where datname='zabbix'"), psql('create database fresh template zabbix'))
+print('counters in the fresh database:', psql('select table_name, nextid from ids order by 1', 'fresh').replace('\n', ' '))
+def fresh():
+    sh('docker', 'stop', 'zabbix-server')
+    gone = psql('drop database zabbix with (force)'); made = psql('create database zabbix template fresh')
+    if (gone, made) != ('DROP DATABASE', 'CREATE DATABASE'): sys.exit(f'no fresh database: {gone} {made}')
+    sh('docker', 'start', 'zabbix-server'); until_ready()
+# Shows that the log below would hold a deadlock: two sessions that lock each other on purpose.
+two = [subprocess.Popen(['docker', 'exec', 'zabbix-db', 'psql', '-U', 'zabbix', '-c', f"do $$ begin perform pg_advisory_lock({a}); perform pg_sleep(1); perform pg_advisory_lock({b}); end $$"]) for a, b in ((1, 2), (2, 1))]
+for p in two: p.wait()
 failed = 0; again = 0; begin = time.time(); took = []
 for i in range(1, n + 1):
-    t = time.time(); since = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(t))
+    fresh(); t = time.time(); since = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(t))
     p = subprocess.run(['cargo', 'test', '--locked', '--lib', '--', '--ignored', '--show-output', 'datasources::contract::real::zabbix::'],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
     took.append(time.time() - t)
@@ -28,6 +48,13 @@ for i in range(1, n + 1):
     elif i % 10 == 0: print(f'round {i} passed, {took[-1]:.1f} s', flush=True)
 log = [named(l) for l in sh('docker', 'logs', 'zabbix-db').splitlines()]
 pid = lambda l: (re.match(r'\S+ \S+ \S+ \[(\d+)\]', l) or [None, None])[1]
+wrong = [i for i, l in enumerate(log) if '] zabbix-web ERROR: ' in l or '] zabbix-server ERROR: ' in l]
+for k, i in enumerate(wrong[:30]):
+    print(f'=== error {k + 1}')
+    print('\n'.join(l[:400] for l in log[i:i + 6]))
+    if k < 5:
+        print('--- the session before'); print('\n'.join(l[:220] for l in [l for l in log[max(0, i - 5000):i] if pid(l) == pid(log[i])][-14:]))
+        print('--- every session on ids before'); print('\n'.join(l[:220] for l in [l for l in log[max(0, i - 5000):i] if re.search(r'\bids\b', l)][-12:]))
 dead = [i for i, l in enumerate(log) if 'deadlock detected' in l]
 waits = [l for l in log if 'still waiting for' in l]
 errors = {}

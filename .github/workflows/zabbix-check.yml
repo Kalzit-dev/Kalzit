@@ -1,7 +1,7 @@
 name: Zabbix check (throwaway)
 on:
   push:
-    branches: [check/zabbix-1]
+    branches: [check/zabbix-2]
 permissions:
   contents: read
 env:
@@ -101,4 +101,4 @@ jobs:
           echo "ArangoDB (${arango:-pending}), Gremlin Server (${gremlin:-pending}, with login ${login:-pending}) or Zabbix (${zabbix:-pending}) did not become ready" >&2
           exit 1
       - name: The Zabbix cases many times
-        run: python3 .github/zabbix-rounds.py 100
+        run: python3 .github/zabbix-rounds.py 60
