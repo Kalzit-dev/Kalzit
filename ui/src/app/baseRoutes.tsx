@@ -24,6 +24,7 @@ import { AppShell } from "../shell/AppShell";
 import { primeShell } from "../shell/primeShell";
 import { preloadServerAdminBand } from "../shell/serverAdminBandSource";
 import { freshRights, pagePrimed } from "./primePage";
+import { loadAnew, openFor, openForAnother, signedOutInAnotherTab } from "./tabSession";
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -391,7 +392,7 @@ export const appRoute = createRoute({
       throw redirect({ to: "/setup", replace: true });
     }
     const known = preload ? undefined : samePageUser(context.queryClient, location);
-    if (known !== undefined) {
+    if (known !== undefined && !openForAnother(context.queryClient, known)) {
       checkedFor.set(context.queryClient, { pathname: location.pathname, href: location.href });
       // The choice itself first (its list closes), then the page draws what follows from it.
       await painted();
@@ -406,6 +407,9 @@ export const appRoute = createRoute({
     const expired = context.queryClient.getQueryData(meQuery.queryKey) ? true : undefined;
     const me = await signedInUser(context.queryClient, preload);
     if (me === null) {
+      if (signedOutInAnotherTab(context.queryClient)) {
+        throw redirect({ to: "/login", search: { signedOut: true }, replace: true });
+      }
       const back = safeRedirect(location.href);
       throw redirect({
         to: "/login",
@@ -417,6 +421,11 @@ export const appRoute = createRoute({
       });
     }
     if (!preload) {
+      // A tab loads anew when another account has signed in, or the organization changed.
+      if (openForAnother(context.queryClient, me)) {
+        return loadAnew(context.queryClient, me);
+      }
+      openFor(context.queryClient, me);
       // Also for a sign-in that loaded the app anew (through a provider): a draft someone else
       // left in this tab when their session ended goes.
       keepDraftsOf(me.id);

@@ -1095,21 +1095,20 @@ function DashboardView({
   }, [editing, isNewPanel, draft]);
 
   // Unsaved work survives a reload of this tab: the draft, and what the open editor holds.
-  function keepDraft() {
+  // Answers whether there was work and it is kept.
+  function keepDraft(): boolean {
     const current = draftRef.current;
     const state = snapshot.current;
     const key = editingRef.current;
     const editor = state === null || key === undefined ? undefined : { key, panel: state.panel() };
-    writeDraft(
-      owner,
-      dashboard.id,
+    const work: KeptDraft | null =
       current === null
         ? // The view editor keeps only its panel, on the saved dashboard.
           viewEditingRef.current && editor !== undefined
           ? { version: dashboard.version, model: dashboard.model, editor, fromView: true }
           : null
-        : { ...draftOn(dashboard.version, dashboard.model, current), editor },
-    );
+        : { ...draftOn(dashboard.version, dashboard.model, current), editor };
+    return writeDraft(owner, dashboard.id, work) && work !== null;
   }
   useEffect(() => {
     // Nothing is written before a kept draft had its chance to come back; the view editor
@@ -2009,11 +2008,8 @@ function DashboardView({
       }
       // The session ended: what this tab keeps is there again after signing in. Changes on the
       // settings page are not kept, so they still ask.
-      if (signsInAgain(next) && unsaved() && !settingsDirty.current) {
-        keepDraft();
-        if (readDraft(owner, dashboard.id) !== null) {
-          return false;
-        }
+      if (signsInAgain(next) && unsaved() && !settingsDirty.current && keepDraft()) {
+        return false;
       }
       // The view editor asks wherever the way goes (D13): Back, Esc, the trail, a link.
       if (viewEditingRef.current) {

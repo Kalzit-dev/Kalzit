@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import {
+  fetchMe,
   forgetAccountData,
   forgetSessionData,
   keepDraftsOf,
@@ -345,9 +346,13 @@ function OtherAccount({ info }: { info: InvitationInfo }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const signOut = useMutation({
-    mutationFn: () => logout(),
-    onSuccess: async () => {
-      forgetAccountData(queryClient);
+    mutationFn: async () => {
+      const me = await fetchMe().catch(() => null);
+      await logout();
+      return me?.id;
+    },
+    onSuccess: async (userId) => {
+      forgetAccountData(queryClient, userId);
       queryClient.setQueryData(meQuery.queryKey, null);
       await queryClient.invalidateQueries({ queryKey: ["invitation"] });
     },

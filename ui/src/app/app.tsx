@@ -7,6 +7,7 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { type RouterHistory, RouterProvider } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { forgetSessionData, meQuery } from "../api/auth";
 import {
   isApiError,
@@ -19,6 +20,7 @@ import { retryDelayMs, shouldRetryMutation, shouldRetryQuery } from "../api/retr
 import { safeRedirect } from "../auth/redirect";
 import { staleTimeOf } from "./primePage";
 import { type AppRouter, createAppRouter } from "./router";
+import { followSignOut, watchSignOut } from "./tabSession";
 
 export interface AppOptions {
   history?: RouterHistory;
@@ -41,6 +43,10 @@ export function createApp(options: AppOptions = {}): KalzitApp {
 
   function onError(error: unknown) {
     if (!isApiError(error, "unauthenticated") || router === undefined) {
+      return;
+    }
+    // Signed out in another tab: no session that ended by itself.
+    if (followSignOut(queryClient)) {
       return;
     }
     queryClient.setQueryData(meQuery.queryKey, null);
@@ -115,6 +121,7 @@ export function createApp(options: AppOptions = {}): KalzitApp {
 }
 
 export function App({ app }: { app: KalzitApp }) {
+  useEffect(() => watchSignOut(app.queryClient), [app]);
   return (
     <QueryClientProvider client={app.queryClient}>
       <RouterProvider router={app.router} />

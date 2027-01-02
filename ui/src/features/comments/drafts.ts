@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { isRecord } from "../../api/client";
 import { readKept, writeKept } from "../../lib/draftStorage";
 import type { TimeSpan } from "./api";
-import { kept, keptKey } from "./keptDrafts";
+import { kept, keptKey, unkept } from "./keptDrafts";
 import { type MentionDraft, withoutSent } from "./mentionText";
 
 /** One text being written: what was typed, the time that goes with it, and how sending stands. */
@@ -145,6 +145,11 @@ const isDraft = (value: unknown): value is MentionDraft =>
 const isSpan = (value: unknown): value is TimeSpan =>
   isRecord(value) && typeof value.from === "number" && typeof value.to === "number";
 
+// A text the storage did not take is only on this page: leaving it asks first.
+window.addEventListener("beforeunload", (event) => {
+  if (unkept.size > 0) event.preventDefault();
+});
+
 /**
  * A person's drafts on a dashboard, for as long as this tab is open: neither leaving it, nor a
  * reload, nor signing in again after the session ended loses a text (lib/draftStorage.ts).
@@ -154,9 +159,14 @@ export function keptDrafts(userId: string, orgId: string, dashboardId: string): 
   const owner = { userId, orgId };
   const known =
     kept.get(key) ??
-    new CommentDrafts(restored(readKept(owner, "comments", dashboardId)?.texts), (texts) =>
-      writeKept(owner, "comments", dashboardId, Object.keys(texts).length === 0 ? null : { texts }),
-    );
+    new CommentDrafts(restored(readKept(owner, "comments", dashboardId)?.texts), (texts) => {
+      const empty = Object.keys(texts).length === 0;
+      if (writeKept(owner, "comments", dashboardId, empty ? null : { texts }) || empty) {
+        unkept.delete(key);
+      } else {
+        unkept.add(key);
+      }
+    });
   kept.set(key, known);
   return known;
 }

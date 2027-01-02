@@ -80,7 +80,7 @@ export function UserMenu({
         await navigate({ to: "/login", search: { signedOut: true }, ignoreBlocker: true });
         // Nothing chosen in this session passes to whoever signs in next in this browser.
         clearChoice();
-        forgetAccountData(queryClient);
+        forgetAccountData(queryClient, me.id);
         queryClient.setQueryData(meQuery.queryKey, null);
       }),
     onError: (error) => {

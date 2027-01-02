@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
+import { useEffect } from "react";
 import type { Me, OrgMembership } from "../api/auth";
 import { isApiError } from "../api/client";
 import type { Permission } from "../api/generated/shapes";
@@ -99,6 +100,27 @@ export function switchOrg(me: Me, orgId: string, name?: string, to = "/"): void 
     return;
   }
   window.location.assign(withBase(to));
+}
+
+/**
+ * A link opened in a new tab starts in the organization of the tab it came from: the tab in use
+ * names its own as the one new tabs start with.
+ */
+export function useOrgForNewTabs(me: Me): void {
+  useEffect(() => {
+    const tell = () => {
+      const org = currentOrgOf(me);
+      if (document.visibilityState !== "visible" || org === undefined) return;
+      if (org.viaServerAdmin === true) writePreference(orgNameKey(me.id), org.name);
+      writePreference(orgKey(me.id), org.id);
+    };
+    window.addEventListener("focus", tell);
+    document.addEventListener("visibilitychange", tell);
+    return () => {
+      window.removeEventListener("focus", tell);
+      document.removeEventListener("visibilitychange", tell);
+    };
+  }, [me]);
 }
 
 export function useCurrentOrg(): OrgMembership | undefined {

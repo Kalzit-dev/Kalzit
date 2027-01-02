@@ -191,6 +191,58 @@ test("SHELL-6 nobody else gets the changes of a session that ended", async ({ pa
   expect(left).toEqual([]);
 });
 
+const keptKeys = (page: Page) =>
+  page.evaluate(() =>
+    Object.keys(sessionStorage).filter((key) => key.startsWith("kalzit.draft.")),
+  );
+
+/** Two tabs of one browser, signed in as one person; the second has an unsaved change. */
+async function editingInSecondTab(page: Page) {
+  const id = await emptyDashboard();
+  const me = await person("editor");
+  await signInByRequest(page, me.email, me.password);
+  await page.goto("/dashboards");
+  await expect(heading(page, "Dashboards")).toBeVisible();
+  const second = await page.context().newPage();
+  await second.goto(`/dashboards/${id}`);
+  const title = unique("Second tab");
+  await retitle(second, title);
+  await expect.poll(() => keptKeys(second)).toHaveLength(1);
+  return { second, title };
+}
+
+async function signOutHere(page: Page): Promise<void> {
+  await page.getByRole("button", { name: t("userMenu.label") }).click();
+  await page.getByRole("menuitem", { name: t("userMenu.signOut"), exact: true }).click();
+  await expect(page.getByText(t("access.login.signedOut"))).toBeVisible();
+}
+
+test("signing out in one tab ends the work in the others", async ({ page }) => {
+  const { second, title } = await editingInSecondTab(page);
+  await signOutHere(page);
+  await expect(second.getByText(t("access.login.signedOut"))).toBeVisible();
+  await expect(second.getByRole("dialog")).toHaveCount(0);
+  await expect(second.getByText(title)).toHaveCount(0);
+  expect(await keptKeys(second)).toEqual([]);
+});
+
+test("a tab loads anew when another account has signed in", async ({ page }) => {
+  const { second, title } = await editingInSecondTab(page);
+  const other = await person("editor");
+  // The other tab's session is another person's from now on; this tab has not heard of it.
+  await signInByRequest(page, other.email, other.password);
+  await second.evaluate(() => {
+    (window as unknown as { before?: boolean }).before = true;
+  });
+  await second.locator('nav a[href$="/data-sources"]:visible').first().click();
+  const leave = second.getByRole("dialog", { name: t("dashboards.leave.title") });
+  await leave.getByRole("button", { name: t("dashboards.leave.confirm"), exact: true }).click();
+  await expect(heading(second, t("datasources.title"))).toBeVisible();
+  expect(await second.evaluate(() => "before" in window)).toBe(false);
+  await expect(second.getByText(title)).toHaveCount(0);
+  expect(await keptKeys(second)).toEqual([]);
+});
+
 async function twoOrgs(): Promise<{ me: Member; first: string; second: string }> {
   const me = await person("editor");
   const owner = await Api.owner();
@@ -236,10 +288,11 @@ test("SHELL-24 another tab that switches the organization leaves this one where 
   await expect(card(page)).toContainText(first);
   await page.reload();
   await expect(card(page)).toContainText(first);
-  // A tab opened now starts in the one chosen last.
+  // A tab opened from the one in use starts where that one is.
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   const third = await context.newPage();
   await third.goto("/");
-  await expect(card(third)).toContainText(second);
+  await expect(card(third)).toContainText(first);
 });
 
 test("SHELL-10 a browser that stores nothing says why the organization stays", async ({ page }) => {

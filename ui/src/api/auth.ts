@@ -2,7 +2,7 @@ import { type QueryClient, type QueryKey, queryOptions } from "@tanstack/react-q
 import { forgetKeptDrafts } from "../features/comments/keptDrafts";
 import type { Language } from "../i18n/i18n";
 import { withBase } from "../lib/basePath";
-import { forgetAllDrafts, forgetDraftsOfOthers } from "../lib/draftStorage";
+import { beginDrafts, signOutDrafts } from "../lib/draftStorage";
 import { resetLiveClients } from "../live/registry";
 import { forgetPrimed } from "../shell/primedOrgs";
 import { endSession, expectShape, isApiError, isRecord, request } from "./client";
@@ -352,15 +352,17 @@ export function forgetSessionData(
   resetLiveClients();
 }
 
-/** `userId` is signed in: unsaved drafts other accounts left in this tab go. */
+/** `userId` is signed in: unsaved drafts other accounts left in this tab go, and ended ones. */
 export function keepDraftsOf(userId: string): void {
-  forgetDraftsOfOthers(userId);
-  forgetKeptDrafts(userId);
+  forgetKeptDrafts(beginDrafts(userId) ? undefined : userId);
 }
 
-/** Signing out on purpose: the account's data goes, and with it every unsaved draft in this tab. */
-export function forgetAccountData(queryClient: QueryClient): void {
+/**
+ * `userId` signed out on purpose: the account's data goes, and with it every unsaved draft in this
+ * tab and the account's drafts in all others, which hear of it (app/tabSession.ts).
+ */
+export function forgetAccountData(queryClient: QueryClient, userId: string | undefined): void {
   forgetSessionData(queryClient);
-  forgetAllDrafts();
+  signOutDrafts(userId);
   forgetKeptDrafts();
 }

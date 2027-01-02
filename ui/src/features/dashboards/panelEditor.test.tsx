@@ -577,7 +577,7 @@ describe("drafts kept in the tab", () => {
     const model = { ...emptyModel("Main"), panels: [panel("p1", "Orders from u1")] };
     window.sessionStorage.setItem(
       "kalzit.draft.u1.o1.d-main",
-      JSON.stringify({ userId: "u1", orgId: "o1", at: 1, version: 1, model }),
+      JSON.stringify({ userId: "u1", orgId: "o1", at: Date.now(), version: 1, model }),
     );
   }
 
@@ -614,7 +614,7 @@ describe("drafts kept in the tab", () => {
     renderApp("/dashboards/d-main");
     expect(await screen.findByRole("article", { name: "Orders from u1" })).toBeTruthy();
     expect(editTag()).toBe("Editing, unsaved changes");
-    forgetAccountData(new QueryClient());
+    forgetAccountData(new QueryClient(), "u1");
     expect(window.sessionStorage.getItem("kalzit.draft.u1.o1.d-main")).toBeNull();
   });
 
