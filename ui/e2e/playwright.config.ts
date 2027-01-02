@@ -1,5 +1,6 @@
 import { join } from "node:path";
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices, type PlaywrightTestProject } from "@playwright/test";
+import { ignoredByPart, specFiles } from "./support/e2e-parts";
 import { FIREFOX_PREFS } from "./support/firefox";
 import { REPORTING, SWEEP_MODE } from "./support/sweep-mode";
 
@@ -41,6 +42,16 @@ const others = [
   },
   { name: "webkit", device: devices["Desktop Safari"], launchOptions: {} },
 ].filter((browser) => browsers.includes(browser.name));
+
+/** The spec files left to the other parts of the run (KALZIT_E2E_PART, support/e2e-parts.ts). */
+const OTHER_PARTS = ignoredByPart(specFiles(import.meta.dirname), process.env.KALZIT_E2E_PART);
+
+/** A project without those files; a project added below gets its parts here too. */
+function inPart(
+  project: PlaywrightTestProject<{ sentinels: boolean }>,
+): PlaywrightTestProject<{ sentinels: boolean }> {
+  return { ...project, testIgnore: [project.testIgnore ?? [], OTHER_PARTS].flat(2) };
+}
 
 /**
  * End-to-end tests against the release binary with the embedded UI. Global setup builds (or
@@ -108,5 +119,5 @@ export default defineConfig<{ sentinels: boolean }>({
         launchOptions: browser.launchOptions,
       },
     })),
-  ],
+  ].map(inPart),
 });
