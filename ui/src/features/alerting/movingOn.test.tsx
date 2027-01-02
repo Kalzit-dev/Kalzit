@@ -346,13 +346,13 @@ describe("the history", () => {
     [...container.querySelectorAll(".alert-timeline__row .state-strip")].map((strip) =>
       [...strip.querySelectorAll("[data-tone]")].map((part) => part.getAttribute("data-tone")),
     );
+  const hidden = (minutesAgo: number, from: string, to: string, region: string) => ({
+    ...entry(minutesAgo, from, to, region),
+    dataHidden: true,
+  });
   const timeline = () => screen.findByRole("region", { name: t("alerting.history.timeline") });
 
   it("draws the instance that fired when labels are hidden, not one of the same number", async () => {
-    const hidden = (minutesAgo: number, from: string, to: string, region: string) => ({
-      ...entry(minutesAgo, from, to, region),
-      dataHidden: true,
-    });
     const { container } = open("/alerting/history?state=firing", (s) => {
       s.areas.alerting.history = [
         // Changed last, so it is `hidden-0` among all changes; it never fired.
@@ -366,10 +366,6 @@ describe("the history", () => {
   });
 
   it("gives an instance with hidden data a line of its own for each answer of the list", async () => {
-    const hidden = (minutesAgo: number, from: string, to: string, region: string) => ({
-      ...entry(minutesAgo, from, to, region),
-      dataHidden: true,
-    });
     const { user, view } = open("/alerting/history", (s) => {
       s.areas.alerting.historyPageSize = 1;
       s.areas.alerting.history = [

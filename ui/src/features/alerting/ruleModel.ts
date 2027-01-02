@@ -358,9 +358,8 @@ export function parseNumber(text: string, language: string = getLanguage()): num
 
 function hasTwoReadings(trimmed: string, language: string): boolean {
   const { group, decimal } = separators(language);
-  return new RegExp(
-    `^[-+]?[1-9](\\d{0,2}[${decimal}]\\d{2}0|\\d*[${group}]\\d{3,})$`,
-  ).test(trimmed);
+  const twoWays = `^[-+]?[1-9](\\d{0,2}[${decimal}]\\d{2}0|\\d*[${group}]\\d{3,})$`;
+  return new RegExp(twoWays).test(trimmed);
 }
 
 /** Why a field holds no number: what it could mean, where it has two readings. */
