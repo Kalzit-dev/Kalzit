@@ -579,7 +579,7 @@ pub fn trim(out: &mut PanelOut) {
                 .iter()
                 .filter(|x| matches!(x.field_type, FieldType::Number | FieldType::Int64 | FieldType::Decimal))
                 .map(|x| {
-                    let values: Vec<f64> = x.values.iter().filter_map(crate::analysis::steps::number_at).collect();
+                    let values = super::pdf::values_by_time(&f.frame, x);
                     let v = super::pdf::reduce(&values, &reducer);
                     crate::shapes::Field {
                         field_type: FieldType::Number,

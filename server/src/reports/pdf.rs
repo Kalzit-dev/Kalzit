@@ -910,7 +910,7 @@ fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: T
             let mut stats = Vec::new();
             for f in &results.frames {
                 for field in f.frame.fields().iter().filter(|x| is_numeric(x.field_type)) {
-                    let values: Vec<f64> = field.values.iter().filter_map(number_at).collect();
+                    let values = values_by_time(&f.frame, field);
                     stats.push(Stat {
                         name: series_name(&f.name, field, frames),
                         value: reduce(&values, reducer),
@@ -1134,7 +1134,7 @@ fn pie_slices(panel: &PanelOut, results: &Results, config: &look::FieldConfig, z
         if results.reduced { "first" } else { panel.options.get("reducer").and_then(Value::as_str).unwrap_or("last") };
     for f in results.frames.iter().filter(|f| !pie_by_rows(&f.frame)) {
         for field in f.frame.fields().iter().filter(|x| is_numeric(x.field_type)) {
-            let values: Vec<f64> = field.values.iter().filter_map(number_at).collect();
+            let values = values_by_time(&f.frame, field);
             let Some(value) = reduce(&values, reducer).filter(|v| *v > 0.0) else { continue };
             let o = config.for_field(field, None);
             let name = o.display_name.clone().unwrap_or_else(|| series_name("", field, 1));
@@ -1195,6 +1195,19 @@ fn table_height(part: &TablePart<'_>, tables: usize) -> f32 {
     let cut = part.total > rows;
     let head = if tables > 1 { 16.0 } else { 0.0 };
     head + ROW_H * (rows as f32 + 1.0) + note_h(usize::from(cut))
+}
+
+/// The values of a field in the order a reducer takes them: by time where the frame has a time
+/// field, as the UI's `lastValue` and the alert rules do (a query may answer with its newest row
+/// first), else by row. Rows without a time come before all others, rows of one time keep their
+/// order.
+pub fn values_by_time(frame: &Frame, field: &crate::shapes::Field) -> Vec<f64> {
+    let times = frame.fields().iter().find(|x| is_time(x.field_type));
+    let at = |row: usize| times.and_then(|t| t.values.get(row)?.as_f64()).unwrap_or(f64::NEG_INFINITY);
+    let mut rows: Vec<(f64, f64)> =
+        field.values.iter().enumerate().filter_map(|(row, v)| Some((at(row), number_at(v)?))).collect();
+    rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+    rows.into_iter().map(|(_, value)| value).collect()
 }
 
 pub fn reduce(values: &[f64], reducer: &str) -> Option<f64> {
@@ -3209,6 +3222,34 @@ mod tests {
         let color = series[0].color;
         let (rendered, _) = render_all(vec![out], ReportLanguage::De);
         assert!(fill_colors(&rendered.bytes).contains(&color), "{color:?}");
+    }
+
+    /// A query may answer with its newest row first.
+    #[test]
+    fn the_last_value_is_the_one_with_the_latest_time() {
+        let times = |values: &[Option<i64>]| field("time", FieldType::Time, values.iter().map(|v| json!(v)).collect());
+        let last = |fields: Vec<Field>| {
+            let results = frame(fields);
+            let f = &results.frames[0].frame;
+            let number = f.fields().iter().find(|x| x.field_type == FieldType::Number).unwrap();
+            reduce(&values_by_time(f, number), "last")
+        };
+        let falling = || vec![times(&[Some(T0 + HOUR), Some(T0)]), numbers("v", &[69.0, 10.0])];
+        assert_eq!(last(falling()), Some(69.0));
+        // Of two at one time the later row; a row without a time only when no other has one.
+        assert_eq!(last(vec![times(&[Some(T0), Some(T0), None]), numbers("v", &[1.0, 2.0, 3.0])]), Some(2.0));
+        assert_eq!(last(vec![times(&[None, None]), numbers("v", &[1.0, 2.0])]), Some(2.0));
+        assert_eq!(last(vec![numbers("v", &[69.0, 10.0])]), Some(10.0));
+        // So it is on the card, and in what is kept of a result while the report is gathered.
+        for kind in ["stat", "gauge", "bargauge", "piechart"] {
+            let make = || panel("p", kind, kind, Content::Results(frame(falling())));
+            let card = render_all(vec![make()], ReportLanguage::De).1;
+            assert!(card.contains("69"), "{kind}: {card}");
+            let mut out = make();
+            crate::reports::gather::trim(&mut out);
+            let Content::Results(kept) = &out.content else { unreachable!() };
+            assert_eq!(kept.frames[0].frame.fields()[0].values, [json!(69.0)], "{kind}");
+        }
     }
 
     /// Rows with the newest first are the same line: they are put in time order.
