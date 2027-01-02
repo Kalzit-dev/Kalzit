@@ -8,7 +8,8 @@ import { expect, test } from "./support/test";
 /**
  * Administration > Sign-in page (board SignIn09.dc.html, frames 2 to 9): the four groups with the
  * preview beside them, below them on a narrow page and in a sheet on a phone. It only looks and
- * changes the preview; what a change does to the public page is in `signin-picture.spec.ts`.
+ * changes the preview; what a change does to the public page is in
+ * `signin-picture-server.spec.ts`.
  */
 
 const GROUPS = ["picture", "layout", "content", "methods"] as const;

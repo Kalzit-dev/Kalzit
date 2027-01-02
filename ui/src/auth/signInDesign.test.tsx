@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { legalTarget } from "../appearance/LegalLinks";
 import { LimitedMarkdown } from "../appearance/LimitedMarkdown";
@@ -70,6 +70,10 @@ describe("the layout of the pages before sign-in", () => {
     const notice = within(column).getByRole("note");
     expect(notice.textContent).toContain("New here?");
     expect(notice.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Taken away or replaced since the page asked: the plain surface, never a broken picture.
+    fireEvent.error(photo.querySelector("img") as HTMLImageElement);
+    expect(document.querySelector(".access-photo")).toBeNull();
+    expect(document.contains(form)).toBe(true);
   });
 
   it("shows no panel where the admin wants none", async () => {

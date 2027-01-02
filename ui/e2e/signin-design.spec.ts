@@ -9,7 +9,7 @@ import { expect, test } from "./support/test";
  * The freely designed sign-in page (board SignIn09.dc.html, docs/api/sign-in-page.md): every
  * layout at a phone's, a laptop's and an ultrawide width, light and dark, with a picture for the
  * report. The server's answers are changed on the way to the page, so the other tests keep their
- * sign-in page; `signin-picture.spec.ts` arranges the real server.
+ * sign-in page; `signin-picture-server.spec.ts` arranges a real server.
  */
 
 const PICTURE = { contentType: "image/png", sha256: "ab".repeat(32), x: 70, y: 35, dim: 30 };
