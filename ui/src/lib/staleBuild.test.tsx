@@ -132,6 +132,7 @@ describe("a page being left for another address", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     stay();
     sessionStorage.clear();
   });

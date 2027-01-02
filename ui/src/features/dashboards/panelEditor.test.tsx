@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { forgetAccountData } from "../../api/auth";
+import { MAX_KEPT_DRAFTS } from "../../lib/draftStorage";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { defaultOutcome, PG_ID } from "../datasources/test/fakeDatasources";
