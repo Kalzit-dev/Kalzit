@@ -74,6 +74,7 @@ export const KIT_MODULES = new Set([
   "components/StatusDot.tsx",
   "components/FitList.tsx",
   "components/StartBlock.tsx",
+  "components/BlockGrid.tsx",
 ]);
 
 /** The helpers that join class names; a literal among their arguments is a class. */

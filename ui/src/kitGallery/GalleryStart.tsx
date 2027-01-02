@@ -1,3 +1,4 @@
+import { BlockGrid } from "../components/BlockGrid";
 import { FitList, type LinkLook } from "../components/FitList";
 import { Icon } from "../components/Icon";
 import { Row } from "../components/List";
@@ -15,6 +16,12 @@ import "./kitGallery.css";
  */
 
 const toDashboards: LinkLook = (look) => <a href="#kit-start" {...look} />;
+
+const PLACES = [
+  { id: "a", name: "kitGallery.dailyBusiness", grid: { x: 0, y: 0, w: 14, h: 4 } },
+  { id: "b", name: "kitGallery.supplyChain", grid: { x: 14, y: 0, w: 10, h: 2 } },
+  { id: "c", name: "kitGallery.stock", grid: { x: 14, y: 2, w: 10, h: 2 } },
+] as const;
 
 function Favorites({ named = false }: { named?: boolean }) {
   const g = useGalleryText();
@@ -150,6 +157,17 @@ export function Start() {
           <StartBlock titleAs="h3" title={g("kitGallery.favoritesWide")}>
             <Favorites />
           </StartBlock>
+        </div>
+      </Case>
+      <Case name="BlockGrid: places in 24 columns, one column on a phone">
+        <div className="kit-gallery__fill">
+          <BlockGrid items={PLACES}>
+            {({ name, grid }) => (
+              <StartBlock titleAs="h3" padded title={g(name)}>
+                {grid.w} × {grid.h}
+              </StartBlock>
+            )}
+          </BlockGrid>
         </div>
       </Case>
       <Case name="FitList: names that are cut, in one line per row, and links without a connection">

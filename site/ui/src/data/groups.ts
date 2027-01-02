@@ -132,7 +132,16 @@ export const GROUPS: readonly Group[] = [
   {
     id: "layout",
     title: { en: "Page and layout", de: "Seite und Aufteilung" },
-    files: ["Page", "PageHeader", "Card", "StartBlock", "Toolbar", "SaveBar", "Splitter"],
+    files: [
+      "Page",
+      "PageHeader",
+      "Card",
+      "StartBlock",
+      "BlockGrid",
+      "Toolbar",
+      "SaveBar",
+      "Splitter",
+    ],
   },
 ];
 

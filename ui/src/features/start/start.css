@@ -1,0 +1,7 @@
+/* The blocks of the Start page that are not a list (board Start089). */
+@layer features {
+  /* In line with the block's title; the height is the block's, so it costs no row. */
+  .start-actions {
+    padding-inline: var(--space-4);
+  }
+}

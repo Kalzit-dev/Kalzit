@@ -54,6 +54,7 @@ export const AREAS = [
   "shortcuts",
   "signInPage",
   "sso",
+  "start",
   "toolbar",
   "traces",
   "usage",

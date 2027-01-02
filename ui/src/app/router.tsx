@@ -1,5 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createRoute, createRouter, type RouterHistory } from "@tanstack/react-router";
+import {
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  type RouterHistory,
+} from "@tanstack/react-router";
 import { adminRoutes } from "../features/admin/routes";
 import { askRoutes } from "../features/ai/chat/routes";
 import { alertingRoutes } from "../features/alerting/routes";
@@ -10,8 +15,10 @@ import { exploreRoutes } from "../features/explore/routes";
 import { appsRoutes } from "../features/plugins/apps/routes";
 import { reportsRoutes } from "../features/reports/routes";
 import { settingsRoutes } from "../features/settings/routes";
+import { startQuery } from "../features/start/api";
 import { handbookRoutes } from "../handbook/routes";
 import { basePath } from "../lib/basePath";
+import { switchOn } from "../lib/switches";
 import { forgetClippingAncestors } from "../lib/tooltipPlace";
 import { HomePage } from "../pages/HomePage";
 import { PendingPage } from "../pages/StatusPages";
@@ -49,6 +56,9 @@ import { primeOnNavigation } from "./primePage";
 
 export { type LoginSearch, parseLoginSearch, type RouterContext } from "./baseRoutes";
 
+/** The Start page made of blocks (board Start089), loaded only where its switch is on. */
+const BlocksPage = lazyRouteComponent(() => import("../features/start/StartPage"), "StartPage");
+
 const homeRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/",
@@ -56,6 +66,10 @@ const homeRoute = createRoute({
     redirectToStartDashboard(context.queryClient, context.me, preload),
   staticData: {
     prime: (ask, { orgId, permissions }) => {
+      if (switchOn("start_blocks")) {
+        ask(startQuery(orgId));
+        return;
+      }
       ask(dashboardCountQuery(orgId));
       ask(datasourceCountQuery(orgId));
       ask(sourceStatusQuery(orgId));
@@ -66,7 +80,7 @@ const homeRoute = createRoute({
       }
     },
   },
-  component: HomePage,
+  component: () => (switchOn("start_blocks") ? <BlocksPage /> : <HomePage />),
 });
 
 const routeTree = rootRoute.addChildren([

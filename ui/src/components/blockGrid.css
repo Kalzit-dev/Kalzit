@@ -1,0 +1,37 @@
+/*
+ * The places of blocks on a page (BlockGrid.tsx, boards Start089 and FullWidth): the grid of the
+ * dashboards, edge to edge in 24 columns, and one column on a phone.
+ */
+@layer kit.composed {
+  .block-grid {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    grid-auto-rows: var(--size-grid-row);
+    gap: var(--space-grid);
+  }
+
+  .block-grid__cell {
+    grid-column: var(--col) / span var(--w);
+    grid-row: var(--row) / span var(--h);
+    min-width: 0;
+    min-height: 0;
+  }
+
+  @media (width < 48rem) {
+    .block-grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: auto;
+    }
+
+    /*
+     * As high as in the grid, but never lower than a title line and one line to tap: a block of
+     * two rows has less than that where both are as high as a target.
+     */
+    .block-grid__cell {
+      grid-column: 1;
+      grid-row: auto;
+      height: calc(var(--h) * var(--size-grid-row) + (var(--h) - 1) * var(--space-grid));
+      min-height: calc(2 * max(var(--size-row), var(--size-tap)) + 2 * var(--border-width));
+    }
+  }
+}

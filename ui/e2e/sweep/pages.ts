@@ -401,6 +401,17 @@ const app: SweepPage[] = [
     },
   },
   {
+    // Start made of blocks (board Start089), as Kalzit's default sets it out.
+    name: "start blocks",
+    path: () => "/",
+    prepare: (page) => enableSwitches(page, "start_blocks"),
+    ready: async (page) => {
+      await anyHeading(page);
+      await expect(page.locator(".block-grid .start-block").first()).toBeVisible();
+      await expect(page.locator(".block-grid [aria-busy]")).toHaveCount(0);
+    },
+  },
+  {
     // Every type, drawn from the panel's own result (board ChartPicker09); a sheet on a phone.
     name: "chart picker",
     path: (w) => `/dashboards/${w.dashboardId}/panels/p1/edit?viz=open`,

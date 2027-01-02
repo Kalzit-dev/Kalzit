@@ -30,6 +30,7 @@ import { handleMapRoute, mapFake } from "../features/settings/test/fakeMap";
 import { handleNetworkRoute, networkFake } from "../features/settings/test/fakeNetwork";
 import { handleSignInPageRoute, signInPageFake } from "../features/settings/test/fakeSignInPage";
 import { handleSharingPublicRoute, sharingFake } from "../features/sharing/test/fakeSharing";
+import { startFake } from "../features/start/test/fakeStart";
 import { handleUsageAdminRoute, usageFake } from "../features/usage/test/fakeUsage";
 import { shellFake } from "../shell/test/fakeShell";
 import { handleMailRoute, mailFake } from "./fakeMail";
@@ -158,6 +159,7 @@ const AREA_FAKES = {
   plugins: pluginsFake,
   pluginCatalog: catalogFake,
   shell: shellFake,
+  start: startFake,
   acme: acmeFake,
   // Invitations and password links of an organization; the rest in handleMailRoute.
   mail: mailFake,

@@ -68,6 +68,7 @@ const KIT_SHEETS = [
   "components/statusDot.css",
   "components/fitList.css",
   "components/startBlock.css",
+  "components/blockGrid.css",
   "components/colorInput.css",
   "components/fileDrop.css",
   "components/multiSelect.css",
