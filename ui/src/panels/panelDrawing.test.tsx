@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Frame } from "../api/generated/shapes";
 import { valueAxis } from "./axis";
 import { LINEAR, valueScale } from "./axisScale";
+import { barData } from "./bar";
 import { bucketIndex } from "./buckets";
 import { EMPTY_FIELD_CONFIG } from "./fieldConfig/fieldConfig";
 import { formatValue } from "./frame";
@@ -110,6 +111,16 @@ describe("the last value of a field", () => {
     expect(last(day, time, ["v", "number", [69, 10]])).toEqual(["69"]);
     const [line] = buildSeries([frame(day, time, ["v", "number", [69, 10]])]);
     expect([...(line?.times ?? [])]).toEqual([20, 30]);
+  });
+
+  it("names the bars by the time field too", () => {
+    const rows = (...fields: Parameters<typeof frame>) =>
+      barData([frame(...fields, ["v", "number", [69, 10]])], "en", EMPTY_FIELD_CONFIG, "UTC")
+        ?.categories;
+    const time = ["time", "time", [72e5, 36e5]] as [string, string, unknown[]];
+    const both = rows(["day", "date", [0, 864e5]], time);
+    expect(both).toHaveLength(2);
+    expect(both).toEqual(rows(time));
   });
 
   it("is the last row's where there is no time", () => {
