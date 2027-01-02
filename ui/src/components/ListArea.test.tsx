@@ -116,6 +116,16 @@ describe("the room of a list", () => {
     await vi.waitFor(() => expect(columns()).toBe("5.5"));
   });
 
+  it("writes no count on a table without room for columns, and counts once there is some", () => {
+    const resize = boxes(1100);
+    render(<Sources />);
+    const table = screen.getByRole("table");
+    expect(table.hasAttribute("style")).toBe(false);
+    // In the same render as its room, not a moment later: the first picture has its widths.
+    resize(1500);
+    expect(columns()).toBe("4.5");
+  });
+
   it("puts numbers at the end of their column, heading and values", () => {
     render(<Sources />);
     expect(screen.getByRole("columnheader", { name: "Dashboards" }).className).toBe(
@@ -133,11 +143,10 @@ describe("shareColumns", () => {
       '<thead><tr><th data-share="fit"></th><th data-share="name"></th><th></th></tr></thead>';
     expect(countShares(table.querySelectorAll("th"))).toBe(3.5);
     const end = shareColumns(table);
-    expect(table.dataset.columns).toBe("");
+    expect(table.style.getPropertyValue("--columns")).toBe("3.5");
     if (typeof end === "function") end();
     table.dataset.columns = "own";
     const again = shareColumns(table);
-    expect(table.dataset.columns).toBe("own");
     expect(table.style.getPropertyValue("--columns")).toBe("3");
     if (typeof again === "function") again();
   });

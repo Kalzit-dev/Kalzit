@@ -171,6 +171,7 @@ export function PendingInvitations({
         <TableScroll title={t("admin.invitations.title")}>
           <table
             ref={shareColumns}
+            data-columns=""
             className="admin-table"
             aria-label={t("admin.invitations.title")}
           >

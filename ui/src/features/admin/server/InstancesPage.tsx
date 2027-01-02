@@ -136,6 +136,7 @@ function Table({ data }: { data: ClusterView }) {
         <TableScroll title={t("admin.instances.list")}>
           <table
             ref={shareColumns}
+            data-columns=""
             className="updates-table updates-table--stack"
             {...STACK_ROLES.table}
           >

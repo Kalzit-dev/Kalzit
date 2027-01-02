@@ -418,6 +418,7 @@ export function MembersPage() {
             <ContextMenu {...rowMenu.props} />
             <table
               ref={shareColumns}
+              data-columns=""
               className="admin-table admin-members"
               aria-label={t("admin.members.cardTitle")}
               {...STACK_ROLES.table}

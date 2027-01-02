@@ -539,6 +539,41 @@ describe("Share dialog", () => {
     expect(toDateInput(Number(server.areas.sharing.links[0]?.expiresAt))).toBe(fine);
   });
 
+  it.each(["Pacific/Kiritimati", "Pacific/Pago_Pago"])(
+    "names and saves the day of the person's own time zone (%s)",
+    async (timeZone) => {
+      // Each at an hour of UTC at which the zone has another day.
+      const day = (ms: number) =>
+        new Intl.DateTimeFormat("sv-SE", { timeZone, dateStyle: "short" }).format(ms);
+      const expiresAt = new Date(Date.now() + 20 * DAY_MS).setUTCHours(
+        timeZone === "Pacific/Kiritimati" ? 12 : 5,
+        0,
+        0,
+        0,
+      );
+      const { user, server } = await openDashboard(ADMIN, (fake) => {
+        fake.state.preferences.timeZone = timeZone;
+        fake.areas.sharing.links.push(fakeLink({ expiresAt }));
+      });
+      const dialog = await openShare(user);
+      await user.click(await within(dialog).findByRole("tab", { name: "Public link 1" }));
+      await user.click(await within(dialog).findByRole("button", { name: "Change expiry" }));
+      const expiry = await screen.findByRole("dialog", { name: "Change expiry" });
+      const field = within(expiry).getByLabelText("Expires on");
+      expect(field).toHaveProperty("value", day(expiresAt));
+      const picked = day(expiresAt + 10 * DAY_MS);
+      await user.clear(field);
+      await user.type(field, picked);
+      await user.click(within(expiry).getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog", { name: "Change expiry" })).toBeNull(),
+      );
+      const saved = Number(server.areas.sharing.links[0]?.expiresAt);
+      expect(day(saved)).toBe(picked);
+      expect(day(saved + 60_000)).not.toBe(picked);
+    },
+  );
+
   it("accepts the last day the expiry dialog names", async () => {
     const { user, server } = await openDashboard(ADMIN, (fake) => {
       fake.areas.sharing.links.push(fakeLink());

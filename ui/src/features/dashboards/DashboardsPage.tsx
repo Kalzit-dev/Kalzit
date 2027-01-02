@@ -921,6 +921,7 @@ function DashboardList({
         <ListArea className="dashboard-table-frame">
           <table
             ref={shareColumns}
+            data-columns=""
             className="data-table data-table--stack dashboard-table"
             {...STACK_ROLES.table}
             {...rowMenu.trigger}
