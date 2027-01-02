@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../i18n/i18n";
 import { ActionBar, SaveBar } from "./SaveBar";
 
@@ -89,6 +89,44 @@ describe("SaveBar", () => {
     expect(screen.getByRole("button", { name: "Jetzt auswerten" }).parentElement?.className).toBe(
       "save-bar__extra save-bar__extra--phone",
     );
+  });
+});
+
+describe("SaveBar and the notifications", () => {
+  const room = () => document.documentElement.style.getPropertyValue("--save-bar-room");
+  const at = (top: number) =>
+    vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, top, 800, 48));
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("tells the notifications the room it takes at the window's edge, while it stands", () => {
+    at(window.innerHeight - 64);
+    const bar = (changes: string[]) => <SaveBar changes={changes} onSave={() => undefined} />;
+    const { rerender, unmount } = render(bar([]));
+    expect(room()).toBe("");
+    rerender(bar(["Threshold"]));
+    expect(room()).toBe("64px");
+    // The page's end is reached: the bar stands higher than the window's edge.
+    at(window.innerHeight - 90);
+    fireEvent.scroll(window);
+    expect(room()).toBe("90px");
+    rerender(bar([]));
+    expect(room()).toBe("");
+    rerender(bar(["Threshold"]));
+    unmount();
+    expect(room()).toBe("");
+  });
+
+  it("takes no room far above the edge or in the flow", () => {
+    at(100);
+    const { unmount } = render(<SaveBar changes={["Threshold"]} onSave={() => undefined} />);
+    expect(room()).toBe("");
+    unmount();
+    at(window.innerHeight - 64);
+    render(<SaveBar placement="inline" changes={["Threshold"]} onSave={() => undefined} />);
+    expect(room()).toBe("");
   });
 });
 
