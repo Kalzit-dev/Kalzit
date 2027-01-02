@@ -31,6 +31,7 @@ import {
   putTeamMember,
   removeTeamMember,
   setTeamRoles,
+  TEAM_CANDIDATES,
   TEAM_ROLES,
   type Team,
   type TeamMember,
@@ -38,7 +39,7 @@ import {
 } from "../api";
 import { isBuiltInRole, roleLabel } from "../catalog";
 import { formatDateTime } from "../components/format";
-import { usePagedList } from "../components/lists";
+import { storedItem, usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
 import { useRowKeys } from "../components/rows";
 import { LoadState, Section } from "../components/Section";
@@ -176,9 +177,19 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
   // Team memberships carry no version: undo puts back the team role as it was when changed here.
   const changeTeamRole = useMutation({
     ...queued("team", orgId, teamId, "memberRoles"),
-    mutationFn: (input: { member: TeamMember; role: TeamRole; undo: boolean }) =>
-      putTeamMember(orgId, teamId, input.member.userId, input.role),
-    onSuccess: async (changed, { member, undo }) => {
+    mutationFn: async (input: { member: TeamMember; role: TeamRole; undo: boolean }) => {
+      const { userId } = input.member;
+      const before = storedItem<TeamMember>(
+        queryClient,
+        [...adminKeys.team(orgId, teamId), "members"],
+        (member) => member.userId === userId,
+      );
+      return {
+        changed: await putTeamMember(orgId, teamId, userId, input.role),
+        previous: (before ?? input.member).role,
+      };
+    },
+    onSuccess: async ({ changed, previous }, { member, undo }) => {
       await refresh();
       const message = t("admin.teams.teamRoleChanged", {
         name: member.name,
@@ -189,7 +200,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
           ? { message }
           : {
               message,
-              undo: () => changeTeamRole.mutate({ member: changed, role: member.role, undo: true }),
+              undo: () => changeTeamRole.mutate({ member: changed, role: previous, undo: true }),
             },
       );
     },
@@ -711,7 +722,14 @@ function AddTeamMemberDialog({
               onChange={(event) => setSearch(event.target.value)}
             />
           </Field>
-          <Field label={t("admin.teams.member")}>
+          <Field
+            label={t("admin.teams.member")}
+            hint={
+              (options?.length ?? 0) >= TEAM_CANDIDATES
+                ? t("admin.teams.firstCandidates", { count: TEAM_CANDIDATES })
+                : undefined
+            }
+          >
             {options === undefined ? (
               <LoadState error={candidates.error} onRetry={() => void candidates.refetch()} />
             ) : options.length === 0 ? (

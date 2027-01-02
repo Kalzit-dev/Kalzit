@@ -13,6 +13,7 @@ import { Notice } from "../../components/Notice";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
+import { forgetsTyped } from "../../lib/forgetsTyped";
 import { showToast } from "../../lib/toasts";
 import { switchOrg, useCurrentOrg } from "../../org/useOrg";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
@@ -531,6 +532,8 @@ function ProfileEditor({
   const test = useMutation({
     // Named by the values it ran with: a change while it runs is not what was tested.
     mutationFn: (_tested: string) => testProfile(bodyOf(draft), profile?.id, target),
+    ...forgetsTyped,
+    onSettled: () => test.reset(),
     onMutate: () => setProblem(null),
     onSuccess: (result, tested) => setTested({ values: tested, result }),
     onError: (error) => setProblem({ field: errorFieldOf(error), text: failure(t, error) }),

@@ -30,7 +30,14 @@ interface SaveInput {
  * starts), or a save whose version is already fixed (undo, "overwrite" in the conflict dialog).
  */
 type Job = (
-  | { kind: "change"; key: string; value: unknown; reset?: boolean }
+  | {
+      kind: "change";
+      key: string;
+      value: unknown;
+      reset?: boolean;
+      /** The version the save it builds on was answered with; none when it builds on the stored value. */
+      version?: number;
+    }
   | { kind: "fixed"; input: SaveInput }
 ) & {
   done?: (outcome: ChangeOutcome) => void;
@@ -202,7 +209,9 @@ export function useSettingChanges({
         value: job.value,
         previous: setting.value,
         previousSource: sourceToUndo(setting.source, setting.value, setting.default),
-        version: setting.version,
+        // Not the one read again after the save before it: someone else's change that came between
+        // the two is a conflict, for this value was made without it.
+        version: job.version ?? setting.version,
         ...(job.reset === undefined ? {} : { reset: job.reset }),
       };
     } else {
@@ -212,7 +221,14 @@ export function useSettingChanges({
     void save
       .mutateAsync(input)
       // Errors are shown by the mutation's onError.
-      .then(() => "saved" as const, outcomeOf)
+      .then((saved) => {
+        for (const next of queue.current) {
+          if (next.kind === "change" && next.key === saved.key) {
+            next.version = saved.version;
+          }
+        }
+        return "saved" as const;
+      }, outcomeOf)
       .then((outcome) => {
         running.current = null;
         pump();

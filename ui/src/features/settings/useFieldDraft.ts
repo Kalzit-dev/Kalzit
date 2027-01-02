@@ -2,8 +2,9 @@ import { useState } from "react";
 
 /**
  * The text of a settings field that applies when it is left or Enter is pressed. It follows the
- * stored value, but never over what a person typed: text typed while the value before it is being
- * saved stays, and so does one whose save failed. `reset` names what gives every draft up (another
+ * stored value, except over what was typed since the person's own last save: text typed while the
+ * value before it is being saved stays, and so does one whose save failed. A value someone else
+ * stored meanwhile replaces text that was not sent, so that it is not overwritten unseen. `reset` names what gives every draft up (another
  * language, a value discarded on purpose).
  */
 export function useFieldDraft({

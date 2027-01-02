@@ -358,6 +358,7 @@
   "settings.mail.saving": "Wird gespeichert…",
   "settings.mail.saved": "Mailserver gespeichert.",
   "settings.mail.conflict": "Jemand anderes hat den Mailserver inzwischen gespeichert. Deine Änderungen stehen noch hier, der Rest zeigt die neuen Werte. Sende noch einmal eine Testmail und speichere dann.",
+  "settings.mail.removeConflict": "Jemand anderes hat den Mailserver inzwischen gespeichert, deshalb wurde er nicht entfernt. Das Formular zeigt jetzt die neuen Werte. Entferne ihn noch einmal, wenn du das weiterhin möchtest.",
   "settings.mail.remove": "Mailserver entfernen",
   "settings.mail.removeTitle": "Mailserver entfernen",
   "settings.mail.removeConfirm": "Entfernen",

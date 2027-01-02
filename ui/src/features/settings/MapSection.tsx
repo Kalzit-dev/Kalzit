@@ -11,6 +11,7 @@ import { Notice } from "../../components/Notice";
 import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { Switch } from "../../components/Switch";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
+import { forgetsTyped } from "../../lib/forgetsTyped";
 import { keepTyped } from "../../lib/keepTyped";
 import { forgetMapInfo } from "../../panels/map/source";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
@@ -213,6 +214,8 @@ function MapCards({ view }: { view: MapAdminView }) {
   };
   const save = useMutation({
     mutationFn: (_sent: Draft) => saveMapSource(current, key, view.version),
+    ...forgetsTyped,
+    onSettled: () => save.reset(),
     onSuccess: (saved, sent) => {
       setBase(sent);
       setProblem(null);
@@ -224,6 +227,8 @@ function MapCards({ view }: { view: MapAdminView }) {
   // The test names the values it ran with: a change while it runs is not what was tested.
   const test = useMutation({
     mutationFn: (_tested: string) => testMapSource(current, key),
+    ...forgetsTyped,
+    onSettled: () => test.reset(),
     onMutate: () => {
       setTested(null);
       setProblem(null);

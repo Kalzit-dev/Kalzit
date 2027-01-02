@@ -276,13 +276,19 @@ function AccountDetail({
   ).findLast((change) => change.role !== undefined)?.role;
   const update = useMutation({
     ...queued("serviceAccount", orgId, accountId),
-    mutationFn: (input: { role?: string; disabled?: boolean; undo?: () => void }) =>
-      updateServiceAccount(
+    mutationFn: async (input: { role?: string; disabled?: boolean; isUndo?: boolean }) => {
+      // Read when it is sent: a change made before this one is stored by then.
+      const before = queryClient.getQueryData<ServiceAccount>(
+        adminKeys.serviceAccount(orgId, accountId),
+      );
+      const changed = await updateServiceAccount(
         orgId,
         accountId,
         input.role === undefined ? { disabled: input.disabled ?? false } : { role: input.role },
-      ),
-    onSuccess: async (changed, input) => {
+      );
+      return { changed, before };
+    },
+    onSuccess: async ({ changed, before }, input) => {
       await refresh();
       const message =
         input.role !== undefined
@@ -298,7 +304,19 @@ function AccountDetail({
                 name: changed.name,
               },
             );
-      notice.show({ message, undo: input.undo });
+      notice.show({
+        message,
+        undo:
+          input.isUndo === true || before === undefined
+            ? undefined
+            : () =>
+                update.mutate({
+                  ...(input.role === undefined
+                    ? { disabled: before.disabled }
+                    : { role: before.role }),
+                  isUndo: true,
+                }),
+      });
     },
     onError: (error) => notice.showError(errorMessage(t, error)),
   });
@@ -364,12 +382,7 @@ function AccountDetail({
             roles={roles.data}
             access={access}
             exclude={["owner"]}
-            onChange={(role) =>
-              update.mutate({
-                role,
-                undo: () => update.mutate({ role: account.role }),
-              })
-            }
+            onChange={(role) => update.mutate({ role })}
           />
         ) : (
           <Badge title={t("admin.members.aboveYou")}>
@@ -534,8 +547,7 @@ function AccountDetail({
               aria-disabled={update.isPending}
               onClick={() => {
                 if (!update.isPending) {
-                  const disabled = !account.disabled;
-                  update.mutate({ disabled, undo: () => update.mutate({ disabled: !disabled }) });
+                  update.mutate({ disabled: !account.disabled });
                 }
               }}
             >

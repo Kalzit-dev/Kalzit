@@ -1,9 +1,11 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
 import type { FakeServer } from "../../test/fakeServer";
 import type { FakeAdminState } from "../admin/test/fakeAdmin";
 import { openAdmin, sent } from "../admin/test/openAdmin";
+import { type BackupTarget, backupsKey } from "./backupsApi";
+import { S3_TARGET } from "./test/fake075";
 
 /**
  * Changes made one after the other while the server is slow, and changes it refused: what was
@@ -182,6 +184,39 @@ describe("quick changes of one setting", () => {
     );
   });
 
+  it("asks when someone else changed the list between two quick changes", async () => {
+    const { user, admin } = await open("/admin/server/cors");
+    const field = (await row("cors.allowed_origins")).getByRole("textbox");
+    const answer = globalThis.fetch;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let saves = 0;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const first = init?.method === "PATCH" && ++saves === 1;
+      if (first) await held;
+      const response = await answer(input, init);
+      if (first) {
+        // Before the page reads the settings again.
+        const setting = stored(admin, "cors.allowed_origins");
+        Object.assign(setting ?? {}, {
+          value: [...((setting?.value as string[]) ?? []), "https://theirs.example.com"],
+          version: (setting?.version ?? 0) + 1,
+        });
+      }
+      return response;
+    });
+    await user.type(field, "https://one.example.com{Enter}");
+    await user.type(field, "https://two.example.com{Enter}");
+    release();
+    expect(await screen.findByRole("dialog", { name: "Changed in the meantime" })).toBeTruthy();
+    expect(stored(admin, "cors.allowed_origins")?.value).toEqual([
+      "https://one.example.com",
+      "https://theirs.example.com",
+    ]);
+  });
+
   it("stores both of two boxes changed quickly", async () => {
     const { user, admin, server } = await open("/admin/server/cors");
     const methods = await row("cors.allowed_methods");
@@ -215,6 +250,8 @@ const MAIL = {
   fromAddress: "kalzit@example.com",
   replyTo: "",
 };
+
+const MAIL_PATH = "/api/admin/mail";
 
 const withMail = (server: FakeServer) => {
   Object.assign(server.areas.mail.view, {
@@ -368,6 +405,134 @@ describe("the forms with one Save", () => {
     await form.findByText(/Test passed/);
     await user.click(form.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Backup target saved.")).toBeTruthy();
+  });
+
+  const openTarget = async (target: BackupTarget) => {
+    const opened = await openAdmin("/admin/server/backups", {
+      isServerAdmin: true,
+      setup: (admin) => admin.serverSettings.push(setting("backups.interval_hours", 24)),
+      setupServer: (server) =>
+        Object.assign(server.areas.server075.backups.view, { target, hasSecret: true }),
+    });
+    await opened.user.click(await screen.findByRole("button", { name: "Edit target" }));
+    return { ...opened, form: within(await screen.findByRole("form", { name: "Edit target" })) };
+  };
+
+  it("backup target: takes over what someone else saved while the form is open", async () => {
+    const { app, user, server, form } = await openTarget(S3_TARGET);
+    const region = form.getByRole("textbox", { name: "Region" });
+    await user.clear(region);
+    await user.type(region, "eu-west-1");
+    await user.click(form.getByRole("button", { name: "Test" }));
+    await form.findByText(/Test passed/);
+    const { view } = server.areas.server075.backups;
+    Object.assign(view, { target: { ...S3_TARGET, bucket: "theirs" }, version: view.version + 1 });
+    // As after a change of the schedule on the same page.
+    await act(() => app.queryClient.invalidateQueries({ queryKey: backupsKey }));
+    expect(await form.findByText(translate("en", "serverAdmin.backup.conflict"))).toBeTruthy();
+    expect(form.getByRole("textbox", { name: "Bucket" })).toHaveProperty("value", "theirs");
+    expect(region).toHaveProperty("value", "eu-west-1");
+    expect(form.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
+    await user.click(form.getByRole("button", { name: "Test" }));
+    await form.findByText(/Test passed/);
+    await user.click(form.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Backup target saved.")).toBeTruthy();
+    expect(server.areas.server075.backups.view.target).toMatchObject({
+      bucket: "theirs",
+      region: "eu-west-1",
+    });
+  });
+
+  it("backup target: says that it was not removed when someone else saved it", async () => {
+    const { user, server, form } = await openTarget(S3_TARGET);
+    Object.assign(server.areas.server075.backups.view, { version: 5 });
+    const remove = async () => {
+      await user.click(form.getByRole("button", { name: "Remove" }));
+      const ask = within(await screen.findByRole("alertdialog"));
+      await user.click(ask.getByRole("button", { name: "Remove" }));
+    };
+    await remove();
+    const text = translate("en", "serverAdmin.backup.removeConflict");
+    expect(await form.findByText(text)).toBeTruthy();
+    expect(form.queryByText(translate("en", "serverAdmin.backup.conflict"))).toBeNull();
+    await remove();
+    await waitFor(() => expect(server.areas.server075.backups.view.target).toBeNull());
+  });
+
+  it("mail: can be removed after someone else saved it, and says why not at once", async () => {
+    const { user, server } = await open("/admin/server/email", withMail);
+    const card = within(await screen.findByRole("form", { name: "Mail server" }));
+    server.areas.mail.view = { ...server.areas.mail.view, version: 4 };
+    await user.click(card.getByRole("button", { name: "Remove mail server" }));
+    const ask = within(await screen.findByRole("dialog", { name: "Remove mail server" }));
+    await user.click(ask.getByRole("button", { name: "Remove" }));
+    expect(await ask.findByText(translate("en", "settings.mail.removeConflict"))).toBeTruthy();
+    await waitFor(() => expect(sent(server, "GET").filter((p) => p === MAIL_PATH)).toHaveLength(2));
+    await user.click(ask.getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("Mail server removed.")).toBeTruthy();
+  });
+
+  /** What the mutation cache holds of the forms' values. */
+  const held = (app: Awaited<ReturnType<typeof open>>["app"]) =>
+    JSON.stringify(
+      app.queryClient
+        .getMutationCache()
+        .getAll()
+        .map((mutation) => mutation.state.variables ?? null),
+    );
+
+  it("mail: lets go of the typed values once the test and the save are done", async () => {
+    const { app, user } = await open("/admin/server/email", withMail);
+    const card = within(await screen.findByRole("form", { name: "Mail server" }));
+    await user.type(card.getByLabelText("Password"), "typed-value-1");
+    await user.click(card.getByRole("button", { name: "Send test mail" }));
+    await card.findByText("Test mail accepted.");
+    await waitFor(() => expect(held(app)).not.toContain("typed-value-1"));
+    await user.click(card.getByRole("button", { name: "Save" }));
+    await screen.findByText("Mail server saved.");
+    await waitFor(() => expect(held(app)).not.toContain("typed-value-1"));
+  });
+
+  it("map: lets go of the typed values once the test and the save are done", async () => {
+    const { app, user } = await open("/admin/server/map", (fake) => {
+      const source = {
+        enabled: true,
+        urlTemplate: "https://karten.example.org/tiles/{z}/{x}/{y}.png",
+        attribution: "Beispiel",
+        maxZoom: 14,
+        cacheMaxMb: 2048,
+        cacheTtlDays: 7,
+      };
+      Object.assign(fake.areas.map.view, { source, version: 1 });
+    });
+    const card = within(await screen.findByRole("form", { name: "Map image source" }));
+    await user.type(card.getByLabelText("Access key (optional)"), "typed-value-2");
+    await user.click(card.getByRole("button", { name: "Test map images" }));
+    await waitFor(() => expect(card.queryByText(translate("en", "map.admin.saveTests"))).toBeNull());
+    await waitFor(() => expect(held(app)).not.toContain("typed-value-2"));
+    await user.click(card.getByRole("button", { name: "Save" }));
+    await screen.findByText(translate("en", "map.admin.saved"));
+    await waitFor(() => expect(held(app)).not.toContain("typed-value-2"));
+  });
+
+  it("backup target: lets go of the typed values once the test is done", async () => {
+    const { app, user, form } = await openTarget(S3_TARGET);
+    await user.type(form.getByLabelText("Secret access key"), "typed-value-3");
+    await user.click(form.getByRole("button", { name: "Test" }));
+    await form.findByText(/Test passed/);
+    await waitFor(() => expect(held(app)).not.toContain("typed-value-3"));
+  });
+
+  it("network profile: lets go of the typed values once the test is done", async () => {
+    const { app, user } = await open("/admin/server/outbound");
+    await user.click(await screen.findByRole("button", { name: "Add profile" }));
+    const form = within(await screen.findByRole("form", { name: "New profile" }));
+    await user.type(form.getByRole("textbox", { name: "Proxy address" }), "http://10.20.0.5:3128");
+    await user.type(form.getByRole("textbox", { name: "User" }), "kalzit");
+    await user.type(form.getByLabelText("Password"), "typed-value-4");
+    await user.click(form.getByRole("button", { name: "Test" }));
+    await form.findByText("Test passed.");
+    await waitFor(() => expect(held(app)).not.toContain("typed-value-4"));
   });
 
   it("network profile: asks before its changes are lost, and only then", async () => {

@@ -137,6 +137,27 @@ describe("a team", () => {
     );
     expect(screen.queryByRole("option", { name: /Alan Turing/ })).toBeNull();
   });
+
+  it("says when it offers only the first people who can be added", async () => {
+    const { user } = await openAdmin("/admin/org/teams/t1", {
+      setup: (state) => {
+        for (let index = 0; index < 20; index += 1) {
+          state.members.push({
+            ...(state.members[0] as (typeof state.members)[number]),
+            userId: `p${index}`,
+            name: `Person ${index}`,
+            email: `p${index}@example.com`,
+          });
+        }
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Add… (member)" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Add member to team" }));
+    const only = translate("en", "admin.teams.firstCandidates", { count: 20 });
+    expect(await dialog.findByText(only)).toBeTruthy();
+    await user.type(dialog.getByRole("searchbox"), "Person 7");
+    await waitFor(() => expect(dialog.queryByText(only)).toBeNull());
+  });
 });
 
 describe("members and invitations", () => {
@@ -207,6 +228,64 @@ describe("members and invitations", () => {
       }),
     );
     expect(await screen.findByText(/server is busy/)).toBeTruthy();
+  });
+});
+
+describe("Undo after two quick changes of a role", () => {
+  it("goes back to the first of them for a member", async () => {
+    const { user, admin, server } = await openAdmin("/admin/org/members");
+    const list = await screen.findByRole("table", { name: "People" });
+    const role = within(list).getByRole("combobox", { name: "Role of Alan Turing" });
+    const stored = () => admin.members.find((member) => member.userId === "u3")?.role;
+    const release = server.holdNext("/api/orgs/o1/members/u3");
+    await pickOption(user, role, "editor");
+    await pickOption(user, role, "r1");
+    release();
+    await screen.findByText("Alan Turing is now Auditor.");
+    expect(stored()).toBe("r1");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(stored()).toBe("editor"));
+  });
+
+  it("goes back to the first of them for a role in the team", async () => {
+    const { user, admin, server } = await openAdmin("/admin/org/teams/t1");
+    const role = await screen.findByRole("combobox", {
+      name: translate("en", "admin.teams.teamRoleOf", { name: "Grace Hopper" }),
+    });
+    const stored = () => admin.teams[0]?.members[0]?.role;
+    const release = server.holdNext("/api/orgs/o1/teams/t1/members/u2");
+    await pickOption(user, role, "member");
+    await pickOption(user, role, "maintainer");
+    release();
+    const team = (name: "member" | "maintainer") =>
+      translate("en", "admin.teams.teamRoleChanged", {
+        name: "Grace Hopper",
+        role: t(`admin.teams.teamRole.${name}`),
+      });
+    await screen.findByText(team("maintainer"));
+    expect(stored()).toBe("maintainer");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await screen.findByText(team("member"));
+    expect(stored()).toBe("member");
+  });
+
+  it("goes back to the first of them for a service account", async () => {
+    const { user, server } = await openAdmin("/admin/org/service-accounts");
+    await user.click(await screen.findByRole("button", { name: "export-nightly" }));
+    const detail = within(await screen.findByRole("region", { name: "export-nightly" }));
+    const role = await detail.findByRole("combobox", {
+      name: translate("en", "admin.serviceAccounts.roleOf", { name: "export-nightly" }),
+    });
+    const path = server.calls.findLast((call) => /service-accounts\/[^/]+$/.test(call.path))?.path;
+    const release = server.holdNext(path ?? "");
+    await pickOption(user, role, "admin");
+    await pickOption(user, role, "editor");
+    release();
+    const now = (name: string) =>
+      translate("en", "admin.serviceAccounts.roleChanged", { name: "export-nightly", role: name });
+    await screen.findByText(now("Editor"));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText(now("Admin"))).toBeTruthy();
   });
 });
 

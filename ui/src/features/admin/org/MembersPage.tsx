@@ -44,7 +44,7 @@ import {
 } from "../api";
 import { roleLabel } from "../catalog";
 import { formatDateTime } from "../components/format";
-import { JUST_ASKED_MS, usePagedList } from "../components/lists";
+import { JUST_ASKED_MS, storedItem, usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
 import { useRowKeys } from "../components/rows";
 import { LoadState, Section } from "../components/Section";
@@ -256,9 +256,19 @@ export function MembersPage() {
   );
   const changeRole = useMutation({
     ...queued("members", orgId, "roles"),
-    mutationFn: (input: { member: Member; role: string; undo: boolean }) =>
-      changeMemberRole(orgId, input.member.userId, input.role),
-    onSuccess: async (changed, { member, undo }) => {
+    mutationFn: async (input: { member: Member; role: string; undo: boolean }) => {
+      const { userId } = input.member;
+      const before = storedItem<Member>(
+        queryClient,
+        adminKeys.members(orgId),
+        (member) => member.userId === userId,
+      );
+      return {
+        changed: await changeMemberRole(orgId, userId, input.role),
+        previous: (before ?? input.member).role,
+      };
+    },
+    onSuccess: async ({ changed, previous }, { member, undo }) => {
       setOwnRole(null);
       await refresh();
       if (member.userId === me.id) {
@@ -270,7 +280,7 @@ export function MembersPage() {
           ? { message: t("admin.members.roleRestored", { name: member.name, role: name }) }
           : {
               message: t("admin.members.roleChanged", { name: member.name, role: name }),
-              undo: () => changeRole.mutate({ member: changed, role: member.role, undo: true }),
+              undo: () => changeRole.mutate({ member: changed, role: previous, undo: true }),
             },
       );
     },

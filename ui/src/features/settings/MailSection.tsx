@@ -13,6 +13,7 @@ import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
 import { Radio, RadioGroup } from "../../components/Radio";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
+import { forgetsTyped } from "../../lib/forgetsTyped";
 import { keepTyped } from "../../lib/keepTyped";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { formatDateTime } from "../admin/components/format";
@@ -183,6 +184,8 @@ function MailCards({ view }: { view: MailView }) {
 
   const save = useMutation({
     mutationFn: (_sent: Draft) => saveMail(current, password, view.version),
+    ...forgetsTyped,
+    onSettled: () => save.reset(),
     onSuccess: (saved, sent) => {
       setBase(sent);
       setProblem(null);
@@ -206,11 +209,20 @@ function MailCards({ view }: { view: MailView }) {
       queryClient.setQueryData(mailKey, saved);
       notice.show({ message: t("settings.mail.removed") });
     },
+    onError: (error) => {
+      if (isApiError(error, "version_conflict")) {
+        // With the version the next try needs; what was typed in the form stays.
+        setBase(stored);
+        void queryClient.invalidateQueries({ queryKey: mailKey });
+      }
+    },
   });
   // The test names the values it ran with: a change while it runs is not what was tested.
   const test = useMutation({
     mutationFn: (_tested: string) =>
       sendTestMail(locked ? null : current, locked ? undefined : password, to.trim()),
+    ...forgetsTyped,
+    onSettled: () => test.reset(),
     onMutate: () => {
       setTested(null);
       setProblem(null);
@@ -308,7 +320,13 @@ function MailCards({ view }: { view: MailView }) {
           locked ? undefined : (
             <>
               {view.settings !== null && view.source === "database" ? (
-                <Button variant="ghost" onClick={() => setRemoving(true)}>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    remove.reset();
+                    setRemoving(true);
+                  }}
+                >
                   {t("settings.mail.remove")}
                 </Button>
               ) : null}
@@ -517,7 +535,13 @@ function MailCards({ view }: { view: MailView }) {
         title={t("settings.mail.removeTitle")}
         confirmLabel={t("settings.mail.removeConfirm")}
         busy={remove.isPending}
-        error={remove.error === null ? null : errorText(t, remove.error)}
+        error={
+          remove.error === null
+            ? null
+            : isApiError(remove.error, "version_conflict")
+              ? t("settings.mail.removeConflict")
+              : errorText(t, remove.error)
+        }
         onCancel={() => setRemoving(false)}
         onConfirm={() => remove.mutate()}
       >

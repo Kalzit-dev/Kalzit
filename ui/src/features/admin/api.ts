@@ -334,7 +334,10 @@ const isTeamCandidate = shape<TeamCandidate>({
   email: (value) => value === undefined || isString(value),
 });
 
-/** Up to 20 members of the organization not in the team yet whose name or address fits. */
+/** How many people one answer of `listTeamCandidates` holds at most. */
+export const TEAM_CANDIDATES = 20;
+
+/** Members of the organization not in the team yet whose name or address fits. */
 export async function listTeamCandidates(
   orgId: string,
   teamId: string,

@@ -358,6 +358,7 @@
   "settings.mail.saving": "Saving…",
   "settings.mail.saved": "Mail server saved.",
   "settings.mail.conflict": "Someone else saved the mail server in the meantime. What you changed is still here, the rest shows their values. Send a test mail again, then save.",
+  "settings.mail.removeConflict": "Someone else saved the mail server in the meantime, so it was not removed. The form shows their values now. Remove it again if you still want to.",
   "settings.mail.remove": "Remove mail server",
   "settings.mail.removeTitle": "Remove mail server",
   "settings.mail.removeConfirm": "Remove",
