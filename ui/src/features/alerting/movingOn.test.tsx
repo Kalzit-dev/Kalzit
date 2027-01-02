@@ -259,6 +259,39 @@ describe("the dialog for a silence", () => {
     expect(screen.queryByText(t("alerting.silences.instanceGone", { rule: RULE.name }))).toBeNull();
   });
 
+  it("does not blame an instance on an old answer when its rule cannot be read again", async () => {
+    const { app } = open("/alerting/rules/r1", (s) => {
+      s.areas.alerting.instances = { r1: [instance("west", "firing")] };
+    });
+    await screen.findByRole("heading", { level: 1, name: RULE.name });
+    failWhile(/\/rules\/r1$/);
+    await act(async () => {
+      await app.queryClient.refetchQueries({ queryKey: ["alerting"], type: "active" });
+      await app.router.navigate({
+        to: "/alerting/silences",
+        search: { rule: "r1", fingerprint: "fp-new" },
+      });
+    });
+    await screen.findByRole("heading", { level: 1, name: t("alerting.title") });
+    await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
+    expect(screen.queryByText(t("alerting.silences.instanceGone", { rule: RULE.name }))).toBeNull();
+  });
+
+  it("says that an instance with hidden data cannot be shown, not that it is gone", async () => {
+    const { user } = open("/alerting/silences?rule=r1&fingerprint=fp-west", (s) => {
+      s.areas.alerting.rules = [{ ...RULE, dataHidden: true, queryHidden: true }];
+      s.areas.alerting.instances = {
+        r1: [instance("west", "firing", { fingerprint: "hidden-0", labels: {} })],
+      };
+    });
+    expect(
+      await screen.findByText(t("alerting.silences.instanceHidden", { rule: RULE.name })),
+    ).toBeTruthy();
+    expect(screen.queryByText(t("alerting.silences.instanceGone", { rule: RULE.name }))).toBeNull();
+    await user.click(screen.getByRole("button", { name: t("alerting.silences.wholeRule") }));
+    expect(await screen.findByRole("textbox", { name: WHY })).toBeTruthy();
+  });
+
   it("does not blame an instance while its rule cannot be read", async () => {
     open("/alerting/silences?rule=r1&fingerprint=fp-west", () => {
       failWhile(/\/rules\/r1$/);
@@ -307,6 +340,94 @@ describe("the history", () => {
     expect(tones).toHaveLength(3);
     expect(tones[0]).toBe(tones[2]);
     expect(tones[1]).not.toBe(tones[0]);
+  });
+
+  const tonesOf = (container: HTMLElement) =>
+    [...container.querySelectorAll(".alert-timeline__row .state-strip")].map((strip) =>
+      [...strip.querySelectorAll("[data-tone]")].map((part) => part.getAttribute("data-tone")),
+    );
+  const timeline = () => screen.findByRole("region", { name: t("alerting.history.timeline") });
+
+  it("draws the instance that fired when labels are hidden, not one of the same number", async () => {
+    const hidden = (minutesAgo: number, from: string, to: string, region: string) => ({
+      ...entry(minutesAgo, from, to, region),
+      dataHidden: true,
+    });
+    const { container } = open("/alerting/history?state=firing", (s) => {
+      s.areas.alerting.history = [
+        // Changed last, so it is `hidden-0` among all changes; it never fired.
+        hidden(10, "ok", "no_data", "north"),
+        hidden(30, "firing", "ok", "west"),
+        hidden(60, "ok", "firing", "west"),
+      ];
+    }).view;
+    await timeline();
+    expect(tonesOf(container)).toEqual([["success", "danger", "success"]]);
+  });
+
+  it("gives an instance with hidden data a line of its own for each answer of the list", async () => {
+    const hidden = (minutesAgo: number, from: string, to: string, region: string) => ({
+      ...entry(minutesAgo, from, to, region),
+      dataHidden: true,
+    });
+    const { user, view } = open("/alerting/history", (s) => {
+      s.areas.alerting.historyPageSize = 1;
+      s.areas.alerting.history = [
+        hidden(10, "ok", "no_data", "north"),
+        hidden(60, "ok", "firing", "west"),
+      ];
+    });
+    await timeline();
+    await user.click(screen.getByRole("button", { name: t("alerting.history.more") }));
+    await waitFor(() => expect(tonesOf(view.container)).toHaveLength(2));
+    // `hidden-0` both times, and not the same instance: neither line goes on in the other.
+    expect(tonesOf(view.container)).toEqual([["muted"], ["success", "danger"]]);
+  });
+
+  it("reads on until the timeline covers the filtered list", async () => {
+    const { container } = open("/alerting/history?state=firing", (s) => {
+      s.areas.alerting.historyPageSize = 2;
+      s.areas.alerting.history = [
+        entry(5, "ok", "no_data", "north"),
+        entry(10, "no_data", "ok", "north"),
+        entry(15, "ok", "no_data", "north"),
+        entry(30, "firing", "ok"),
+        entry(60, "ok", "firing"),
+      ];
+    }).view;
+    await timeline();
+    expect(tonesOf(container)).toEqual([["success", "danger", "success"]]);
+    expect(screen.queryByText(/^The timeline covers only/)).toBeNull();
+  });
+
+  it("says so when there are too many changes to draw them all", async () => {
+    open("/alerting/history?state=firing", (s) => {
+      s.areas.alerting.historyPageSize = 1;
+      s.areas.alerting.history = [
+        ...Array.from({ length: 12 }, (_, i) =>
+          i % 2 === 0
+            ? entry(i + 1, "no_data", "ok", "north")
+            : entry(i + 1, "ok", "no_data", "north"),
+        ),
+        entry(60, "ok", "firing"),
+      ];
+    });
+    expect(
+      await screen.findByText(t("alerting.history.timelineCut", { count: 10 })),
+    ).toBeTruthy();
+  });
+
+  it("says that the timeline could not be read, and asks again", async () => {
+    let mend = () => {};
+    const { user } = open("/alerting/history?state=firing", (s) => {
+      s.areas.alerting.history = [entry(30, "firing", "ok"), entry(60, "ok", "firing")];
+      ({ mend } = failWhile(/\/history\?.*kind=transition/));
+    });
+    expect(await screen.findByText(t("alerting.history.timelineFailed"))).toBeTruthy();
+    mend();
+    await user.click(screen.getByRole("button", { name: t("common.retry") }));
+    expect(await timeline()).toBeTruthy();
+    expect(screen.queryByText(t("alerting.history.timelineFailed"))).toBeNull();
   });
 
   it("keeps the label box with the address on Back (ALERTS-26)", async () => {

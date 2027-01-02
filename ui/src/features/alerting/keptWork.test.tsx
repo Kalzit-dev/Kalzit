@@ -210,6 +210,47 @@ describe("typed changes of a rule stay", () => {
   });
 });
 
+describe("a rule that is being created", () => {
+  const CREATE = "/api/orgs/o1/alerting/rules";
+
+  /** A new rule's form, filled in as a copy, its save not answered yet. */
+  async function creating() {
+    const shown = open("/alerting/rules/new?from=r1");
+    const { user, server } = shown;
+    await fill(user, await field("alerting.editor.name"), "Neu");
+    const answer = server.holdNext(CREATE);
+    await user.click(await screen.findByRole("button", { name: t("alerting.editor.create") }));
+    return { ...shown, answer };
+  }
+
+  it("keeps what is typed until the answer comes, as a change of the new rule", async () => {
+    const { user, server, app, answer } = await creating();
+    await user.type(await field("alerting.editor.description"), "beim Anlegen");
+    answer();
+    await waitFor(() => expect(server.areas.alerting.rules).toHaveLength(2));
+    expect(await screen.findByRole("heading", { level: 1, name: "Neu" })).toBeTruthy();
+    expect((await field("alerting.editor.description")).value).toBe("beim Anlegen");
+    await waitFor(async () => expect((await save()).getAttribute("aria-busy")).not.toBe("true"));
+    await user.click(await save());
+    const made = () => server.areas.alerting.rules.filter((rule) => rule.id !== "r1");
+    await waitFor(() =>
+      expect(made()).toMatchObject([{ name: "Neu", description: "beim Anlegen", version: 2 }]),
+    );
+    // Saved as a whole: on to its page, no second rule and no question.
+    await waitFor(() =>
+      expect(app.router.state.location.pathname).toBe(`/alerting/rules/${made()[0]?.id}`),
+    );
+  });
+
+  it("goes on to its page when nothing was typed meanwhile", async () => {
+    const { app, answer } = await creating();
+    answer();
+    await waitFor(() =>
+      expect(app.router.state.location.pathname).toMatch(/^\/alerting\/rules\/(?!new$)[^/]+$/),
+    );
+  });
+});
+
 describe("the ways out of a conflict", () => {
   it("lets the next save through after the saved version was loaded (ALERTS-2)", async () => {
     const { user, server, colleague } = open();
@@ -298,6 +339,23 @@ describe("the preview belongs to what is edited", () => {
   });
 });
 
+describe("the chart of the condition", () => {
+  it("drops the values once the query or the function is another one", async () => {
+    const { user } = open(undefined, (s) => {
+      s.areas.alerting.preview = { ...PREVIEW };
+    });
+    const before = t("alerting.editor.chart.before");
+    const run = await screen.findByRole("button", { name: t("alerting.preview.run") });
+    await user.click(run);
+    await waitFor(() => expect(screen.queryByText(before)).toBeNull());
+    // Another limit judges the same values.
+    await fill(user, await limit(), "3");
+    expect(screen.queryByText(before)).toBeNull();
+    await pickOption(user, await field("alerting.editor.fromEach"), "min");
+    expect(await screen.findByText(before)).toBeTruthy();
+  });
+});
+
 describe("numbers as the page writes them", () => {
   it("stores ten thousand for 10,000 and asks back for 10.000 (ALERTS-9)", async () => {
     const { user, server } = open();
@@ -309,6 +367,14 @@ describe("numbers as the page writes them", () => {
       ),
     ).toBeTruthy();
     expect(server.areas.alerting.saved).toEqual([]);
+    // Its own sign in the wrong place: the smaller reading is written so that it can be typed.
+    await fill(user, await limit(), "1,2555");
+    await user.click(await save());
+    expect(
+      await screen.findByText(
+        t("alerting.editor.error.numberTwoWays", { large: "12555", small: "1.2555" }),
+      ),
+    ).toBeTruthy();
     await fill(user, await limit(), "10,000");
     await user.click(await save());
     await waitFor(() =>

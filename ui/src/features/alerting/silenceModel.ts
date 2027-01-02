@@ -30,6 +30,8 @@ export interface DialogStart {
   from?: string | undefined;
   /** The name of the rule whose instance was asked for and is not there any more. */
   goneFrom?: string | undefined;
+  /** It is not shown because its data is hidden from the person: it may well exist. */
+  hidden?: boolean | undefined;
 }
 
 /** `name=value` pairs from an address (a routed group's "Stummschalten") as equality matchers,
