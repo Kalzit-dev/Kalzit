@@ -115,5 +115,11 @@
   "common.prose.code": "Code",
   "common.prose.newTab": "öffnet sich in einem neuen Tab",
   "common.prose.table": "Tabelle",
-  "common.leave.lostMany": "Deine {count} Änderungen sind noch nicht gespeichert und gehen verloren."
+  "common.leave.lostMany": "Deine {count} Änderungen sind noch nicht gespeichert und gehen verloren.",
+  "common.fitList.more": "{count} weitere",
+  "common.fitList.all": "Alle {count}",
+  "common.startBlock.menu": "Menü von „{title}“",
+  "common.startBlock.missing": "Dieser Block ist für dich nicht mehr verfügbar.",
+  "common.startBlock.remove": "Entfernen",
+  "common.startBlock.offline": "Stand {time} · keine Verbindung zum Server"
 }

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   DRAG_THRESHOLD,
   dragsFrom,
-  isBodyDoubleClick,
   pastThreshold,
   selectsOnClick,
-} from "./PanelCard";
+} from "../../lib/grid/arrangePointer";
+import { isBodyDoubleClick } from "./PanelCard";
 import { hoveredPanelId } from "./panelShortcuts";
 
 function card(): HTMLElement {

@@ -80,6 +80,7 @@ export function layerOfSheet(file: string): string {
 
 /** The kit's building blocks made of other building blocks; the rest of components/ are parts. */
 export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
+  "components/blockGrid.css",
   "components/codeBlock.css",
   "components/combobox.css",
   "components/composer.css",
@@ -89,6 +90,7 @@ export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
   "components/drawer.css",
   "components/emptyState.css",
   "components/fileValuesCard.css",
+  "components/fitList.css",
   "components/formCard.css",
   "components/iconButton.css",
   "components/inputWithButton.css",
@@ -102,6 +104,7 @@ export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
   "components/resultFrame.css",
   "components/settingRow.css",
   "components/splitButton.css",
+  "components/startBlock.css",
   "components/stepList.css",
   "components/tagInput.css",
   "components/toast.css",
@@ -149,6 +152,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   Icon: ["icon"],
   IconButton: ["button", "icon-button"],
   FilterSheet: ["button"],
+  FitList: ["fit-list"],
   Input: ["input"],
   InputWithButton: ["input-with-button"],
   LabelledSelect: ["labelled-select"],
@@ -170,7 +174,9 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   Select: ["select"],
   Skeleton: ["skeleton", "skeleton-group"],
   SplitButton: ["split-button"],
+  StartBlock: ["start-block", "card"],
   StateStrip: ["state-strip"],
+  StatusDot: ["status-dot"],
   Switch: ["settings-switch"],
   Table: ["table"],
   Tag: ["tag"],

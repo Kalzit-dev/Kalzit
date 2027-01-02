@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isRecord, request } from "../api/client";
+import { START_KEY } from "../features/start/api";
 import { HOME_KEY } from "../shell/homeApi";
 import { useCurrentOrg, useOrgPermissions } from "./useOrg";
 
@@ -122,8 +123,8 @@ export function useTeamContext(): TeamContextState {
   };
 }
 
-/** The lists a team context scopes, read again after a switch. */
-const SCOPED_KEYS = ["folders", "dashboards", HOME_KEY];
+/** What a team context scopes, read again after a switch: lists, and whose Start page is shown. */
+const SCOPED_KEYS = ["folders", "dashboards", HOME_KEY, START_KEY];
 
 /** Stores the team to work in (`null`: all areas) and reads the scoped lists again. */
 export function useChooseTeam() {

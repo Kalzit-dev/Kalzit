@@ -1,5 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createRoute, createRouter, type RouterHistory } from "@tanstack/react-router";
+import {
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  type RouterHistory,
+} from "@tanstack/react-router";
 import { adminRoutes } from "../features/admin/routes";
 import { askRoutes } from "../features/ai/chat/routes";
 import { alertingRoutes } from "../features/alerting/routes";
@@ -10,12 +15,15 @@ import { exploreRoutes } from "../features/explore/routes";
 import { appsRoutes } from "../features/plugins/apps/routes";
 import { reportsRoutes } from "../features/reports/routes";
 import { settingsRoutes } from "../features/settings/routes";
+import { startQuery } from "../features/start/api";
 import { handbookRoutes } from "../handbook/routes";
 import { basePath } from "../lib/basePath";
+import { switchOn } from "../lib/switches";
 import { forgetClippingAncestors } from "../lib/tooltipPlace";
 import { HomePage } from "../pages/HomePage";
 import { PendingPage } from "../pages/StatusPages";
 import { redirectToStartDashboard } from "../preferences/startDashboard";
+import { recentsQuery, starsQuery } from "../shell/homeApi";
 import {
   activityQuery,
   dashboardCountQuery,
@@ -49,13 +57,34 @@ import { primeOnNavigation } from "./primePage";
 
 export { type LoginSearch, parseLoginSearch, type RouterContext } from "./baseRoutes";
 
+/** The Start page made of blocks (board Start089), loaded only where its switch is on. */
+const BlocksPage = lazyRouteComponent(() => import("../features/start/StartPage"), "StartPage");
+
+/** `preload` is what the router waits for before it draws the page. */
+const Home = Object.assign(() => (switchOn("start_blocks") ? <BlocksPage /> : <HomePage />), {
+  preload: async () => {
+    if (switchOn("start_blocks")) {
+      await BlocksPage.preload?.();
+    }
+  },
+});
+
 const homeRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/",
   beforeLoad: ({ context, preload }) =>
     redirectToStartDashboard(context.queryClient, context.me, preload),
   staticData: {
-    prime: (ask, { orgId, permissions }) => {
+    prime: (ask, { orgId, permissions, team }) => {
+      if (switchOn("start_blocks")) {
+        ask(startQuery(orgId));
+        // What the blocks of nearly every view show, without waiting for the view.
+        if (team !== undefined) {
+          ask(starsQuery(orgId, team ?? undefined));
+          ask(recentsQuery(orgId, team ?? undefined));
+        }
+        return;
+      }
       ask(dashboardCountQuery(orgId));
       ask(datasourceCountQuery(orgId));
       ask(sourceStatusQuery(orgId));
@@ -66,7 +95,7 @@ const homeRoute = createRoute({
       }
     },
   },
-  component: HomePage,
+  component: Home,
 });
 
 const routeTree = rootRoute.addChildren([
