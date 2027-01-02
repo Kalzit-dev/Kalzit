@@ -29,14 +29,17 @@
     list-style: none;
   }
 
-  /* The label fills the row, so the whole row takes the click. */
   .panel-picker__item {
     display: grid;
-    padding: var(--space-half) var(--space-2);
+  }
+
+  /* The label is the row, its inset included, so all that is tinted takes the click. */
+  .panel-picker__choice {
+    padding: calc(var(--space-checkbox-pad) + var(--space-half)) var(--space-2);
     border-radius: var(--radius-md);
   }
 
-  .panel-picker__item:hover {
+  .panel-picker__choice:hover {
     background: var(--bg-hover);
   }
 

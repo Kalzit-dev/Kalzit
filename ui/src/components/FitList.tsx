@@ -38,9 +38,10 @@ const LINES_WITH_FOOT = 3;
 
 /**
  * As many rows as the height of its place holds, without a scrollbar; the rest is "3 more" below
- * them or, where a line for that would cost too much, "All 5" (without a link still "3 more") in the title
- * line of the `StartBlock` around it. Two rows stand side by side from 40rem, three from 72rem. The first line
- * always shows. Its place needs a height of its own; without one, every row shows.
+ * them or, where a line for that would cost too much, "All 5" (without a link still "3 more") in
+ * the title line of the `StartBlock` around it. Two rows stand side by side from 40rem, three from
+ * 72rem. The first line always shows. Its place needs a height of its own; without one, every row
+ * shows.
  *
  * Every row stays laid out and those that do not fit are only hidden (from the keyboard and from
  * screen readers too), so what is measured never depends on what the last measurement decided.
