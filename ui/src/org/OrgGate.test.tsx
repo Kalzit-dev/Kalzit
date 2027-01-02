@@ -3,6 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { installFakeServer, TEST_USER } from "../test/fakeServer";
 import { renderApp } from "../test/renderApp";
 
+// Pages and dialogs load when asked for here, not all ahead: one of them cannot.
+vi.mock("../components/LazyPiece", async (original) => ({
+  ...(await original()),
+  loadAllPieces: async () => undefined,
+}));
+
 // The dialog's file is gone from the server, as in a tab opened before an update.
 vi.mock("../features/security/ConfirmFactorDialog", () => {
   throw new TypeError("Failed to fetch dynamically imported module: ConfirmFactorDialog.js");
