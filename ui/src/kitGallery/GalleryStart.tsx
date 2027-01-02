@@ -10,7 +10,8 @@ import "./kitGallery.css";
 /*
  * The parts of the Start page (board Start089, frame 9): a block in each of its states, a list in
  * three sizes that shows as many rows as fit, and the dots of a state. The boxes have the heights
- * of the board's grid cells, because a block takes its height from its place.
+ * of the board's grid cells, because a block takes its height from its place. Each block is a region
+ * of the page, so each has a name of its own.
  */
 
 const toDashboards: LinkLook = (look) => <a href="#kit-start" {...look} />;
@@ -65,12 +66,16 @@ export function Start() {
       </Case>
       <Case name="StartBlock: loading, empty, error, missing">
         <div className="kit-gallery__block">
-          <StartBlock titleAs="h3" title={favorites} state={{ kind: "loading" }} />
+          <StartBlock
+            titleAs="h3"
+            title={g("kitGallery.favoritesLoading")}
+            state={{ kind: "loading" }}
+          />
         </div>
         <div className="kit-gallery__block">
           <StartBlock
             titleAs="h3"
-            title={favorites}
+            title={g("kitGallery.favoritesEmpty")}
             state={{
               kind: "empty",
               text: g("kitGallery.noFavorites"),
@@ -132,7 +137,7 @@ export function Start() {
       </Case>
       <Case name="FitList in a StartBlock: compact, normal, three columns">
         <div className="kit-gallery__block kit-gallery__block--compact">
-          <StartBlock titleAs="h3" title={favorites}>
+          <StartBlock titleAs="h3" title={g("kitGallery.favoritesCompact")}>
             <Favorites />
           </StartBlock>
         </div>
@@ -142,7 +147,7 @@ export function Start() {
           </StartBlock>
         </div>
         <div className="kit-gallery__fill kit-gallery__block--compact">
-          <StartBlock titleAs="h3" title={favorites}>
+          <StartBlock titleAs="h3" title={g("kitGallery.favoritesWide")}>
             <Favorites />
           </StartBlock>
         </div>
@@ -166,7 +171,11 @@ export function Start() {
           </StartBlock>
         </div>
         <div className="kit-gallery__block">
-          <StartBlock titleAs="h3" title={favorites} state={{ kind: "offline", time: "10:42" }}>
+          <StartBlock
+            titleAs="h3"
+            title={g("kitGallery.favoritesOffline")}
+            state={{ kind: "offline", time: "10:42" }}
+          >
             <FitList>
               <Row title={<a href="#kit-start">{g("kitGallery.dailyBusiness")}</a>} />
               <Row title={<a href="#kit-start">{g("kitGallery.supplyChain")}</a>} />
