@@ -240,8 +240,9 @@ async fn update(
     let added = req.add_permissions.as_deref().map(parse_permissions).transpose()?;
     let removed = req.remove_permissions.as_deref().map(parse_permissions).transpose()?;
     if replaced.is_some() && (added.is_some() || removed.is_some()) {
-        return Err(ApiError::validation("send permissions, or addPermissions and removePermissions")
-            .with_field("permissions"));
+        return Err(
+            ApiError::validation("send permissions, or addPermissions and removePermissions").with_field("permissions")
+        );
     }
 
     let mut tx = crate::db::begin(&state.db).await?;

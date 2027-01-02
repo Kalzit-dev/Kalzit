@@ -122,7 +122,9 @@ describe("a team", () => {
     const { user, admin } = await openAdmin("/admin/org/teams/t1", {
       setup: (state) => Object.assign(state.teams[0] ?? {}, { roles: ["r1"] }),
     });
-    await user.click(await screen.findByRole("button", { name: t("admin.teams.changeRolesNamed") }));
+    await user.click(
+      await screen.findByRole("button", { name: t("admin.teams.changeRolesNamed") }),
+    );
     const viewer = await screen.findByRole("checkbox", { name: "Viewer" });
     const team = admin.teams[0];
     Object.assign(team ?? {}, { roles: ["editor"] });

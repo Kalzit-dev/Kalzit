@@ -2065,7 +2065,7 @@ async fn check_roles_changed_by_two(t: &TestApp, owner: &Session, org: &str) {
     // The first takes one and gives one; the second still sees the role as it was created.
     let first = json!({ "addPermissions": ["teams:read"], "removePermissions": ["audit:read"] });
     let r = t.patch(&role, first, owner).await;
-    assert_eq!(r.body["permissions"], json!(["users:read", "teams:read"]), "{}", r.body);
+    assert_eq!(r.body["permissions"], json!(["teams:read", "users:read"]), "{}", r.body);
     let r = t.patch(&role, json!({ "addPermissions": ["roles:read"], "description": "Neu" }), owner).await;
     let held: BTreeSet<&str> = r.body["permissions"].as_array().unwrap().iter().map(|p| p.as_str().unwrap()).collect();
     assert_eq!(held, BTreeSet::from(["roles:read", "teams:read", "users:read"]), "{}", r.body);

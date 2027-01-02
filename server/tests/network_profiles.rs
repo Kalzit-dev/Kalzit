@@ -464,20 +464,13 @@ async fn two_people_edit_a_profile_at_once(db: Option<String>) {
         r.body["profiles"].as_array().unwrap().iter().find(|p| p["id"] == id).unwrap().clone()
     };
     let opened = stored(&id).await["version"].clone();
-    let save = |name: &str, description: &str, version: &Value| {
-        json!({ "name": name, "description": description, "mode": "direct", "version": version })
-    };
+    let save = |name: &str, description: &str, version: &Value| json!({ "name": name, "description": description, "mode": "direct", "version": version });
     let r = t.send(Method::PUT, &path, Some(save("Labor", "Von Ada", &opened))).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     let newer = r.body["version"].clone();
     assert_ne!(newer, opened);
     let r = t.send(Method::PUT, &path, Some(save("Labor 2", "", &opened))).await;
-    assert_eq!(
-        (r.status, &r.body["error"]["code"]),
-        (StatusCode::CONFLICT, &json!("version_conflict")),
-        "{}",
-        r.body
-    );
+    assert_eq!((r.status, &r.body["error"]["code"]), (StatusCode::CONFLICT, &json!("version_conflict")), "{}", r.body);
     assert_eq!((&r.body["current"]["description"], &r.body["current"]["version"]), (&json!("Von Ada"), &newer));
     assert_eq!(stored(&id).await["description"], "Von Ada");
     let r = t.send(Method::PUT, &path, Some(save("Labor 2", "Von Ada", &newer))).await;

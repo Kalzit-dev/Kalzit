@@ -1151,7 +1151,11 @@ function Release({ profile }: { profile: NetworkProfileView }) {
           />
         </div>
         {shared === "some" ? (
-          <fieldset className="settings-checks" aria-labelledby={titleId} disabled={locked || starting}>
+          <fieldset
+            className="settings-checks"
+            aria-labelledby={titleId}
+            disabled={locked || starting}
+          >
             {(orgs.data?.items ?? []).map((org) => (
               <Checkbox
                 key={org.id}

@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { pickOption } from "../../test/select";
 import { openAdmin } from "../admin/test/openAdmin";
-import { lockText } from "./OutboundSection";
 import type { NetworkProfileView } from "./networkApi";
+import { lockText } from "./OutboundSection";
 import { buildIndex, search } from "./search";
 import { SECTIONS } from "./sections";
 import { type FakeNetworkState, profileView } from "./test/fakeNetwork";
@@ -254,7 +254,8 @@ describe("Verwaltung > Ausgehende Verbindungen", () => {
     const row = within(list).getAllByRole("listitem")[2] as HTMLElement;
     await opened.user.click(within(row).getByRole("button", { name: "Edit" }));
     const form = within(await screen.findByRole("form", { name: "Profile “Firma”" }));
-    const stored = () => opened.server.areas.network.overview.profiles.find((p) => p.id === "firma");
+    const stored = () =>
+      opened.server.areas.network.overview.profiles.find((p) => p.id === "firma");
     return { ...opened, form, stored };
   };
 
@@ -263,9 +264,7 @@ describe("Verwaltung > Ausgehende Verbindungen", () => {
     await user.type(form.getByRole("textbox", { name: "Description" }), "Mine");
     Object.assign(stored() ?? {}, { proxyUrl: "https://new.firma.example:8443", version: "2" });
     await user.click(form.getByRole("button", { name: "Save" }));
-    expect(
-      await form.findByText(translate("en", "serverAdmin.outbound.conflict")),
-    ).toBeTruthy();
+    expect(await form.findByText(translate("en", "serverAdmin.outbound.conflict"))).toBeTruthy();
     const proxy = form.getByRole("textbox", { name: "Proxy address" });
     await waitFor(() => expect(proxy).toHaveProperty("value", "https://new.firma.example:8443"));
     expect(form.getByRole("textbox", { name: "Description" })).toHaveProperty("value", "Mine");

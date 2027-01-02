@@ -509,8 +509,7 @@ async fn standard_from_settings(state: &AppState, standard: &mut Profile) -> Api
         .unwrap_or_default();
     standard.username = username.value.as_str().unwrap_or_default().to_string();
     // Its address, exceptions and user name also change as settings, each with its own version.
-    standard.version =
-        format!("{}.{}.{}.{}", standard.updated_at, url.version, no_proxy.version, username.version);
+    standard.version = format!("{}.{}.{}.{}", standard.updated_at, url.version, no_proxy.version, username.version);
     let lock = [
         (crate::outbound::URL_KEY, &url),
         (crate::outbound::NO_PROXY_KEY, &no_proxy),
