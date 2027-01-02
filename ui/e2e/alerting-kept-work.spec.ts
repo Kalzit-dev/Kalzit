@@ -12,6 +12,7 @@ import {
   saveButton,
   source,
   threshold,
+  tidy,
 } from "./support/alerting";
 import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
@@ -32,6 +33,7 @@ test.beforeAll(async () => {
   sourceId = await source(owner);
 });
 test.afterAll(async () => {
+  await tidy(owner);
   await owner.dispose();
 });
 test.beforeEach(({ consoleGuard }) => quiet(consoleGuard));
@@ -278,6 +280,8 @@ test("ALERTS-9 a threshold with a thousands separator is not stored as another n
   await expect
     .poll(async () => (await readRule(owner, made.id)).condition.value, { message: "control" })
     .toBe(250);
+  // "Saved." stands over the lower edge, where the bar comes back.
+  await page.getByRole("button", { name: t("common.dismiss"), exact: true }).click();
   await threshold(page).fill("10,000");
   await saveButton(page).click();
   await expect
@@ -296,14 +300,11 @@ test("ALERTS-13 a rule from files can be paused where the page says so", async (
     uid: `${set}-regel`,
     spec: input,
   });
-  const applied = await owner.context.post(`/api/orgs/${owner.orgId}/provisioning/apply`, {
-    data: {
-      set,
-      prune: false,
-      secretValues: {},
-      files: [{ path: "rules/regel.json", content }],
-    },
-  });
+  const apply = (files: { path: string; content: string }[]) =>
+    owner.context.post(`/api/orgs/${owner.orgId}/provisioning/apply`, {
+      data: { set, prune: files.length === 0, secretValues: {}, files },
+    });
+  const applied = await apply([{ path: "rules/regel.json", content }]);
   expect(applied.ok(), await applied.text()).toBe(true);
   const list = await owner.context.get(alerting(owner, "/rules"));
   const { items } = (await list.json()) as { items: { id: string; name: string }[] };
@@ -319,4 +320,7 @@ test("ALERTS-13 a rule from files can be paused where the page says so", async (
     page.getByRole("switch", { name: t("alerting.editor.active") }),
     "the switch to pause it is off limits all the same",
   ).toBeEnabled();
+  // Only the files take their rule away again.
+  const pruned = await apply([]);
+  expect(pruned.ok(), await pruned.text()).toBe(true);
 });

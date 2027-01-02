@@ -357,7 +357,7 @@
   "alerting.silences.affectedZero": "Betrifft gerade keine Alert-Instanzen. Speichern ist trotzdem möglich, für geplante Wartungen.",
   "alerting.silences.affectedLoading": "Betroffene Alert-Instanzen werden gesucht…",
   "alerting.silences.affectedFailed": "Die betroffenen Alert-Instanzen konnten nicht ermittelt werden. Speichern ist trotzdem möglich.",
-  "alerting.silences.instanceGone": "Diese Alert-Instanz von „{rule}“ gibt es nicht mehr: Sie ist vielleicht beendet, oder ihre Labels haben sich geändert. Du kannst stattdessen die ganze Regel stummschalten.",
+  "alerting.silences.instanceGone": "Diese Alert-Instanz von „{rule}“ gibt es nicht mehr. Vielleicht ist sie beendet, oder ihre Labels haben sich geändert. Du kannst stattdessen die ganze Regel stummschalten.",
   "alerting.silences.wholeRule": "Ganze Regel stummschalten",
   "alerting.silences.affected": "Betrifft jetzt {count} Alert-Instanzen:",
   "alerting.silences.save": "Stummschalten",

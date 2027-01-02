@@ -68,15 +68,31 @@ export function ruleInput(sourceId: string, patch: Record<string, unknown> = {})
   };
 }
 
+/** What a spec made, taken away again in `tidy`: other files share the organization. */
+const made: { rules: string[]; silences: string[] } = { rules: [], silences: [] };
+
+/** For afterAll: a firing rule left behind counts in the navigation and fills the list. */
+export async function tidy(api: Api): Promise<void> {
+  // A silence cannot be deleted; ended, it leaves the list of active ones.
+  for (const id of made.silences.splice(0)) {
+    await api.context.post(alerting(api, `/silences/${id}/expire`));
+  }
+  for (const id of made.rules.splice(0)) {
+    await api.context.delete(alerting(api, `/rules/${id}`));
+  }
+}
+
 export async function rule(
   api: Api,
   sourceId: string,
   patch: Record<string, unknown> = {},
 ): Promise<StoredRule> {
-  return body(
+  const created = await body<StoredRule>(
     await api.context.post(alerting(api, "/rules"), { data: ruleInput(sourceId, patch) }),
     "create rule",
   );
+  made.rules.push(created.id);
+  return created;
 }
 
 export async function readRule(api: Api, id: string): Promise<StoredRule> {
@@ -135,6 +151,7 @@ export async function silence(
     }),
     "create silence",
   );
+  made.silences.push(id);
   return id;
 }
 
