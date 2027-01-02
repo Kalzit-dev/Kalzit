@@ -13,6 +13,12 @@ import "./kitGallery.css";
  * group of its own, and not the last one: the popovers need the end of the page.
  */
 
+/** The people of the member rows: data, the same in both languages. */
+const [ADMIN, VIEWER] = [
+  { name: "Mira Hansen", mail: "mira@example.com" },
+  { name: "Jonas Weber", mail: "jonas@example.com" },
+] as const;
+
 export function WideLists() {
   const g = useGalleryText();
   return (
@@ -50,7 +56,7 @@ export function WideLists() {
                       {row.changed}
                     </TableCell>
                     <TableCell actions>
-                      <IconButton icon="more" label={`More for ${row.name}`} />
+                      <IconButton icon="more" label={`${g("kitGallery.moreFor")} ${row.name}`} />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -63,11 +69,11 @@ export function WideLists() {
         <ListArea className="kit-gallery__fill">
           <List columns label={g("kitGallery.members")}>
             <Row
-              title="Mira Hansen"
-              facts={["Admin", g("kitGallery.twoSources"), "mira@example.com"]}
-              actions={<IconButton icon="more" label="More for Mira Hansen" />}
+              title={ADMIN.name}
+              facts={["Admin", g("kitGallery.twoSources"), ADMIN.mail]}
+              actions={<IconButton icon="more" label={`${g("kitGallery.moreFor")} ${ADMIN.name}`} />}
             />
-            <Row title="Jonas Weber" facts={["Viewer", null, "jonas@example.com"]} />
+            <Row title={VIEWER.name} facts={["Viewer", null, VIEWER.mail]} />
           </List>
         </ListArea>
       </Case>
