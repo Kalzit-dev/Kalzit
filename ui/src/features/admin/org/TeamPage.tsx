@@ -23,6 +23,7 @@ import { PersonAvatar } from "../../../people/PersonAvatar";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import {
   adminKeys,
+  changeTeamRoles,
   fetchTeam,
   listTeamCandidates,
   listTeamMembers,
@@ -30,10 +31,8 @@ import {
   MAX_TEAM_ROLES,
   putTeamMember,
   removeTeamMember,
-  setTeamRoles,
   TEAM_CANDIDATES,
   TEAM_ROLES,
-  type Team,
   type TeamMember,
   type TeamRole,
 } from "../api";
@@ -64,15 +63,14 @@ export function TeamRoutePage() {
   return <TeamPage key={teamId} teamId={teamId} listPath="/admin/org/teams" />;
 }
 
-/** A role given (`on`) or taken, or an undo: the roles before, if they are still `expected`. */
-type RolesChange =
-  | { role: string; on: boolean }
-  | { restore: readonly string[]; expected: readonly string[] };
+/** A role given (`on`) or taken; an undo only when the team's roles are still `expected`. */
+interface RolesChange {
+  role: string;
+  on: boolean;
+  expected?: readonly string[];
+}
 
 function rolesAfter(roles: readonly string[], change: RolesChange): string[] {
-  if ("restore" in change) {
-    return [...change.restore];
-  }
   const rest = roles.filter((role) => role !== change.role);
   return change.on ? [...rest, change.role] : rest;
 }
@@ -222,31 +220,26 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
   const assignedNext = waitingRoles.reduce<readonly string[]>(rolesAfter, assigned);
   const changeRoles = useMutation({
     ...queued("team", orgId, teamId, "roles"),
-    mutationFn: async (input: RolesChange) => {
-      let stored = queryClient.getQueryData<Team>(adminKeys.team(orgId, teamId))?.roles ?? assigned;
-      if ("restore" in input) {
-        // Roles carry no version: undo first checks that nobody changed them since.
-        stored = (await fetchTeam(orgId, teamId)).roles;
-        if (!sameRoles(stored, input.expected)) {
-          throw new ChangedMeanwhile();
-        }
+    mutationFn: async ({ role, on, expected }: RolesChange) => {
+      // Undo first checks that nobody changed the roles since.
+      if (expected !== undefined && !sameRoles((await fetchTeam(orgId, teamId)).roles, expected)) {
+        throw new ChangedMeanwhile();
       }
-      return {
-        changed: await setTeamRoles(orgId, teamId, rolesAfter(stored, input)),
-        previous: stored,
-      };
+      // The box that was ticked and no more: an older page does not know what others changed.
+      return changeTeamRoles(orgId, teamId, on ? { add: [role] } : { remove: [role] });
     },
-    onSuccess: async ({ changed, previous }, input) => {
+    onSuccess: async (changed, { role, on, expected }) => {
       await refresh();
-      const undone = "restore" in input;
-      const message = t(undone ? "admin.teams.rolesRestored" : "admin.teams.rolesChanged");
+      const message = t(
+        expected === undefined ? "admin.teams.rolesChanged" : "admin.teams.rolesRestored",
+      );
       notice.show(
-        undone
-          ? { message }
-          : {
+        expected === undefined
+          ? {
               message,
-              undo: () => changeRoles.mutate({ restore: previous, expected: changed.roles }),
-            },
+              undo: () => changeRoles.mutate({ role, on: !on, expected: changed.roles }),
+            }
+          : { message },
       );
     },
     onError: async (error) => {

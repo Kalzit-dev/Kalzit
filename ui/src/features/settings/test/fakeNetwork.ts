@@ -61,6 +61,7 @@ export function profileView(
     locked: false,
     lockedBy: null,
     error: null,
+    version: "1",
     usage: { routes: [], datasources: 0, contactPoints: 0 },
     host: "",
     ...patch,
@@ -194,10 +195,36 @@ export function handleNetworkRoute(
     const id = decodeURIComponent(profileMatch[1] ?? "");
     const found = state.overview.profiles.find((p) => p.id === id);
     if (found === undefined) return json(404, { error: { code: "not_found", message: "" } });
+    const differs = input.addOrgs !== undefined || input.removeOrgs !== undefined;
+    if (
+      method === "PUT" &&
+      ((input.version !== undefined && input.version !== found.version) ||
+        (differs && found.shared !== "some"))
+    ) {
+      return json(409, {
+        error: { code: "version_conflict", message: "changed meanwhile" },
+        current: found,
+      });
+    }
+    const version = String(Number(found.version) + 1);
     if (profileMatch[2] === "/release" && method === "PUT") {
       state.releases.push(input);
-      found.shared = input.shared as NetworkProfileView["shared"];
-      found.orgs = Array.isArray(input.orgs) ? (input.orgs as string[]) : [];
+      const list = (value: unknown) => (Array.isArray(value) ? (value as string[]) : []);
+      const orgs = differs
+        ? [...found.orgs, ...list(input.addOrgs)].filter((o) => !list(input.removeOrgs).includes(o))
+        : list(input.orgs);
+      const shared = (input.shared ?? "some") as NetworkProfileView["shared"];
+      if (shared === "some" && orgs.length === 0) {
+        return json(422, {
+          error: {
+            code: "validation",
+            message: "name the organizations",
+            field: "orgs",
+            reason: "network.orgs_missing",
+          },
+        });
+      }
+      Object.assign(found, { shared, orgs: shared === "some" ? orgs : [], version });
       return json(200, found);
     }
     if (method === "PUT") {
@@ -209,7 +236,8 @@ export function handleNetworkRoute(
       const refused = changed ? proxyCheck(state, input) : undefined;
       if (refused !== undefined) return refused;
       state.saves.push(input);
-      Object.assign(found, { name: input.name, proxyUrl: input.proxyUrl ?? found.proxyUrl });
+      const { password: _password, clearPassword: _clear, ...values } = input;
+      Object.assign(found, values, { proxyUrl: input.proxyUrl ?? found.proxyUrl, version });
       return json(200, found);
     }
     if (method === "DELETE") {

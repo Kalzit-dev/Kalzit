@@ -22,6 +22,7 @@ import {
   MAX_ROLE_DESCRIPTION,
   type Role,
   type RoleInput,
+  type RoleUpdate,
   updateRole,
 } from "../api";
 import {
@@ -318,10 +319,35 @@ function withToggles(permissions: readonly string[], toggles: Toggles): string[]
   ];
 }
 
+/** What a change sends: of the permissions only what was ticked, never the page's whole list. */
+function updateOf({ toggles, ...texts }: RoleChange): RoleUpdate {
+  if (toggles === undefined) {
+    return texts;
+  }
+  const ticked = (on: boolean) => Object.keys(toggles).filter((p) => toggles[p] === on);
+  return { ...texts, addPermissions: ticked(true), removePermissions: ticked(false) };
+}
+
+/** The change that takes `change` back, for a role that was `before`. */
+function inverseOf(change: RoleChange, before: RoleInput): RoleChange {
+  return {
+    ...(change.name === undefined ? {} : { name: before.name }),
+    ...(change.description === undefined ? {} : { description: before.description }),
+    ...(change.toggles === undefined
+      ? {}
+      : {
+          toggles: Object.fromEntries(
+            Object.keys(change.toggles).map((p) => [p, before.permissions.includes(p)]),
+          ),
+        }),
+  };
+}
+
 /**
  * An existing custom role the user holds every permission of. Each change is saved at once and
- * can be undone; name and description save when the field is left or Enter is pressed. Roles
- * carry no version, so undo first re-reads the role and refuses when someone changed it since.
+ * can be undone; name and description save when the field is left or Enter is pressed. A save
+ * sends only what was changed, so what someone else changed on the role stays; undo first
+ * re-reads the role and refuses when someone changed it since.
  */
 function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
   const { t } = useI18n();
@@ -346,23 +372,22 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
   // The boxes ticked and not stored yet: they show at once, and the next one comes on top.
   const [toggles, setToggles] = useState<Toggles>({});
   const permissions = withToggles(role.permissions, toggles);
-  const stored = inputOf(role);
   // What was last sent, so Enter followed by leaving the field does not save the same twice.
   const lastSent = useRef<RoleInput | null>(null);
   // A change made while a save is on its way; sent when that save ends, the latest value winning.
   const queued = useRef<RoleChange | null>(null);
 
   const save = useMutation({
-    mutationFn: async (input: { change: Partial<RoleInput>; expected?: RoleInput }) => {
+    mutationFn: async (input: { change: RoleChange; before: RoleInput; expected?: RoleInput }) => {
       if (input.expected !== undefined) {
         const current = (await listRoles(orgId)).find((candidate) => candidate.id === role.id);
         if (current === undefined || !sameRole(inputOf(current), input.expected)) {
           throw new ChangedMeanwhile();
         }
       }
-      return updateRole(orgId, role.id, input.change);
+      return updateRole(orgId, role.id, updateOf(input.change));
     },
-    onSuccess: async (saved, { change, expected }) => {
+    onSuccess: async (saved, { change, before, expected }) => {
       await queryClient.invalidateQueries({ queryKey: adminKeys.org(orgId) });
       lastSent.current = null;
       const message = t(expected === undefined ? "admin.roles.saved" : "admin.roles.restored", {
@@ -373,13 +398,11 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
         return;
       }
       // Undo puts back the fields this change touched, if the role is still as saved here.
-      const previous: Partial<RoleInput> = {};
-      for (const field of Object.keys(change) as (keyof RoleInput)[]) {
-        Object.assign(previous, { [field]: stored[field] });
-      }
+      const after = inputOf(saved);
       notice.show({
         message,
-        undo: () => save.mutate({ change: previous, expected: inputOf(saved) }),
+        undo: () =>
+          save.mutate({ change: inverseOf(change, before), before: after, expected: after }),
       });
     },
     onError: async (error) => {
@@ -408,7 +431,8 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
     return inputOf(now ?? role);
   }
 
-  function apply({ toggles: ticked, ...texts }: RoleChange) {
+  function apply(change: RoleChange) {
+    const { toggles: ticked, ...texts } = change;
     if (save.isPending) {
       queued.current = {
         ...queued.current,
@@ -418,11 +442,11 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
       return;
     }
     const stored = storedNow();
-    const change: Partial<RoleInput> = {
+    const next = {
+      ...stored,
       ...texts,
       ...(ticked === undefined ? {} : { permissions: withToggles(stored.permissions, ticked) }),
     };
-    const next = { ...stored, ...change };
     if (sameRole(next, stored)) {
       setToggles({});
       return;
@@ -431,7 +455,7 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
       return;
     }
     lastSent.current = next;
-    save.mutate({ change });
+    save.mutate({ change, before: stored });
   }
 
   // Runs after the render that ends the save, so the queued change compares with the stored role.

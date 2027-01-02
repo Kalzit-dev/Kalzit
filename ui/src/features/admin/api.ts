@@ -483,9 +483,14 @@ export async function removeTeamMember(orgId: string, teamId: string, userId: st
   await request("DELETE", orgPath(orgId, `/teams/${enc(teamId)}/members/${enc(userId)}`));
 }
 
-export function setTeamRoles(orgId: string, teamId: string, roles: string[]) {
+/** Gives and takes roles of a team; the others stay as they are stored, whoever changed them. */
+export function changeTeamRoles(
+  orgId: string,
+  teamId: string,
+  change: { add?: readonly string[]; remove?: readonly string[] },
+) {
   const path = orgPath(orgId, `/teams/${enc(teamId)}/roles`);
-  return send("PUT", path, { roles }, isTeam, "team");
+  return send("PUT", path, change, isTeam, "team");
 }
 
 // Service accounts and API tokens (docs/api/access.md, "Service accounts")
@@ -737,7 +742,15 @@ export function createRole(orgId: string, input: RoleInput) {
   return send("POST", orgPath(orgId, "/roles"), input, isRole, "role");
 }
 
-export function updateRole(orgId: string, roleId: string, input: Partial<RoleInput>) {
+/** A change of a role: its texts, and the permissions it gains and loses. */
+export interface RoleUpdate {
+  name?: string;
+  description?: string;
+  addPermissions?: string[];
+  removePermissions?: string[];
+}
+
+export function updateRole(orgId: string, roleId: string, input: RoleUpdate) {
   return send("PATCH", orgPath(orgId, `/roles/${enc(roleId)}`), input, isRole, "role");
 }
 

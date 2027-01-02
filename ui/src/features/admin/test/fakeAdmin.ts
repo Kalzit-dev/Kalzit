@@ -1319,11 +1319,16 @@ function teams(
     if (!teamAdmin) {
       needs(state, "teams:write");
     }
-    const roles = body(input, ["roles"]).roles;
-    if (!Array.isArray(roles)) {
+    const fields = body(input, [], ["roles", "add", "remove"]);
+    const differs = fields.add !== undefined || fields.remove !== undefined;
+    if (differs === Array.isArray(fields.roles)) {
       refuse("validation", "roles");
     }
-    const next = [...new Set(roles.map(String))].sort();
+    const keys = (value: unknown) => ((value ?? []) as unknown[]).map(String);
+    const all = differs
+      ? [...team.roles, ...keys(fields.add)].filter((key) => !keys(fields.remove).includes(key))
+      : keys(fields.roles);
+    const next = [...new Set(all)].sort();
     if (
       next.length > 20 ||
       next.some((key) => key === "owner" || roleKeyPermissions(state, key) === undefined)
@@ -1591,13 +1596,22 @@ function roles(
   }
   holds(state, role.permissions);
   if (method === "PATCH") {
-    const fields = body(input, [], ["name", "description", "permissions"]);
+    const fields = body(
+      input,
+      [],
+      ["name", "description", "permissions", "addPermissions", "removePermissions"],
+    );
+    const added = permissionsOf(fields.addPermissions ?? []);
+    const removed = permissionsOf(fields.removePermissions ?? []);
+    const kept = role.permissions.filter((p) => !removed.includes(p) && !added.includes(p));
     const next = {
       name: fields.name === undefined ? role.name : roleName(state, fields.name, role),
       description:
         fields.description === undefined ? role.description : description(fields.description),
       permissions:
-        fields.permissions === undefined ? role.permissions : permissionsOf(fields.permissions),
+        fields.permissions === undefined
+          ? [...kept, ...added.filter((p) => !removed.includes(p))]
+          : permissionsOf(fields.permissions),
     };
     holds(state, next.permissions);
     Object.assign(role, next);

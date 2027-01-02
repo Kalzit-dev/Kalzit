@@ -50,6 +50,22 @@ describe("a role", () => {
     });
   });
 
+  it("leaves what someone else changed when a box is ticked on an older page", async () => {
+    const { user, admin } = await openAdmin("/admin/org/roles/r1");
+    const box = await screen.findByRole("checkbox", { name: /^teams:read/ });
+    const role = admin.roles.find((candidate) => candidate.id === "r1");
+    // Meanwhile one permission came and one went.
+    Object.assign(role ?? {}, { permissions: ["users:read"], description: "Theirs" });
+    await user.click(box);
+    await screen.findByText("Role “Auditor” was saved.");
+    expect(role).toMatchObject({
+      permissions: ["users:read", "teams:read"],
+      description: "Theirs",
+    });
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(role?.permissions).toEqual(["users:read"]));
+  });
+
   it("asks before a new one that is filled in is lost", async () => {
     const { user, location } = await openAdmin("/admin/org/roles/new");
     await user.type(await screen.findByLabelText("Name"), "Reviewer");
@@ -100,6 +116,22 @@ describe("a team", () => {
     await waitFor(() =>
       expect([...(admin.teams[0]?.roles ?? [])].sort()).toEqual(["editor", "r1"]),
     );
+  });
+
+  it("leaves the roles someone else gave when a box is ticked on an older page", async () => {
+    const { user, admin } = await openAdmin("/admin/org/teams/t1", {
+      setup: (state) => Object.assign(state.teams[0] ?? {}, { roles: ["r1"] }),
+    });
+    await user.click(await screen.findByRole("button", { name: t("admin.teams.changeRolesNamed") }));
+    const viewer = await screen.findByRole("checkbox", { name: "Viewer" });
+    const team = admin.teams[0];
+    Object.assign(team ?? {}, { roles: ["editor"] });
+    await user.click(viewer);
+    await screen.findByText(t("admin.teams.rolesChanged"));
+    expect(team?.roles).toEqual(["editor", "viewer"]);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await screen.findByText(t("admin.teams.rolesRestored"));
+    expect(team?.roles).toEqual(["editor"]);
   });
 
   it("finds and offers people over the whole team, not over the first page of it", async () => {

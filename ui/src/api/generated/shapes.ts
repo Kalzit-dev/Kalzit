@@ -1614,7 +1614,12 @@ lockedBy: string | null,
 /**
  * Why a profile from the file cannot be used, if so.
  */
-error: string | null, };
+error: string | null, 
+/**
+ * Names the stored state; a save sends the one it was made on, so it never brings back what
+ * someone else changed since.
+ */
+version: string, };
 
 export type NetworkRoute = { route: string, profile: string, origin: NetworkOrigin, locked: boolean, 
 /**
@@ -1656,7 +1661,12 @@ lockedBy: string | null,
 /**
  * Why a profile from the file cannot be used, if so.
  */
-error: string | null, };
+error: string | null, 
+/**
+ * Names the stored state; a save sends the one it was made on, so it never brings back what
+ * someone else changed since.
+ */
+version: string, };
 
 export type NetworkService = { key: string, defaultProfile: string, };
 
@@ -1684,7 +1694,12 @@ password?: string,
 /**
  * Removes the stored password.
  */
-clearPassword?: boolean, caPem?: string, proxyPinSha256?: string, connectTimeoutSecs: number, };
+clearPassword?: boolean, caPem?: string, proxyPinSha256?: string, connectTimeoutSecs: number, 
+/**
+ * The `version` of the stored profile the values were made on (an update): another one is
+ * stored meanwhile, and the save is refused. Left out, the last save counts.
+ */
+version?: string, };
 
 export type NetworkTestStep = { 
 /**
@@ -1707,7 +1722,23 @@ proxyOk: boolean,
  */
 proxyCertSha256: string | null, };
 
-export type NetworkReleaseBody = { shared: NetworkShared, orgs?: Array<string>, };
+export type NetworkReleaseBody = { 
+/**
+ * Who may pick the profile; left out, only `addOrgs` and `removeOrgs` change.
+ */
+shared?: NetworkShared, 
+/**
+ * With `shared: some`, all of them.
+ */
+orgs?: Array<string>, 
+/**
+ * Organizations that come to the named ones, and those that go; the others stay.
+ */
+addOrgs?: Array<string>, removeOrgs?: Array<string>, 
+/**
+ * As in a save of the profile.
+ */
+version?: string, };
 
 export type NetworkRouteBody = { profile: string, };
 

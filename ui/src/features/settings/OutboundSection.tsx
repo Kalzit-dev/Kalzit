@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
+import { isApiError } from "../../api/client";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -14,6 +15,7 @@ import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { forgetsTyped } from "../../lib/forgetsTyped";
+import { keepTyped } from "../../lib/keepTyped";
 import { showToast } from "../../lib/toasts";
 import { switchOrg, useCurrentOrg } from "../../org/useOrg";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
@@ -35,6 +37,7 @@ import {
   type NetworkProfileUser,
   type NetworkProfileUsers,
   type NetworkProfileView,
+  type NetworkReleaseBody,
   type NetworkRoute,
   type NetworkShared,
   type NetworkTestResult,
@@ -513,6 +516,7 @@ function ProfileEditor({
     cert?: string | undefined;
   } | null>(null);
   const [replacing, setReplacing] = useState(false);
+  const [seen, setSeen] = useState(profile);
   const [leaving, setLeaving] = useState(false);
   const locked = profile?.locked === true || profile?.origin === "file";
   const lockNote =
@@ -542,19 +546,43 @@ function ProfileEditor({
     mutationFn: () =>
       profile === undefined
         ? createProfile(bodyOf(draft))
-        : updateProfile(profile.id, bodyOf(draft)),
+        : updateProfile(profile.id, bodyOf(draft), profile.version),
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: networkKey });
       showToast({ message: t("serverAdmin.outbound.saved", { name: profileName(t, saved) }) });
       onClose();
     },
-    onError: (error) =>
+    onError: (error) => {
+      if (isApiError(error, "version_conflict")) {
+        setProblem({ field: undefined, text: t("serverAdmin.outbound.conflict") });
+        // With the version the next save needs; the form takes the new values over with it.
+        void queryClient.invalidateQueries({ queryKey: networkKey });
+        return;
+      }
       setProblem({
         field: errorFieldOf(error),
         text: failure(t, error),
         cert: errorReason(error)?.params?.proxyCertSha256,
-      }),
+      });
+    },
   });
+  // Someone else's save came in while the form was open: what was typed here stays, the rest
+  // shows theirs. Who may pick the profile changes its version too, but nothing in the form.
+  if (
+    profile !== undefined &&
+    seen !== undefined &&
+    profile.version !== seen.version &&
+    !save.isPending
+  ) {
+    const before = draftOf(seen);
+    setSeen(profile);
+    if (JSON.stringify(initial) !== JSON.stringify(before)) {
+      setDraft(keepTyped(draft, before, initial));
+      if (JSON.stringify(draft) !== JSON.stringify(before)) {
+        setProblem({ field: undefined, text: t("serverAdmin.outbound.conflict") });
+      }
+    }
+  }
   const errorFor = (field: string) => (problem?.field === field ? problem.text : undefined);
   const savedCert = problem?.cert;
   const manual = draft.mode === "manual";
@@ -1017,6 +1045,12 @@ function PinOffer({ sha256, onPin }: { sha256: string; onPin: (pin: string) => v
   );
 }
 
+/** A change of who may pick a profile; `undo` answers what takes it back, left out for an undo. */
+interface ReleaseChange {
+  body: NetworkReleaseBody;
+  undo?: (saved: NetworkProfileView) => NetworkReleaseBody;
+}
+
 /** Frame 10: who besides the server may pick the profile; applies at once with undo. */
 function Release({ profile }: { profile: NetworkProfileView }) {
   const { t } = useI18n();
@@ -1027,24 +1061,64 @@ function Release({ profile }: { profile: NetworkProfileView }) {
     queryKey: ["admin", "orgs", "network-release"],
     queryFn: () => listOrgs(undefined, 200),
   });
+  // "Some" chosen and no organization ticked yet: nothing to store before the first one.
+  const [picking, setPicking] = useState(false);
+  const shared = picking ? "some" : profile.shared;
   const release = useMutation({
-    mutationFn: (next: { shared: NetworkShared; orgs: string[]; undo: boolean }) =>
-      releaseProfile(profile.id, { shared: next.shared, orgs: next.orgs }),
+    mutationFn: ({ body }: ReleaseChange) => releaseProfile(profile.id, body),
     onMutate: () => setProblem(null),
-    onSuccess: (_saved, next) => {
+    onSuccess: (saved, { undo }) => {
+      setPicking(false);
+      // At once, so the next change is made on the version that is stored now.
+      queryClient.setQueryData<NetworkOverview>(networkKey, (overview) =>
+        overview === undefined
+          ? undefined
+          : {
+              ...overview,
+              profiles: overview.profiles.map((p) => (p.id === saved.id ? saved : p)),
+            },
+      );
       void queryClient.invalidateQueries({ queryKey: networkKey });
-      if (!next.undo) {
-        const before = { shared: profile.shared, orgs: profile.orgs };
+      if (undo !== undefined) {
         showToast({
           message: t("serverAdmin.outbound.released", { name: profileName(t, profile) }),
-          undo: () => release.mutate({ ...before, undo: true }),
+          undo: () => release.mutate({ body: undo(saved) }),
         });
       }
     },
-    onError: (error) => setProblem(failure(t, error)),
+    onError: (error) => {
+      if (isApiError(error, "version_conflict")) {
+        setPicking(false);
+        setProblem(t("serverAdmin.outbound.releaseConflict"));
+        void queryClient.invalidateQueries({ queryKey: networkKey });
+        return;
+      }
+      setProblem(failure(t, error));
+    },
   });
+  /** All of it, made on what this page shows; taken back only while nobody changed it since. */
+  const choose = (next: NetworkShared, named: string[]) =>
+    release.mutate({
+      body: { shared: next, orgs: named, version: profile.version },
+      undo: (saved) => ({
+        shared: profile.shared,
+        orgs: profile.orgs,
+        version: saved.version,
+      }),
+    });
+  /** One organization: only the difference, so the others stay as they are stored. */
+  const tick = (orgId: string, on: boolean) => {
+    if (profile.shared !== "some") {
+      choose("some", [orgId]);
+      return;
+    }
+    const change = (add: boolean) => (add ? { addOrgs: [orgId] } : { removeOrgs: [orgId] });
+    release.mutate({ body: change(on), undo: () => change(!on) });
+  };
   const locked = profile.locked || profile.origin === "file";
-  const chosen = new Set(profile.orgs);
+  // The first organization is on its way; the next ones are added to it.
+  const starting = release.isPending && profile.shared !== "some";
+  const chosen = new Set(profile.shared === "some" ? profile.orgs : []);
   return (
     <Card aria-labelledby={titleId}>
       <div className="s75-card-head">
@@ -1057,29 +1131,31 @@ function Release({ profile }: { profile: NetworkProfileView }) {
         <div className="outbound__segment">
           <SegmentedControl
             label={t("serverAdmin.outbound.release")}
-            value={profile.shared}
+            value={shared}
             disabled={locked || release.isPending}
             options={[
               { value: "server", label: t("serverAdmin.outbound.shared.server") },
               { value: "all", label: t("serverAdmin.outbound.shared.all") },
               { value: "some", label: t("serverAdmin.outbound.shared.some") },
             ]}
-            onChange={(shared) => release.mutate({ shared, orgs: profile.orgs, undo: false })}
+            onChange={(next) => {
+              if (next === "some" && profile.shared !== "some") {
+                setPicking(true);
+                return;
+              }
+              setPicking(false);
+              if (next !== profile.shared) choose(next, []);
+            }}
           />
         </div>
-        {profile.shared === "some" ? (
-          <fieldset className="settings-checks" aria-labelledby={titleId} disabled={locked}>
+        {shared === "some" ? (
+          <fieldset className="settings-checks" aria-labelledby={titleId} disabled={locked || starting}>
             {(orgs.data?.items ?? []).map((org) => (
               <Checkbox
                 key={org.id}
                 label={org.name}
                 checked={chosen.has(org.id)}
-                onChange={(event) => {
-                  const next = event.currentTarget.checked
-                    ? [...profile.orgs, org.id]
-                    : profile.orgs.filter((id) => id !== org.id);
-                  release.mutate({ shared: "some", orgs: next, undo: false });
-                }}
+                onChange={(event) => tick(org.id, event.currentTarget.checked)}
               />
             ))}
           </fieldset>
