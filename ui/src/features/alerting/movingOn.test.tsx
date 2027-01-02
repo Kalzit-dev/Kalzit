@@ -226,7 +226,7 @@ describe("the dialog for a silence", () => {
     });
     expect(reason.isConnected).toBe(true);
     expect((reason as HTMLInputElement).value).toBe("Wartung am Lager");
-    expect(within(dialog).getByText(/region=west/)).toBeTruthy();
+    expect(within(dialog).getByDisplayValue("west")).toBeTruthy();
   });
 
   it("saves what it filled in itself for an instance without labels of its own (ALERTS-20)", async () => {

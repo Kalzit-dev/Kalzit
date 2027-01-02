@@ -1,12 +1,12 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage, translate } from "../../i18n/i18n";
-import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { pickOption } from "../../test/select";
 import { emptyModel, type PanelModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
-import { MONGO_ID, PG_ID } from "../datasources/test/fakeDatasources";
+import { addMongoSource, MONGO_ID, PG_ID } from "../datasources/test/fakeDatasources";
 import { fakeProvisioned } from "../provisioning/test/fakeProvisioning";
 import { FAKE_STATUS_ON } from "./test/fakeAlerting";
 
@@ -85,6 +85,10 @@ function open(path = "/alerting/rules/r1/edit", setup?: (server: Server) => void
       ...TEST_USER,
       isServerAdmin: false,
       orgs: [{ id: "o1", name: "MouseWerk", role }],
+    },
+    rolePermissions: {
+      ...BUILT_IN_ROLE_PERMISSIONS,
+      admin: [...(BUILT_IN_ROLE_PERMISSIONS.admin ?? []), "provisioning:read"],
     },
   });
   const alerting = server.areas.alerting;
@@ -332,6 +336,7 @@ describe("a rule from a panel", () => {
       fieldConfig: {},
     };
     open("/alerting/rules/new?dashboard=d1&panel=p1", (s) => {
+      addMongoSource(s.areas.datasources);
       addDashboard(s.areas.dashboards, "d1", { ...emptyModel("Shop"), panels: [panel] });
     });
     expect(

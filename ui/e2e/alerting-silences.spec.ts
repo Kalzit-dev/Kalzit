@@ -8,6 +8,7 @@ import {
   rule,
   silence,
   source,
+  tidy,
   untilState,
 } from "./support/alerting";
 import { Api, unique } from "./support/api";
@@ -26,6 +27,7 @@ test.beforeAll(async () => {
   sourceId = await source(owner);
 });
 test.afterAll(async () => {
+  await tidy(owner);
   await owner.dispose();
 });
 test.beforeEach(({ consoleGuard }) => {
