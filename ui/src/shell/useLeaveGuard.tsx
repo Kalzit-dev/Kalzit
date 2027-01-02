@@ -18,8 +18,8 @@ import { hasBackGuard } from "../lib/useBackGuard";
  * `kept` keeps the work in the tab (lib/draftStorage.ts) and answers whether it is there: the way
  * to the sign-in page after the session ended then asks nothing. With `unload` off a reload or a
  * closed tab asks nothing either. A session that ended is no way of staying: what could not be
- * kept is asked about then, whatever `stays` says. `holds` is for a page that holds more worth keeping than it asks
- * about: that is kept as well, and where it cannot be, nobody is asked.
+ * kept is asked about then, whatever `stays` says. `holds` is for a page that holds more worth
+ * keeping than it asks about: that is kept as well, and where it cannot be, nobody is asked.
  */
 export function useLeaveGuard(
   dirty: boolean,
