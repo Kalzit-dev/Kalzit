@@ -5,6 +5,7 @@ import type { Me } from "../api/auth";
 import { ApiError } from "../api/client";
 import { GRANTED_ENTRIES, NAV_ITEMS } from "../features/nav";
 import { currentOrgOf, switchOrg } from "../org/useOrg";
+import { expectConsoleOutput } from "../test/console";
 import { failWhile } from "../test/failWhile";
 import { installFakeServer, TEST_USER } from "../test/fakeServer";
 import { renderApp } from "../test/renderApp";
@@ -16,7 +17,10 @@ import { createApp } from "./app";
  * ids are those of its findings). The same in a browser: e2e/connection.spec.ts.
  */
 
-afterEach(() => act(() => onlineManager.setOnline(true)));
+// In braces: what `act` returns must not be awaited, or later updates count as outside of it.
+afterEach(() => {
+  act(() => onlineManager.setOnline(true));
+});
 
 const TWO_ORGS: Me = {
   ...TEST_USER,
@@ -77,6 +81,7 @@ describe("a page opened while the server does not answer (SHELL-2, SHELL-4)", ()
   });
 
   it("still shows the error page to someone it does not know yet", async () => {
+    expectConsoleOutput(/ApiError: internal/, /Error in route match/);
     installFakeServer({ signedIn: true });
     failWhile(/\/api\/me$/);
     renderApp("/dashboards");
