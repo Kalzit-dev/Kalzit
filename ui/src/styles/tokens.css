@@ -697,20 +697,15 @@
     --size-select-chevron-stroke: calc(var(--icon-size) * var(--icon-stroke) / 24);
     /* A cell of the plugins' status strip: six fit in one row beside the settings list. */
     --size-plugins-tile: 9.5rem;
-    /* The narrowest label column of the facts in the side pane of Ask. */
-    --size-ask-fact-label: 7rem;
   }
 }
 
-/* "Fragen": the side pane, the width of a question and of the answer's words, a result's height. */
+/* "Ask": the composer's height below a question, and a result beside or under the words. */
 @layer tokens {
   :root {
-    --size-ask-context: 21rem;
-    --size-ask-question: 35rem;
-    --size-ask-text: 48rem;
-    --size-ask-result: 20rem;
-    --size-ask-mark: 1.75rem;
-    --size-ask-series: 10rem;
+    --size-ask-foot: 11rem;
+    --size-ask-results: 80rem;
+    --size-ask-results-min: 30rem;
   }
 }
 
@@ -1045,7 +1040,9 @@
     /* A short number field, such as an opacity in percent. */
     --size-number-short: 4.5rem;
     --size-drawer: 22rem;
-    /* A page to read (Page width="reading"): its column, and on a very wide window. */
+    /* A page to read (Page width="reading"): its column of chats, the length of a line, and on a
+     * very wide window. */
+    --size-page-start: 16.25rem;
     --size-reading: 46rem;
     --size-reading-wide: 56rem;
     /* A popover next to its button (Popover.tsx): room for a heading and a few short lines. */

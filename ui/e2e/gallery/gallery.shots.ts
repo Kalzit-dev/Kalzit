@@ -1954,8 +1954,8 @@ for (const scheme of SCHEMES) {
     await page.goto("/ask");
     await page.getByLabel(t("ai.chat.question")).fill(ASK_QUESTION);
     await page.getByRole("button", { name: t("ai.chat.send"), exact: true }).click();
-    const answer = page.getByLabel(t("ai.chat.answerLabel"), { exact: true });
-    await passNotice(page, page.getByLabel(t("ai.chat.working")).or(answer).first());
+    const answer = page.getByRole("article");
+    await passNotice(page, answer);
     await expect(answer).toContainText("had the highest inlet temperatures");
     await shoot(page, `ask-answer-${scheme}`);
     await page.context().close();

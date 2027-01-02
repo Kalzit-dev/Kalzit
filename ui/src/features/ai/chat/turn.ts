@@ -1,5 +1,16 @@
 import type { MessageKey } from "../../../i18n/i18n";
-import type { ChatError, ChatProvider, Outcome, ToolCall, ToolRecord, Turn, Usage } from "./api";
+import type {
+  ChatError,
+  ChatMessage,
+  ChatProvider,
+  Outcome,
+  Question,
+  ResultRecord,
+  ToolCall,
+  ToolRecord,
+  Turn,
+  Usage,
+} from "./api";
 
 /**
  * An answer as the chat shows it: its text and its tool calls in the order they came. A stored
@@ -75,19 +86,102 @@ export function toolLabelKey(name: string): MessageKey | undefined {
 
 /** An answer being written: its steps so far and how far it got. */
 export interface LiveAnswer {
-  question: string;
+  question: Question;
   steps: Step[];
   provider?: ChatProvider | undefined;
   usage?: Usage | undefined;
   outcome?: Outcome | undefined;
   /** A failed answer's error body. */
   error?: ChatError | undefined;
+  followUps?: string[] | undefined;
   phase: "waiting" | "streaming" | "done" | "stopped" | "error";
   /** When the question was sent. */
   at: number;
-  /** The names of the sources chosen for it, and the dashboard it is about. */
-  sources?: string[] | undefined;
-  context?: string | undefined;
+}
+
+/** A question with its answer, as the conversation shows them one after the other. */
+export interface Exchange {
+  question: Question;
+  askedAt: number;
+  /** The stored answer; absent while it is written or when none came. */
+  answer?: Extract<ChatMessage, { role: "assistant" }> | undefined;
+}
+
+/** The stored messages as questions with their answers. */
+export function exchangesOf(messages: readonly ChatMessage[]): Exchange[] {
+  const exchanges: Exchange[] = [];
+  for (const message of messages) {
+    if (message.role === "user") {
+      exchanges.push({ question: message.content, askedAt: message.createdAt });
+    } else {
+      const last = exchanges.at(-1);
+      if (last !== undefined) {
+        last.answer = message;
+      }
+    }
+  }
+  return exchanges;
+}
+
+const RUNS = new Set(["run_query", "run_panel"]);
+
+/** What shows of a call: the newest result of a query the person changed, else the first. */
+export function shownRecord(call: ToolCall, first = false): ToolRecord | undefined {
+  return first ? call.record : (call.changed?.at(-1)?.record ?? call.record);
+}
+
+/** One result under an answer, with the call it came from. */
+export interface ShownResult {
+  call: ToolCall;
+  record: ToolRecord;
+  result: ResultRecord;
+}
+
+/**
+ * The results an answer rests on, which stand under its words: those of its last query, or of
+ * every panel it asked where it asked panels. Earlier queries stay in its steps.
+ */
+export function resultsOf(steps: readonly Step[], first = false): ShownResult[] {
+  const calls = steps.flatMap((step) => {
+    if (step.kind !== "call" || !RUNS.has(step.call.name)) {
+      return [];
+    }
+    const record = shownRecord(step.call, first);
+    const results = record?.status === "ok" ? (record.results ?? []) : [];
+    const good = results.filter((result) => result.error === undefined && result.data);
+    return record === undefined || good.length === 0
+      ? []
+      : [good.map((result) => ({ call: step.call, record, result }))];
+  });
+  const last = calls.at(-1);
+  if (last?.[0]?.call.name === "run_panel") {
+    return calls.filter((results) => results[0]?.call.name === "run_panel").flat();
+  }
+  return last ?? [];
+}
+
+/** The last query an answer asked, whatever became of it. */
+export function lastAsked(steps: readonly Step[]): ToolCall | undefined {
+  return steps
+    .flatMap((step) => (step.kind === "call" && RUNS.has(step.call.name) ? [step.call] : []))
+    .at(-1);
+}
+
+/** The last query of an answer that ran or was proposed: what its actions work on. */
+export function lastQuery(steps: readonly Step[], first = false) {
+  for (const step of [...steps].reverse()) {
+    if (
+      step.kind !== "call" ||
+      (step.call.name !== "run_query" && step.call.name !== "propose_query")
+    ) {
+      continue;
+    }
+    const record = shownRecord(step.call, first);
+    if (record?.status === "ok" && record.query !== undefined && record.datasource !== undefined) {
+      return { call: step.call, record, datasource: record.datasource, query: record.query };
+    }
+  }
+  return undefined;
 }
 
 /** The query text a record ran or proposes, as Copy takes it: the text, else its JSON. */

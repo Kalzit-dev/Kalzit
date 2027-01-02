@@ -273,8 +273,39 @@ function untilAborted(
       return;
     }
     signal.addEventListener("abort", giveUp, { once: true });
-    answer.then(resolve, reject).finally(() => signal.removeEventListener("abort", giveUp));
+    answer
+      .then((response) => resolve(untilStopped(response, signal)), reject)
+      .finally(() => signal.removeEventListener("abort", giveUp));
   });
+}
+
+/** As the browser's fetch: an answer that is still streamed breaks off when it is given up. */
+function untilStopped(response: Response, signal: AbortSignal): Response {
+  const reader =
+    response.headers.get("Content-Type") === "text/event-stream"
+      ? response.body?.getReader()
+      : undefined;
+  if (reader === undefined) {
+    return response;
+  }
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      signal.addEventListener("abort", () => controller.error(signal.reason), { once: true });
+    },
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (signal.aborted) {
+        return;
+      }
+      if (done) {
+        controller.close();
+      } else {
+        controller.enqueue(value);
+      }
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
+  return new Response(body, { status: response.status, headers: response.headers });
 }
 
 export function installFakeServer(options: FakeServerOptions = {}): FakeServer {

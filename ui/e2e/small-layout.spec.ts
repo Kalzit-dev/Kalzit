@@ -87,7 +87,7 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
 
     test("the example in the assistant's empty field shows whole", async ({ page }) => {
       await open(page, "ask", 360, language);
-      const field = page.locator(".ask-composer__input");
+      const field = page.locator(".composer__field");
       await expect(field).toHaveValue("");
       // Browsers differ in whether an example counts as the field's content, so the same text is
       // laid out beside it, in the field's width and font.

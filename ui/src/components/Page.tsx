@@ -22,15 +22,19 @@ interface PageBase {
   /**
    * The whole width (`full`) for lists, tiles and canvases, so header, toolbar and content share
    * one left and one right edge (board FullWidth); the column of content (default) for settings,
-   * forms and details until they fill the width as well; or one column of running text in the
-   * middle (`reading`).
+   * forms and details until they fill the width as well; or running text at the left edge with
+   * room for columns beside it (`reading`).
    */
   width?: PageWidth;
   /** Stays at the lower edge while the text scrolls: where a person writes. */
   footer?: ReactNode;
   /**
-   * A column at the end edge, as high as the window. It may come and go, the text stays, and it
-   * takes no room while nothing in it shows: a `Drawer` that can be pinned stays in it always.
+   * A column before the text, as high as the window (the chats there are). It may come and go, the
+   * text stays, and it takes no room while nothing in it shows.
+   */
+  start?: ReactNode;
+  /**
+   * The same at the end edge, after the text: a `Drawer` that can be pinned stays in it always.
    */
   aside?: ReactNode;
   children: ReactNode;
@@ -58,9 +62,11 @@ type PageProps = PageBase & (PageHeading | { titleHidden: true; lead?: never; he
  * the sidebar: lists, tiles and canvases. Without it the column stops at the content width
  * (`--content-max-width`), which settings, forms and details keep until their own parts fill the
  * width.
- * `width="reading"` is one column of running text in the middle (board Ask091, K1): at least as
- * high as the window, with a `footer` that stays at its lower edge, above a phone's keyboard, and
- * an `aside` beside it. `footer` and `aside` belong to it alone.
+ * `width="reading"` is running text over the whole width (boards Ask091, K1, and FullWidth, frame
+ * 9): the text and the `footer` start at the left edge and keep the length of a line
+ * (`--size-reading`), a block of the text may be wider. At least as high as the window, with the
+ * footer at its lower edge, above a phone's keyboard, and a column `start` before and `aside`
+ * after it. `footer`, `start` and `aside` belong to it alone.
  * `titleHidden` keeps the h1 for screen readers only; actions then stand alone in the row, and
  * without any there is no row.
  */
@@ -74,13 +80,15 @@ export function Page({
   back,
   width = "content",
   footer,
+  start,
   aside,
   children,
 }: PageProps) {
   // Set from a ref callback, so actions move into the header before the first paint.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const reading = width === "reading";
-  const page = (
+  const text = <ActionsSlotContext value={slot}>{children}</ActionsSlotContext>;
+  return (
     <div className={width === "content" ? "page" : `page page--${width}`}>
       <PageHeader
         title={title}
@@ -92,22 +100,24 @@ export function Page({
         back={back}
         actionsRef={setSlot}
       />
-      <ActionsSlotContext value={slot}>{children}</ActionsSlotContext>
-      {reading && footer !== undefined ? <PageFooter>{footer}</PageFooter> : null}
-    </div>
-  );
-  // Always the same frame around a reading page, so nothing in it starts anew with the aside.
-  return reading ? (
-    <div className="page-frame">
-      {page}
-      {aside === undefined || aside === null ? null : (
-        <div className="page-frame__aside">{aside}</div>
+      {reading ? (
+        // Always the same three places, so nothing in the text starts anew with a column.
+        <div className="page-frame">
+          {given(start) ? <div className="page-frame__start">{start}</div> : null}
+          <div key="text" className="page-frame__text">
+            {text}
+            {footer === undefined ? null : <PageFooter>{footer}</PageFooter>}
+          </div>
+          {given(aside) ? <div className="page-frame__aside">{aside}</div> : null}
+        </div>
+      ) : (
+        text
       )}
     </div>
-  ) : (
-    page
   );
 }
+
+const given = (part: ReactNode) => part !== undefined && part !== null;
 
 function PageFooter({ children }: { children: ReactNode }) {
   const ref = useKeyboardInset<HTMLDivElement>();

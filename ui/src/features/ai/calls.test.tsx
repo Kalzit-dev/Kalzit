@@ -332,7 +332,8 @@ describe("AI on dashboards", () => {
     );
     const question = await screen.findByRole("textbox", { name: "Question about your data" });
     expect((question as HTMLTextAreaElement).value).toBe("Tell me more about the panel “Orders”.");
-    expect(await screen.findByText("Context: Sales")).toBeTruthy();
+    const remove = await screen.findByRole("button", { name: "Remove the dashboard context" });
+    expect(remove.closest(".tag")?.textContent).toBe("Sales");
   });
 
   it("shows each AI function only while its own provider can be used", async () => {
@@ -354,6 +355,7 @@ describe("AI on dashboards", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Open in Ask: Orders" }));
     const question = await screen.findByRole("textbox", { name: "Question about your data" });
     expect((question as HTMLTextAreaElement).value).toBe("What does the panel “Orders” show?");
-    expect(await screen.findByText("Context: Sales")).toBeTruthy();
+    const remove = await screen.findByRole("button", { name: "Remove the dashboard context" });
+    expect(remove.closest(".tag")?.textContent).toBe("Sales");
   });
 });

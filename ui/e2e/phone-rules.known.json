@@ -14,34 +14,6 @@
     "reason": "seed 2026-12-18 (M-4); 497 px wide in a 326 px frame, not marked as a data grid (light)"
   },
   {
-    "page": "ask",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.ask-chip.ask-chip--add",
-    "reason": "seed 2026-12-18 (M-19); 66 px x 24 px (\"+ Source\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "ask",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.ask-suggestion",
-    "reason": "seed 2026-12-18 (M-19); 296 px x 36 px (\"What changed in the last 7 day\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "ask",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.ask-suggestion.ask-suggestion--name",
-    "reason": "seed 2026-12-18 (M-19, screens changed by #710 and #711); 171 px x 36 px (\"Anfragen im Checkout\"), under 44 x 44 px (light, opened \"Dashboard as context\")"
-  },
-  {
-    "page": "ask",
-    "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "a.ask-context__link",
-    "reason": "seed 2026-12-18 (M-20); 17 px x 21 px (\"All\"), under 24 x 24 px (light)"
-  },
-  {
     "page": "command palette",
     "width": 360,
     "rule": "tap-target-tiny",

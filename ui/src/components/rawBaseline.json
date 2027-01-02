@@ -1,18 +1,4 @@
 {
-  "features/ai/chat/AskPage.tsx": {
-    "button": 5,
-    "textarea": 1
-  },
-  "features/ai/chat/ChatHistoryPage.tsx": {
-    "input": 1
-  },
-  "features/ai/chat/ContextPicker.tsx": {
-    "button": 1,
-    "input": 1
-  },
-  "features/ai/chat/ResultView.tsx": {
-    "button": 1
-  },
   "features/datasources/editors/GsqlQueryEditor.tsx": {
     "input": 2
   },

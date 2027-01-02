@@ -1,5 +1,5 @@
 import type { FakeArea, FakeAreaStates, FakeRequest } from "../../../../test/fakeServer";
-import type { ChatMessage, ChatView, Turn } from "../api";
+import type { ChatMessage, ChatView, ToolRecord, Turn } from "../api";
 
 /**
  * The chat routes of docs/api/ai.md ("Chat") for tests: the caller's chats, and a question that
@@ -11,6 +11,9 @@ export interface FakeChatState {
   retentionDays: number;
   /** The questions asked, with their chat and body. */
   asks: { chatId: string; body: Record<string, unknown> }[];
+  /** The queries changed and run again, with what the next one answers. */
+  changes: { chatId: string; seq: number; callId: unknown; query: unknown }[];
+  changeAnswer: ToolRecord;
   /** The ratings given, in order (`null` takes one back). */
   ratings: { chatId: string; seq: number; rating: unknown }[];
   /**
@@ -18,8 +21,15 @@ export interface FakeChatState {
    * or a refusal before the stream starts. `hang` keeps the stream open until it is aborted.
    */
   answer:
-    | { events: { event: string; data: unknown }[]; turn: Turn; hang?: boolean }
     | {
+        events: { event: string; data: unknown }[];
+        turn: Turn;
+        hang?: boolean;
+        /** The events wait for it: what a person does while an answer is written. */
+        until?: Promise<void>;
+      }
+    | {
+        until?: Promise<void>;
         refusal: { status: number; code: string; reason?: string; params?: Record<string, string> };
       };
 }
@@ -34,10 +44,15 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-function eventStream(events: { event: string; data: unknown }[], hang: boolean): Response {
+function eventStream(
+  events: { event: string; data: unknown }[],
+  hang: boolean,
+  until?: Promise<void>,
+): Response {
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
-    start(controller) {
+    async start(controller) {
+      await until;
       for (const { event, data } of events) {
         controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
       }
@@ -79,6 +94,8 @@ export function aiChatFake(_areas: FakeAreaStates): FakeArea<FakeChatState> {
     chats: [],
     retentionDays: 30,
     asks: [],
+    changes: [],
+    changeAnswer: { status: "ok" },
     ratings: [],
     answer: {
       events: [{ event: "done", data: { outcome: "ok" } }],
@@ -88,7 +105,7 @@ export function aiChatFake(_areas: FakeAreaStates): FakeArea<FakeChatState> {
   let next = 1;
   return {
     state,
-    handle: ({ method, route, search, body }: FakeRequest) => {
+    handle: async ({ method, route, search, body }: FakeRequest) => {
       const [, , , , ...parts] = route.split("/");
       if (parts[0] !== "ai" || parts[1] !== "chats") {
         return undefined;
@@ -131,21 +148,53 @@ export function aiChatFake(_areas: FakeAreaStates): FakeArea<FakeChatState> {
         state.chats = state.chats.filter((candidate) => candidate !== chat);
         return new Response(null, { status: 204 });
       }
-      if (parts[3] === "messages" && method === "POST") {
+      if (parts[3] === "messages" && parts[4] === undefined && method === "POST") {
         state.asks.push({ chatId: id, body });
         const answer = state.answer;
         if ("refusal" in answer) {
+          await answer.until;
           const { status, code, ...extra } = answer.refusal;
           return json(status, { error: { code, message: `server message for ${code}`, ...extra } });
         }
-        const text = typeof body.text === "string" ? body.text : "";
+        const resultId = typeof body.resultId === "string" ? body.resultId : undefined;
+        const text =
+          typeof body.text === "string" ? body.text : "Summarize the result of the changed query.";
         const seq = chat.messages.length;
         chat.messages.push(
-          { seq: seq + 1, role: "user", createdAt: CHAT_T0, content: { text } },
-          { seq: seq + 2, role: "assistant", createdAt: CHAT_T0, content: answer.turn },
+          {
+            seq: seq + 1,
+            role: "user",
+            createdAt: CHAT_T0,
+            content: { text, ...(resultId === undefined ? {} : { resultId }) },
+          },
+          {
+            seq: seq + 2,
+            role: "assistant",
+            createdAt: CHAT_T0,
+            content: structuredClone(answer.turn),
+          },
         );
         chat.title = chat.title === "" ? text : chat.title;
-        return eventStream(answer.events, answer.hang === true);
+        return eventStream(answer.events, answer.hang === true, answer.until);
+      }
+      if (parts[3] === "messages" && parts[5] === "query" && method === "POST") {
+        const seq = Number(parts[4]);
+        const message = chat.messages.find((candidate) => candidate.seq === seq);
+        const call =
+          message?.role === "assistant"
+            ? message.content.rounds
+                .flatMap((round) => round.calls)
+                .find((candidate) => candidate.id === body.callId)
+            : undefined;
+        if (message?.role !== "assistant" || call === undefined) {
+          return json(404, { error: { code: "not_found", message: "not found" } });
+        }
+        state.changes.push({ chatId: id, seq, callId: body.callId, query: body.query });
+        const changed = call.changed ?? [];
+        const record = { ...state.changeAnswer, query: body.query };
+        call.changed = [...changed, { id: `r${changed.length + 1}`, createdAt: CHAT_T0, record }];
+        message.content.textOfFirstQuery = true;
+        return json(200, message);
       }
       if (parts[3] === "messages" && parts[5] === "feedback" && method === "PUT") {
         const seq = Number(parts[4]);

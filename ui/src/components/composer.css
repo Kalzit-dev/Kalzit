@@ -141,10 +141,18 @@
   .composer__foot {
     display: flex;
     flex-wrap: wrap;
+    align-items: baseline;
     justify-content: space-between;
-    gap: var(--space-1) var(--space-3);
+    gap: var(--space-1) var(--space-2);
     padding-inline: var(--space-half);
     color: var(--text-muted);
     font-size: var(--font-size-xs);
+  }
+
+  /* On a phone the link in that line is as high as a finger needs. */
+  .composer__foot .link-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
   }
 }

@@ -4,12 +4,12 @@ import { isApiError } from "../../api/client";
 import type { AiStatus, AiStatusProvider } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
+import { FactList } from "../../components/FactList";
 import { FormAlert } from "../../components/FormAlert";
 import { useI18n } from "../../i18n/i18n";
 import { AI_STATUS_QUERY_KEY, acknowledgeAiNotice } from "./api";
 import { aiErrorText } from "./reasons";
 import { useAiStatusFor } from "./useAiStatus";
-import "../admin/admin.css";
 import "./ai-calls.css";
 
 /** The functions the notice names what they send for. */
@@ -111,17 +111,14 @@ export function useAiNotice(orgId: string): AiNoticeGate {
         initialFocus={confirmRef}
         describedBy={textId}
         footer={
-          <>
-            <Button onClick={cancel}>{t("ai.notice.cancel")}</Button>
-            <Button
-              variant="primary"
-              ref={confirmRef}
-              disabled={busy}
-              onClick={() => void acknowledge()}
-            >
-              {t("ai.notice.confirm")}
-            </Button>
-          </>
+          <Button
+            variant="primary"
+            ref={confirmRef}
+            loading={busy}
+            onClick={() => void acknowledge()}
+          >
+            {t("ai.notice.confirm")}
+          </Button>
         }
       >
         <div className="ai-notice">
@@ -133,12 +130,12 @@ export function useAiNotice(orgId: string): AiNoticeGate {
             })}{" "}
             {t("ai.notice.mayBeWrong")}
           </p>
-          <dl className="ai-notice__list">
-            <dt>{t("ai.notice.never")}</dt>
-            <dd>{t("ai.notice.neverText")}</dd>
-            <dt>{t("ai.notice.audit")}</dt>
-            <dd>{t("ai.notice.auditText")}</dd>
-          </dl>
+          <FactList
+            items={[
+              { term: t("ai.notice.never"), value: t("ai.notice.neverText") },
+              { term: t("ai.notice.audit"), value: t("ai.notice.auditText") },
+            ]}
+          />
           {status?.noticeText === undefined ? null : (
             <p className="ai-notice__addition">{status.noticeText}</p>
           )}

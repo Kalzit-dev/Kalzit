@@ -90,9 +90,7 @@ async function setServerSetting(api: Api, key: string, value: unknown): Promise<
 test("an admin connects a provider and turns AI on; Explore explains a query and summarizes its result", async ({
   pageAs,
   consoleGuard,
-  glitches,
 }) => {
-  glitches.allow("scroll-jump", /ask__messages/, "the conversation follows the growing answer");
   // The server refuses "Don't verify certificate" for an http:// address with 422, which the
   // browser logs.
   consoleGuard.allow(/status of 422 .*\/ai\/provider-test\)?$/);
@@ -200,30 +198,38 @@ test("an admin connects a provider and turns AI on; Explore explains a query and
     expect(summaryPrompt).toContain("<kalzit:result>");
     expect(summaryPrompt).toContain("Nord");
 
-    // Ask: the end of a long answer stays in view while it grows, the row below it included.
+    // Ask: the question moves to the top and stays there while a long answer grows below it, and
+    // the field keeps what is typed meanwhile, also when the new chat gets its address (DATA-30).
     await page.goto("/ask");
-    const question = page.getByLabel(t("ai.chat.question"));
+    const field = page.getByLabel(t("ai.chat.question"));
     const send = page.getByRole("button", { name: t("ai.chat.send"), exact: true });
     const helpful = page.getByRole("button", { name: t("ai.chat.helpful"), exact: true });
-    await question.fill(LONG_QUESTION);
+    const questions = page.getByRole("heading", { name: LONG_QUESTION, level: 2 });
+    await field.fill(LONG_QUESTION);
     await send.click();
-    await expect(helpful).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: t("ai.chat.stop"), exact: true })).toBeVisible();
+    await field.fill("And the next one");
     await expect(page).toHaveURL(/chat=/);
+    await expect(helpful).toHaveCount(1);
+    await expect(questions).toBeInViewport({ ratio: 1 });
+    await expect(field).toBeInViewport({ ratio: 1 });
+    await expect(field).toHaveValue("And the next one");
+    // The end is more than a screen away: one press leads there.
+    await expect(helpful).not.toBeInViewport();
+    await page.getByRole("button", { name: t("ai.chat.toEnd"), exact: true }).click();
+    await expect(helpful).toBeInViewport({ ratio: 1 });
 
-    // Who scrolls up while the next answer grows stays where they read.
-    const conversation = page.locator(".ask__messages");
-    await question.fill(LONG_QUESTION);
+    // The next question moves to the top as well; who scrolls up then stays where they read.
+    await field.fill(LONG_QUESTION);
     await send.click();
-    await expect(page.getByLabel(t("ai.chat.working"))).toBeVisible();
-    await conversation.hover();
+    await expect(page.getByRole("button", { name: t("ai.chat.stop"), exact: true })).toBeVisible();
+    await expect(questions.nth(1)).toBeInViewport({ ratio: 1 });
+    const scroller = page.locator(".shell__main");
+    await page.locator(".ask").hover();
     await page.mouse.wheel(0, -600);
-    await expect
-      .poll(() =>
-        conversation.evaluate((box) => box.scrollHeight - box.clientHeight - box.scrollTop),
-      )
-      .toBeGreaterThan(300);
+    await expect(questions.nth(1)).not.toBeInViewport();
     // Where the wheel's scroll came to rest: ten frames without a move.
-    const read = await conversation.evaluate(
+    const read = await scroller.evaluate(
       (box) =>
         new Promise<number>((resolve) => {
           let top = box.scrollTop;
@@ -238,7 +244,7 @@ test("an admin connects a provider and turns AI on; Explore explains a query and
         }),
     );
     await expect(helpful).toHaveCount(2);
-    expect(await conversation.evaluate((box) => box.scrollTop)).toBe(read);
+    expect(await scroller.evaluate((box) => box.scrollTop)).toBe(read);
   } finally {
     // AI off again, for the tests that run after this one on the same server.
     await setServerSetting(owner, "ai.enabled", false);
