@@ -72,11 +72,7 @@ export function EditTools({
   onSave: () => void;
   savable: boolean;
   /** The overflow menu, with what the row has no room for now. */
-  more: (folded: {
-    refresh: boolean;
-    settings: boolean;
-    comments: boolean;
-  }) => readonly ToolbarMenuEntry[];
+  more: (folded: { refresh: boolean; settings: boolean }) => readonly ToolbarMenuEntry[];
   rangeError?: string | undefined;
 }) {
   const { t } = useI18n();
@@ -167,11 +163,7 @@ export function EditTools({
               <ToolbarMenu
                 label={t("toolbar.more")}
                 icon="more"
-                entries={more({
-                  refresh: shortest && !refreshRuns,
-                  settings: shortest,
-                  comments: shortest,
-                })}
+                entries={more({ refresh: shortest && !refreshRuns, settings: shortest })}
               />
             </span>
           </ToolbarItem>

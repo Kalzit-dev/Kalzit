@@ -92,9 +92,13 @@ describe("Explore opened by an address that names a source just added", () => {
     await screen.findByRole("combobox", { name: "Data source" });
     await act(() => app.router.navigate({ to: "/dashboards" }));
     await waitFor(() => expect(screen.queryByRole("combobox", { name: "Data source" })).toBeNull());
-    // The kept list does not know the new source.
+    // The kept list does not know the new source, and the fresh one is still on its way.
     addSourceKinds(server.areas.datasources);
-    await app.queryClient.invalidateQueries({ queryKey: [DATASOURCES_KEY, "o1"] });
+    await app.queryClient.invalidateQueries({
+      queryKey: [DATASOURCES_KEY, "o1"],
+      refetchType: "none",
+    });
+    const release = server.holdNext("/api/orgs/o1/datasources");
     const search =
       kind === "analysis"
         ? {
@@ -114,6 +118,10 @@ describe("Explore opened by an address that names a source just added", () => {
             }),
           };
     await act(() => app.router.navigate({ to: "/explore", search }));
+    // Long enough for the analysis to arrive and the page to act on the kept list.
+    await act(() => new Promise((done) => setTimeout(done, 100)));
+    expect(screen.queryByText(/no longer exists/)).toBeNull();
+    release();
     expect(await screen.findByRole("combobox", { name: "Index or pattern" })).toBeTruthy();
     expect(screen.queryByText(/no longer exists/)).toBeNull();
   });

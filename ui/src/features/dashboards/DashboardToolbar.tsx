@@ -491,11 +491,7 @@ export function DashboardToolbar({
 
   // While editing the overflow menu starts with what the row has no room for (EditTools.tsx).
   const [autoRefresh, ...timeSteps] = phoneTime;
-  const editMore = (folded: {
-    refresh: boolean;
-    settings: boolean;
-    comments: boolean;
-  }): ToolbarMenuEntry[] => [
+  const editMore = (folded: { refresh: boolean; settings: boolean }): ToolbarMenuEntry[] => [
     ...timeSteps,
     { key: "time-sep", kind: "separator" },
     ...(folded.refresh && autoRefresh !== undefined
@@ -504,7 +500,8 @@ export function DashboardToolbar({
     share,
     ...shareEntries,
     { key: "share-sep", kind: "separator" },
-    ...(folded.comments && comments !== null
+    // Comments leave the row together with the settings.
+    ...(folded.settings && comments !== null
       ? [
           {
             key: "comments",
