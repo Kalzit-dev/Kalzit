@@ -17,7 +17,8 @@ import { hasBackGuard } from "../lib/useBackGuard";
  * way round: a move within the page that drops what was typed (another kind of data source).
  * `kept` keeps the work in the tab (lib/draftStorage.ts) and answers whether it is there: the way
  * to the sign-in page after the session ended then asks nothing. With `unload` off a reload or a
- * closed tab asks nothing either.
+ * closed tab asks nothing either. `holds` is for a page that holds more worth keeping than it asks
+ * about: that is kept as well, and where it cannot be, nobody is asked.
  */
 export function useLeaveGuard(
   dirty: boolean,
@@ -27,28 +28,37 @@ export function useLeaveGuard(
   leaves?: (current: { search: object }, next: { search: object }) => boolean,
   kept?: () => boolean,
   unload = true,
+  holds = dirty,
 ) {
   const { t } = useI18n();
   // Read when a navigation starts, so a save that just cleared it lets the move through.
   const dirtyRef = useRef(dirty);
+  const holdsRef = useRef(holds);
   useLayoutEffect(() => {
     dirtyRef.current = dirty;
-  }, [dirty]);
+    holdsRef.current = holds;
+  }, [dirty, holds]);
   const blocker = useBlocker({
     // Moving within the page (another section of it) keeps what was typed.
-    shouldBlockFn: ({ current, next, action }) =>
-      dirtyRef.current &&
-      !(signsInAgain(next) && kept?.() === true) &&
-      // Back closes what lies on the page first (useBackGuard); a link still asks.
-      (action === "PUSH" || action === "REPLACE" || !hasBackGuard()) &&
-      (current.pathname === next.pathname
-        ? leaves?.(current, next) === true
-        : stays?.(current.pathname, next.pathname) !== true),
+    shouldBlockFn: ({ current, next, action }) => {
+      const safe =
+        (dirtyRef.current || holdsRef.current) && signsInAgain(next) && kept?.() === true;
+      return (
+        dirtyRef.current &&
+        !safe &&
+        // Back closes what lies on the page first (useBackGuard); a link still asks.
+        (action === "PUSH" || action === "REPLACE" || !hasBackGuard()) &&
+        (current.pathname === next.pathname
+          ? leaves?.(current, next) === true
+          : stays?.(current.pathname, next.pathname) !== true)
+      );
+    },
     enableBeforeUnload: () => unload && dirtyRef.current,
     withResolver: true,
   });
   const release = () => {
     dirtyRef.current = false;
+    holdsRef.current = false;
   };
   if (blocker.status !== "blocked") {
     return { dialog: null, release };

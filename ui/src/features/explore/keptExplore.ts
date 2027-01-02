@@ -32,6 +32,8 @@ export interface KeptExplore {
   saved: SavedState | null;
   source: string;
   query: unknown;
+  /** What its fields held and the query does not (datasources/editors/unparsedText.tsx). */
+  texts: Record<string, string>;
   range: TextRange;
   steps: Step[];
   panelType: string | null;
@@ -74,6 +76,7 @@ export function readExplore(owner: DraftOwner, analysisId: string | undefined): 
     saved,
     source: kept.source,
     query: kept.query,
+    texts: textsOf(kept.texts),
     range: { from: kept.range.from, to: kept.range.to },
     steps: asSteps(kept.steps),
     panelType: typeof kept.panelType === "string" ? kept.panelType : null,
@@ -96,6 +99,14 @@ function savedOf(value: unknown): SavedState | null {
     return null;
   }
   return value as unknown as SavedState;
+}
+
+function textsOf(value: unknown): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(isRecord(value) ? value : {}).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
 }
 
 function lookOf(value: unknown): ViewLook | null {

@@ -6,6 +6,7 @@ import { sampleSchema } from "../../documents/schema";
 import { browserHistoryAmong, historyMoves } from "../../test/browserHistory";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import "../../test/renderApp";
+import { catalogOption, openCatalog } from "../../test/stepCatalog";
 import { addAnalysis } from "../analyses/test/fakeAnalyses";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 
@@ -119,6 +120,39 @@ describe("moving within Explore", () => {
     await user.click(within(await asks()).getByRole("button", { name: "Discard" }));
     await screen.findByRole("heading", { level: 1, name: "Orders by day" });
     await waitFor(() => expect(text()).toBe("SELECT * FROM customers"));
+  });
+
+  it("asks before leaving Explore with changes of the analysis it was taken from", async () => {
+    const { app, user } = await openChanged();
+    await act(() => app.router.navigate({ to: "/explore" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { level: 1, name: "Orders by day" })).toBeNull(),
+    );
+    act(() => void app.router.navigate({ to: "/data-sources" }));
+    const question = await asks();
+    expect(question.textContent).toContain("“Orders by day” has changes");
+    await user.click(within(question).getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(app.router.state.location.pathname).toBe("/data-sources"));
+  });
+
+  it("asks before an analysis replaces steps added to a result", async () => {
+    const server = setup();
+    const stored = addAnalysis(server.areas.analyses, {
+      title: "Stored",
+      datasourceId: PG_ID,
+      query: { sql: "SELECT 1 FROM customers" },
+    });
+    const { app, user } = await open();
+    fireEvent.change(await screen.findByRole("textbox", { name: "Query" }), {
+      target: { value: "SELECT * FROM customers" },
+    });
+    await user.click(screen.getByRole("button", { name: "Run query" }));
+    await screen.findByText("Grace");
+    await user.click(catalogOption(await openCatalog(user), "Limit"));
+    await screen.findByRole("listitem", { name: "Step 1" });
+    act(() => void app.router.navigate({ to: "/explore", search: { analysis: stored.id } }));
+    await user.click(within(await asks()).getByRole("button", { name: "Stay" }));
+    expect(screen.getByRole("listitem", { name: "Step 1" })).toBeTruthy();
   });
 
   it("asks before an analysis replaces a query that never ran, and not on leaving", async () => {

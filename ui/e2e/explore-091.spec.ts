@@ -96,8 +96,10 @@ for (const variant of [
       await expect(scroller).toBeVisible();
       expect(await lines()).toBe(2);
       const query = (count: number) => Array.from({ length: count }, () => "SELECT 1").join("\n");
-      // Typed over what is there, as a person does: `fill` changes the page without the input
-      // events the editor answers, and Chrome then styles the new text inline (editorInput.ts).
+      // Selected with the keyboard, as a person does. `fill` selects by script; most likely CodeMirror
+      // hears of that a moment later: text that comes first is typed over a selection the editor
+      // does not know of yet, is left to the browser (editorInput.ts), and Chrome styles it inline,
+      // which the server's CSP refuses.
       const write = async (value: string) => {
         await text.click();
         await page.keyboard.press("ControlOrMeta+A");

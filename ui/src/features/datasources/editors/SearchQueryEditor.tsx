@@ -31,6 +31,7 @@ import "./sourceEditors.css";
 import "../../dashboards/ui/shared.css";
 import { Select } from "../../../components/Select";
 import { editorHintKeys } from "./editorKeys";
+import { useFieldText, useReportUnparsed } from "./unparsedText";
 
 /** What the source's settings say about the index and the time field, when the caller may read them. */
 interface SourceDefaults {
@@ -141,8 +142,11 @@ export function SearchQueryEditor({
   const pattern = value.index ?? defaults?.index;
   const fields = searchFields(schema.data?.kind === "indices" ? schema.data : undefined, pattern);
 
-  const [indexText, setIndexText] = useState(value.index ?? "");
-  const [sizeText, setSizeText] = useState(value.size === undefined ? "" : String(value.size));
+  const [indexText, setIndexText] = useFieldText("index", value.index ?? "");
+  const [sizeText, setSizeText] = useFieldText(
+    "size",
+    value.size === undefined ? "" : String(value.size),
+  );
   // The text of the other mode, so switching back brings it again.
   const [aside, setAside] = useState<{ lucene?: string; dsl?: Record<string, unknown> }>({});
   const [replaced, setReplaced] = useState<SearchQuery | null>(null);
@@ -157,6 +161,8 @@ export function SearchQueryEditor({
   // The server checks the index as written; only a blank one falls back to the source's.
   const indexError = indexText.trim() === "" ? null : indexProblem(indexText);
   const size = sizeState(sizeText);
+  useReportUnparsed("index", indexError === null ? null : indexText);
+  useReportUnparsed("size", size === "invalid" ? sizeText : null);
   const aggregations = hasAggregations(value.dsl);
   const sizeInBody = value.dsl !== undefined && "size" in value.dsl;
   const effectiveTime =
@@ -489,6 +495,7 @@ function DslField({
       </Field>
       <JsonField
         label={label}
+        field="dsl"
         value={text}
         optional
         rows={8}

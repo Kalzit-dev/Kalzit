@@ -6,12 +6,13 @@ import { dismissToast } from "../../lib/toasts";
 import { installFakeServer, TEST_PASSWORD, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { pickOption } from "../../test/select";
+import { catalogOption, openCatalog } from "../../test/stepCatalog";
 import { addAnalysis, newestOf, saveElsewhere } from "../analyses/test/fakeAnalyses";
 import { emptyModel } from "../dashboards/model";
 import { addDashboard, latest } from "../dashboards/test/fakeDashboards";
 import { DATASOURCES_KEY } from "../datasources/api";
-import { PG_ID } from "../datasources/test/fakeDatasources";
-import { keepExplore, readExplore } from "./keptExplore";
+import { addMongoSource, MONGO_ID, PG_ID } from "../datasources/test/fakeDatasources";
+import { type KeptExplore, keepExplore, readExplore } from "./keptExplore";
 
 /** What the editor and the result hold in Explore: what keeps them, and what they are named. */
 
@@ -222,6 +223,49 @@ describe("a query from the history", () => {
   });
 });
 
+describe("a query written for another source than the one shown", () => {
+  it("can be put back when an analysis takes its place", async () => {
+    const server = setup();
+    const stored = orders(server);
+    const { app, user, location } = renderApp(`/explore?source=${PG_ID}`);
+    await write("SELECT long, draft FROM orders");
+    await pickSource(user, ARCHIVE_ID);
+    await act(() => app.router.navigate({ to: "/explore", search: { analysis: stored.id } }));
+    await expectQuery("SELECT * FROM customers");
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { level: 1, name: "Orders by day" })).toBeNull(),
+    );
+    expect(location().search).toEqual({});
+    expect(screen.getByRole("combobox", { name: "Data source" }).textContent).toContain(
+      "Archive DB",
+    );
+    await pickSource(user, PG_ID);
+    await expectQuery("SELECT long, draft FROM orders");
+  });
+
+  it("is not mentioned where it is the one of an analysis", async () => {
+    const server = setup();
+    const first = orders(server);
+    const { app } = renderApp(`/explore?analysis=${first.id}`);
+    await expectQuery("SELECT * FROM customers");
+    const second = addAnalysis(server.areas.analyses, {
+      title: "Archive",
+      datasourceId: ARCHIVE_ID,
+      query: { sql: "SELECT 2 FROM customers" },
+    });
+    const third = orders(server, "SELECT 3 FROM customers");
+    for (const [id, sql] of [
+      [second.id, "SELECT 2 FROM customers"],
+      [third.id, "SELECT 3 FROM customers"],
+    ] as const) {
+      await act(() => app.router.navigate({ to: "/explore", search: { analysis: id } }));
+      await expectQuery(sql);
+    }
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+});
+
 describe("a dashboard to add to", () => {
   it("is asked for again once a search left the chosen one out", async () => {
     const server = setup();
@@ -275,15 +319,19 @@ describe("a session that ends while a query is written", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
   }
 
+  async function end(server: Server, user: ReturnType<typeof renderApp>["user"]) {
+    server.state.signedIn = false;
+    await user.click(screen.getByRole("button", { name: "Run query" }));
+    // No question on the way: the work is kept.
+    await screen.findByText("Your session has expired.");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  }
+
   async function ended(path: string, server: Server) {
     const opened = renderApp(path);
     await opened.user.click(await editor());
     await write(DRAFT);
-    server.state.signedIn = false;
-    await opened.user.click(screen.getByRole("button", { name: "Run query" }));
-    // No question on the way: the work is kept.
-    await screen.findByText("Your session has expired.");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await end(server, opened.user);
     return opened;
   }
 
@@ -315,6 +363,103 @@ describe("a session that ends while a query is written", () => {
     await waitFor(() => expect(readExplore(OWNER, undefined)).toBeNull());
   });
 
+  it("keeps the steps and the range of a query that ran", async () => {
+    const server = setup();
+    const { user } = renderApp(`/explore?source=${PG_ID}`);
+    await write("SELECT * FROM customers");
+    await user.click(screen.getByRole("button", { name: "Run query" }));
+    await screen.findByText("Grace");
+    await user.click(catalogOption(await openCatalog(user), "Limit"));
+    await screen.findByRole("listitem", { name: "Step 1" });
+    await user.click(screen.getByRole("button", { name: /^Time range: / }));
+    const picker = screen.getByRole("dialog", { name: "Time range" });
+    await user.click(within(picker).getByRole("button", { name: "Last 7 days" }));
+    await screen.findByText("Grace");
+    await end(server, user);
+    await signIn(user);
+    await expectQuery("SELECT * FROM customers");
+    expect(await screen.findByRole("listitem", { name: "Step 1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Time range: Last 7 days" })).toBeTruthy();
+  });
+
+  const HALF = '{"$match": {"status": ';
+  const stage = () => screen.findByLabelText<HTMLTextAreaElement>("Stage 1");
+
+  async function halfWritten() {
+    const server = setup();
+    addMongoSource(server.areas.datasources);
+    const opened = renderApp(`/explore?source=${MONGO_ID}`);
+    fireEvent.change(await screen.findByLabelText("Collection"), { target: { value: "orders" } });
+    await opened.user.click(screen.getByText("Add stage"));
+    fireEvent.change(await stage(), { target: { value: HALF } });
+    return { server, ...opened };
+  }
+
+  it("keeps a stage that is only half written, as it is", async () => {
+    const { server, user } = await halfWritten();
+    await end(server, user);
+    await signIn(user);
+    expect((await stage()).value).toBe(HALF);
+    expect(screen.getByText(/Until it is fixed, the last valid version runs\./)).toBeTruthy();
+  });
+
+  it("asks where a half-written text cannot be kept", async () => {
+    const { server, user } = await halfWritten();
+    await user.click(screen.getByLabelText("Run this stage"));
+    server.state.signedIn = false;
+    await user.click(screen.getByRole("button", { name: "Run query" }));
+    expect(await screen.findByRole("dialog", { name: "Discard the changes?" })).toBeTruthy();
+    expect((await stage()).value).toBe(HALF);
+  });
+
+  it("asks before an analysis replaces a half-written text", async () => {
+    const { server, app } = await halfWritten();
+    const stored = orders(server);
+    act(() => void app.router.navigate({ to: "/explore", search: { analysis: stored.id } }));
+    expect(await screen.findByRole("dialog", { name: "Discard the changes?" })).toBeTruthy();
+  });
+
+  const WORK: KeptExplore = {
+    saved: null,
+    source: "ds-gone",
+    query: { sql: DRAFT },
+    texts: {},
+    range: { from: "now-7d", to: "now" },
+    steps: [{ id: "s1", type: "limit", frame: "A", count: 3 }],
+    panelType: null,
+    viewLook: null,
+  };
+  const lost = () => screen.findByText(/^Your query from before you signed in cannot come back/);
+
+  it("says once that a query cannot come back without its source, and applies none of it", async () => {
+    setup();
+    keepExplore(OWNER, undefined, WORK);
+    const first = renderApp("/explore");
+    await expectQuery("");
+    expect(await lost()).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Time range: Last 7 days" })).toBeNull();
+    expect(screen.queryByRole("listitem", { name: "Step 1" })).toBeNull();
+    expect(readExplore(OWNER, undefined)).toBeNull();
+    first.view.unmount();
+    act(() => dismissToast());
+    renderApp("/explore");
+    await expectQuery("");
+    expect(screen.queryByText(/^Your query from before you signed in/)).toBeNull();
+  });
+
+  it("opens an analysis as stored when the changes to it were for a source that is gone", async () => {
+    const server = setup();
+    const stored = orders(server);
+    const { user } = await ended(`/explore?analysis=${stored.id}`, server);
+    const kept = readExplore(OWNER, stored.id);
+    if (kept === null) throw new Error("nothing was kept");
+    keepExplore(OWNER, stored.id, { ...kept, source: "ds-gone" });
+    await signIn(user);
+    await expectQuery("SELECT * FROM customers");
+    expect(await lost()).toBeTruthy();
+    expect(readExplore(OWNER, stored.id)).toBeNull();
+  });
+
   it("names a newer version saved meanwhile instead of overwriting it", async () => {
     const server = setup();
     const stored = orders(server);
@@ -342,6 +487,7 @@ describe("a session that ends while a query is written", () => {
       saved: null,
       source: PG_ID,
       query: { sql: DRAFT },
+      texts: {},
       range: { from: "now-1h", to: "now" },
       steps: [],
       panelType: null,
@@ -351,7 +497,7 @@ describe("a session that ends while a query is written", () => {
     expect(readExplore(OWNER, "an-other")).toBeNull();
     sessionStorage.setItem(
       `kalzit.draft.${OWNER.userId}.o1.explore:new`,
-      JSON.stringify({ ...OWNER, at: 1, source: 7 }),
+      JSON.stringify({ ...OWNER, at: Date.now(), source: 7 }),
     );
     expect(readExplore(OWNER, undefined)).toBeNull();
   });

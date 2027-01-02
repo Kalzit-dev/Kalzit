@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "../components/Dialog";
 import { browserHistoryAt, historyMoves } from "../test/browserHistory";
 import { useLeaveGuard } from "./useLeaveGuard";
@@ -18,6 +18,12 @@ afterEach(() => cleanup());
 /** A page with unsaved changes; `kept` is whether the tab keeps them. */
 function Editor({ kept }: { kept: boolean }) {
   const leave = useLeaveGuard(true, "Lost.", undefined, undefined, undefined, () => kept);
+  return leave.dialog;
+}
+
+/** A page with nothing to ask about that still holds something to keep. */
+function Holder({ kept }: { kept: () => boolean }) {
+  const leave = useLeaveGuard(false, "Lost.", undefined, undefined, undefined, kept, true, true);
   return leave.dialog;
 }
 
@@ -91,5 +97,29 @@ describe("the leave guard", () => {
     } else {
       expect(await screen.findByText("Sign in")).toBeTruthy();
     }
+  });
+
+  it.each([
+    { to: "/login?expired=true", calls: 1 },
+    { to: "/login", calls: 0 },
+  ])("keeps on the way to $to what it does not ask about: $calls", async (given) => {
+    const root = createRootRoute({ component: Outlet });
+    const kept = vi.fn(() => false);
+    const routes = [
+      createRoute({ getParentRoute: () => root, path: "/login", component: () => "Sign in" }),
+      createRoute({
+        getParentRoute: () => root,
+        path: "/page",
+        component: () => <Holder kept={kept} />,
+      }),
+    ];
+    const { history, destroy } = browserHistoryAt("/list", "/page");
+    cleanup = destroy;
+    const router = createRouter({ routeTree: root.addChildren(routes), history });
+    render(<RouterProvider router={router} />);
+    await waitFor(() => expect(router.state.status).toBe("idle"));
+    act(() => history.push(given.to));
+    expect(await screen.findByText("Sign in")).toBeTruthy();
+    expect(kept).toHaveBeenCalledTimes(given.calls);
   });
 });

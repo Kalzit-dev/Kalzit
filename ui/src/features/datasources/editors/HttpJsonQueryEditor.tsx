@@ -22,6 +22,7 @@ import { StoredProblems } from "./StoredProblems";
 import "./editors.css";
 import "./sourceEditors.css";
 import { Select } from "../../../components/Select";
+import { useFieldText, useReportUnparsed, useRestoredText } from "./unparsedText";
 
 export type ParamType = "text" | "number" | "bool" | "list";
 
@@ -48,6 +49,25 @@ export function rowsOf(params: Map<string, unknown>): ParamRow[] {
       typeof value === "number" ? "number" : typeof value === "boolean" ? "bool" : "text";
     return { key, name, type, value: String(value) };
   });
+}
+
+/** The rows kept as text while one of them was not complete; null where it has another form. */
+function keptRows(text: string | undefined): ParamRow[] | null {
+  try {
+    const rows: unknown = text === undefined ? null : JSON.parse(text);
+    return Array.isArray(rows) &&
+      rows.every(
+        (row) =>
+          typeof row?.key === "number" &&
+          typeof row.name === "string" &&
+          ["text", "number", "bool", "list"].includes(row.type) &&
+          typeof row.value === "string",
+      )
+      ? (rows as ParamRow[])
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 const NUMBER = /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/;
@@ -147,9 +167,12 @@ export function HttpJsonQueryEditor({
       ? settings.documentsPath
       : undefined;
 
-  const [pathText, setPathText] = useState(value.path ?? "");
+  const [pathText, setPathText] = useFieldText("path", value.path ?? "");
   const [documentsText, setDocumentsText] = useState(value.documentsPath ?? "");
-  const [rows, setRows] = useState<ParamRow[]>(() => rowsOf(storedParams(query)));
+  const restoredRows = useRestoredText("params");
+  const [rows, setRows] = useState<ParamRow[]>(
+    () => keptRows(restoredRows) ?? rowsOf(storedParams(query)),
+  );
   const [synced, setSynced] = useState(() => paramsKey(query));
   if (paramsKey(query) !== synced) {
     setSynced(paramsKey(query));
@@ -158,6 +181,8 @@ export function HttpJsonQueryEditor({
   const pathInvalid = pathProblem(pathText);
   const rowsInvalid = rows.some((row) => rowProblem(row, rows) !== null);
   const pending = pathInvalid || rowsInvalid || problems.length > 0;
+  useReportUnparsed("path", pathInvalid ? pathText : null);
+  useReportUnparsed("params", rowsInvalid ? JSON.stringify(rows) : null);
   useEffect(() => {
     onPendingText?.(pending);
   }, [onPendingText, pending]);

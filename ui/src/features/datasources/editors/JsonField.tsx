@@ -3,6 +3,7 @@ import { FieldError } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { CodeEditor } from "./CodeEditor";
 import type { CompletionResult } from "./completion";
+import { useReportUnparsed, useRestoredText } from "./unparsedText";
 import "../../../documents/documents.css";
 
 /**
@@ -16,6 +17,8 @@ export const PendingTextContext = createContext<(id: string, pending: boolean) =
 export interface JsonFieldProps {
   /** Accessible name of the editor. */
   label: string;
+  /** Its place in the query, under which text that does not parse yet is kept (unparsedText.tsx). */
+  field: string;
   /** The Extended JSON text as the query holds it. */
   value: string;
   /** Called with text that parses and passes `validate`; with "" when an optional field is emptied. */
@@ -40,6 +43,7 @@ export interface JsonFieldProps {
  */
 export function JsonField({
   label,
+  field,
   value,
   onChange,
   validate,
@@ -51,15 +55,40 @@ export function JsonField({
 }: JsonFieldProps) {
   const { t } = useI18n();
   const errorId = useId();
-  const [text, setText] = useState(value);
+  /** Why the query cannot take `next`, or null. */
+  function problemOf(next: string): string | null {
+    if (next.trim() === "") {
+      return optional ? null : t("documents.pipeline.empty");
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(next);
+    } catch (problem) {
+      return t("documents.pipeline.invalidJson", {
+        detail: problem instanceof Error ? problem.message : String(problem),
+      });
+    }
+    return validate?.(parsed) ?? null;
+  }
+
+  const restored = useRestoredText(field);
+  // Kept text that parses is the query's own business: only text with a problem comes back.
+  const [start] = useState(() => {
+    const problem = restored === undefined ? null : problemOf(restored);
+    return restored === undefined || problem === null
+      ? { text: value, problem: null }
+      : { text: restored, problem };
+  });
+  const [text, setText] = useState(start.text);
   const [synced, setSynced] = useState(value);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(start.problem);
   const reportPending = useContext(PendingTextContext);
   const pending = error !== null;
   useEffect(() => {
     reportPending(errorId, pending);
   }, [reportPending, errorId, pending]);
   useEffect(() => () => reportPending(errorId, false), [reportPending, errorId]);
+  useReportUnparsed(field, pending ? text : null);
   if (value !== synced) {
     setSynced(value);
     setText(value);
@@ -68,35 +97,13 @@ export function JsonField({
 
   function change(next: string) {
     setText(next);
-    if (next.trim() === "") {
-      if (optional) {
-        setError(null);
-        setSynced("");
-        onChange("");
-      } else {
-        setError(t("documents.pipeline.empty"));
-      }
-      return;
+    const problem = problemOf(next);
+    setError(problem);
+    if (problem === null) {
+      const taken = next.trim() === "" ? "" : next;
+      setSynced(taken);
+      onChange(taken);
     }
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(next);
-    } catch (problem) {
-      setError(
-        t("documents.pipeline.invalidJson", {
-          detail: problem instanceof Error ? problem.message : String(problem),
-        }),
-      );
-      return;
-    }
-    const refused = validate?.(parsed) ?? null;
-    if (refused !== null) {
-      setError(refused);
-      return;
-    }
-    setError(null);
-    setSynced(next);
-    onChange(next);
   }
 
   const described = [describedBy, error === null ? undefined : errorId]
