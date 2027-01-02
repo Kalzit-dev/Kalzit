@@ -92,7 +92,7 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | PANELS-12 | medium | fixed, #1074 (491386c7b) | the field follows the value; the layers are still keyed by position |
 | PANELS-17 | low | fixed, #1074 (491386c7b) | |
 | PANELS-18 | high | open, 0.9.2, G11 | |
-| PANELS-19 | medium | open, 0.9.2, G2 | |
+| PANELS-19 | medium | fixed, #1096 | |
 | PANELS-20 | medium | open, 0.9.2, G11 | |
 | PANELS-21 | medium | open, 0.9.2, G11 | |
 | PANELS-22 | high | open, 0.9.2, G11 | |
@@ -139,7 +139,7 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | ALERTS-8 | medium | open, 0.9.2, G5 | |
 | ALERTS-9 | high | open, 0.9.2, G5 | |
 | ALERTS-10 | high | open, 0.9.2, G1 | with SHELL-1 |
-| ALERTS-12 | medium | open, 0.9.2, G2 | |
+| ALERTS-12 | medium | fixed, #1096 | |
 | ALERTS-13 | low | open, 0.9.2, G5 | |
 | ALERTS-20 | high | open, 0.9.2, G5 | |
 | ALERTS-21 | medium | open, 0.9.2, G5 | |
@@ -194,24 +194,24 @@ Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers 
 | SHELL-6 | medium | open, 0.9.2, G1 | |
 | SHELL-21 | medium | open, 0.9.2, G1 | |
 | SHELL-12 | medium | open, 0.9.2, G1 | |
-| SHELL-16 | medium | open, 0.9.2, G2 | |
+| SHELL-16 | medium | fixed, #1096 | |
 | SHELL-14 | medium | open, 0.9.2, G1 | |
-| SHELL-18 | medium | open, 0.9.2, G2 | |
+| SHELL-18 | medium | fixed, #1096 | |
 | SHELL-22 | medium | open, 0.9.2, G1 | |
 | SHELL-10 | medium | open, 0.9.2, G1 | |
-| SHELL-13 | low | open, 0.9.2, G2 | |
-| SHELL-17 | low | open, 0.9.2, G2 | |
-| SHELL-19 | low | open, 0.9.2, G2 | |
+| SHELL-13 | low | fixed, #1096 | |
+| SHELL-17 | low | fixed, #1096 | |
+| SHELL-19 | low | fixed, #1096 | |
 | CRAWL-1 | medium | open, 0.9.2, G4 | |
 | CRAWL-2 | low | open, 0.9.2, G4 | |
-| CRAWL-3 | medium | open, 0.9.2, G2 | |
+| CRAWL-3 | medium | fixed, #1096 | |
 | CRAWL-4 | medium | open, 0.9.2, G12 | |
-| CRAWL-5 | medium | open, 0.9.2, G2 | |
+| CRAWL-5 | medium | fixed, #1096 | the two copies in ServiceAccountsPage.tsx are part of #1089 |
 | CRAWL-6 | low | open, 0.9.2, G5 | |
 | CRAWL-7 | low | open, 0.9.2, G7 | |
 | CRAWL-8 | low | open, 0.9.2, G7 | |
 | CRAWL-9 | low | open, 0.9.2, G11 | |
-| CRAWL-10 | low | open, 0.9.2, G2 | |
+| CRAWL-10 | low | fixed, #1096 | |
 | CRAWL-11 | low | fixed, #1075 (0960088c2) | |
 
 ## Not covered
