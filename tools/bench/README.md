@@ -88,3 +88,9 @@ hands over (`algo::apply_owned`) instead of on a borrowed graph with its copy; t
 machine (betweenness and closeness kept their earlier values); the Linux numbers of
 `server/algorithms/*` still describe the old meaning and need a rebaseline from the local CI's
 benchmark phase.
+
+## How fast the UI answers
+
+Clicks, keys and page changes have a benchmark of their own, outside the baseline above:
+`cd ui && npm run bench:snappy` (`ui/e2e/snappy/`). Its results, the proposed limits and the noise are in
+`docs/quality/performance/snappy-092.md`.

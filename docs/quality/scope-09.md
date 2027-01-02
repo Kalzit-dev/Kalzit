@@ -220,6 +220,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | FR-93 | ui/final-run-089 | Graphs hold the page for up to 3 s after an answer: no algorithm runs in the browser, the time goes into drawing (found in #753); profiled in performance/graph-drawing-090.md, fixed in part (GD-1 to GD-4); GD-5, very large graphs without a graphics card, moved to a later release (decided 2026-12-28) | medium | L | yes | 0.9.0 (#839), GD-5 later |
 | 811-5 | review of #811 | A panel whose refresh was left out loses its data when it is opened alone (View) and on the way back: the card starts with the latest run; the run a panel shows has to live above the card | low | M | yes | 0.9.x |
 | SEN-11 | ui/sentinels | Long frames on first load and in Explore | low | M | no | 0.9.2 (not done for 0.9.0) |
+| SN-1 to SN-14 | performance/snappy-092 | How fast the UI answers a person: first opening of dialogs and the panel editor, the session check before each page, alert rules, first visits, sign-in, search, flashes; with limits and a guard | high | L | yes | measured for 0.9.2; done in #1067 (e18d03850): SN-1, 2, 5, 7, 8, and in part SN-3 (parts 1 and 2) and SN-9; open: SN-4, 6, 10 to 14, the rest of SN-3 and SN-9, and the list of 300 over its guard limit |
 
 ## Reliability
 
@@ -344,6 +345,22 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | 915-3 | same | Graph legend: with one label and a rule that sizes every node, the label's entry goes too, and with it the switch that hides the label | low | S | yes | 0.9.2 |
 | 915-5 | same | Graph legend: with two size rules one after the other (PageRank, then betweenness) both are listed, although one can cover the other | low | S | no | 0.9.2 |
 | 919-6 | review of #919 | Graphs drawn as a hierarchy: when all nodes have one size, the order of the rows decides which of them show their name, so the root can stay without one (as in 0.8.9); the upper levels should win | medium | S | yes | 0.9.2 |
+
+## Bug hunt
+
+Open findings of the bug hunt before 0.9.2 on 2027-01-02, one row per package; every id and its state stand in `ui/bughunt-092.md`. The counts of the summary above do not include these rows.
+
+| Id | Source | What | Sev. | Release |
+|---|---|---|---|---|
+| BH-G1 | ui/bughunt-092, package G1 | Shell, connection, session: 14 open findings (4 high, 10 medium, 0 low) | high | 0.9.2 |
+| BH-G2 | ui/bughunt-092, package G2 | Kit parts and time: 10 open findings (0 high, 6 medium, 4 low) | medium | 0.9.2 |
+| BH-G4 | ui/bughunt-092, package G4 | Dashboard lists, import, sharing: 13 open findings (1 high, 6 medium, 6 low) | high | 0.9.2 |
+| BH-G5 | ui/bughunt-092, package G5 | Alert rules, silences, history: 22 open findings (5 high, 13 medium, 4 low) | high | 0.9.2 |
+| BH-G6 | ui/bughunt-092, package G6 | Contact points, policies, reports: 11 open findings (3 high, 7 medium, 1 low) | high | 0.9.2 |
+| BH-G7 | ui/bughunt-092, package G7 | Administration and account: 24 open findings (6 high, 11 medium, 7 low) | high | 0.9.2 |
+| BH-G8 | ui/bughunt-092, package G8 | Explore, analyses, patterns, AI: 18 open findings (2 high, 12 medium, 4 low) | high | 0.9.2 |
+| BH-G11 | ui/bughunt-092, package G11 | Panel drawing: 14 open findings (5 high, 5 medium, 4 low) | high | 0.9.2 |
+| BH-G12 | ui/bughunt-092, package G12 | Scroll boxes, last: 1 open finding (medium) | medium | 0.9.2 |
 
 ## Server and data sources
 
