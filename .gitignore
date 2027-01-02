@@ -1,6 +1,7 @@
 /target/
 node_modules/
 /ui/dist/
+/ui/dist-profile/
 /ui/public/third-party-licenses.json
 /ui/public/THIRD-PARTY-NOTICES.txt
 *.db

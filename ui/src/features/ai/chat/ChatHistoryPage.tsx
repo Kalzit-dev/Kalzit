@@ -140,7 +140,7 @@ export function ChatHistoryPage() {
         ) : null}
         {items.length === 0 ? null : (
           <ListArea>
-            <table ref={shareColumns} className="ask-history-page__table">
+            <table ref={shareColumns} data-columns="" className="ask-history-page__table">
               <thead>
                 <tr>
                   <th data-share="fit" scope="col">

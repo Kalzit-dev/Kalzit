@@ -1,4 +1,10 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  QueryObserver,
+  queryOptions,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useCallback, useSyncExternalStore } from "react";
 import { fetchPeople, MAX_PEOPLE, type Person } from "./api";
 
 /**
@@ -59,7 +65,64 @@ export function personQuery(id: string) {
   });
 }
 
+interface Watch {
+  tell: Set<() => void>;
+  /** Asks again when what is known is no longer fresh, as a first avatar would. */
+  refresh: () => void;
+  stop: () => void;
+}
+
+/** One subscription per person, however many avatars show them: a list may hold one in each row. */
+const watched = new WeakMap<QueryClient, Map<string, Watch>>();
+
+function watchPerson(client: QueryClient, id: string, changed: () => void): () => void {
+  const people = watched.get(client) ?? new Map<string, Watch>();
+  watched.set(client, people);
+  let watch = people.get(id);
+  if (watch === undefined) {
+    const tell = new Set<() => void>();
+    const observer = new QueryObserver(client, {
+      ...personQuery(id),
+      notifyOnChangeProps: ["data"],
+    });
+    const stop = observer.subscribe(() => {
+      for (const one of tell) {
+        one();
+      }
+    });
+    const refresh = () => {
+      const { isStale, fetchStatus } = observer.getCurrentResult();
+      if (isStale && fetchStatus === "idle") {
+        void observer.refetch({ cancelRefetch: false });
+      }
+    };
+    watch = { tell, refresh, stop };
+    people.set(id, watch);
+  } else {
+    watch.refresh();
+  }
+  const { tell, stop } = watch;
+  tell.add(changed);
+  return () => {
+    tell.delete(changed);
+    if (tell.size === 0) {
+      people.delete(id);
+      stop();
+    }
+  };
+}
+
 /** What is known of a person: nothing while it loads, and for an id left out (`undefined`). */
 export function usePerson(id: string | undefined): Person | undefined {
-  return useQuery({ ...personQuery(id ?? ""), enabled: id !== undefined && id !== "" }).data;
+  const client = useQueryClient();
+  const subscribe = useCallback(
+    (changed: () => void) =>
+      id === undefined || id === "" ? () => undefined : watchPerson(client, id, changed),
+    [client, id],
+  );
+  return useSyncExternalStore(subscribe, () =>
+    id === undefined || id === ""
+      ? undefined
+      : client.getQueryData<Person>(personQuery(id).queryKey),
+  );
 }

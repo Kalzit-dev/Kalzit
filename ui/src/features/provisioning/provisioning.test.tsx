@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import type { Provisioned } from "../../api/generated/shapes";
 import { type Translate, translate } from "../../i18n/i18n";
@@ -719,6 +719,132 @@ describe("the Grafana import", () => {
     await user.click(screen.getByRole("button", { name: "Read JSON" }));
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(await screen.findByRole("button", { name: "See what changes" }));
+  }
+
+  /** A dashboard without data sources: its report follows the file at once. */
+  const noSources = (title: string) =>
+    JSON.stringify({
+      title,
+      schemaVersion: 39,
+      panels: [{ id: 1, type: "text", title: "Note", gridPos: { x: 0, y: 0, w: 12, h: 6 } }],
+    });
+
+  async function paste(user: Awaited<ReturnType<typeof openAdmin>>["user"], text: string) {
+    const json = screen.getByRole("textbox", { name: "JSON text" });
+    await user.clear(json);
+    await user.click(json);
+    await user.paste(text);
+  }
+
+  it("waits for the text to be read again once it was changed", async () => {
+    const { user } = await openAdmin("/dashboards/import/grafana", { permissions: ADMIN });
+    await user.click(await screen.findByRole("radio", { name: "Paste JSON" }));
+    await paste(user, noSources("Eins"));
+    await user.click(screen.getByRole("button", { name: "Read JSON" }));
+    const next = screen.getByRole("button", { name: "Next" });
+    expect(next).toHaveProperty("disabled", false);
+    await paste(user, noSources("Zwei"));
+    expect(next).toHaveProperty("disabled", true);
+    expect(screen.queryByText("Grafana dashboard “Eins”")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Read JSON" }));
+    await user.click(next);
+    expect(await screen.findByRole("heading", { name: "What becomes of “Zwei”" })).toBeTruthy();
+  });
+
+  it("asks for the report again after a failure, with Back and with Try again", async () => {
+    const { user, server } = await openAdmin("/dashboards/import/grafana", { permissions: ADMIN });
+    await user.click(await screen.findByRole("radio", { name: "Paste JSON" }));
+    await paste(user, noSources("Eins"));
+    await user.click(screen.getByRole("button", { name: "Read JSON" }));
+    const fail = () =>
+      server.failNext("/api/orgs/o1/dashboards/import/grafana", 503, "busy", "POST");
+    fail();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText(/server is busy/);
+    fail();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Import" })).toHaveProperty("disabled", false),
+    );
+    expect(screen.queryByText(/server is busy/)).toBeNull();
+  });
+
+  it("asks for the report again when a value was changed after Back", async () => {
+    const { user, server } = await openAdmin("/dashboards/import/grafana", { permissions: ADMIN });
+    await user.click(await screen.findByRole("radio", { name: "Paste JSON" }));
+    const input = { name: "VAR_SITE", label: "Site", type: "constant", value: "Nord" };
+    await paste(user, JSON.stringify({ ...JSON.parse(noSources("Eins")), __inputs: [input] }));
+    await user.click(screen.getByRole("button", { name: "Read JSON" }));
+    const ready = () =>
+      waitFor(() =>
+        expect(screen.getByRole("button", { name: "Import" })).toHaveProperty("disabled", false),
+      );
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await ready();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    const site = screen.getByLabelText(t("provisioning.import.constant", { name: "Site" }));
+    await user.clear(site);
+    await user.type(site, "Süd");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await ready();
+    const asked = server.areas.provisioning.requests.map(
+      (request) => (request.body.dashboard as { __inputs: { value: string }[] }).__inputs[0]?.value,
+    );
+    expect(asked).toEqual(["Nord", "Süd"]);
+  });
+
+  it("proposes the data sources although their list arrives after the file was read", async () => {
+    const { user, server } = await openAdmin("/dashboards/import/grafana", {
+      permissions: ADMIN,
+      setupServer: () => {
+        release = holdSources();
+      },
+    });
+    await user.click(await screen.findByRole("radio", { name: "Paste JSON" }));
+    const own = server.areas.datasources.datasources.find((d) => d.kind === "prometheus");
+    await paste(
+      user,
+      JSON.stringify({
+        title: "Spät",
+        schemaVersion: 39,
+        panels: [
+          {
+            id: 1,
+            type: "stat",
+            title: "Oben",
+            datasource: { type: "prometheus", uid: own?.name ?? "" },
+            gridPos: { x: 0, y: 0, w: 12, h: 6 },
+            targets: [{ refId: "A", expr: "up" }],
+          },
+        ],
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Read JSON" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "Map the data sources" });
+    release();
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: /^Kalzit data source for/ })).toHaveProperty(
+        "value",
+        own?.id,
+      ),
+    );
+  });
+  let release: () => void = () => undefined;
+  /** Holds the list of data sources back until the answered function is called. */
+  function holdSources(): () => void {
+    const answer = globalThis.fetch;
+    let go: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      go = resolve;
+    });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (/\/datasources(\?|$)/.test(String(input))) await held;
+      return answer(input, init);
+    });
+    return () => go();
   }
 
   it("reads a chosen file and says at the drop target why it cannot", async () => {

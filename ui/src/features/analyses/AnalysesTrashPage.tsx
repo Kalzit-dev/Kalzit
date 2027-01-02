@@ -110,7 +110,12 @@ function TrashList({ orgId }: { orgId: string }) {
     <div className="versions">
       <FormAlert>{restore.isError ? errorMessage(t, restore.error) : null}</FormAlert>
       <ListArea>
-        <table ref={shareColumns} className="data-table data-table--stack" {...STACK_ROLES.table}>
+        <table
+          ref={shareColumns}
+          data-columns=""
+          className="data-table data-table--stack"
+          {...STACK_ROLES.table}
+        >
           <thead {...STACK_ROLES.rowgroup}>
             <tr {...STACK_ROLES.row}>
               <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>

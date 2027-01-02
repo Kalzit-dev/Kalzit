@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import * as api from "./api";
-import { usePerson } from "./people";
+import { personQuery, usePerson } from "./people";
 import { useWithPicture } from "./withPicture";
 
 function Job({ id }: { id: string }) {
@@ -47,6 +47,30 @@ describe("people", () => {
     // Left out of the answer: known to have nothing, not asked about again.
     expect(screen.getByText("gone: –")).toBeTruthy();
     expect(fetchPeople.mock.calls).toEqual([[["a", "b", "gone"]]]);
+  });
+
+  it("watches a person once, however many avatars show them", async () => {
+    const client = new QueryClient();
+    const list = (rows: number) => (
+      <QueryClientProvider client={client}>
+        {Array.from({ length: rows }, (_, row) => `row ${row}`).map((row) => (
+          <Job key={row} id="a" />
+        ))}
+      </QueryClientProvider>
+    );
+    const { rerender } = render(list(50));
+    expect(await screen.findAllByText("a: job of a")).toHaveLength(50);
+    const query = client.getQueryCache().find({ queryKey: personQuery("a").queryKey });
+    expect(query?.getObserversCount()).toBe(1);
+    // A change reaches every one of them.
+    act(() => {
+      client.setQueryData(personQuery("a").queryKey, { ...person("a"), job: "new" });
+    });
+    expect(await screen.findAllByText("a: new")).toHaveLength(50);
+    rerender(list(1));
+    expect(query?.getObserversCount()).toBe(1);
+    rerender(list(0));
+    expect(query?.getObserversCount()).toBe(0);
   });
 
   it("splits more people than one request takes", async () => {

@@ -122,7 +122,15 @@ export function GrafanaImportPage() {
   const [detail, setDetail] = useState<Record<string, string> | null>(null);
   const [name, setName] = useState("");
   const [folder, setFolder] = useState<string | null>(search.folder ?? null);
-  const [mapping, setMapping] = useState<Record<string, string>>({});
+  // What the person chose; everything else follows the proposal, also once the list of data
+  // sources arrives after the file was read.
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const mapping: Record<string, string> = {
+    ...Object.fromEntries(
+      (read?.sources ?? []).map((source) => [source.key, suggestSource(source, available).id]),
+    ),
+    ...chosen,
+  };
   // The constants an export for another instance asks for, as Grafana asks on its import (GI-26).
   const [constants, setConstants] = useState<Record<string, string>>({});
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -166,11 +174,7 @@ export function GrafanaImportPage() {
       );
       if (same !== undefined) setFolder(same.id);
     }
-    setMapping(
-      Object.fromEntries(
-        result.sources.map((source) => [source.key, suggestSource(source, available).id]),
-      ),
-    );
+    setChosen({});
     setReport(null);
     setPrevious(null);
   }
@@ -202,17 +206,20 @@ export function GrafanaImportPage() {
     dryRun,
   });
 
+  // Counts the steps back: a report asked for before one is of values that may have changed.
+  const turn = useRef(0);
   const preview = useMutation({
-    mutationFn: () => importGrafana(orgId, request(true)),
-    onSuccess: (answer) => {
+    mutationFn: (_turn: number) => importGrafana(orgId, request(true)),
+    onSuccess: (answer, asked) => {
+      if (asked !== turn.current) return;
       setReport(answer.report);
       setPrevious(answer.previous);
       setReplace(answer.previous?.canReplace === true);
       setStep("report");
     },
-    onError: (error) => {
+    onError: (error, asked) => {
       const reason = errorReason(error);
-      if (reason?.reason === "dashboards.import_unreadable") {
+      if (asked === turn.current && reason?.reason === "dashboards.import_unreadable") {
         setProblem("unreadable");
         setDetail(reason.params ?? null);
         setStep("file");
@@ -234,6 +241,19 @@ export function GrafanaImportPage() {
       });
     },
   });
+
+  /**
+   * A step back. The report is asked for again the next time: the name, a constant, the folder or
+   * the mapping may be another then. Which dashboard it replaces stays known: the folder step
+   * says that its folder is kept.
+   */
+  function back(to: Step) {
+    turn.current += 1;
+    setReport(null);
+    preview.reset();
+    create.reset();
+    setStep(to);
+  }
 
   const canWriteTop = permissions.has("dashboards:write");
   const folderName =
@@ -353,7 +373,13 @@ export function GrafanaImportPage() {
                 className="prov-json"
                 spellCheck={false}
                 value={pasted}
-                onChange={(event) => setPasted(event.currentTarget.value)}
+                onChange={(event) => {
+                  setPasted(event.currentTarget.value);
+                  // What was read is no longer what stands here.
+                  setRead(null);
+                  setFile(null);
+                  setProblem(null);
+                }}
               />
               <div>
                 <Button disabled={pasted.trim() === ""} onClick={() => take(pasted, null)}>
@@ -503,7 +529,7 @@ export function GrafanaImportPage() {
                             value={chosen}
                             aria-label={t("provisioning.import.sourceFor", { name: label })}
                             onChange={(id) =>
-                              setMapping((current) => ({ ...current, [source.key]: id }))
+                              setChosen((current) => ({ ...current, [source.key]: id }))
                             }
                           >
                             <option value="">{t("provisioning.import.leaveOut")}</option>
@@ -552,11 +578,15 @@ export function GrafanaImportPage() {
             </Notice>
           ) : null}
           <div className="prov-card__actions">
-            <Button onClick={() => setStep("file")}>{t("provisioning.import.back")}</Button>
+            <Button onClick={() => back("file")}>{t("provisioning.import.back")}</Button>
             <span className="prov-card__summary">
               {t("provisioning.import.mapped", { mapped, total: read.sources.length, left })}
             </span>
-            <Button variant="primary" disabled={preview.isPending} onClick={() => preview.mutate()}>
+            <Button
+              variant="primary"
+              disabled={preview.isPending}
+              onClick={() => preview.mutate(turn.current)}
+            >
               {t("provisioning.import.showReport")}
             </Button>
           </div>
@@ -571,11 +601,16 @@ export function GrafanaImportPage() {
           <p className="prov-card__lead">{t("provisioning.import.reportLeadBefore")}</p>
           {report === null ? (
             preview.isError ? (
-              <Notice tone="danger" icon={null} role="alert">
-                {failure(preview.error)}
-              </Notice>
+              <>
+                <Notice tone="danger" icon={null} role="alert">
+                  {failure(preview.error)}
+                </Notice>
+                <div>
+                  <Button onClick={() => preview.mutate(turn.current)}>{t("common.retry")}</Button>
+                </div>
+              </>
             ) : (
-              <ReportLoader run={() => preview.mutate()} pending={preview.isPending} />
+              <ReportLoader run={() => preview.mutate(turn.current)} pending={preview.isPending} />
             )
           ) : (
             <ReportView report={report} />
@@ -616,7 +651,7 @@ export function GrafanaImportPage() {
             </Notice>
           ) : null}
           <div className="prov-card__actions">
-            <Button onClick={() => setStep(read.sources.length > 0 ? "sources" : "file")}>
+            <Button onClick={() => back(read.sources.length > 0 ? "sources" : "file")}>
               {t("provisioning.import.back")}
             </Button>
             {report === null ? null : (
