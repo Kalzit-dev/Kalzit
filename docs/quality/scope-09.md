@@ -72,7 +72,7 @@ Suggested order per release: at the end of this file.
 | Cross-filtering between panels | `CrossFilter092.dc.html` (#1048) | approved 2026-12-31 (D1 to D15) | L | 0.9.2 (added 2026-12-31) |
 | Working together: profile pictures, presence, comments, editing at the same time | `Together092.dc.html` (#1046) | approved 2026-12-31 (D1 to D20) | L | 0.9.2 (added 2026-12-31) |
 | Drawing panel: own diagrams such as network plans, tied to live data | `DrawPanel093.dc.html` (#1050) | approved 2026-12-31 (D1 to D15) | L | 0.9.3 (added 2026-12-31); drawings in reports, file import and drawing together in 0.9.4 |
-| Customisable Start page | `Start089.dc.html` | approved 2026-12-15 (D1 to D25), changed 2026-12-29 to the grid and width of the dashboards; no `start_blocks` switch or code on main yet; plan below | L | 0.9.2 |
+| Customisable Start page | `Start089.dc.html` | approved 2026-12-15 (D1 to D25), changed 2026-12-29 to the grid and width of the dashboards; on main: step 1 (#962) and the server part of 8a; steps 2a, 2b and 7a with #1085; plan below | L | 0.9.2 |
 
 ## Start page: build plan (0.9.2)
 

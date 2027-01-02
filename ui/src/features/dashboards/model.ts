@@ -13,6 +13,7 @@ export {
   MAX_PANEL_HEIGHT,
   MIN_PANEL_HEIGHT,
   MIN_PANEL_WIDTH,
+  overlaps,
 } from "../../lib/grid/gridPos";
 
 /**
