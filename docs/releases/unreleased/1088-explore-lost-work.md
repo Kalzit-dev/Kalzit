@@ -7,6 +7,7 @@
 
 - Explore: the browser's Back button, a link or another saved analysis no longer replaces unsaved changes, or a query you never ran, without asking.
 - Explore: a panel added to a dashboard and an exported file are named after the data source the result came from, also when you chose another one since. "Use this query instead of the step" no longer puts the query of one data source into another.
+- Explore: the page and your query stay when the list of data sources cannot be read again.
 - Explore: a copied link to a saved analysis opens with the time range on screen.
 - Explore: a saved analysis always opens in its stored version, not in the one you saw last.
 - Explore: the message that an analysis cannot be opened goes away with that analysis.

@@ -49,7 +49,7 @@ import { useTip } from "../../help/tips";
 import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
-import { isMissing, loadFailure } from "../../lib/loadFailure";
+import { isMissing, loadFailure, pageFailure } from "../../lib/loadFailure";
 import { readPreference, writePreference } from "../../lib/storage";
 import { showErrorToast, showToast } from "../../lib/toasts";
 import { useBackGuard } from "../../lib/useBackGuard";
@@ -964,23 +964,27 @@ function Explore({
     }
   }, [mayCreateAny, datasource, query]);
 
-  if (datasources.isPending || awaitingSource) {
-    return <Skeleton lines={4} />;
-  }
-  if (datasources.isError) {
+  // A list read again in vain keeps the page, and with it what is being written.
+  const listFailure = pageFailure(datasources);
+  if (listFailure !== null) {
     return (
       <FormAlert>
-        <p>{errorMessage(t, datasources.error)}</p>
+        <p>
+          {listFailure.error === null ? t("common.loading") : errorMessage(t, listFailure.error)}
+        </p>
         <Button
           size="small"
           className="notice__action"
-          onClick={() => void datasources.refetch()}
+          onClick={listFailure.retry}
           disabled={datasources.isFetching}
         >
           {t("common.retry")}
         </Button>
       </FormAlert>
     );
+  }
+  if (datasources.isPending || awaitingSource) {
+    return <Skeleton lines={4} />;
   }
   if (datasource === undefined || query === null) {
     return (

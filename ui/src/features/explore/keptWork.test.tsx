@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { QueryRequest } from "../../api/generated/shapes";
 import { resetActiveTip } from "../../help/tips";
 import { dismissToast } from "../../lib/toasts";
@@ -9,6 +9,7 @@ import { pickOption } from "../../test/select";
 import { addAnalysis, newestOf, saveElsewhere } from "../analyses/test/fakeAnalyses";
 import { emptyModel } from "../dashboards/model";
 import { addDashboard, latest } from "../dashboards/test/fakeDashboards";
+import { DATASOURCES_KEY } from "../datasources/api";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 import { keepExplore, readExplore } from "./keptExplore";
 
@@ -239,6 +240,27 @@ describe("a dashboard to add to", () => {
     await user.click(within(dialog).getByRole("button", { name: "Add panel" }));
     expect(await within(dialog).findByText("Choose a dashboard.")).toBeTruthy();
     expect(latest(ops).model.panels).toEqual([]);
+  });
+});
+
+describe("the list of data sources", () => {
+  it("keeps the page and its query when it cannot be read again", async () => {
+    setup();
+    const { app } = renderApp(`/explore?source=${PG_ID}`);
+    await write("SELECT typed FROM customers");
+    const fakeFetch = globalThis.fetch;
+    const refused = vi.fn();
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      if (/\/datasources(\?|$)/.test(String(input))) {
+        refused();
+        return Promise.resolve(new Response("{}", { status: 500 }));
+      }
+      return fakeFetch(input, init);
+    });
+    await act(() => app.queryClient.invalidateQueries({ queryKey: [DATASOURCES_KEY] }));
+    await waitFor(() => expect(refused).toHaveBeenCalled());
+    await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
+    await expectQuery("SELECT typed FROM customers");
   });
 });
 
