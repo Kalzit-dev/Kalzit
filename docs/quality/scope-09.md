@@ -332,6 +332,22 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | 915-5 | same | Graph legend: with two size rules one after the other (PageRank, then betweenness) both are listed, although one can cover the other | low | S | no | 0.9.2 |
 | 919-6 | review of #919 | Graphs drawn as a hierarchy: when all nodes have one size, the order of the rows decides which of them show their name, so the root can stay without one (as in 0.8.9); the upper levels should win | medium | S | yes | 0.9.2 |
 
+## Bug hunt
+
+Open findings of the bug hunt before 0.9.2 on 2027-01-02, one row per package; every id and its state stand in `ui/bughunt-092.md`. The counts of the summary above do not include these rows.
+
+| Id | Source | What | Sev. | Release |
+|---|---|---|---|---|
+| BH-G1 | ui/bughunt-092, package G1 | Shell, connection, session: 14 open findings (4 high, 10 medium, 0 low) | high | 0.9.2 |
+| BH-G2 | ui/bughunt-092, package G2 | Kit parts and time: 10 open findings (0 high, 6 medium, 4 low) | medium | 0.9.2 |
+| BH-G4 | ui/bughunt-092, package G4 | Dashboard lists, import, sharing: 13 open findings (1 high, 6 medium, 6 low) | high | 0.9.2 |
+| BH-G5 | ui/bughunt-092, package G5 | Alert rules, silences, history: 22 open findings (5 high, 13 medium, 4 low) | high | 0.9.2 |
+| BH-G6 | ui/bughunt-092, package G6 | Contact points, policies, reports: 11 open findings (3 high, 7 medium, 1 low) | high | 0.9.2 |
+| BH-G7 | ui/bughunt-092, package G7 | Administration and account: 24 open findings (6 high, 11 medium, 7 low) | high | 0.9.2 |
+| BH-G8 | ui/bughunt-092, package G8 | Explore, analyses, patterns, AI: 18 open findings (2 high, 12 medium, 4 low) | high | 0.9.2 |
+| BH-G11 | ui/bughunt-092, package G11 | Panel drawing: 14 open findings (5 high, 5 medium, 4 low) | high | 0.9.2 |
+| BH-G12 | ui/bughunt-092, package G12 | Scroll boxes, last: 1 open finding (medium) | medium | 0.9.2 |
+
 ## Server and data sources
 
 | Id | Source | What | Sev. | Effort | Checked | Release |

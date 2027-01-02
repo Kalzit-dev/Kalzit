@@ -1,6 +1,6 @@
 # Bug hunt through the UI before 0.9.2
 
-Base: `ux/kit-all-2` (pull request #1002) at feebb6ac0. Findings only; nothing of the product is changed here. All tests ran on GitHub's Linux runners with Chromium against the built program. A finding is listed only when its test was red twice; where a part comes from reading, the entry says so.
+Base: `ux/kit-all-2` (pull request #1002) at feebb6ac0. Findings only; nothing of the product is changed here. All tests ran on GitHub's Linux runners with Chromium against the built program. A finding is listed only when its test was red twice; where a part comes from reading, the entry says so. The specs that the areas below name stood on throwaway branches (`check/bughunt-*`) and are not kept in the repository; only the crawler and its sheets (`ui/e2e/hunt`) are. The run ids are the record of the proofs.
 
 156 entries: 33 high, 87 medium, 36 low (some are one cause seen in several places, listed below).
 
@@ -16,9 +16,11 @@ Six areas were hunted by hand-written tests and random series, and a crawler (`u
 
 ## The ten worst
 
+As found; what has been fixed since says so, and "State of the findings" has every entry.
+
 1. SHELL-1 (ALERTS-10, DATA-8): a change without a connection says nothing and is stored later, even after Cancel.
-2. DASH-1: unsaved dashboard changes vanish when the page reads a newer version.
-3. DATA-10: a data source opened from the search keeps the form of the one before, so one source can get the other's settings.
+2. DASH-1: unsaved dashboard changes vanish when the page reads a newer version. Fixed (#1075).
+3. DATA-10: a data source opened from the search keeps the form of the one before, so one source can get the other's settings. Fixed (#1076).
 4. PANELS-8: values that lie very close together freeze the browser tab.
 5. ALERTS-9: a threshold typed as "10,000" is stored as 10.
 6. ALERTS-20: "Silence" on a firing instance is refused with the conditions the page filled in.
@@ -48,6 +50,169 @@ another group is fixed by the group listed here.
 | G12 Scroll boxes, last | the guard test and one line in about 40 style sheets | CRAWL-4 |
 
 Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers and settings); G12 after the others, because it touches a line in many of their style sheets. Files that two groups name: `DashboardPage.tsx` belongs to G3 (with the session's part of SHELL-6 and DASH-14 agreed with G1), `ServiceAccountsPage.tsx` to G7 (CRAWL-5's caller there with ADMIN-18). `HistoryPanel.tsx` and `DashboardPage.tsx` of CRAWL-6 go with G8 and G3.
+
+## State of the findings (2027-01-02)
+
+29 fixed, 127 open (26 high, 71 medium, 30 low). All open ones are planned for 0.9.2; the package is the one under "Fix pull requests". A fixed entry was checked by reading the code with that pull request in it. An open entry has no fix on main as far as read: where its files changed since feebb6ac0, the code of the cause was read again; none was run again. The entries below are kept as found, so their line numbers and "Actual" describe feebb6ac0.
+
+| Id | Severity | State | Note |
+|---|---|---|---|
+| DASH-1 | high | fixed, #1075 (0960088c2) | |
+| DASH-2 | high | fixed, #1075 (0960088c2) | the dialog waits; after 15 s without an answer it can be left, and the save may still arrive |
+| DASH-3 | high | fixed, #1075 (0960088c2) | |
+| DASH-4 | high | open, 0.9.2, G4 | |
+| DASH-5 | medium | fixed, #1075 (0960088c2) | |
+| DASH-6 | medium | fixed, #1075 (0960088c2) | |
+| DASH-7 | medium | fixed, #1075 (0960088c2) | |
+| DASH-8 | medium | open, 0.9.2, G4 | |
+| DASH-9 | medium | open, 0.9.2, G4 | |
+| DASH-10 | medium | open, 0.9.2, G4 | |
+| DASH-11 | low | open, 0.9.2, G4 | |
+| DASH-12 | low | fixed, #1075 (0960088c2) | |
+| DASH-13 | medium | open, 0.9.2, G4 | |
+| DASH-14 | high | open, 0.9.2, G1 | with SHELL-6 |
+| DASH-15 | medium | open, 0.9.2, G4 | |
+| DASH-16 | low | open, 0.9.2, G4 | |
+| DASH-17 | low | open, 0.9.2, G4 | |
+| DASH-19 | low | open, 0.9.2, G4 | |
+| DASH-21 | low | open, 0.9.2, G4 | |
+| DASH-25 | medium | fixed, #1075 (0960088c2) | |
+| DASH-26 | low | fixed, #1075 (0960088c2) | |
+| PANELS-1 | high | fixed, #1074 (491386c7b) | |
+| PANELS-2 | medium | fixed, #1074 (491386c7b) | |
+| PANELS-3 | medium | fixed, #1074 (491386c7b) | |
+| PANELS-4 | medium | fixed, #1074 (491386c7b) | |
+| PANELS-5 | high | open, 0.9.2, G11 | |
+| PANELS-6 | medium | open, 0.9.2, G11 | |
+| PANELS-7 | high | open, 0.9.2, G11 | |
+| PANELS-8 | high | open, 0.9.2, G11 | |
+| PANELS-9 | medium | open, 0.9.2, G11 | |
+| PANELS-10 | medium | fixed, #1074 (491386c7b) | |
+| PANELS-11 | low | fixed, #1074 (491386c7b) | |
+| PANELS-12 | medium | fixed, #1074 (491386c7b) | the field follows the value; the layers are still keyed by position |
+| PANELS-17 | low | fixed, #1074 (491386c7b) | |
+| PANELS-18 | high | open, 0.9.2, G11 | |
+| PANELS-19 | medium | open, 0.9.2, G2 | |
+| PANELS-20 | medium | open, 0.9.2, G11 | |
+| PANELS-21 | medium | open, 0.9.2, G11 | |
+| PANELS-22 | high | open, 0.9.2, G11 | |
+| PANELS-24 | low | open, 0.9.2, G11 | |
+| PANELS-25 | medium | open, 0.9.2, G11 | |
+| PANELS-26 | low | open, 0.9.2, G11 | |
+| PANELS-27 | low | open, 0.9.2, G11 | |
+| DATA-10 | high | fixed, #1076 (f8ffdadfd) | |
+| DATA-1 | high | open, 0.9.2, G8 | |
+| DATA-22 | high | open, 0.9.2, G8 | |
+| DATA-14 | high | fixed, #1076 (f8ffdadfd) | |
+| DATA-15 | high | fixed, #1076 (f8ffdadfd) | |
+| DATA-11 | medium | fixed, #1076 (f8ffdadfd) | |
+| DATA-13 | medium | fixed, #1076 (f8ffdadfd) | |
+| DATA-16 | medium | fixed, #1076 (f8ffdadfd) | |
+| DATA-18 | medium | fixed, #1076 (f8ffdadfd) | |
+| DATA-12 | medium | fixed, #1076 (f8ffdadfd) | |
+| DATA-3 | medium | open, 0.9.2, G8 | |
+| DATA-2 | medium | open, 0.9.2, G8 | |
+| DATA-4 | medium | open, 0.9.2, G8 | |
+| DATA-7 | medium | open, 0.9.2, G8 | |
+| DATA-8 | medium | open, 0.9.2, G1 | with SHELL-1 |
+| DATA-9 | medium | open, 0.9.2, G8 | |
+| DATA-25 | medium | open, 0.9.2, G8 | |
+| DATA-23 | medium | open, 0.9.2, G8 | |
+| DATA-24 | medium | open, 0.9.2, G8 | |
+| DATA-30 | medium | open, 0.9.2, G8 | |
+| DATA-31 | low | open, 0.9.2, G8 | |
+| DATA-32 | medium | open, 0.9.2, G8 | |
+| DATA-33 | medium | open, 0.9.2, G8 | |
+| DATA-20 | low | open, 0.9.2, G8 | |
+| DATA-21 | medium | open, 0.9.2, G8 | |
+| DATA-6 | low | open, 0.9.2, G8 | |
+| DATA-5 | low | open, 0.9.2, G8 | |
+| DATA-26 | medium | fixed, #1076 (f8ffdadfd) | |
+| ALERTS-1 | high | open, 0.9.2, G5 | |
+| ALERTS-1b | high | open, 0.9.2, G5 | |
+| ALERTS-2 | medium | open, 0.9.2, G5 | |
+| ALERTS-3 | medium | open, 0.9.2, G5 | |
+| ALERTS-4 | medium | open, 0.9.2, G5 | |
+| ALERTS-5 | medium | open, 0.9.2, G5 | |
+| ALERTS-6 | medium | open, 0.9.2, G5 | |
+| ALERTS-7 | medium | open, 0.9.2, G5 | |
+| ALERTS-8 | medium | open, 0.9.2, G5 | |
+| ALERTS-9 | high | open, 0.9.2, G5 | |
+| ALERTS-10 | high | open, 0.9.2, G1 | with SHELL-1 |
+| ALERTS-12 | medium | open, 0.9.2, G2 | |
+| ALERTS-13 | low | open, 0.9.2, G5 | |
+| ALERTS-20 | high | open, 0.9.2, G5 | |
+| ALERTS-21 | medium | open, 0.9.2, G5 | |
+| ALERTS-22 | medium | open, 0.9.2, G5 | |
+| ALERTS-23 | medium | open, 0.9.2, G5 | |
+| ALERTS-24 | medium | open, 0.9.2, G5 | |
+| ALERTS-25 | medium | open, 0.9.2, G5 | |
+| ALERTS-26 | low | open, 0.9.2, G5 | |
+| ALERTS-27 | low | open, 0.9.2, G5 | |
+| ALERTS-28 | high | open, 0.9.2, G5 | |
+| ALERTS-29 | medium | open, 0.9.2, G5 | |
+| ALERTS-30 | medium | open, 0.9.2, G6 | |
+| ALERTS-31 | medium | open, 0.9.2, G6 | |
+| ALERTS-32 | medium | open, 0.9.2, G6 | |
+| ALERTS-33 | medium | open, 0.9.2, G6 | |
+| ALERTS-34 | low | open, 0.9.2, G6 | |
+| ALERTS-35 | medium | open, 0.9.2, G6 | |
+| ALERTS-36 | high | open, 0.9.2, G6 | |
+| ALERTS-40 | high | open, 0.9.2, G6 | |
+| ALERTS-41 | high | open, 0.9.2, G6 | |
+| ALERTS-42 | medium | open, 0.9.2, G6 | |
+| ALERTS-43 | medium | open, 0.9.2, G6 | |
+| ADMIN-1 | high | open, 0.9.2, G7 | |
+| ADMIN-4 | high | open, 0.9.2, G7 | |
+| ADMIN-5 | high | open, 0.9.2, G7 | |
+| ADMIN-6 | high | open, 0.9.2, G7 | |
+| ADMIN-11 | high | open, 0.9.2, G7 | |
+| ADMIN-13 | high | open, 0.9.2, G7 | |
+| ADMIN-3 | medium | open, 0.9.2, G7 | |
+| ADMIN-8 | medium | open, 0.9.2, G7 | |
+| ADMIN-9 | medium | open, 0.9.2, G7 | |
+| ADMIN-10 | medium | open, 0.9.2, G7 | |
+| ADMIN-12 | medium | open, 0.9.2, G7 | |
+| ADMIN-18 | medium | open, 0.9.2, G7 | |
+| ADMIN-19 | medium | open, 0.9.2, G7 | |
+| ADMIN-20 | medium | open, 0.9.2, G7 | |
+| ADMIN-21 | medium | open, 0.9.2, G7 | |
+| ADMIN-23 | medium | fixed, #1053 (0a038c45a) | the edit dialog is gone; the new sign-in page settings read the stored values again after a refusal |
+| ADMIN-24 | medium | open, 0.9.2, G7 | |
+| ADMIN-27 | medium | open, 0.9.2, G7 | |
+| ADMIN-2 | low | open, 0.9.2, G7 | |
+| ADMIN-7 | low | open, 0.9.2, G7 | |
+| ADMIN-14 | low | open, 0.9.2, G7 | |
+| ADMIN-16 | low | open, 0.9.2, G7 | |
+| ADMIN-22 | low | open, 0.9.2, G7 | |
+| ADMIN-25 | low | fixed, #1067 (e18d03850) | the route guard now names the ended session |
+| SHELL-1 | high | open, 0.9.2, G1 | |
+| SHELL-24 | high | open, 0.9.2, G1 | |
+| SHELL-2 | medium | open, 0.9.2, G1 | |
+| SHELL-3 | medium | open, 0.9.2, G1 | |
+| SHELL-4 | medium | open, 0.9.2, G1 | in part: a change of only the search or hash of the address no longer asks the server (#1067, e18d03850); a move to another page still shows the error page |
+| SHELL-6 | medium | open, 0.9.2, G1 | |
+| SHELL-21 | medium | open, 0.9.2, G1 | |
+| SHELL-12 | medium | open, 0.9.2, G1 | |
+| SHELL-16 | medium | open, 0.9.2, G2 | |
+| SHELL-14 | medium | open, 0.9.2, G1 | |
+| SHELL-18 | medium | open, 0.9.2, G2 | |
+| SHELL-22 | medium | open, 0.9.2, G1 | |
+| SHELL-10 | medium | open, 0.9.2, G1 | |
+| SHELL-13 | low | open, 0.9.2, G2 | |
+| SHELL-17 | low | open, 0.9.2, G2 | |
+| SHELL-19 | low | open, 0.9.2, G2 | |
+| CRAWL-1 | medium | open, 0.9.2, G4 | |
+| CRAWL-2 | low | open, 0.9.2, G4 | |
+| CRAWL-3 | medium | open, 0.9.2, G2 | |
+| CRAWL-4 | medium | open, 0.9.2, G12 | |
+| CRAWL-5 | medium | open, 0.9.2, G2 | |
+| CRAWL-6 | low | open, 0.9.2, G5 | |
+| CRAWL-7 | low | open, 0.9.2, G7 | |
+| CRAWL-8 | low | open, 0.9.2, G7 | |
+| CRAWL-9 | low | open, 0.9.2, G11 | |
+| CRAWL-10 | low | open, 0.9.2, G2 | |
+| CRAWL-11 | low | fixed, #1075 (0960088c2) | |
 
 ## Not covered
 
@@ -1706,6 +1871,8 @@ Read to the end in the code, no fault found: clock-change arithmetic (zonedTime.
 ## Crawler
 
 Runs: the whole crawl 52989839610 (15 jobs), panels with their sheets 52987903584 and 53001670753, pictures of each kind 53001670753, confirmations 53004191826. The crawler opened 164 kinds of page in 32 combinations of role, language, theme and width (4,696 openings), used about 37,000 controls in ten of them and opened about 8,000 menus, lists and dialogs. No uncaught exception, no error of our own in the console, no missing translation key, no focus lost after Escape and no layer that Escape does not close.
+
+A test of the crawler passes also when the walk through its page breaks off or the page does not become ready: both are written into the report (`broke`, `notReady`), so "all passed" says only that the pages were opened. The runs above did not count these pages; the run now prints both numbers at its end.
 
 #### CRAWL-1: The time range cannot be changed while a playlist plays
 - Where: `/dashboards/playlists/{id}/play`; `ui/src/features/dashboards/PlaylistPlayer.tsx:80-86`

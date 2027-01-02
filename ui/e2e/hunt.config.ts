@@ -5,14 +5,15 @@ const OUTPUT = process.env.KALZIT_E2E_OUTPUT || join(import.meta.dirname, ".outp
 
 /**
  * The bug hunt, run by hand and no part of the test run: the crawler, which opens every page in
- * each role and uses every control that is safe on a throwaway server, and random series of steps
- * with a recorded seed. It reports into `.output/hunt` (support in hunt/report.ts) and gates
- * nothing. The same global setup as the e2e tests starts the real binary.
+ * each role and uses every control that is safe on a throwaway server, and the sheets, which draw
+ * each kind of panel in several sizes. It reports into `.output/hunt` (support in hunt/report.ts),
+ * prints at the end how many pages broke or did not become ready, and gates nothing. The same global setup as the e2e tests starts the real binary.
  */
 export default defineConfig({
   testDir: ".",
   outputDir: join(OUTPUT, "results"),
   globalSetup: "./global-setup.ts",
+  globalTeardown: "./hunt/report.ts",
   fullyParallel: true,
   retries: 0,
   workers: Number(process.env.KALZIT_E2E_WORKERS ?? 2),

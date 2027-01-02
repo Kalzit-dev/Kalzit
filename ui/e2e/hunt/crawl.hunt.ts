@@ -71,9 +71,12 @@ const PAGES = ALL_PAGES.filter(
   ({ name }) => WANTED.test(name) && (!name.startsWith(HANDBOOK) || name === HANDBOOK_FIRST),
 );
 
-/** Requests that only read, beside the list the sentinels keep (`isReadOnlyPost`). */
+/**
+ * Requests that only read, beside the list the sentinels keep (`isReadOnlyPost`). Named one by one:
+ * other routes that end in "check" ask an outside server (updates, Jira) and are refused.
+ */
 const ALSO_READS =
-  /\/variables\/[^/]+\/options$|\/policies\/route$|\/(preview|check|validate|plan|parse|suggest|schema)$/;
+  /\/variables\/[^/]+\/options$|\/alerting\/policies\/route$|\/patterns\/parse$|\/setup\/check$/;
 
 const TEST_MS = 240_000;
 const BUDGET_MS = 190_000;
