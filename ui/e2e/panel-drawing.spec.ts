@@ -125,9 +125,8 @@ test("a time series over falling times reads out like the rising one (PANELS-5)"
   for (const order of ["ASC", "DESC"]) {
     const chart = plot(page, order);
     await expect(chart.locator("canvas").first()).toBeVisible();
-    const found = [
-      (await card(page, order).locator(".viz-legend__table tbody td").first().innerText()).trim(),
-    ];
+    const last = card(page, order).locator(".viz-legend__table tbody td").first();
+    const found = [((await last.textContent()) ?? "").trim()];
     await chart.focus();
     for (const key of ["Home", "End"]) {
       await page.keyboard.press(key);
@@ -306,22 +305,23 @@ test("an XY chart draws the points at its edges whole (PANELS-24)", async ({ pag
   for (const title of ["one", "all"]) {
     const points = card(page, title).locator(".xy__point");
     await expect(points.first()).toBeVisible();
-    const halves = await points.evaluateAll((all) =>
-      all.filter((point) => {
-        // Cut by a clip path around it, or by the drawing's own edge.
-        const svg = (point as SVGElement).ownerSVGElement as SVGSVGElement;
-        const box = point.getBoundingClientRect();
-        const room = (
-          point.closest("[clip-path]") === null ? svg : svg.querySelector("clipPath rect")
-        ) as SVGElement;
-        const edge = room.getBoundingClientRect();
-        return (
-          box.left < edge.left - 0.5 ||
-          box.top < edge.top - 0.5 ||
-          box.right > edge.right + 0.5 ||
-          box.bottom > edge.bottom + 0.5
-        );
-      }).length,
+    const halves = await points.evaluateAll(
+      (all) =>
+        all.filter((point) => {
+          // Cut by a clip path around it, or by the drawing's own edge.
+          const svg = (point as SVGElement).ownerSVGElement as SVGSVGElement;
+          const box = point.getBoundingClientRect();
+          const room = (
+            point.closest("[clip-path]") === null ? svg : svg.querySelector("clipPath rect")
+          ) as SVGElement;
+          const edge = room.getBoundingClientRect();
+          return (
+            box.left < edge.left - 0.5 ||
+            box.top < edge.top - 0.5 ||
+            box.right > edge.right + 0.5 ||
+            box.bottom > edge.bottom + 0.5
+          );
+        }).length,
     );
     if (title === "one") await expect(points).toHaveCount(1);
     expect(halves, title).toBe(0);

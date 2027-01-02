@@ -15,8 +15,8 @@ import {
 import { StateTimelinePreview, StatusHistoryPreview } from "../picker/previews";
 import { Readout, type ReadoutItem } from "../readout";
 import { CheckboxField, EmptyPanel, emptyReason } from "../shared";
-import { timeTicks } from "../timeseries/series";
 import { TIME_LABEL_OVERHANG } from "../timeseries/layout";
+import { timeTicks } from "../timeseries/series";
 import { TimeTickText } from "../timeseries/TimeTickText";
 import { hasDates, timeLabeler } from "../timeseries/timeLabels";
 import type { PanelEditorProps, PanelPlugin, PanelProps } from "../types";

@@ -265,10 +265,7 @@ export function XYChart({
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
   const insidePlot = (p: { x: number; y: number }) =>
-    p.x >= AXIS_LEFT &&
-    p.x <= AXIS_LEFT + plotWidth &&
-    p.y >= padTop &&
-    p.y <= padTop + plotHeight;
+    p.x >= AXIS_LEFT && p.x <= AXIS_LEFT + plotWidth && p.y >= padTop && p.y <= padTop + plotHeight;
   const clampX = (x: number) => Math.min(Math.max(x, AXIS_LEFT), AXIS_LEFT + plotWidth);
   const clampY = (y: number) => Math.min(Math.max(y, padTop), padTop + plotHeight);
 

@@ -26,7 +26,7 @@ afterEach(cleanup);
 const frame = (...fields: [name: string, type: string, values: unknown[]][]): Frame =>
   ({ fields: fields.map(([name, type, values]) => ({ name, type, values })) }) as unknown as Frame;
 
-function draw(type: string, frames: Frame[], options: unknown = {}) {
+function draw(type: string, frames: Frame[], options: unknown = {}, timeRange = RANGE) {
   const plugin = getPanel(type) as AnyPanelPlugin;
   const { Panel } = plugin;
   return render(
@@ -34,7 +34,7 @@ function draw(type: string, frames: Frame[], options: unknown = {}) {
       frames={frames}
       options={plugin.options(options)}
       fieldConfig={EMPTY_FIELD_CONFIG}
-      timeRange={RANGE}
+      timeRange={timeRange}
       title="Panel"
       variables={{}}
     />,
@@ -150,17 +150,17 @@ describe("buckets", () => {
   });
 
   it("count the same way in the heatmap", () => {
-    const heat = getPanel("heatmap")?.options({ xBuckets: 2, yBuckets: 6 }) as Parameters<
+    const heat = getPanel("heatmap")?.options({ xBuckets: 2, yBuckets: 10 }) as Parameters<
       typeof heatmapData
     >[1];
     const data = heatmapData(
       [frame(["time", "time", tenths.map(() => 0)], ["v", "number", tenths])],
       heat,
       RANGE,
-      EMPTY_FIELD_CONFIG,
+      { ...EMPTY_FIELD_CONFIG, defaults: { ...EMPTY_FIELD_CONFIG.defaults, min: 0, max: 1 } },
       "en",
     );
-    expect([...(data?.cells ?? [])].slice(0, 6)).toEqual([1, 1, 2, 1, 1, 4]);
+    expect([...(data?.cells ?? [])].slice(0, 10)).toEqual([0, 1, 1, 2, 1, 1, 3, 1, 0, 0]);
   });
 
   it("count values that are all one large number", () => {
@@ -207,10 +207,14 @@ describe("the histogram's axes", () => {
 describe("names and values that need more room", () => {
   it("leave out the last time of a status history where it would be cut", () => {
     const hour = 3_600_000;
-    const times = Array.from({ length: 9 }, (_, i) => i * hour);
-    const container = draw("status-history", [
-      frame(["time", "time", times], ["state", "string", times.map(() => "ok")]),
-    ]);
+    const times = [0, 1, 2, 3, 4].map((n) => n * hour);
+    // The last full hour lies at 98 % of the width.
+    const container = draw(
+      "status-history",
+      [frame(["time", "time", times], ["state", "string", times.map(() => "ok")])],
+      {},
+      { from: 0, to: 4 * hour + 300_000 },
+    );
     const at = [...container.querySelectorAll(".state__axis-svg text")].map((label) =>
       Number.parseFloat(label.getAttribute("x") ?? ""),
     );
@@ -229,7 +233,7 @@ describe("names and values that need more room", () => {
 
   it("make a gauge's long number smaller, and leave a short one alone", () => {
     const values = (value: number) =>
-      draw("gauge", [frame(["v", "number", [value]])]).querySelector(".gauge__text");
+      draw("gauge", [frame(["v", "number", [value]])]).querySelector("text.gauge__text");
     const long = values(21_474_836_480);
     expect(long?.textContent).toBe("21,474,836,480");
     const scale = Number(/scale\(([\d.]+)\)/.exec(long?.getAttribute("transform") ?? "")?.[1]);
@@ -263,7 +267,7 @@ describe("XY chart", () => {
     const rows = frame(["a", "number", [0, 5, 10]], ["b", "number", [0, 5, 10]]);
     expect(plotted(draw("xy", [rows])).map((p) => p.whole)).toEqual([true, true, true]);
     cleanup();
-    const sized = draw("xy", [rows], { sizeBy: "b", sizeMin: 4, sizeMax: 40 });
+    const sized = draw("xy", [rows], { x: "a", y: "b", sizeBy: "b", sizeMin: 4, sizeMax: 40 });
     expect(plotted(sized).map((p) => p.whole)).toEqual([true, true, true]);
   });
 

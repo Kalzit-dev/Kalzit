@@ -3,6 +3,8 @@ import { isRecord } from "../../api/client";
 import type { Field, Frame } from "../../api/generated/shapes";
 import { useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
+import { MAX_AXIS_SHARE } from "../axis";
+import { bucketIndex, endAbove } from "../buckets";
 import {
   displayNameOf,
   EMPTY_FIELD_CONFIG,
@@ -13,9 +15,7 @@ import {
 import { LegendTooltipEditor } from "../fieldConfig/LegendTooltipEditor";
 import { parseTooltip, type TooltipOptions } from "../fieldConfig/legendOptions";
 import { formatUnit, joinFormatted } from "../fieldConfig/units";
-import { bucketIndex, endAbove } from "../buckets";
 import { formatValue, timeField, toNumber, valueFields } from "../frame";
-import { MAX_AXIS_SHARE } from "../axis";
 import { labelWidth, shortenText, useProbeFont } from "../measure";
 import { HeatmapPreview } from "../picker/previews";
 import { Readout, type ReadoutItem } from "../readout";

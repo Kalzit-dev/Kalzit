@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { isRecord } from "../../api/client";
 import type { Frame } from "../../api/generated/shapes";
 import { useI18n } from "../../i18n/i18n";
+import { bucketIndex, endAbove } from "../buckets";
 import { FreeColorGroup } from "../fieldConfig/FreeColor";
 import {
   displayNameOf,
@@ -20,7 +21,6 @@ import {
 } from "../fieldConfig/legendOptions";
 import { colorLook } from "../fieldConfig/seriesColor";
 import { formatUnit, joinFormatted } from "../fieldConfig/units";
-import { bucketIndex, endAbove } from "../buckets";
 import { toNumber, valueFields } from "../frame";
 import { labelWidth, useProbeFont } from "../measure";
 import { HistogramPreview } from "../picker/previews";
@@ -255,13 +255,7 @@ function HistogramPanel({
                 boxWidth={width}
               />
               {shownNames.map(({ index, x, text }) => (
-                <text
-                  key={index}
-                  className="ts__label"
-                  x={x}
-                  y={height - 6}
-                  textAnchor="middle"
-                >
+                <text key={index} className="ts__label" x={x} y={height - 6} textAnchor="middle">
                   {text}
                 </text>
               ))}

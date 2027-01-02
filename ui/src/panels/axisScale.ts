@@ -193,7 +193,8 @@ export function valueScale(
     const high = spec.max ?? range?.max ?? 1;
     // Values too close together for a tick between them are drawn as the one value they are.
     const one =
-      high === low || (high > low && high - low < Number.POSITIVE_INFINITY && tickStep(low, high, count) === 0);
+      high === low ||
+      (high > low && high - low < Number.POSITIVE_INFINITY && tickStep(low, high, count) === 0);
     const padding = one ? Math.abs(high) * 0.1 || 1 : 0;
     const rough = niceTicks(low - padding, high + padding, count);
     min = spec.min ?? Math.min(rough[0] ?? low, low - padding);
