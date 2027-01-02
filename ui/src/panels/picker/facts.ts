@@ -1,6 +1,6 @@
 import type { StepsRun } from "../../analysis/steps";
 import type { Field, Frame, GraphSet, Shape } from "../../api/generated/shapes";
-import { isNumeric, isTimeType, rowCount } from "../frame";
+import { isNumeric, rowCount, timeColumn } from "../frame";
 import { isTraceList } from "../registry";
 
 /**
@@ -42,7 +42,7 @@ function frameFacts(refId: string, frame: Frame): FrameFacts {
     refId,
     frame,
     rows: rowCount(frame),
-    time: frame.fields.find((field) => isTimeType(field.type)),
+    time: timeColumn(frame),
     numbers: frame.fields.filter((field) => isNumeric(field.type)),
     texts: frame.fields.filter((field) => field.type === "string"),
     bools: frame.fields.filter((field) => field.type === "bool"),

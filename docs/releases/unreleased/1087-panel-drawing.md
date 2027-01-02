@@ -8,6 +8,8 @@
   time field, as in a time series and in alert rules, and the trend line of a stat runs in time
   order. It was the last row's value before, so panels over a query that answers with the newest row
   first now show another number.
+- Panels go by the time field where a result has both a date and a time field, whichever comes
+  first, as alert rules do.
 
 ## Fixed
 

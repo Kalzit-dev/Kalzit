@@ -104,6 +104,14 @@ describe("the last value of a field", () => {
     ).toEqual(["2"]);
   });
 
+  it("goes by the time field where there is a date as well", () => {
+    const day = ["day", "date", [0, 864e5]] as [string, string, unknown[]];
+    const time = ["time", "time", [30, 20]] as [string, string, unknown[]];
+    expect(last(day, time, ["v", "number", [69, 10]])).toEqual(["69"]);
+    const [line] = buildSeries([frame(day, time, ["v", "number", [69, 10]])]);
+    expect([...(line?.times ?? [])]).toEqual([20, 30]);
+  });
+
   it("is the last row's where there is no time", () => {
     expect(last(["v", "number", [69, 40, 10]])).toEqual(["10"]);
     expect(last(["time", "time", [null, null]], ["v", "number", [1, 2]])).toEqual(["2"]);
@@ -124,7 +132,9 @@ describe("the last value of a field", () => {
       expect(down, type).toEqual(text(rising));
       if (type === "stat") expect(down.line).toHaveLength(1);
     }
-    expect(pieSlices([falling], EMPTY_FIELD_CONFIG, "last", "en").map((s) => s.value)).toEqual([69]);
+    expect(pieSlices([falling], EMPTY_FIELD_CONFIG, "last", "en").map((s) => s.value)).toEqual([
+      69,
+    ]);
   });
   const lines = (container: HTMLElement) =>
     [...container.querySelectorAll(".stat__spark")].map((path) => path.getAttribute("d"));
@@ -382,12 +392,21 @@ describe("XY chart", () => {
       [0.3, 0.1 + 0.2],
     ]) {
       for (const [a, b] of [
-        [[low, high], [1, 2]],
-        [[1, 2], [low, high]],
+        [
+          [low, high],
+          [1, 2],
+        ],
+        [
+          [1, 2],
+          [low, high],
+        ],
       ]) {
         const rows = frame(["a", "number", a as number[]], ["b", "number", b as number[]]);
         const points = plotted(draw("xy", [rows]));
-        expect(points.map((p) => p.whole), `${low} and ${high}`).toEqual([true, true]);
+        expect(
+          points.map((p) => p.whole),
+          `${low} and ${high}`,
+        ).toEqual([true, true]);
         cleanup();
       }
     }
@@ -450,8 +469,24 @@ describe("a table's column filter", () => {
     expect(parseFilter("1.235", number, {}, "de", shown)?.(1234.5)).toBe(false);
     const time = shownTexts(() => "3/1/26, 10:00:00\u202fAM");
     expect(parseFilter("3/1/26, 10:00:00 am", text, {}, "en", time)?.(1)).toBe(true);
-    expect(parseFilter("–", number, {}, "en", shownTexts(() => "–"))?.(null)).toBe(true);
-    expect(parseFilter("5", number, {}, "en", shownTexts(() => ""))?.(null)).toBe(false);
+    expect(
+      parseFilter(
+        "–",
+        number,
+        {},
+        "en",
+        shownTexts(() => "–"),
+      )?.(null),
+    ).toBe(true);
+    expect(
+      parseFilter(
+        "5",
+        number,
+        {},
+        "en",
+        shownTexts(() => ""),
+      )?.(null),
+    ).toBe(false);
   });
 
   it("writes each cell once, however much is typed", () => {

@@ -240,8 +240,7 @@ function wayOf(record: Record_, ways: readonly [Keys, ...Keys[]]): Keys {
   const has = (key: string | undefined) => key !== undefined && record.get(key) !== undefined;
   return (
     ways.find(
-      (way) =>
-        has(way.point) || (has(way.lat) && has(way.lon)) || has(way.geohash) || has(way.key),
+      (way) => has(way.point) || (has(way.lat) && has(way.lon)) || has(way.geohash) || has(way.key),
     ) ?? ways[0]
   );
 }
@@ -545,7 +544,7 @@ function graphLayer(
       keys: Object.keys(node.properties),
       get: (key) => node.properties[key],
     };
-    const keys = resolveKeys(
+    const [keys] = resolveKeys(
       { ...layer, place: layer.place === "lookup" ? "auto" : layer.place },
       record.keys,
       record.get,
@@ -659,8 +658,7 @@ export function needsCountries(
       (input.documents ?? []).some((set) =>
         set.documents.some(
           (document) =>
-            isRecord(document) &&
-            byCode(Object.keys(document), (key) => valueAt(document, key)),
+            isRecord(document) && byCode(Object.keys(document), (key) => valueAt(document, key)),
         ),
       )
     );

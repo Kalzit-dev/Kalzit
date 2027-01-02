@@ -51,12 +51,17 @@ export function dayStarts(field: Field, zone: string | null = getTimeZone()): Fi
   return converted;
 }
 
+/** The field a frame goes by in time: its first time field, else its first date field. */
+export function timeColumn(frame: Frame): Field | undefined {
+  return frame.fields.find((f) => f.type === "time") ?? frame.fields.find((f) => f.type === "date");
+}
+
 /**
- * The frame's time axis: its first time field, or its first date field with each day at its
- * midnight in the zone in effect.
+ * The frame's time axis: its first time field, or else its first date field with each day at its
+ * midnight in the zone in effect. Alert rules and report PDFs choose the same way.
  */
 export function timeField(frame: Frame): Field | undefined {
-  const field = frame.fields.find((f) => f.type === "time" || f.type === "date");
+  const field = timeColumn(frame);
   return field?.type === "date" ? dayStarts(field) : field;
 }
 
