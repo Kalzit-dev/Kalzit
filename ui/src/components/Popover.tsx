@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useEscapeLayer } from "../lib/layers";
+import { sizeObserver } from "../lib/quietResizeObserver";
 import { isPhone } from "../styles/breakpoints";
 import { focusables } from "./focus";
 import { returnWhenClosed } from "./focusReturn";
@@ -255,7 +256,7 @@ export function Popover({
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
     // What opens inside it (a calendar under its field) makes it higher without drawing it anew.
-    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => place());
+    const sizes = typeof ResizeObserver === "undefined" ? null : sizeObserver(() => place());
     if (ref.current !== null) {
       sizes?.observe(ref.current);
     }

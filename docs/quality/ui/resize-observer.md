@@ -40,11 +40,13 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   rendered inside the report of its own height; that render put the query editor in place of its
   stand-in (825 to 847 px) when a variable's values arrived with it. The column and the cut texts
   are now watched by `quietResizeObserver` (`ui/src/lib/`), which rests during such a render and
-  reports in the next frame. And the e2e guard names the boxes that could not be reported. The
-  graph panel's height (`panels/graph/shortPanel.ts`) is observed from the next frame on: a graph
-  that arrived in such a render failed `graph-style.spec.ts` in run 53287258471. Still open:
-  charts that change each other's size in one commit, and the two workarounds. They move to 0.9.3,
-  because sizes rendered in the next frame draw a chart one frame after its panel.
+  reports in the next frame. And the e2e guard names the boxes that could not be reported. What
+  arrives on the page with such a render is observed from the next frame on (`sizeObserver`, same
+  file, used by all observers but the tooltip, which has its own answer, and those on pages without
+  charts; a unit test holds the list): a table's first size had graphs rendered with it,
+  whose parts were then observed too late for that frame (`graph-style.spec.ts`, run 53287258471).
+  Still open: charts that change each other's size in one commit, and the two workarounds. They
+  move to 0.9.3, because sizes rendered in the next frame draw a chart one frame after its panel.
 
 ## RO-2 Missing unit tests for useElementSize
 
@@ -64,6 +66,6 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   whose height changes with it. A resize that crosses that width can report the loop error. Found
   by reading the code; no test has failed on it.
 - **Proposed fix:** run the check in the next frame.
-- **Status:** partly fixed in 0.9.2: the group observes its parent from the next frame on, so one
-  that arrives while sizes are being delivered is no loop. The change inside the callback stays; it
+- **Status:** partly fixed in 0.9.2: a group that arrives while sizes are being delivered is observed
+  from the next frame on (`sizeObserver`, see RO-1) and is no loop. The change inside the callback stays; it
   moves to 0.9.3 together with the rest of RO-1, because both need the same way of measuring.

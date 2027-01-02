@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { sizeObserver } from "../lib/quietResizeObserver";
 import { PHONE_QUERY } from "../styles/breakpoints";
 import { Icon, type IconName } from "./Icon";
 import { Select, textOf } from "./Select";
@@ -404,7 +405,7 @@ export function useCollapseWhenCut(rowRef: RefObject<HTMLElement | null>, key: s
       setCollapsed(phone.matches && tabsCut(row));
     };
     check();
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(check);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : sizeObserver(check);
     observer?.observe(row);
     // The tabs too: a tab that grows (its font arrives, its count changes) leaves the row's own
     // size as it was, and the row was then left cut until the next resize.

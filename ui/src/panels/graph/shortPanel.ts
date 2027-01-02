@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect, useState } from "react";
+import { sizeObserver } from "../../lib/quietResizeObserver";
 
 /**
  * Below this height (in rem) a graph panel shows the explorer's steps in their compact form: one
@@ -28,17 +29,11 @@ export function useShortPanel(ref: RefObject<HTMLElement | null>): boolean {
     if (element === null || typeof ResizeObserver === "undefined") return;
     const measure = (height: number) => setShort(isShort(height, rootRem()));
     measure(element.clientHeight);
-    const observer = new ResizeObserver((entries) => {
+    const observer = sizeObserver((entries) => {
       for (const entry of entries) measure(entry.contentRect.height);
     });
-    // From the next frame on: a graph can arrive in a render that runs while sizes are being
-    // delivered, and a box observed then is a "ResizeObserver loop". Its height is measured above,
-    // and the first report reads the one of that frame, so nothing is lost.
-    const frame = requestAnimationFrame(() => observer.observe(element));
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
+    observer.observe(element);
+    return () => observer.disconnect();
   }, [ref]);
   return short;
 }

@@ -1,5 +1,6 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { nextLevel } from "../../components/toolbarSteps";
+import { sizeObserver } from "../../lib/quietResizeObserver";
 
 /**
  * What the dashboard's toolbar row drops, in order, when its filters and tools do not fit in one
@@ -188,7 +189,7 @@ export function useToolbarFold(
         layOut();
       });
     };
-    const sizes = new ResizeObserver(later);
+    const sizes = sizeObserver(later);
     const controls = observedControls(sizes, () => [
       toolbar,
       ...(start === null ? [] : [start]),
@@ -265,7 +266,7 @@ export function useSameRows(
       frame = requestAnimationFrame(check);
     };
     // The row, and its two sides: filters that load later, words that fold.
-    const observer = new ResizeObserver(later);
+    const observer = sizeObserver(later);
     for (const element of [toolbar, ...toolbar.children]) observer.observe(element);
     return () => {
       cancelAnimationFrame(frame);
@@ -316,7 +317,7 @@ export function usePhoneFold(toolbarRef: RefObject<HTMLElement | null>, phone: b
       });
     };
     // The row's width, and its buttons' (a font that arrives late changes theirs).
-    const sizes = new ResizeObserver(later);
+    const sizes = sizeObserver(later);
     const controls = observedControls(sizes, () => [
       toolbar,
       ...toolbar.querySelectorAll("button"),

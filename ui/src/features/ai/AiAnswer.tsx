@@ -12,6 +12,7 @@ import { Button, buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
+import { sizeObserver } from "../../lib/quietResizeObserver";
 import { nextAnnouncement } from "../../lib/readAloud";
 import { useOrgPermissions } from "../../org/useOrg";
 import { matchesShortcut, shortcutProps } from "../../shortcuts/registry";
@@ -102,7 +103,7 @@ function Clamped({ children }: { children: ReactNode }) {
       return;
     }
     // The text grows while it is written; the box stops growing at its limit.
-    const observer = new ResizeObserver(check);
+    const observer = sizeObserver(check);
     observer.observe(box);
     observer.observe(text);
     return () => observer.disconnect();
