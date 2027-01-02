@@ -321,6 +321,17 @@ impl Fonts {
         }
         if lo == 0 && self.width("…", size, weight) > max { String::new() } else { with_ellipsis(lo) }
     }
+
+    /// The largest size from `size` down to `least` at which `text` fits: a number is written
+    /// smaller before it is cut.
+    fn fit_size(&self, text: &str, max: f32, size: f32, least: f32, weight: Weight) -> f32 {
+        let mut size = size;
+        while size > least && self.width(text, size, weight) > max {
+            size = (size - 0.5).max(least);
+        }
+        size
+    }
+
     /// Lines of at most `max` wide, broken between words (a word longer than a line is cut).
     fn wrap(&self, text: &str, max: f32, size: f32, weight: Weight) -> Vec<String> {
         let mut lines = Vec::new();
@@ -529,40 +540,45 @@ fn number_with(v: f64, decimals: usize, lang: ReportLanguage) -> String {
     out
 }
 
-/// Below this, four places leave one digit of a number or none at all.
-const SMALL_NUMBER: f64 = 1e-3;
-/// Below this, the zeros after the decimal sign are too many to count: a power of ten says it.
-const TINY_NUMBER: f64 = 1e-9;
-
-/// A number with a sensible number of places for its size; a small one keeps its first three
-/// digits, so that it never reads as zero.
-fn number(v: f64, lang: ReportLanguage) -> String {
-    let a = v.abs();
-    if a > 0.0 && a < TINY_NUMBER {
-        let text = format!("{v:.2e}");
-        let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
-        return format!("{}E{exponent}", number_with(mantissa.parse().unwrap_or(v), 2, lang));
+/// The digits of an exact number (int64, decimal) as the UI writes them, every one kept: grouped,
+/// with the language's decimal sign. Up to six places stay as the source gave them (12.50 stays
+/// 12.50); longer ones lose the zeros at their end. Text that is no number stays as it is.
+fn exact(text: &str, lang: ReportLanguage) -> String {
+    let (sign, digits) = text.strip_prefix('-').map_or(("", text), |d| ("-", d));
+    let (int, frac) = digits.split_once('.').map_or((digits, None), |(i, f)| (i, Some(f)));
+    let number = |d: &str| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit());
+    if !number(int) || frac.is_some_and(|f| !number(f)) {
+        return text.to_string();
     }
-    if a > 0.0 && a < SMALL_NUMBER {
-        return number_with(v, (2.0 - a.log10().floor()) as usize, lang);
-    }
-    let decimals = if a >= 1000.0 {
-        0
-    } else if a >= 1.0 || a == 0.0 {
-        2
-    } else {
-        4
+    let (thousands, point) = match lang {
+        ReportLanguage::De => ('.', ','),
+        ReportLanguage::En => (',', '.'),
     };
-    number_with(v, decimals, lang)
+    let mut out = format!("{sign}{}", group(int, thousands));
+    let frac = frac.map(|f| if f.len() > 6 { f.trim_end_matches('0') } else { f });
+    if let Some(frac) = frac.filter(|f| !f.is_empty()) {
+        out.push(point);
+        out.push_str(frac);
+    }
+    out
 }
+
+/// From here on an axis names its lines by a power of ten: written out, they would be wider than
+/// the chart.
+const HUGE_NUMBER: f64 = 1e21;
 
 /// The labels of a value axis: under a catalog unit as the unit writes them, else plain numbers
 /// with the digits the axis' step needs and a custom suffix.
 fn axis_labels(ticks: &[f64], unit: Option<&str>, at: At) -> Vec<String> {
     units::ticks(ticks, unit, at).unwrap_or_else(|| {
         let suffix = units::tick_suffix(unit);
-        if ticks.iter().all(|t| t.abs() < TINY_NUMBER) && ticks.iter().any(|t| *t != 0.0) {
-            return ticks.iter().map(|t| number(*t, at.lang) + &suffix).collect();
+        let largest = ticks.iter().fold(0.0f64, |a, t| a.max(t.abs()));
+        if largest > 0.0 && largest < units::TINY_NUMBER {
+            return ticks.iter().map(|t| units::plain(*t, at.lang) + &suffix).collect();
+        }
+        if largest >= HUGE_NUMBER {
+            let label = |t: &f64| if *t == 0.0 { "0".into() } else { units::power(*t, 16, at.lang) };
+            return ticks.iter().map(|t| label(t) + &suffix).collect();
         }
         let decimals = decimals_for(ticks.get(1).map_or(1.0, |t| t - ticks[0]));
         ticks.iter().map(|t| number_with(*t, decimals, at.lang) + &suffix).collect()
@@ -571,7 +587,7 @@ fn axis_labels(ticks: &[f64], unit: Option<&str>, at: At) -> Vec<String> {
 
 /// A value without a field type of its own (a reduced one, a bar's) in its field's style.
 fn styled(v: f64, style: &Style, at: At) -> String {
-    style.write(v, at, || number(v, at.lang))
+    style.write(v, at, || units::plain(v, at.lang))
 }
 
 /// A table cell in its field's style (`displayValue`): numbers with unit and decimals, times and
@@ -607,7 +623,10 @@ fn cell(value: &Value, field_type: FieldType, zone: Tz, lang: ReportLanguage) ->
             || value.to_string(),
             |d| d.format(if lang == ReportLanguage::De { "%d.%m.%Y" } else { "%Y-%m-%d" }).to_string(),
         ),
-        (_, FieldType::Number) => number_at(value).map_or_else(|| value.to_string(), |n| number(n, lang)),
+        (_, FieldType::Number) => number_at(value).map_or_else(|| value.to_string(), |n| units::plain(n, lang)),
+        (_, FieldType::Int64 | FieldType::Decimal) => {
+            value.as_str().map_or_else(|| exact(&value.to_string(), lang), |text| exact(text, lang))
+        }
         (Value::String(s), _) => s.clone(),
         (Value::Bool(b), _) => b.to_string(),
         (other, _) => json_cell_text(other),
@@ -623,10 +642,6 @@ fn is_numeric(t: FieldType) -> bool {
 fn time_field(frame: &Frame) -> Option<&crate::shapes::Field> {
     let first = |t: FieldType| frame.fields().iter().find(|x| x.field_type == t);
     first(FieldType::Time).or_else(|| first(FieldType::Date))
-}
-
-fn is_time(t: FieldType) -> bool {
-    matches!(t, FieldType::Time | FieldType::Date)
 }
 
 /// A field's name with its labels (`up{job="api"}` reads `up job=api`).
@@ -706,7 +721,8 @@ struct TablePart<'g> {
 
 struct Stat {
     name: String,
-    value: Option<f64>,
+    /// The reduced value with its type; an int64 keeps every digit.
+    value: Option<(Value, FieldType)>,
     style: Style,
 }
 
@@ -900,7 +916,7 @@ fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: T
             series.truncate(MAX_SERIES);
             Body::Lines { series, more }
         }
-        "bar" => match bar_data(panel, results, &config, zone) {
+        "bar" => match bar_data(panel, results, &config, zone, w.language) {
             Some(data) => Body::Bars(data),
             None => table(results, &config, None),
         },
@@ -927,10 +943,9 @@ fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: T
             let mut stats = Vec::new();
             for f in &results.frames {
                 for field in f.frame.fields().iter().filter(|x| is_numeric(x.field_type)) {
-                    let values = values_by_time(&f.frame, field);
                     stats.push(Stat {
                         name: series_name(&f.name, field, frames),
-                        value: reduce(&values, reducer),
+                        value: reduce_field(&f.frame, field, reducer),
                         style: config.for_field(field, None).style,
                     });
                 }
@@ -947,10 +962,9 @@ fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: T
 }
 
 /// The field a bar panel's result names its categories with: its first text field, else its
-/// time field; none means the row numbers.
+/// time field (`time_field`); none means the row numbers.
 fn bar_label(frame: &Frame) -> Option<&crate::shapes::Field> {
-    let fields = frame.fields();
-    fields.iter().find(|x| x.field_type == FieldType::String).or_else(|| fields.iter().find(|x| is_time(x.field_type)))
+    frame.fields().iter().find(|x| x.field_type == FieldType::String).or_else(|| time_field(frame))
 }
 
 /// The categories of a bar panel's results, as the UI's `barData` makes them.
@@ -1027,7 +1041,13 @@ fn distinct_names(names: &mut [String], fixed: &[bool], refs: &[&str]) {
 
 /// The bars of every result, as the UI draws them (`barData`): each value field of each result is
 /// one series with a bar per category.
-fn bar_data(panel: &PanelOut, results: &Results, config: &look::FieldConfig, zone: Tz) -> Option<BarData> {
+fn bar_data(
+    panel: &PanelOut,
+    results: &Results,
+    config: &look::FieldConfig,
+    zone: Tz,
+    lang: ReportLanguage,
+) -> Option<BarData> {
     let cats = bar_categories(&results.frames, MAX_BARS);
     let mut names = Vec::new();
     let mut fixed = Vec::new();
@@ -1081,7 +1101,7 @@ fn bar_data(panel: &PanelOut, results: &Results, config: &look::FieldConfig, zon
         .map(|(f, row)| {
             let frame = &results.frames[*f].frame;
             match bar_label(frame).and_then(|l| l.values.get(*row).map(|v| (l, v))) {
-                Some((l, v)) => cell(v, l.field_type, zone, ReportLanguage::En),
+                Some((l, v)) => cell(v, l.field_type, zone, lang),
                 None => (row + 1).to_string(),
             }
         })
@@ -1127,7 +1147,7 @@ fn pie_slices(panel: &PanelOut, results: &Results, config: &look::FieldConfig, z
         };
         for (raw, cell_value) in label.values.iter().zip(&field.values) {
             let Some(value) = number_at(cell_value).filter(|v| *v > 0.0) else { continue };
-            let name = cell(raw, label.field_type, zone, ReportLanguage::En);
+            let name = cell(raw, label.field_type, zone, w.language);
             // An override for the field colours all its slices, one for a name that slice.
             let o = config.for_field(field, Some(&name));
             let shown = o.value_color(cell_value, (0.0, 100.0));
@@ -1217,17 +1237,55 @@ fn table_height(part: &TablePart<'_>, tables: usize) -> f32 {
 /// The values of a field in the order a reducer takes them: by time where the frame has a time
 /// field, as the UI's `lastValue` and the alert rules do (a query may answer with its newest row
 /// first), else by row. Rows without a time come before all others, rows of one time keep their
-/// order.
-pub fn values_by_time(frame: &Frame, field: &crate::shapes::Field) -> Vec<f64> {
+/// order. Each with its value as it was read.
+fn rows_by_time<'f>(frame: &Frame, field: &'f crate::shapes::Field) -> Vec<(&'f Value, f64)> {
     let times = time_field(frame);
     let at = |row: usize| times.and_then(|t| t.values.get(row)?.as_f64()).unwrap_or(f64::NEG_INFINITY);
-    let mut rows: Vec<(f64, f64)> =
-        field.values.iter().enumerate().filter_map(|(row, v)| Some((at(row), number_at(v)?))).collect();
+    let mut rows: Vec<(f64, &Value, f64)> =
+        field.values.iter().enumerate().filter_map(|(row, v)| Some((at(row), v, number_at(v)?))).collect();
     rows.sort_by(|a, b| a.0.total_cmp(&b.0));
-    rows.into_iter().map(|(_, value)| value).collect()
+    rows.into_iter().map(|(_, raw, value)| (raw, value)).collect()
 }
 
-pub fn reduce(values: &[f64], reducer: &str) -> Option<f64> {
+fn values_by_time(frame: &Frame, field: &crate::shapes::Field) -> Vec<f64> {
+    rows_by_time(frame, field).into_iter().map(|(_, value)| value).collect()
+}
+
+/// A field as one value with its type, as the UI's `reduceField` gives it: a value that is one of
+/// the field's stays as it was read, and a sum of int64 is exact, so 9007199254740993 is not shown
+/// rounded. Everything else is a plain number.
+pub fn reduce_field(frame: &Frame, field: &crate::shapes::Field, reducer: &str) -> Option<(Value, FieldType)> {
+    let rows = rows_by_time(frame, field);
+    let own = |raw: &Value| Some((raw.clone(), field.field_type));
+    match reducer {
+        "first" => return own(rows.first()?.0),
+        "mean" | "avg" | "count" => {}
+        "min" | "max" | "sum" | "total" if field.field_type == FieldType::Int64 => {
+            let whole = |raw: &Value| raw.as_str().map_or_else(|| raw.to_string(), str::to_string).parse::<i128>().ok();
+            if let Some(all) = rows.iter().map(|(raw, _)| whole(raw)).collect::<Option<Vec<i128>>>() {
+                let value = match reducer {
+                    "min" => all.into_iter().min()?,
+                    "max" => all.into_iter().max()?,
+                    _ => all.into_iter().sum(),
+                };
+                return Some((Value::String(value.to_string()), FieldType::Int64));
+            }
+        }
+        // Of equal ones the first, as in the UI.
+        "min" if field.field_type == FieldType::Decimal => {
+            return own(rows.iter().reduce(|a, b| if b.1 < a.1 { b } else { a })?.0);
+        }
+        "max" if field.field_type == FieldType::Decimal => {
+            return own(rows.iter().reduce(|a, b| if b.1 > a.1 { b } else { a })?.0);
+        }
+        "min" | "max" | "sum" | "total" => {}
+        _ => return own(rows.last()?.0),
+    }
+    let values: Vec<f64> = rows.iter().map(|(_, value)| *value).collect();
+    reduce(&values, reducer).map(|v| (Value::from(v), FieldType::Number))
+}
+
+fn reduce(values: &[f64], reducer: &str) -> Option<f64> {
     if values.is_empty() {
         return None;
     }
@@ -1852,7 +1910,7 @@ fn value_axis(lo: f64, hi: f64) -> (f64, f64, Vec<f64>) {
     let size = lo.abs().max(hi.abs());
     // Values so close together that numbers hold no ticks between them (0.3 and 0.1 + 0.2) are
     // drawn as the one value they are, with room on both sides.
-    let one = hi <= lo || nice_step(hi - lo, 4.0) <= size * f64::EPSILON * 8.0;
+    let one = hi <= lo || nice_step(span(lo, hi), 4.0) <= size * f64::EPSILON * 8.0;
     let room = if !one {
         0.0
     } else if size == 0.0 {
@@ -1860,12 +1918,25 @@ fn value_axis(lo: f64, hi: f64) -> (f64, f64, Vec<f64>) {
     } else {
         size * 0.1
     };
-    let (lo, hi) = (lo - room, hi + room);
-    let step = nice_step(hi - lo, 4.0);
+    // Next to the largest number there is no room left: the ends stop there.
+    let (lo, hi) = ((lo - room).max(f64::MIN), (hi + room).min(f64::MAX));
+    let step = nice_step(span(lo, hi), 4.0);
     let (first, last) = ((lo / step).floor(), (hi / step).ceil());
     // Counted, not added up: adding a step to a large number may leave it as it is.
-    let ticks = (0..=(last - first).clamp(1.0, 19.0) as usize).map(|i| (first + i as f64) * step).collect();
-    (first * step, last * step, ticks)
+    let ticks = (0..=(last - first).clamp(1.0, 19.0) as usize).map(|i| (first + i as f64) * step);
+    ((first * step).max(f64::MIN), (last * step).min(f64::MAX), ticks.filter(|t| t.is_finite()).collect())
+}
+
+/// The distance of two numbers, at most the largest number.
+fn span(lo: f64, hi: f64) -> f64 {
+    (hi - lo).min(f64::MAX)
+}
+
+/// Where `v` stands between an axis' ends, 0 to 1.
+fn share_of_axis(v: f64, lo: f64, hi: f64) -> f32 {
+    // Halves, where the distance itself is too large for a number.
+    let part = if (hi - lo).is_finite() { (v - lo) / (hi - lo) } else { (v / 2.0 - lo / 2.0) / (hi / 2.0 - lo / 2.0) };
+    part.clamp(0.0, 1.0) as f32
 }
 
 /// The places a tick needs under an axis' `step`.
@@ -2021,7 +2092,7 @@ fn draw_lines(
     let (px, pw) = (x + label_w, w - label_w);
     let (py, ph) = (y, chart_h - 16.0);
     let sx = |t: i64| px + if t1 == t0 { pw / 2.0 } else { (t - t0) as f32 / (t1 - t0) as f32 * pw };
-    let sy = |v: f64| py + ph - ((v - lo) / (hi - lo)) as f32 * ph;
+    let sy = |v: f64| py + ph - share_of_axis(v, lo, hi) * ph;
     for (t, label) in ticks.iter().zip(&labels) {
         let ty = sy(*t);
         pen.line(px, ty, px + pw, ty, GRID, 0.5);
@@ -2142,7 +2213,7 @@ fn draw_bars(pen: &mut Pen<'_, '_>, b: &BarData, x: f32, y: f32, w: f32, h: f32,
     let top_room = if at_ends && hi > 0.0 { BAR_VALUE_ROOM } else { 0.0 };
     let bottom_room = if at_ends && lo < 0.0 { BAR_VALUE_ROOM } else { 0.0 };
     let (py, ph) = (y + top_room, chart_h - 18.0 - top_room - bottom_room);
-    let sy = |v: f64| py + ph - ((v - lo) / (hi - lo)) as f32 * ph;
+    let sy = |v: f64| py + ph - share_of_axis(v, lo, hi) * ph;
     for (t, label) in ticks.iter().zip(&labels) {
         pen.line(px, sy(*t), px + pw, sy(*t), GRID, 0.5);
         pen.text_right(px - 4.0, sy(*t) + 2.5, 7.5, Weight::Regular, MUTED, label);
@@ -2253,13 +2324,18 @@ fn draw_pie(pen: &mut Pen<'_, '_>, slices: &[Slice], donut: bool, x: f32, y: f32
     }
     let lx = x + PIE_SIZE + 20.0;
     let lw = (x + w - lx).max(80.0);
-    let value_w = 90.0f32.min(lw / 3.0);
-    for (i, s) in slices.iter().enumerate() {
+    let share = |s: &Slice| if total > 0.0 { s.value / total * 100.0 } else { 0.0 };
+    let values: Vec<String> = slices
+        .iter()
+        .map(|s| format!("{} · {} %", styled(s.value, &s.style, at), number_with(share(s), 1, at.lang)))
+        .collect();
+    // The values take the room they need, up to half the legend; the names the rest.
+    let widest = values.iter().map(|v| pen.fonts.width(v, 8.0, Weight::Regular)).fold(0.0f32, f32::max);
+    let value_w = (widest + 0.5).clamp(90.0f32.min(lw / 3.0), lw / 2.0);
+    for (i, (s, value)) in slices.iter().zip(&values).enumerate() {
         let ly = y + 12.0 + 14.0 * i as f32;
         pen.rect(lx, ly - 6.0, 10.0, 7.0, s.color);
-        let share = if total > 0.0 { s.value / total * 100.0 } else { 0.0 };
-        let value = format!("{} · {} %", styled(s.value, &s.style, at), number_with(share, 1, at.lang));
-        let value = pen.fonts.fit(&value, value_w, 8.0, Weight::Regular);
+        let value = pen.fonts.fit(value, value_w, 8.0, Weight::Regular);
         let name = pen.fonts.fit(&s.name, lw - value_w - 30.0, 8.0, Weight::Regular);
         pen.text(lx + 15.0, ly, 8.0, Weight::Regular, TEXT, &name);
         pen.text_right(lx + lw, ly, 8.0, Weight::Regular, MUTED, &value);
@@ -2271,9 +2347,10 @@ fn draw_stats(pen: &mut Pen<'_, '_>, stats: &[Stat], x: f32, y: f32, w: f32, at:
     for (i, s) in stats.iter().enumerate() {
         let cx = x + cell_w * (i % 4) as f32;
         let cy = y + 58.0 * (i / 4) as f32;
-        let value = s.value.map_or_else(|| "–".to_string(), |v| styled(v, &s.style, at));
-        let value = pen.fonts.fit(&value, cell_w - 10.0, 22.0, Weight::Semibold);
-        pen.text(cx, cy + 24.0, 22.0, Weight::Semibold, PALETTE[i % PALETTE.len()], &value);
+        let value = s.value.as_ref().map_or_else(|| "–".to_string(), |(v, t)| styled_cell(v, *t, &s.style, at));
+        let size = pen.fonts.fit_size(&value, cell_w - 10.0, 22.0, 9.0, Weight::Semibold);
+        let value = pen.fonts.fit(&value, cell_w - 10.0, size, Weight::Semibold);
+        pen.text(cx, cy + 24.0, size, Weight::Semibold, PALETTE[i % PALETTE.len()], &value);
         let name = pen.fonts.fit(&s.name, cell_w - 10.0, 8.0, Weight::Regular);
         pen.text(cx, cy + 40.0, 8.0, Weight::Regular, MUTED, &name);
     }
@@ -2377,10 +2454,12 @@ fn draw_table(
         for (c, f) in cols.iter().enumerate() {
             let cx = x + col_w * c as f32 + 4.0;
             let text = styled_cell(&f.values[r], f.field_type, &part.styles[c], at);
-            let text = pen.fonts.fit(&text, col_w - 8.0, 8.0, Weight::Regular);
             if is_numeric(f.field_type) {
-                pen.text_right(cx + col_w - 8.0, ry + 10.5, 8.0, Weight::Regular, TEXT, &text);
+                let size = pen.fonts.fit_size(&text, col_w - 8.0, 8.0, 6.0, Weight::Regular);
+                let text = pen.fonts.fit(&text, col_w - 8.0, size, Weight::Regular);
+                pen.text_right(cx + col_w - 8.0, ry + 10.5, size, Weight::Regular, TEXT, &text);
             } else {
+                let text = pen.fonts.fit(&text, col_w - 8.0, 8.0, Weight::Regular);
                 pen.text(cx, ry + 10.5, 8.0, Weight::Regular, TEXT, &text);
             }
         }
@@ -3050,13 +3129,73 @@ mod tests {
         assert!(empty.contains("Nodatainthetimerange"), "{empty}");
     }
 
+    /// The cases the UI passes too (`ui/src/panels/numbers.test.ts`).
     #[test]
-    fn numbers_read_as_the_language_writes_them() {
-        assert_eq!(number(1234567.891, ReportLanguage::De), "1.234.568");
-        assert_eq!(number(1234567.891, ReportLanguage::En), "1,234,568");
-        assert_eq!(number(12.5, ReportLanguage::De), "12,5");
-        assert_eq!(number(-0.01234, ReportLanguage::En), "-0.0123");
-        assert_eq!(number(f64::NAN, ReportLanguage::En), "–");
+    fn numbers_read_as_the_panels_write_them() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!("numbers.json")).unwrap();
+        assert!(cases.len() > 30);
+        for case in cases {
+            let field_type: FieldType = serde_json::from_value(case["type"].clone()).unwrap();
+            for (lang, expected) in [(ReportLanguage::En, &case["en"]), (ReportLanguage::De, &case["de"])] {
+                assert_eq!(json!(cell(&case["value"], field_type, Tz::UTC, lang)), *expected, "{case}");
+            }
+        }
+        assert_eq!(units::plain(f64::NAN, ReportLanguage::En), "–");
+    }
+
+    #[test]
+    fn a_single_value_keeps_every_digit_of_an_int64() {
+        let values = |values: [&str; 3]| field("Zähler", FieldType::Int64, values.map(|v| json!(v)).into());
+        let counters = || values(["9007199254740993", "9007199254740997", "9007199254740995"]);
+        for (reducer, expected) in [
+            ("last", "9.007.199.254.740.995"),
+            ("min", "9.007.199.254.740.993"),
+            ("max", "9.007.199.254.740.997"),
+            ("sum", "27.021.597.764.222.985"),
+        ] {
+            let content = Content::Results(frame(vec![counters()]));
+            let mut out = PanelOut { options: json!({ "reducer": reducer }), ..panel("p", "stat", "Zähler", content) };
+            // Before and after the report keeps only the one value.
+            for _ in 0..2 {
+                let Body::Stats(stats) = body(&out, Tz::UTC, &DE) else { panic!("stats") };
+                let (value, field_type) = stats[0].value.as_ref().unwrap();
+                assert_eq!(cell(value, *field_type, Tz::UTC, ReportLanguage::De), expected, "{reducer}");
+                crate::reports::gather::trim(&mut out);
+            }
+            // Written smaller where it is long, never cut.
+            let (_, text) = render_all(vec![out], ReportLanguage::De);
+            assert!(text.contains(expected), "{reducer}: {text}");
+        }
+        let price = field("Preis", FieldType::Decimal, vec![json!("12.50"), json!("7.10")]);
+        let f = Frame::new(vec![price]).unwrap();
+        assert_eq!(reduce_field(&f, &f.fields()[0], "max"), Some((json!("12.50"), FieldType::Decimal)));
+        assert_eq!(reduce_field(&f, &f.fields()[0], "sum"), Some((json!(19.6), FieldType::Number)));
+    }
+
+    #[test]
+    fn long_numbers_are_whole_in_tables_and_pies() {
+        let value = 1_234_567.891_234;
+        for kind in ["table", "piechart", "stat"] {
+            let content = Content::Results(frame(vec![numbers("a", &[value]), numbers("b", &[2.0])]));
+            let (_, text) = render_all(vec![panel("p", kind, "Lang", content)], ReportLanguage::En);
+            assert!(text.contains("1,234,567.891234"), "{kind}: {text}");
+        }
+    }
+
+    /// A bar panel's names of days follow the report's language, and its time field goes first.
+    #[test]
+    fn bars_are_named_by_time_in_the_reports_language() {
+        let day = field("day", FieldType::Date, vec![json!(0)]);
+        let time = field("time", FieldType::Time, vec![json!(T0)]);
+        let names = |fields: Vec<Field>, words: &Words| {
+            let out = panel("p", "bar", "Tage", Content::Results(frame(fields)));
+            let Body::Bars(b) = body(&out, Tz::UTC, words) else { panic!("bars") };
+            b.categories
+        };
+        let v = || numbers("v", &[1.0]);
+        assert_eq!(names(vec![day.clone(), v()], &DE), ["01.01.1970"]);
+        assert_eq!(names(vec![day.clone(), v()], &EN), ["1970-01-01"]);
+        assert_eq!(names(vec![day, time, v()], &DE), [moment(T0, Tz::UTC, ReportLanguage::De)]);
     }
 
     /// What tables and the other panels write for a field under its options, as the UI does.
@@ -3097,8 +3236,8 @@ mod tests {
             ("any", Number, Value::Null, De, ""),
             ("cores", Number, json!(7), De, "7 Kerne"),
             // A suffix or no unit keeps every digit of a large whole number.
-            ("cores", Int64, json!("9007199254740993"), De, "9007199254740993 Kerne"),
-            ("bare", Int64, json!("9007199254740993"), De, "9007199254740993"),
+            ("cores", Int64, json!("9007199254740993"), De, "9.007.199.254.740.993 Kerne"),
+            ("bare", Int64, json!("9007199254740993"), De, "9.007.199.254.740.993"),
             // A unit nobody knows is never written; the default stays.
             ("odd", Number, json!(1536), De, "1,5 KiB"),
         ] {
@@ -3173,13 +3312,14 @@ mod tests {
     fn small_numbers_never_read_as_zero() {
         for (v, en, de) in [
             (0.000_000_1, "0.0000001", "0,0000001"),
-            (-0.000_012_34, "-0.0000123", "-0,0000123"),
+            (-0.000_012_34, "-0.00001234", "-0,00001234"),
             (0.000_999_6, "0.001", "0,001"),
             (1.5e-12, "1.5E-12", "1,5E-12"),
             (0.0, "0", "0"),
             (0.25, "0.25", "0,25"),
         ] {
-            assert_eq!((number(v, ReportLanguage::En), number(v, ReportLanguage::De)), (en.into(), de.into()));
+            assert_eq!(units::plain(v, ReportLanguage::En), en);
+            assert_eq!(units::plain(v, ReportLanguage::De), de);
         }
         let small = || Content::Results(frame(vec![numbers("Anteil", &[0.000_000_1])]));
         for kind in ["table", "stat", "histogram"] {
@@ -3202,6 +3342,11 @@ mod tests {
             (1_000_000.0, 1_000_000.5),
             (0.0, 0.0),
             (5.0, 5.0),
+            // Next to the largest number.
+            (0.0, f64::MAX),
+            (f64::MAX, f64::MAX),
+            (f64::MIN, f64::MAX),
+            (f64::MIN, f64::MIN),
         ] {
             let (start, end, labels) = axis_of(lo, hi);
             assert!(start <= lo && hi <= end && start < end, "{lo} to {hi}: {start} to {end}");
@@ -3209,6 +3354,13 @@ mod tests {
             assert_eq!(distinct.len(), labels.len(), "{lo} to {hi}: {labels:?}");
             assert!((2..=12).contains(&labels.len()), "{lo} to {hi}: {labels:?}");
         }
+        for v in [f64::MIN, 0.0, f64::MAX] {
+            let (start, end, labels) = axis_of(v, v);
+            assert!(start.is_finite() && end.is_finite(), "{v}: {start} to {end}");
+            assert!(labels.iter().all(|l| l.len() < 24), "{labels:?}");
+            assert!((0.0..=1.0).contains(&share_of_axis(v, start, end)));
+        }
+        assert_eq!(share_of_axis(0.0, f64::MIN, f64::MAX), 0.5);
         assert_eq!(axis_of(0.0, 0.000_000_4).2, ["0", "0.0000001", "0.0000002", "0.0000003", "0.0000004"]);
     }
 
