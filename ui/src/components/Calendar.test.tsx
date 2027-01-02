@@ -160,4 +160,21 @@ describe("Calendar", () => {
       /20\. October 2026$/,
     );
   });
+
+  it("turns to the month of a day changed from outside, and leaves the focus where it is", () => {
+    const props = { today: day(2026, 10, 20), onPick: () => undefined, label: "Day" };
+    const grid = (name: RegExp) => screen.queryByRole("grid", { name });
+    const { rerender } = render(
+      <Calendar {...props} start={day(2026, 10, 20)} end={day(2026, 10, 21)} />,
+    );
+    rerender(<Calendar {...props} start={day(2026, 3, 15)} end={day(2026, 10, 21)} />);
+    expect(grid(/March 2026/)).toBeTruthy();
+    expect(tabStops()[0]?.getAttribute("aria-label")).toContain("March 15, 2026");
+    expect(document.activeElement).toBe(document.body);
+    // The end alone; a text that is no day any more leaves the month.
+    rerender(<Calendar {...props} start={day(2026, 3, 15)} end={day(2026, 5, 2)} />);
+    expect(grid(/May 2026/)).toBeTruthy();
+    rerender(<Calendar {...props} start={day(2026, 3, 15)} end={null} />);
+    expect(grid(/May 2026/)).toBeTruthy();
+  });
 });
