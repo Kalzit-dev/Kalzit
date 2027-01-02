@@ -4,7 +4,7 @@ import type { UserEvent } from "@testing-library/user-event";
 /** Opens the step catalog with "Add step"; `scope` is where that button is. */
 export async function openCatalog(user: UserEvent, scope: HTMLElement = document.body) {
   await user.click(within(scope).getByRole("button", { name: "Add step" }));
-  return screen.getByRole("dialog", { name: "Add step" });
+  return screen.findByRole("dialog", { name: "Add step" });
 }
 
 /** The entries of the catalog, by the name of their step. */

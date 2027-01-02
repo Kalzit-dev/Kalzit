@@ -9,12 +9,14 @@ import { type ParsedLocation, redirect } from "@tanstack/react-router";
 /** `/settings/<id>`: the section ids of sections.ts and where they live now. */
 export const SETTINGS_ADDRESSES: Readonly<Record<string, string>> = {
   appearance: "/admin/server/appearance",
+  "signin-page": "/admin/server/signin-page",
   general: "/admin/server/general",
   network: "/admin/server/network",
   outbound: "/admin/server/outbound",
   cors: "/admin/server/cors",
   security: "/admin/server/security",
   sharing: "/admin/server/sharing",
+  collaboration: "/admin/server/collaboration",
   signin: "/admin/server/signin",
   registration: "/admin/server/registration",
   email: "/admin/server/email",
@@ -34,6 +36,7 @@ export const SETTINGS_ADDRESSES: Readonly<Record<string, string>> = {
   about: "/admin/server/about",
   organization: "/admin/org/general",
   "org-sharing": "/admin/org/sharing",
+  "org-collaboration": "/admin/org/collaboration",
   "org-ai": "/admin/org/ai",
   "org-alerting": "/admin/org/alerting",
   "org-reports": "/admin/org/reports",

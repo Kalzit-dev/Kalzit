@@ -56,36 +56,8 @@
     font-size: var(--font-size-sm);
   }
 
-  /* Explore with a saved analysis */
+  /* When it was saved, on its own page; its description, there and in Explore. */
 
-  .explore-saved {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
-  .explore-saved__trail {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--text-muted);
-  }
-
-  .explore-saved__step {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .explore-saved__title {
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .explore-saved__untitled,
   .explore-saved__ago {
     color: var(--text-muted);
     font-size: var(--font-size-sm);
@@ -93,44 +65,6 @@
 
   .explore-saved__description {
     color: var(--text-muted);
-  }
-
-  /* "Changed": a neutral chip with a dot, never a status color. */
-  .analysis-changed {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-half) var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--bg-active);
-    color: var(--text);
-    font-size: var(--font-size-xs);
-  }
-
-  .analysis-changed__dot {
-    width: var(--size-status-dot);
-    height: var(--size-status-dot);
-    border-radius: var(--radius-pill);
-    background: currentcolor;
-  }
-
-  /* Save with its menu, joined into one control. */
-  .explore-save {
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .explore-save .explore-save__more {
-    border: var(--border-width) solid var(--border);
-    border-inline-start: 0;
-    border-start-start-radius: 0;
-    border-end-start-radius: 0;
-    background: var(--bg-active);
-  }
-
-  /* Hovered, it shows the button's own hover (button.css). */
-  .explore-save .explore-save__more:hover:not(:disabled, [aria-disabled="true"]) {
-    background: revert-layer;
   }
 
   .analysis-conflict-notice__actions {
@@ -202,19 +136,6 @@
     align-items: center;
     gap: var(--space-2);
     white-space: nowrap;
-  }
-
-  .analysis-row__avatar {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: var(--size-avatar-small);
-    height: var(--size-avatar-small);
-    border-radius: var(--radius-pill);
-    background: var(--bg-active);
-    color: var(--text-muted);
-    font-size: var(--font-size-2xs);
-    font-weight: var(--font-weight-semibold);
   }
 
   /* The number of analyses in the trash, after its name in the page's header. */
@@ -482,7 +403,13 @@
   /* How a new panel begins */
 
   .panel-start {
+    margin: 0 0 var(--space-1);
+  }
+
+  .panel-start__hint {
     margin: 0 0 var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
   }
 
   .panel-copy {
@@ -579,5 +506,28 @@
     margin: 0 0 var(--space-2);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
+  }
+
+  /* The saved analysis' header: its history as a button, behind "..." where the page is narrow. */
+  .page:has(.analysis-view__versions) {
+    container: analysis-view / inline-size;
+  }
+
+  .analysis-view__versions {
+    display: contents;
+  }
+
+  .analysis-view__more {
+    display: none;
+  }
+
+  @container analysis-view (width < 48rem) {
+    .analysis-view__versions {
+      display: none;
+    }
+
+    .analysis-view__more {
+      display: contents;
+    }
   }
 }

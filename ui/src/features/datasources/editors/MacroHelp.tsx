@@ -67,6 +67,8 @@ export function MacroPopover(props: MacroHelpProps) {
         anchorRef={anchorRef}
         align="start"
         size="wide"
+        // Its list may be longer than the room: it scrolls by itself, not the page behind it.
+        detached
         title={t("datasources.editor.macros")}
       >
         <MacroList {...props} />

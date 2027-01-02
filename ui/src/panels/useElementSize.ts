@@ -1,5 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { commitSizes, sizeObserver } from "../lib/quietResizeObserver";
 import { rootRem } from "./measure";
 
 export interface Size {
@@ -40,16 +40,16 @@ function whole(value: number): number {
 
 /**
  * One observer for every measured element, created on first use. A delivery holds all elements
- * that changed in that frame; their sizes render together in one flushSync, so a dashboard with
+ * that changed in that frame; their sizes render together in one commit, so a dashboard with
  * many charts renders once per frame, not once per chart.
  */
-let shared: ResizeObserver | null = null;
+let shared: ReturnType<typeof sizeObserver> | null = null;
 // Handlers per element: two hooks may measure the same element; it stays observed until the
 // last of them is gone.
 const measures = new Map<Element, Set<Measure>>();
 
-function observer(): ResizeObserver {
-  shared ??= new ResizeObserver((entries) => {
+function observer(): ReturnType<typeof sizeObserver> {
+  shared ??= sizeObserver((entries) => {
     // Read here, between layout and paint, where styles are up to date and reading costs
     // nothing; read during a render it would restyle the page at once, after a drop the whole
     // dashboard in one long task. A new root font size (another density) resizes the boxes, so
@@ -65,7 +65,7 @@ function observer(): ResizeObserver {
         }
       }
     }
-    // Only a size that changed renders here. flushSync first runs the effects React still has
+    // Only a size that changed renders here. Its flushSync (`commitSizes`) first runs the effects React still has
     // pending and commits what they set, inside this callback: after the first answer of the
     // panel editor's preview, the observer's first report of the new table (the size the hook
     // already measured) committed the variable that had just loaded, whose label then changed
@@ -73,7 +73,7 @@ function observer(): ResizeObserver {
     if (changes.length === 0) {
       return;
     }
-    flushSync(() => {
+    commitSizes(() => {
       for (const change of changes) {
         change();
       }
@@ -98,13 +98,16 @@ function release(element: Element, measure: Measure): void {
 /**
  * The element's content size, kept current with a ResizeObserver. A new size renders before the
  * browser paints (flushSync in the observer's callback, which runs between layout and paint), so a
- * chart is never shown for a frame at its old size while a panel or the window is resized.
+ * chart is never shown for a frame at its old size while a panel or the window is resized. Only
+ * for what has to be drawn in that frame, and whose box does not grow with its content: another
+ * box takes `quietResizeObserver` (lib), as the panel editor's column does (`useQuietHeight`).
  *
  * The element is looked up after every commit, not only on mount: a chart's box often appears
  * later than the hook (inside a render prop, or once the first rows arrive after an empty
  * state), and a box measured only on mount would keep the fallback size for good. The observer
  * also reports the box once its layout has settled (the dashboard grid places panels in its own
- * layout effects, after the charts inside them measured), so a stale first size lasts no frame.
+ * layout effects, after the charts inside them measured), so a stale first size lasts no frame, or
+ * one where the chart came with a render inside a size report (`sizeObserver`).
  */
 export function useElementSize(ref: RefObject<HTMLElement | null>): ElementSize {
   const [size, setSize] = useState<ElementSize>({ ...FALLBACK_SIZE, rem: FALLBACK_REM });

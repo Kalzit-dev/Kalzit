@@ -112,7 +112,7 @@ function Cap({ name, platform }: { name: string; platform: Platform }) {
 /** The character around a slot: one that never stands in a translated text. */
 const MARK = "\u0000";
 
-/** What a catalog text holds where the keys go: `t("explore.hint", { keys: KEYS_SLOT })`. */
+/** What a catalog text holds where the keys go: `t("explore.notRun.text", { keys: KEYS_SLOT })`. */
 export const KEYS_SLOT = `${MARK}keys${MARK}`;
 
 /**

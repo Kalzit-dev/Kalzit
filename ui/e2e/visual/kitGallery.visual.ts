@@ -7,10 +7,12 @@ import {
   GROUPS,
   type Group,
   kitProject,
+  onlyGroup,
   restName,
   STEPS,
   sectionOf,
   stepName,
+  toTop,
 } from "./kitGallery";
 import { readSeed, type Seed } from "./seed";
 import { loaded, reverseSheets, settle, stageContext, stagePage } from "./stage";
@@ -59,51 +61,61 @@ async function openGallery(page: Page, scheme: "light" | "dark", variant?: strin
   await page.emulateMedia({ colorScheme: scheme });
   await page.goto(GALLERY_PATH);
   await expect(page.getByRole("heading", { name: "Kit gallery", level: 1 })).toBeVisible();
-  await loaded(page);
+  // It waits until the page is loaded, too.
   await settle(page);
 }
 
-for (const group of GROUPS) {
-  test(`${restName(group)} at rest`, async ({ page, seed, consoleGuard }) => {
-    const width = currentWidth();
-    await stageContext(page.context(), seed.frozen);
-    const wide = width.name === "1280";
-    const themes = [
-      ...THEMES.map((theme) => ({ name: theme as string, scheme: theme, variant: undefined })),
-      ...(wide
-        ? EXTRA_THEMES.map((theme) => ({
-            name: theme.name as string,
-            scheme: theme.scheme,
-            variant: theme.name as string | undefined,
-          }))
-        : []),
-    ];
-    let tab = page;
-    for (const [index, theme] of themes.entries()) {
-      // A fresh page per theme: the theme of a page is read when it loads.
-      if (index > 0) {
-        const next = await page.context().newPage();
-        await tab.close();
-        tab = next;
-      }
-      await openGallery(tab, theme.scheme, theme.variant);
-      await expectGroup(tab, group, shotName(width, restName(group), theme.name));
-    }
-    await consoleGuard.drain();
-  });
-}
+/** How many groups one test takes from one page: enough to share its load, few enough to be short. */
+const PER_TEST = 13;
 
-async function expectGroup(page: Page, group: Group, name: string[]) {
-  const section = sectionOf(page, group);
-  await expectPicture(section, name);
-  // The same picture with the style sheets in reverse order (board KitCss087, frame 11): equal
-  // to the baseline pixel for pixel. Not while baselines are written.
-  if (test.info().config.updateSnapshots === "none") {
-    const sheets = await reverseSheets(page);
-    await test.step(`reversed sheets: ${sheets.join(", ")}`, async () => {
-      await expectPicture(section, name);
+const SHARES: readonly (readonly Group[])[] = Array.from(
+  { length: Math.ceil(GROUPS.length / PER_TEST) },
+  (_, at) => GROUPS.slice(at * PER_TEST, (at + 1) * PER_TEST),
+);
+
+const REST_THEMES = [
+  ...THEMES.map((theme) => ({ name: theme, scheme: theme, variant: undefined })),
+  ...EXTRA_THEMES.map((theme) => ({ ...theme, variant: theme.name })),
+];
+
+// The page is large and loads slowly, so it opens once per theme and share of the groups, and its
+// style sheets turn around once for all of them.
+for (const theme of REST_THEMES) {
+  for (const groups of SHARES) {
+    test(`kit ${groups[0]} to ${groups.at(-1)} at rest, ${theme.name}`, async ({
+      page,
+      seed,
+      consoleGuard,
+    }) => {
+      const width = currentWidth();
+      test.skip(
+        theme.variant !== undefined && width.name !== "1280",
+        "the further themes are taken at 1280 only (kitPictures)",
+      );
+      await stageContext(page.context(), seed.frozen);
+      await openGallery(page, theme.scheme, theme.variant);
+      const compare = async () => {
+        for (const group of groups) {
+          await expectGroup(page, group, shotName(width, restName(group), theme.name));
+        }
+      };
+      await compare();
+      // The same pictures with the style sheets in reverse order (board KitCss087, frame 11): equal
+      // to the baselines pixel for pixel. Not while baselines are written.
+      if (test.info().config.updateSnapshots === "none") {
+        const sheets = await reverseSheets(page, { keepStyles: false });
+        await test.step(`reversed sheets: ${sheets.join(", ")}`, compare);
+      }
+      await consoleGuard.drain();
     });
   }
+}
+
+/** A group alone, at the top of the window. */
+async function expectGroup(page: Page, group: Group, name: string[]): Promise<void> {
+  await onlyGroup(page, group);
+  await toTop(page, group);
+  await expectPicture(sectionOf(page, group), name);
 }
 
 for (const step of STEPS) {
@@ -118,10 +130,11 @@ for (const step of STEPS) {
         tab = next;
       }
       await openGallery(tab, theme);
+      await onlyGroup(tab, step.group);
       await step.run(tab);
       // Not settle(): that moves the pointer away, and the state may be the pointer on a part.
       await loaded(tab);
-      // The window as it is: the group at its top and what the state opened in it.
+      // The window as it is: the group and what the state opened in it.
       await expectPicture(tab, shotName(width, stepName(step), theme));
     }
     await consoleGuard.drain();

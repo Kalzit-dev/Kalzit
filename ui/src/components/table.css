@@ -127,9 +127,19 @@
     color: var(--text-muted);
   }
 
-  .table__actions {
+  /* Named with its table: the cells' own alignment above would win over the class alone. */
+  .table .table__actions {
     white-space: nowrap;
     text-align: end;
+  }
+
+  /* Numbers stand right-aligned under their heading; a stacked row reads them as any value. */
+  @media (width >= 48rem) {
+    .table th.table__number,
+    .table td.table__number {
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
   }
 
   /*

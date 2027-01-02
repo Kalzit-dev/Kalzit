@@ -58,12 +58,12 @@
   }
 
   /*
-   * On a phone the search takes what the views leave of the line, so a low panel keeps the actions
-   * under them in sight; where the views' words are long, it has a line of its own.
+   * On a phone the search stands beside the views only while it has room to be read, else it
+   * wraps: a low panel keeps the actions under it in sight.
    */
   @media (width < 48rem) {
     .trace__find {
-      flex: 1 1 6rem;
+      flex: 1 1 10rem;
     }
   }
 
@@ -842,7 +842,7 @@
    * covers is inert for as long (SpanDetail), also under the overlay of a narrow panel.
    */
   @container (width < 40rem) {
-    .span-detail:not(.span-detail--overlay) {
+    .span-detail:not(.span-detail--overlay, .span-detail--split) {
       position: absolute;
       inset: 0;
       z-index: var(--z-sticky-corner);
@@ -868,32 +868,78 @@
    * cell with its select (`tabs-fit`): that cell is as wide as the row too, so the detail grows
    * and the tabs come back.
    */
-  .span-detail:not(.span-detail--overlay) {
+  .span-detail:not(.span-detail--overlay, .span-detail--split) {
     min-width: min-content;
   }
 
-  .span-detail:not(.span-detail--overlay) > .tabs-fit {
+  .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs-fit {
     min-width: max-content;
   }
 
-  .span-detail:not(.span-detail--overlay) > .tabs,
-  .span-detail:not(.span-detail--overlay) > .tabs-fit > .tabs {
+  .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs,
+  .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs-fit > .tabs {
     width: max-content;
   }
 
   @container (width < 40rem) {
-    .span-detail:not(.span-detail--overlay) {
+    .span-detail:not(.span-detail--overlay, .span-detail--split) {
       min-width: 0;
     }
 
-    .span-detail:not(.span-detail--overlay) > .tabs-fit {
+    .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs-fit {
       min-width: 0;
     }
 
-    .span-detail:not(.span-detail--overlay) > .tabs,
-    .span-detail:not(.span-detail--overlay) > .tabs-fit > .tabs {
+    .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs,
+    .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs-fit > .tabs {
       width: auto;
     }
+  }
+
+  /*
+   * In Explore the detail is a part of the trace (board Explore091, frame 8; SpanSplit.tsx): a
+   * hairline and a line to drag, not a card in the card. The two parts share the room by their
+   * fractions, so a trace as tall as its content keeps the same proportions.
+   */
+  .trace-body--beside,
+  .trace-body--below {
+    display: grid;
+    gap: 0;
+  }
+
+  .trace-body--beside {
+    grid-template-columns:
+      minmax(0, var(--waterfall, 60fr))
+      auto
+      minmax(22rem, var(--detail, 40fr));
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  /* Never so low that the two parts run into each other (also in explore.css). */
+  .trace-body--below {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: calc(var(--size-trace-body-least) + var(--size-splitter) + 10rem);
+    grid-template-rows:
+      minmax(var(--size-trace-body-least), var(--waterfall, 60fr))
+      auto
+      minmax(10rem, var(--detail, 40fr));
+  }
+
+  .span-detail--split {
+    width: auto;
+    min-width: 0;
+    padding: var(--space-1);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  /* What the sheet of a phone holds (SpanSplit.tsx). */
+  .span-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    font-size: var(--font-size-sm);
   }
 
   .span-detail__head {

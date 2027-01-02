@@ -3,6 +3,7 @@ import { hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BrowserContext, Page, Request, Route } from "@playwright/test";
+import { AVATAR_TONES } from "../../src/components/avatarTone";
 
 /**
  * What makes a page look the same in every run: a fixed moment, server times moved to it, no
@@ -136,13 +137,17 @@ function visualFonts(path: string): void {
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 }
 
+/** What counts a visit: answered here, never by the server. */
+const RECORDED = /\/(dashboards\/[^/]+\/views|analyses\/[^/]+\/opens)$/;
+
 /** Answers the setup captured, for lists that grow with the run (Explore's history). */
 export type Frozen = Record<string, unknown>;
 
 /**
  * Prepares a context: the seeded generator, the fonts, the server's times moved to the fixed
- * moment, frozen answers for lists that grow with the run, and no recorded dashboard views (they
- * would change the recent dashboards and the usage counts while the run goes on).
+ * moment, frozen answers for lists that grow with the run, and no recorded views of dashboards or
+ * openings of analyses (they would change the recent dashboards, the usage counts and "Last
+ * opened" in the lists while the run goes on).
  */
 export async function stageContext(context: BrowserContext, frozen: Frozen): Promise<void> {
   await context.addInitScript(seededRandom);
@@ -165,7 +170,7 @@ export async function stageContext(context: BrowserContext, frozen: Frozen): Pro
       return route.fallback();
     }
     const url = new URL(request.url());
-    if (request.method() === "POST" && /\/dashboards\/[^/]+\/views$/.test(url.pathname)) {
+    if (request.method() === "POST" && RECORDED.test(url.pathname)) {
       return route.fulfill({ status: 204 });
     }
     const hold = heldKeys(url.pathname);
@@ -297,19 +302,26 @@ export async function settle(page: Page): Promise<void> {
  * script adopts (CodeMirror's style-mod) come after every sheet of the document anyway.
  *
  * Every element's computed style is kept from before, so a reversed picture that differs can name
- * the elements and properties that depend on the order (orderChanges).
+ * the elements and properties that depend on the order (orderChanges). `keepStyles: false` leaves
+ * that out where nobody asks for it: on the kit gallery with its thousands of elements it takes
+ * several seconds.
  */
-export async function reverseSheets(page: Page): Promise<string[]> {
-  const before = await page.evaluate(async () => {
-    const styles = new Map<Element, string[]>();
-    for (const element of document.querySelectorAll("body *")) {
-      const style = getComputedStyle(element);
-      styles.set(
-        element,
-        Array.from(style, (name) => `${name}: ${style.getPropertyValue(name)}`),
-      );
+export async function reverseSheets(
+  page: Page,
+  { keepStyles = true }: { keepStyles?: boolean } = {},
+): Promise<string[]> {
+  const before = await page.evaluate(async (keepStyles) => {
+    if (keepStyles) {
+      const styles = new Map<Element, string[]>();
+      for (const element of document.querySelectorAll("body *")) {
+        const style = getComputedStyle(element);
+        styles.set(
+          element,
+          Array.from(style, (name) => `${name}: ${style.getPropertyValue(name)}`),
+        );
+      }
+      (window as unknown as { __kalzitStyles: Map<Element, string[]> }).__kalzitStyles = styles;
     }
-    (window as unknown as { __kalzitStyles: Map<Element, string[]> }).__kalzitStyles = styles;
     const sheets = [...document.querySelectorAll('link[rel~="stylesheet"], style')].filter(
       (sheet) => !(sheet instanceof HTMLLinkElement && /\/layers\.css$/.test(sheet.href)),
     );
@@ -329,7 +341,7 @@ export async function reverseSheets(page: Page): Promise<string[]> {
     return sheets.map((sheet) =>
       sheet instanceof HTMLLinkElement ? new URL(sheet.href).pathname : "<style>",
     );
-  });
+  }, keepStyles);
   await settle(page);
   return before;
 }
@@ -390,7 +402,7 @@ const HOSTS = ".instances__server .updates-strong, .updates-strip__value .update
  * How long a query took: Explore's result bar and its documents' status line, the panel editor's
  * query stats.
  */
-const DURATIONS = ".explore__size, .doc-panel__summary, .target__stats";
+const DURATIONS = ".result-bar__size, .doc-panel__summary, .target__stats";
 /** Free space in the data folder and the size of the database: the update checks. */
 const DISK = ".updates-checks__item .updates-muted";
 /**
@@ -475,6 +487,8 @@ export interface Unplaced {
  * Replaces text that differs by machine or run with the same placeholder in every run, in text
  * and in fields of the places steadyRules names, just before a picture. The placeholder keeps the
  * boxes around it the same size in every run, which a mask over the varying text would not.
+ * The initials of a person get a tint by their letters instead of their id, for the same reason;
+ * the kit gallery shows every tint by fixed ids.
  * With `discover`, it replaces matches anywhere and answers those outside the known places.
  */
 export async function steadyText(
@@ -483,7 +497,7 @@ export async function steadyText(
   discover = process.env.KALZIT_VISUAL_DISCOVER === "1",
 ): Promise<Unplaced[]> {
   return page.evaluate(
-    ({ rules, placeholder, discover }) => {
+    ({ rules, placeholder, discover, tones }) => {
       const unplaced: { what: string; element: string }[] = [];
       const pathOf = (element: Element) => {
         const parts: string[] = [];
@@ -534,8 +548,17 @@ export async function steadyText(
           }
         }
       }
+      // The ids of people are new in every run, and with them the tints worked out from them.
+      for (const avatar of document.querySelectorAll('.avatar[class*="avatar--tone-"]')) {
+        const letters = avatar.textContent ?? "";
+        const sum = [...letters].reduce((total, letter) => total + letter.charCodeAt(0), 0);
+        avatar.className = avatar.className.replace(
+          /\bavatar--tone-\d+\b/,
+          `avatar--tone-${(sum % tones) + 1}`,
+        );
+      }
       return unplaced;
     },
-    { rules: steadyRules(extra), placeholder: STEADY, discover },
+    { rules: steadyRules(extra), placeholder: STEADY, discover, tones: AVATAR_TONES },
   );
 }

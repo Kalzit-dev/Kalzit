@@ -110,6 +110,19 @@ describe("Tabs", () => {
     expect(panels).toEqual(["parts-one", "parts-two", "parts-three"]);
   });
 
+  it("is one select with the same name and choices where a toolbar asks for it", async () => {
+    const chosen = vi.fn();
+    render(
+      <Tabs label="Parts" idBase="parts" tabs={TABS} value="one" onChange={chosen} asSelect />,
+    );
+    expect(screen.queryByRole("tab")).toBeNull();
+    const select = screen.getByRole("combobox", { name: "Parts" });
+    expect(select.textContent).toContain("One");
+    await userEvent.click(select);
+    await userEvent.click(screen.getByRole("option", { name: "Two" }));
+    expect(chosen).toHaveBeenCalledWith("two");
+  });
+
   it("names the tab set and marks the chosen tab, tied to its panel", () => {
     render(<Harness />);
     expect(screen.getByRole("tablist", { name: "Parts" })).toBeTruthy();

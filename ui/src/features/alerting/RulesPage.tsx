@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import type { Provisioned } from "../../api/generated/shapes";
 import { buttonClass } from "../../components/Button";
 import { useRowContextMenu } from "../../components/ContextMenu";
 import { ConfirmDialog } from "../../components/Dialog";
@@ -102,18 +103,20 @@ export function RulesPage() {
   );
   const count = (f: Filter) => all.filter((rule) => matchesFilter(rule, f)).length;
   const ruleEntries = useRuleMenuEntries();
-  const actionsOf = (rule: Rule): RuleMenuActions => ({
-    canWrite,
-    locked: isLocked(managed.get(rule.id)),
-    onPause: (paused) => pause.mutate({ rule, paused }),
-    onDelete: () => setDeleting(rule),
-  });
+  const { mutate: setPaused } = pause;
+  const entriesOf = (rule: Rule, record: Provisioned | undefined) =>
+    ruleEntries(rule, {
+      canWrite,
+      locked: isLocked(record),
+      onPause: (paused) => setPaused({ rule, paused }),
+      onDelete: () => setDeleting(rule),
+    });
   // A rule's "…" on a right click, a long press or the menu key (board ContextMenus086, frame 6).
   const rowMenu = useRowContextMenu((id) => {
     const rule = shown.find((each) => each.id === id);
     return rule === undefined
       ? null
-      : { title: rule.name, entries: ruleEntries(rule, actionsOf(rule)) };
+      : { title: rule.name, entries: entriesOf(rule, managed.get(rule.id)) };
   });
   // Changes of state between two refreshes, said once per refresh (board frame 14).
   const live = (
@@ -216,9 +219,8 @@ export function RulesPage() {
         points={points.data}
         silences={activeSilences.data ?? []}
         managed={managed}
-        entries={(rule) => ruleEntries(rule, actionsOf(rule))}
+        entries={entriesOf}
         rowMenu={rowMenu}
-        menuLabel={(rule) => t("alerting.rules.menu.label", { name: rule.name })}
       />
       {deleteDialog}
     </AlertingLayout>

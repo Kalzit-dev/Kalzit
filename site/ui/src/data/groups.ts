@@ -40,9 +40,11 @@ export const GROUPS: readonly Group[] = [
       "NumberStepper",
       "Slider",
       "RangeSlider",
+      "FocusPointField",
       "TagInput",
       "ColorInput",
       "FileDrop",
+      "PictureCrop",
       "Calendar",
       "Composer",
       "EditorFrame",
@@ -108,6 +110,7 @@ export const GROUPS: readonly Group[] = [
       "SortButton",
       "TreeToggle",
       "List",
+      "ListArea",
       "RowButton",
       "ListToolbar",
       "FigureTile",
@@ -123,7 +126,7 @@ export const GROUPS: readonly Group[] = [
   {
     id: "details",
     title: { en: "Details", de: "Details" },
-    files: ["Avatar", "Kbd", "CutText", "Disclosure", "Prose", "CodeBlock", "Icon"],
+    files: ["Avatar", "AvatarRow", "Kbd", "CutText", "Disclosure", "Prose", "CodeBlock", "Icon"],
   },
   {
     id: "layout",

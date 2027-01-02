@@ -83,6 +83,9 @@ describe("catalogs", () => {
     // here only when it is really used as is in German; translate everything else.
     const same = new Set([
       "Lasso",
+      "Amethyst",
+      "Panda",
+      "Wolf",
       "Server",
       "Admin",
       "Passkey",
@@ -97,6 +100,7 @@ describe("catalogs", () => {
       "Badge",
       // A context menu's kind line: the panel type follows, or the dashboard's folder.
       "Panel · {type}",
+      "Panel: {title}",
       "Dashboard · {folder}",
       // The heading of a panel menu's alert entries (board ContextMenus086, frame 3).
       "Alerts",
@@ -161,6 +165,10 @@ describe("catalogs", () => {
       "Layout",
       "Links",
       "TLS",
+      "STARTTLS",
+      // The names of the two ACME challenges.
+      "HTTP-01",
+      "TLS-ALPN-01",
       // Jira's product and query terms, as Jira itself shows them in German.
       "Jira Cloud",
       "Jira",
@@ -316,6 +324,8 @@ describe("catalogs", () => {
       "In Kalzit",
       // The product and a version number, as a release's notes name it (the About page).
       "Kalzit {version}",
+      // The link to an organization's own help desk in the footer of the sign-in page (SignIn09).
+      "Support",
       // The glossary word for a site on the web is the same in both languages (About088 board).
       "Website",
       // The license by its own name (About page).

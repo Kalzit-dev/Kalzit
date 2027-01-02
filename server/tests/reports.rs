@@ -2,6 +2,7 @@
 //! PostgreSQL too when `KALZIT_TEST_POSTGRES_URL` is set). A fake mailer keeps the mails; it fails
 //! on demand where the retry and the failure mail are checked.
 
+use std::collections::BTreeSet;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -64,6 +65,7 @@ struct Sent {
     to: String,
     subject: String,
     text: String,
+    html: String,
     files: Vec<(String, Vec<u8>)>,
     unsubscribe: Option<String>,
 }
@@ -100,13 +102,22 @@ impl Mailer for Fake {
             self.sent.lock().unwrap().push(Sent {
                 to: to.to_string(),
                 subject: content.subject.clone(),
-                text: content.text.clone(),
+                // As one line: the text part is wrapped at 72 characters.
+                text: content.text.split_whitespace().collect::<Vec<_>>().join(" "),
+                html: content.html.clone(),
                 files: attachments.iter().map(|a| (a.name.clone(), a.data.clone())).collect(),
                 unsubscribe: unsubscribe.map(str::to_string),
             });
             Ok(())
         })
     }
+}
+
+/// Every `https://` address in `part`, up to the next quote, space or tag.
+fn addresses(part: &str) -> Vec<&str> {
+    part.match_indices("https://")
+        .map(|(at, _)| part[at..].split(|c: char| c.is_whitespace() || c == '"' || c == '<').next().unwrap())
+        .collect()
 }
 
 impl Fake {
@@ -445,7 +456,9 @@ async fn a_scheduled_report_arrives_as_pdf_and_csv_at_its_time() {
     assert_eq!(mail.to, "lea@example.de");
     assert_eq!(mail.subject, "Bericht: Lager täglich");
     assert!(mail.unsubscribe.is_none(), "members get no unsubscribe address");
-    assert!(!mail.text.contains("https://"), "no link into Kalzit: {}", mail.text);
+    let links = addresses(&mail.html).into_iter().chain(addresses(&mail.text)).collect::<BTreeSet<_>>();
+    let dashboard_page = format!("https://kalzit.test/dashboards/{dashboard}");
+    assert_eq!(links, BTreeSet::from([dashboard_page.as_str()]), "members get the way to the dashboard alone");
     let names: Vec<&str> = mail.files.iter().map(|f| f.0.as_str()).collect();
     assert_eq!(names, ["Lager-t-glich.pdf", "Lager-t-glich.zip"]);
     assert!(mail.files[0].1.starts_with(b"%PDF-"));
@@ -490,23 +503,40 @@ async fn a_report_says_which_values_are_not_raw() {
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let dashboard = r.body["id"].as_str().unwrap().to_string();
     let fake = Fake::default();
-    let line = "Zu den Werten in den CSV-Dateien (Last): Mittelwerte je Stunde, keine Rohwerte.";
-    for (formats, in_mail, wait) in [(json!(["pdf", "csv"]), true, HOUR), (json!(["pdf"]), false, 24 * HOUR)] {
+    let several = "Zu den Werten in den CSV-Dateien (Last): Mittelwerte je Stunde, keine Rohwerte.";
+    let one = "Zu den Werten in der CSV-Datei (Last): Mittelwerte je Stunde, keine Rohwerte.";
+    let one_en = "About the values in the CSV file (Last): Hourly averages, not raw values.";
+    for (formats, one_file, language, line, wait) in [
+        (json!(["pdf", "csv"]), false, "de", Some(several), HOUR),
+        (json!(["pdf"]), false, "de", None, 24 * HOUR),
+        (json!(["pdf", "csv"]), true, "de", Some(one), 24 * HOUR),
+        (json!(["pdf", "csv"]), true, "en", Some(one_en), 24 * HOUR),
+    ] {
         let mut body = t.report_body(&dashboard, json!([{ "userId": t.owner_id }]));
         body["formats"] = formats;
+        body["csvOneFile"] = json!(one_file);
+        body["language"] = json!(language);
         let r = t.create(&Who::Owner, body).await;
         assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
         t.advance(wait);
         assert_eq!(t.run(&fake).await, 1);
         let mails = fake.take();
-        assert_eq!(mails[0].text.contains(line), in_mail, "{}", mails[0].text);
+        match line {
+            Some(line) => assert!(mails[0].text.contains(line), "{}", mails[0].text),
+            None => assert!(!mails[0].text.contains("CSV"), "{}", mails[0].text),
+        }
         let pdf = lopdf::Document::load_mem(&mails[0].files[0].1).unwrap();
         let pages: Vec<u32> = pdf.get_pages().keys().copied().collect();
         let text: String = pdf.extract_text(&pages).unwrap().chars().filter(|c| !c.is_whitespace()).collect();
-        assert!(text.contains("MittelwertejeStunde,keineRohwerte."), "{text}");
-        if in_mail {
+        let note = if language == "de" { "MittelwertejeStunde,keineRohwerte." } else { "Hourlyaverages,notrawvalues." };
+        assert!(text.contains(note), "{text}");
+        if line.is_some() {
             let csv = String::from_utf8(mails[0].files[1].1.clone()).unwrap();
-            assert!(!csv.contains("Mittelwerte"), "{}", csv.lines().next().unwrap_or_default());
+            assert!(
+                !csv.contains("Mittelwerte") && !csv.contains("averages"),
+                "{}",
+                csv.lines().next().unwrap_or_default()
+            );
         }
         let id = r.body["id"].as_str().unwrap();
         let r = t.call(&Who::Owner, Method::DELETE, &format!("/reports/{id}"), None).await;
@@ -862,6 +892,8 @@ async fn outside_addresses_need_the_setting_and_can_unsubscribe() {
     let link = outside.unsubscribe.clone().expect("a one-click unsubscribe");
     assert!(link.starts_with("https://kalzit.test/api/reports/unsubscribe/"), "{link}");
     assert!(!link.contains("partner"), "the address is not in the link");
+    let links = addresses(&outside.html).into_iter().chain(addresses(&outside.text)).collect::<BTreeSet<_>>();
+    assert_eq!(links, BTreeSet::from([link.as_str()]), "the way out and no link into Kalzit");
     let path = link.trim_start_matches("https://kalzit.test");
     let r = t.raw(Method::GET, path, None, None).await;
     assert_eq!(r.status, StatusCode::OK);
@@ -1397,6 +1429,156 @@ async fn preview_and_runs_say_what_each_panel_came_to() {
     assert_eq!(run["outcome"]["panels"], expected, "{run}");
     let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
     assert_eq!(r.body["lastRun"]["outcome"]["panels"], expected, "{}", r.body);
+    t.finish().await;
+}
+
+/// `csvOneFile`: the queries of a panel, and of several panels, in one CSV file; preview and run name
+/// that one file for every panel.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn all_queries_come_in_one_csv_file_when_the_report_says_so() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    // The first panel gets a second query with a column of its own and one named like the query's.
+    let path = format!("/dashboards/{dashboard}");
+    let d = t.call(&Who::Owner, Method::GET, &path, None).await;
+    let mut model = d.body["model"].clone();
+    let ds = model["panels"][0]["targets"][0]["datasourceId"].clone();
+    let sql = "SELECT '=1+1' AS region, 'viel' AS betrag, 7 AS Abfrage UNION ALL SELECT 'Ost', NULL, 8 ORDER BY 3";
+    let second = json!({ "refId": "Vorjahr", "datasourceId": ds, "query": { "sql": sql } });
+    let empty = json!({ "refId": "C", "datasourceId": ds, "query": { "sql": "SELECT region AS leer FROM umsatz WHERE 1 = 0" } });
+    model["panels"][0]["targets"].as_array_mut().unwrap().extend([second, empty]);
+    let r =
+        t.call(&Who::Owner, Method::PUT, &path, Some(json!({ "model": model, "version": d.body["version"] }))).await;
+    assert!(r.status.is_success(), "{}", r.body);
+
+    let mut body = t.report_body(&dashboard, json!([{ "userId": t.owner_id }]));
+    body["panelIds"] = json!(["p1"]);
+    body["csvOneFile"] = json!(true);
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview?outcome=true", Some(body.clone())).await;
+    assert_eq!(r.body["outcome"]["csvFile"], "Lager-t-glich.csv", "{}", r.body["outcome"]);
+    assert_eq!(r.body["outcome"]["panels"][0]["csv"], json!(["Lager-t-glich.csv"]), "{}", r.body["outcome"]);
+    let r = t.create(&Who::Owner, body.clone()).await;
+    assert_eq!((r.status, &r.body["csvOneFile"]), (StatusCode::CREATED, &json!(true)), "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let files = fake.take().remove(0).files;
+    let names: Vec<&str> = files.iter().map(|f| f.0.as_str()).collect();
+    assert_eq!(names, ["Lager-t-glich.pdf", "Lager-t-glich.csv"], "no zip");
+    let csv = String::from_utf8(files[1].1.clone()).unwrap();
+    let (header, rows) = csv.trim_start_matches('\u{feff}').split_once("\r\n").unwrap();
+    assert_eq!(header, "Abfrage 2;region;betrag;Abfrage;leer");
+    assert_eq!(rows, "A;Nord;1234,5;;\r\nA;Süd;99;;\r\nVorjahr;'=1+1;viel;7;\r\nVorjahr;Ost;;8;\r\n");
+    let run = &t.runs(&id).await[0];
+    assert_eq!((run["status"].as_str(), run["outcome"]["csvFile"].as_str()), (Some("ok"), Some("Lager-t-glich.csv")));
+
+    // Every panel: each row names its panel too, and the text panel is in no file.
+    let mut all = body.clone();
+    all["panelIds"] = Value::Null;
+    all["language"] = json!("en");
+    all["version"] = json!(1);
+    let report = format!("/reports/{id}");
+    let r = t.call(&Who::Owner, Method::PUT, &report, Some(all.clone())).await;
+    assert_eq!((r.status, &r.body["csvOneFile"]), (StatusCode::OK, &json!(true)), "{}", r.body);
+    t.advance(24 * HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let files = fake.take().remove(0).files;
+    let csv = String::from_utf8(files[1].1.clone()).unwrap();
+    assert!(
+        csv.starts_with("\u{feff}Panel,Query,region,betrag,Abfrage,leer\r\nUmsatz je Region,A,Nord,1234.5,,\r\n"),
+        "{csv}"
+    );
+    assert!(csv.ends_with("Summe,A,Nord,1234.5,,\r\nSumme,A,Süd,99,,\r\n"), "{csv}");
+    let csvs: Vec<Value> =
+        t.runs(&id).await[0]["outcome"]["panels"].as_array().unwrap().iter().map(|p| p["csv"].clone()).collect();
+    assert_eq!(csvs, [json!(["Lager-t-glich.csv"]), json!(["Lager-t-glich.csv"]), json!([])]);
+
+    // Pausing and resuming keep the choice; a report without CSV files has none to keep.
+    for action in ["pause", "resume"] {
+        let version = t.call(&Who::Owner, Method::GET, &report, None).await.body["version"].clone();
+        let r =
+            t.call(&Who::Owner, Method::POST, &format!("{report}/{action}"), Some(json!({ "version": version }))).await;
+        assert_eq!((r.status, &r.body["csvOneFile"]), (StatusCode::OK, &json!(true)), "{action}: {}", r.body);
+    }
+    all["formats"] = json!(["pdf"]);
+    all["version"] = t.call(&Who::Owner, Method::GET, &report, None).await.body["version"].clone();
+    let r = t.call(&Who::Owner, Method::PUT, &report, Some(all)).await;
+    assert_eq!((r.status, &r.body["csvOneFile"]), (StatusCode::OK, &json!(false)), "{}", r.body);
+    // The audit log names the choice only for a report that has CSV files.
+    for (action, one) in [("report.created", Some(true)), ("report.updated", None)] {
+        let sql = "SELECT summary FROM audit_events WHERE action = $1 ORDER BY created_at DESC, id DESC LIMIT 1";
+        let text: String = sqlx::query_scalar(sql).bind(action).fetch_one(&t.state.db).await.unwrap();
+        let summary: Value = serde_json::from_str(&text).unwrap();
+        let formats = if one.is_some() { json!(["pdf", "csv"]) } else { json!(["pdf"]) };
+        assert_eq!(summary["formats"], formats, "{action}: {text}");
+        assert_eq!(summary.get("csvOneFile").and_then(Value::as_bool), one, "{action}: {text}");
+    }
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM report_csv_options").fetch_one(&t.state.db).await.unwrap();
+    assert_eq!(left, 0);
+    t.finish().await;
+}
+
+/// What the release before (0.9.1) does with a report that has the option: it reads and writes
+/// `reports` only, where nothing is new to it. The option holds until then, counts for nothing while
+/// the report has no CSV files, and goes with the report.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_release_before_reads_changes_and_deletes_a_report_with_one_csv_file() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let mut body = t.report_body(&dashboard, json!([{ "userId": t.owner_id }]));
+    body["csvOneFile"] = json!(true);
+    let r = t.create(&Who::Owner, body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let stored: String = sqlx::query_scalar("SELECT formats FROM reports").fetch_one(&t.state.db).await.unwrap();
+    assert_eq!(stored, r#"["pdf","csv"]"#, "only what 0.9.1 knows");
+    let path = format!("/reports/{id}");
+    for (formats, one) in [(r#"["pdf"]"#, false), (r#"["csv"]"#, true)] {
+        sqlx::query("UPDATE reports SET formats = $1").bind(formats).execute(&t.state.db).await.unwrap();
+        let r = t.call(&Who::Owner, Method::GET, &path, None).await;
+        assert_eq!(r.body["csvOneFile"], json!(one), "{formats}: {}", r.body);
+    }
+    sqlx::query("DELETE FROM reports WHERE id = $1").bind(&id).execute(&t.state.db).await.unwrap();
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM report_csv_options").fetch_one(&t.state.db).await.unwrap();
+    assert_eq!(left, 0);
+    t.finish().await;
+}
+
+/// One CSV file larger than a mail may be: the run fails, says so and sends nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_csv_file_too_large_for_a_mail_fails_the_run() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let mut body = t.report_body(&dashboard, json!([{ "userId": t.owner_id }]));
+    body["csvOneFile"] = json!(true);
+    body["formats"] = json!(["csv"]);
+    let r = t.create(&Who::Owner, body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    t.server_setting("reports.max_attachment_bytes", json!(1_048_576)).await;
+    // Rows of about 80 bytes in the results and in the file, twice over: more than the mail, less
+    // than what a report may hold.
+    t.sql(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 9000) \
+         INSERT INTO umsatz SELECT printf('%080d', i), i FROM n",
+    )
+    .await;
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let run = &t.runs(&id).await[0];
+    assert_eq!(
+        (run["status"].as_str(), run["error"]["code"].as_str(), run["outcome"]["csvFile"].as_str()),
+        (Some("failed"), Some("reports.attachment_too_large"), Some("Lager-t-glich.csv")),
+        "{run}"
+    );
+    // This message, not the one with the size of finished files: writing stopped at the limit.
+    assert_eq!(
+        run["error"]["message"], "the one CSV file takes more than the 1048576 bytes a report mail may carry",
+        "{run}"
+    );
+    assert!(fake.take().iter().all(|mail| mail.files.is_empty()), "only the creator hears of it");
     t.finish().await;
 }
 

@@ -429,7 +429,8 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    scroll-padding-block: var(--space-ring-room);
+    /* A line more than the ring needs: the pane may end on half a pixel. */
+    scroll-padding-block: calc(var(--space-ring-room) + var(--border-width));
   }
 
   /*
@@ -578,6 +579,13 @@
 
     .editor-splits .splitter {
       display: none;
+    }
+  }
+
+  /* A trace's tools stand in three lines there, each as tall as a finger: room for the last. */
+  @media (width < 48rem) and (pointer: coarse) {
+    .editor-splits__preview:has(.trace__bar) {
+      height: calc(var(--size-preview) + var(--size-touch-target));
     }
   }
 

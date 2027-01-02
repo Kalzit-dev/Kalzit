@@ -552,6 +552,9 @@ struct HeldExportRequest {
     /// Names the file.
     #[serde(default)]
     title: Option<String>,
+    /// As `PanelExportRequest::accept_unfiltered`, for the selection it was read with.
+    #[serde(default)]
+    accept_unfiltered: bool,
 }
 
 fn english() -> ExportLanguage {
@@ -582,6 +585,7 @@ async fn export(
         );
     }
     let held = owned(&state, &ctx, &id).await?;
+    crate::selection::refuse_unfiltered(crate::selection::left_out(held.selection.as_ref()), req.accept_unfiltered)?;
     let (format, content, scope) = match req.format {
         HeldFormat::CsvGroups | HeldFormat::CsvBundles => {
             let parts = partitions_for(&state, &ctx, &held, &req.levels).await?;
@@ -612,6 +616,9 @@ async fn export(
     summary.insert("source".into(), json!("heldGraph"));
     summary.insert("format".into(), json!(req.format.name()));
     summary.insert("scope".into(), json!(scope));
+    if crate::selection::left_out(held.selection.as_ref()).next().is_some() {
+        summary.insert("filtersNotApplied".into(), json!([held.ref_id]));
+    }
     super::export::export_held(&state, &ctx, &info, held, content, (format, req.language), title, summary).await
 }
 

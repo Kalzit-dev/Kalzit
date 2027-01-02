@@ -455,15 +455,26 @@ export const MAIN_PAGES: readonly MainPage[] = [
     ready: settingsRows,
   },
   {
+    name: "sign-in page settings",
+    path: () => "/admin/server/signin-page",
+    ready: settingsRows,
+  },
+  {
     name: "settings search",
     path: () => "/admin/server/datasources",
     perWidth: true,
     ready: async (page, _world, language) => {
       await settingsRows(page);
       // On a phone the search stands on the list's page, a step back from the section.
-      const back = page.locator(".settings-back");
+      const back = page.locator(".settings-back a");
       if (await back.isVisible()) {
         await back.click();
+        // One frame after the list has drawn, the focus goes to the section one came from and
+        // brings it into view, unless it is somewhere else by then: typed before that, the search
+        // would stand at another place on the page.
+        await expect(
+          page.locator('.settings-nav__link[data-section="/admin/server/datasources"]'),
+        ).toBeFocused();
       }
       await page
         .getByRole("combobox", { name: t("settings.search.label", {}, language) })

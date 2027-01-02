@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { type QuietResizeObserver, quietResizeObserver } from "../lib/quietResizeObserver";
 
 /**
  * The elements being watched, each with the check that measures it anew. One list for all of
@@ -6,7 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
  * them all.
  */
 const checks = new Map<Element, () => void>();
-let observer: ResizeObserver | undefined;
+let observer: QuietResizeObserver | undefined;
 let watchedFonts: FontFaceSet | undefined;
 
 /**
@@ -30,7 +31,8 @@ function watchFonts() {
  * Calls `check` when the element's size or the loaded fonts change, until it is let go. An element
  * watched already only gets its new check: observed anew, the browser would report it once more,
  * and in the middle of another observer's callback (a chart taking its new size renders there) it
- * could not any more, which it calls a "ResizeObserver loop".
+ * could not any more, which it calls a "ResizeObserver loop". The quiet observer covers the text
+ * whose own size such a callback changes (a variable that got its value meanwhile).
  */
 function watch(element: Element, check: () => void) {
   const watched = checks.has(element);
@@ -40,7 +42,7 @@ function watch(element: Element, check: () => void) {
   }
   watchFonts();
   if (typeof ResizeObserver !== "undefined") {
-    observer ??= new ResizeObserver((entries) => {
+    observer ??= quietResizeObserver((entries) => {
       for (const entry of entries) {
         checks.get(entry.target)?.();
       }

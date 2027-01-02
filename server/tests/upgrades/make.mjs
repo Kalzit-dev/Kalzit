@@ -349,6 +349,16 @@ async function seed(at, work) {
     const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489", "hex");
     return owner.put("/api/admin/branding/logo", { contentType: "image/png", data: png.toString("base64") });
   });
+  await part("sign-in page", "0.9.2", async () => {
+    const data =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    await owner.put("/api/admin/branding/sign-in-picture", { data, fileName: "hafen.png" });
+    await owner.put("/api/admin/pages/impressum", {
+      title: { de: "Impressum", en: "Imprint" },
+      text: { de: "# Angaben\n\nMüller Messwerte GmbH", en: "" },
+      version: 0,
+    });
+  });
 
   // Data sources: one that answers, one with a password.
   const sales = join(work, "sales.db");
@@ -467,6 +477,12 @@ async function seed(at, work) {
     };
     await people.editor.post(`${org}/start/views`, { name: "Schicht", from: "default", doc });
     await people.editor.post(`${org}/start/views`, { name: "Leer", from: "empty" });
+  });
+  await part("selection", "0.9.2", async () => {
+    // Its settings are rows (rows.mjs): the API takes them only while a setting is on that the
+    // release before does not list.
+    const model = dashboardModel("Auswahl", made.source);
+    made.selection = (await owner.post(`${org}/dashboards`, { folderId: made.folder, model })).id;
   });
   await part("explore", "0.6.0", () =>
     people.editor.post(`${org}/query`, {
@@ -591,7 +607,8 @@ async function seed(at, work) {
         dashboardId: made.dashboard,
         schedule: { kind: "weekly", time: "07:00", weekdays: ["mon", "fri"] },
         timeZone: "Europe/Berlin",
-        formats: ["pdf"],
+        // The release before does not know the option: it reads the report as one with CSV files.
+        ...(since("0.9.2") ? { formats: ["pdf", "csv"], csvOneFile: true } : { formats: ["pdf"] }),
         language: "de",
         recipients: [{ userId: made.owner }],
       })
@@ -730,6 +747,7 @@ function questions(made, of = VERSION) {
     ask("viewer", `${org}/alerting/rules`, `${org}/alerting/history`);
   }
   if (since("0.9.2", of)) {
+    ask("owner", "/api/admin/pages", "/api/admin/branding/sign-in-picture");
     ask("viewer", `${org}/analyses?starred=true`);
     ask("editor", `${org}/start`);
   }
@@ -913,15 +931,20 @@ function comparePostgres(url, lines) {
 // --- The release before, on the same databases ---
 
 /** Where `now` does not hold what `before` says; what only `now` has is new, not lost. */
-function lost(at, before, now) {
+function lost(at, before, now, builtin = false) {
   if (before === null || typeof before !== "object" || now === null || typeof now !== "object") {
     return isDeepStrictEqual(before, now) ? [] : [`${at}: ${JSON.stringify(now)}, before ${JSON.stringify(before)}`];
+  }
+  // A built-in role may gain a permission the release before does not know; custom roles may not.
+  if (Array.isArray(before) && at.endsWith(".permissions") && builtin) {
+    const gone = before.filter((permission) => !now.includes(permission));
+    return gone.map((permission) => `${at}: ${permission} is gone`);
   }
   if (Array.isArray(before) && before.length !== now.length) {
     return [`${at}: ${now.length} entries, before ${before.length}`];
   }
   const fields = Object.keys(before).filter((name) => !MOVES.has(name));
-  return fields.flatMap((name) => lost(`${at}.${name}`, before[name], now[name]));
+  return fields.flatMap((name) => lost(`${at}.${name}`, before[name], now[name], before.builtin === true));
 }
 
 /** What a query of a table came to: rows, none, or the reason of its error. */

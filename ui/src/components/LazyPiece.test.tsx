@@ -1,11 +1,11 @@
-import { render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { lazy, useEffect } from "react";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RELOAD_MARK } from "../lib/staleBuild";
 import { PanelErrorBoundary } from "../panels/PanelErrorBoundary";
 import { expectConsoleOutput } from "../test/console";
-import { LazyPiece, PieceLoadError, pieceSource, usePieceSettled } from "./LazyPiece";
+import { LazyPiece, PieceLoadError, pieceSource, preloadPiece, usePieceSettled } from "./LazyPiece";
 
 function Hello({ name }: { name: string }) {
   return <p>Hello {name}</p>;
@@ -68,9 +68,36 @@ describe("LazyPiece", () => {
     const source = pieceSource(flaky(0));
     await source.load();
     render(<LazyPiece source={source} props={{ name: "Ada" }} pending={<p>Loading</p>} />);
-    // In the same render: no suspension, so React does not hold the piece back either.
+    // In the same render.
     expect(screen.getByText("Hello Ada")).toBeTruthy();
     expect(screen.queryByText("Loading")).toBeNull();
+  });
+
+  it("shows a piece as soon as its import arrives, next to other content that just came", async () => {
+    // React holds a suspended piece back until 300 ms after it last showed a fallback.
+    let arrive: (module: { default: typeof Hello }) => void = () => {};
+    const source = pieceSource(
+      () =>
+        new Promise<{ default: typeof Hello }>((resolve) => {
+          arrive = resolve;
+        }),
+    );
+    render(<LazyPiece source={source} props={{ name: "Ada" }} pending={<p>Loading</p>} />);
+    const asked = performance.now();
+    await act(async () => arrive({ default: Hello }));
+    expect(screen.getByText("Hello Ada")).toBeTruthy();
+    expect(performance.now() - asked).toBeLessThan(250);
+  });
+
+  it("loads ahead once, and leaves a failure of that to the mount", async () => {
+    const load = flaky(1);
+    const source = pieceSource(load);
+    preloadPiece(source);
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+    preloadPiece(source);
+    await waitFor(() => expect(source.loaded).toBe(Hello));
+    preloadPiece(source);
+    expect(load).toHaveBeenCalledTimes(2);
   });
 
   it("falls back alone when its chunk fails, and tells the page", async () => {
@@ -86,7 +113,6 @@ describe("LazyPiece", () => {
     // The page around it stays; the piece shows nothing.
     expect(screen.getByText("The page")).toBeTruthy();
     expect(screen.queryByText(/Hello/)).toBeNull();
-    expectConsoleOutput(/could not be imported/);
   });
 
   it("imports again on the next mount, instead of keeping the failure for good", async () => {
@@ -116,7 +142,6 @@ describe("LazyPiece", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Hello Ada")).toBeTruthy();
-    expectConsoleOutput(/could not be imported/);
   });
 
   describe("whose file is gone after an update", () => {
@@ -163,7 +188,6 @@ describe("LazyPiece", () => {
       expect(reload).toHaveBeenCalledTimes(1);
       expect(load).toHaveBeenCalledTimes(1);
       expect(sessionStorage.getItem(RELOAD_MARK)).not.toBeNull();
-      expectConsoleOutput(/could not be imported/);
     });
 
     it("imports again instead when such a reload was just done (no loop)", async () => {
@@ -181,7 +205,6 @@ describe("LazyPiece", () => {
       await user.click(await screen.findByRole("button", { name: "Try again" }));
       expect(await screen.findByText("Hello Ada")).toBeTruthy();
       expect(reload).not.toHaveBeenCalled();
-      expectConsoleOutput(/could not be imported/);
     });
   });
 
@@ -211,8 +234,8 @@ describe("LazyPiece", () => {
     const view = render(<LazyPiece source={source} props={{}} />);
     await screen.findByText("Counted");
     expect(mounts).toBe(1);
-    // Another mount of the same source failed and the source started over, as a failure does.
-    source.current = lazy(source.load);
+    // The source started over, as for a mount that has nothing yet.
+    source.loaded = undefined;
     view.rerender(<LazyPiece source={source} props={{}} />);
     await screen.findByText("Counted");
     expect(mounts).toBe(1);

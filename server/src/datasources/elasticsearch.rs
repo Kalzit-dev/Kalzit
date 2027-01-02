@@ -771,7 +771,8 @@ fn hits_cut(answer: &Value, search: &Search, returned: usize) -> bool {
 }
 
 /// Ad hoc filters as bool clauses: (those that must match, those that must not). `=` is a phrase
-/// match, `=~` a regular expression, `<` and `>` a range; the key is a field name in a JSON key
+/// match, `=~` a regular expression, `<`, `>` and `between` a range, `in` one phrase match of
+/// several, with `exists` for a document without the field; the key is a field name in a JSON key
 /// and the value a JSON string, so neither can change the query around them. A key with a
 /// wildcard would name many fields at once and is refused.
 fn filter_clauses(filters: &[crate::shapes::AdhocFilter]) -> Result<(Vec<Value>, Vec<Value>), SourceError> {
@@ -791,9 +792,120 @@ fn filter_clauses(filters: &[crate::shapes::AdhocFilter]) -> Result<(Vec<Value>,
             }
             FilterOperator::Less => narrow.push(json!({ "range": { key: { "lt": value } } })),
             FilterOperator::Greater => narrow.push(json!({ "range": { key: { "gt": value } } })),
+            FilterOperator::In | FilterOperator::NotIn => {
+                let one_of: Vec<Value> = f
+                    .values
+                    .iter()
+                    .map(|v| match v {
+                        Some(v) => json!({ "match_phrase": { key: v } }),
+                        None => json!({ "bool": { "must_not": [{ "exists": { "field": key } }] } }),
+                    })
+                    .collect();
+                let clause = json!({ "bool": { "should": one_of, "minimum_should_match": 1 } });
+                if f.operator == FilterOperator::In { narrow.push(clause) } else { exclude.push(clause) }
+            }
+            FilterOperator::Between => {
+                let upper = if f.upper_included { "lte" } else { "lt" };
+                narrow.push(json!({ "range": { key: { "gte": f.values.first(), upper: f.values.get(1) } } }));
+            }
         }
     }
     Ok((narrow, exclude))
+}
+
+/// The field of the index a filter on the result field `shown` narrows, when the query shows that
+/// the two are one: a field of the documents found (`_source.x`), or a `terms` aggregation named
+/// like its field (`x` over `x.keyword` too). Any other name of an aggregation may be the name of a field it does not show.
+fn plain_field(query: &Value, shown: &str) -> Result<String, Detail> {
+    let q = search_form(query)?;
+    let field = match aggregations(&q) {
+        None => shown.strip_prefix("_source.").filter(|f| !f.is_empty() && !f.contains("[]")),
+        Some(aggs) => terms_field(aggs, shown).filter(|f| f.strip_suffix(".keyword").unwrap_or(f) == shown),
+    };
+    field.map(str::to_string).ok_or_else(|| not_plain(shown))
+}
+
+/// The field of the index an editor released as `name`, where a filter reaches the whole result.
+fn released_field(query: &Value, name: &str) -> Result<String, Detail> {
+    let q = search_form(query)?;
+    if aggregations(&q).is_some_and(counts_all_documents) {
+        return Err(not_plain(name));
+    }
+    Ok(name.strip_prefix("_source.").unwrap_or(name).to_string())
+}
+
+fn search_form(query: &Value) -> Result<EsQuery, Detail> {
+    serde_json::from_value(query.clone()).map_err(|_| Detail::new("elasticsearch.query_form", "the query is no search"))
+}
+
+fn aggregations(q: &EsQuery) -> Option<&Map<String, Value>> {
+    q.dsl.as_ref().and_then(|dsl| dsl.get("aggs").or_else(|| dsl.get("aggregations"))).and_then(Value::as_object)
+}
+
+fn not_plain(shown: &str) -> Detail {
+    Detail::new(
+        "elasticsearch.filter_not_plain",
+        format!("the query does not show that its field {shown:?} is a field of the index"),
+    )
+    .with("key", shown)
+}
+
+/// Whether one of them is `global`: it counts documents the query leaves out, so no filter
+/// reaches it.
+fn counts_all_documents(aggs: &Map<String, Value>) -> bool {
+    aggs.values().any(|def| def.get("global").is_some())
+}
+
+/// The types the indices map `field` to, with whether each keeps the whole text too
+/// (`field.keyword`). A field inside a `nested` one is that one's: only a query of its own form
+/// finds it.
+fn field_types(indices: &[Table], field: &str) -> Vec<(String, bool)> {
+    let exact = format!("{field}.keyword");
+    indices
+        .iter()
+        .filter_map(|i| {
+            let column = i.columns.iter().find(|c| c.name == field)?;
+            let inside = |c: &TableColumn| {
+                c.data_type == "nested" && field.strip_prefix(c.name.as_str()).is_some_and(|rest| rest.starts_with('.'))
+            };
+            let data_type = i.columns.iter().find(|c| inside(c)).unwrap_or(column).data_type.clone();
+            Some((data_type, i.columns.iter().any(|c| c.name == exact)))
+        })
+        .collect()
+}
+
+/// The field that compares whole values: `field` itself, or `field.keyword` for a text the index
+/// cuts into words, where "Press 3" would also match "Press 3 old". A field the index does not map
+/// finds nothing, which is no answer to a filter.
+fn exact_field(field: &str, types: &[(String, bool)]) -> Result<String, Detail> {
+    let words = |t: &str| matches!(t, "text" | "match_only_text");
+    let refused = |reason, message: String| Err(Detail::new(reason, message).with("key", field));
+    if types.is_empty() || types.iter().any(|(t, _)| matches!(t.as_str(), "object" | "nested")) {
+        return refused("elasticsearch.filter_unmapped", format!("the index has no searchable field {field:?}"));
+    }
+    if types.iter().all(|(t, _)| !words(t)) {
+        return Ok(field.to_string());
+    }
+    if types.iter().all(|(t, exact)| words(t) && *exact) {
+        return Ok(format!("{field}.keyword"));
+    }
+    refused("elasticsearch.filter_words", format!("the index keeps {field:?} only as single words"))
+}
+
+/// The field the `terms` aggregation `name` counts, where it is its values as they are.
+fn terms_field<'a>(aggs: &'a Map<String, Value>, name: &str) -> Option<&'a str> {
+    if counts_all_documents(aggs) {
+        return None;
+    }
+    aggs.iter().find_map(|(at, def)| {
+        let def = def.as_object()?;
+        if at == name {
+            let terms = def.get("terms")?.as_object()?;
+            let changed = ["script", "missing"].iter().any(|k| terms.contains_key(*k));
+            return terms.get("field").and_then(Value::as_str).filter(|_| !changed);
+        }
+        terms_field(sub_aggs(def)?, name)
+    })
 }
 
 fn build_search(q: EsQuery, s: &Settings, req: &SourceQuery) -> Result<Search, SourceError> {
@@ -1310,6 +1422,26 @@ impl DataSourcePlugin for Elasticsearch {
 
     fn adhoc_filters(&self) -> bool {
         true
+    }
+
+    async fn filter_key(&self, conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
+        let field =
+            if shown.released { released_field(shown.query, shown.name) } else { plain_field(shown.query, shown.name) };
+        let field = field.map_err(SourceError::Rejected)?;
+        let types = match &*conn.filter_schema((0, 0), || self.schema(conn)).await? {
+            SourceSchema::Indices { indices } => field_types(indices, &field),
+            _ => Vec::new(),
+        };
+        exact_field(&field, &types).map_err(SourceError::Rejected)
+    }
+
+    fn filter_key_asks(&self, _released: bool) -> bool {
+        true
+    }
+
+    /// A value may name a field in the DSL (`"field": "$x"`) or an index in Lucene (`_index:$x`).
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        !crate::routes::query::mentioned_names(query).contains(variable)
     }
 
     fn shapes(&self) -> &'static [Shape] {
@@ -2190,6 +2322,54 @@ mod review_followup_tests {
     fn a_field_named_wrapper_is_not_a_wrapper_query() {
         let d = json!({ "query": { "match": { "wrapper": { "query": "abc" } } } });
         assert!(check_dsl(&d).is_ok(), "{:?}", check_dsl(&d).err().map(|e| e.detail()));
+    }
+
+    /// A field of the result stands for one of the index only where the query shows it.
+    #[test]
+    fn a_result_field_is_an_index_field_only_where_the_query_shows_it() {
+        let find = |query: Value, name: &str| plain_field(&query, name).map_err(|e| e.reason);
+        let not_plain = Err("elasticsearch.filter_not_plain");
+        let hits = || json!({ "lucene": "*" });
+        assert_eq!(find(hits(), "_source.host.name"), Ok("host.name".into()));
+        for name in ["host.name", "_id", "_source.", "_source.items[].id"] {
+            assert_eq!(find(hits(), name), not_plain, "{name}");
+        }
+        let aggs = |aggs: Value| json!({ "dsl": { "aggs": aggs } });
+        let terms = |field: &str| json!({ "terms": { "field": field } });
+        assert_eq!(find(aggs(json!({ "kunde": terms("kunde") })), "kunde"), Ok("kunde".into()));
+        assert_eq!(find(aggs(json!({ "kunde": terms("kunde.keyword") })), "kunde"), Ok("kunde.keyword".into()));
+        let nested = json!({ "ort": { "terms": { "field": "ort" }, "aggs": { "kunde": terms("kunde") } } });
+        assert_eq!(find(aggs(nested), "kunde"), Ok("kunde".into()));
+        for (what, def) in [
+            ("another field", terms("kunde_anonym")),
+            ("a number", json!({ "max": { "field": "kunde" } })),
+            ("a script", json!({ "terms": { "field": "kunde", "script": "x" } })),
+        ] {
+            assert_eq!(find(aggs(json!({ "kunde": def })), "kunde"), not_plain, "{what}");
+        }
+        let global = json!({ "alle": { "global": {}, "aggs": { "kunde": terms("kunde") } } });
+        assert_eq!(find(aggs(global.clone()), "kunde"), not_plain);
+        // Released, it is the index's own name; a filter that would not reach the result is none.
+        let released = |query: Value| released_field(&query, "_source.land").map_err(|e| e.reason);
+        assert_eq!(released(aggs(json!({ "kunde": terms("kunde") }))), Ok("land".into()));
+        assert_eq!(released(aggs(global)), not_plain);
+
+        let types = |t: &[(&str, bool)]| t.iter().map(|(t, e)| (t.to_string(), *e)).collect::<Vec<_>>();
+        let exact = |t: &[(&str, bool)]| exact_field("kunde", &types(t)).map_err(|e| e.reason);
+        assert_eq!(exact(&[("keyword", false)]), Ok("kunde".into()));
+        assert_eq!(exact(&[("text", true)]), Ok("kunde.keyword".into()));
+        assert_eq!(exact(&[("text", false)]), Err("elasticsearch.filter_words"));
+        assert_eq!(exact(&[("text", true), ("keyword", false)]), Err("elasticsearch.filter_words"));
+        assert_eq!(exact(&[]), Err("elasticsearch.filter_unmapped"));
+        assert_eq!(exact(&[("object", false)]), Err("elasticsearch.filter_unmapped"));
+
+        let props = json!({ "posten": { "type": "nested", "properties": { "artikel": { "type": "keyword" } } },
+                            "posten2": { "properties": { "artikel": { "type": "keyword" } } } });
+        let mut columns = Vec::new();
+        mapping_fields(props.as_object().unwrap(), "", &mut columns);
+        let indices = [Table { schema: None, name: "i".into(), columns }];
+        assert_eq!(field_types(&indices, "posten.artikel"), [("nested".to_string(), false)]);
+        assert_eq!(field_types(&indices, "posten2.artikel"), [("keyword".to_string(), false)]);
     }
 
     /// Wrapper queries are found wherever Elasticsearch parses a query, also without padding,

@@ -1,4 +1,5 @@
 import { CutText } from "../../components/CutText";
+import { ListStep } from "../../components/ListArea";
 import { useI18n } from "../../i18n/i18n";
 import { relativeTime } from "../../shell/startData";
 import type { LatencyPoint, TeamShare } from "./api";
@@ -162,11 +163,14 @@ export function ChangedCell({
   return (
     <span className="ds-cell">
       <span>{date(updatedAt)}</span>
+      {/* From 2600 px on the name has a column of its own. */}
       {updatedBy === undefined ? null : (
-        <CutText
-          className="ds-cell__muted ds-table__cut"
-          text={t("datasources.changed.by", { name: updatedBy })}
-        />
+        <ListStep until={3}>
+          <CutText
+            className="ds-cell__muted ds-table__cut"
+            text={t("datasources.changed.by", { name: updatedBy })}
+          />
+        </ListStep>
       )}
     </span>
   );

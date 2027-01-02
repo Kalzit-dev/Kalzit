@@ -1,5 +1,7 @@
 {
   "toolbar.more": "More",
+  "toolbar.editing": "Edit dashboard",
+  "toolbar.finish": "Finish",
   "toolbar.sheet.dashboard": "Dashboard",
   "toolbar.add": "Add",
   "toolbar.add.search": "What do you want to add?",

@@ -4,9 +4,16 @@ import { translate } from "../../i18n/i18n";
 import type { OrgPermissions } from "../../org/useOrg";
 import { stubPhone } from "../../test/matchMedia";
 import { openAdmin } from "../admin/test/openAdmin";
-import { FRAME_SECTIONS, findFrameSection, framePath, frameSectionAt, type Level } from "./frame";
+import {
+  columnWidth,
+  FRAME_SECTIONS,
+  findFrameSection,
+  framePath,
+  frameSectionAt,
+  type Level,
+} from "./frame";
 import { legacyAddress, SETTINGS_ADDRESSES } from "./legacy";
-import { SECTIONS, type SettingsAccess } from "./sections";
+import { ALL_SECTIONS, SECTIONS, type SettingsAccess } from "./sections";
 
 /** An access with these permissions in organization o1, or without an organization. */
 function accessOf(
@@ -144,6 +151,7 @@ describe("the addresses of Konto and Verwaltung", () => {
       "account-rules",
       "general",
       "appearance",
+      "signin-page",
       "network",
       "outbound",
       "cors",
@@ -152,6 +160,7 @@ describe("the addresses of Konto and Verwaltung", () => {
       "graph",
       "map",
       "sharing",
+      "collaboration",
       "alerting",
       "reports",
       "ai",
@@ -174,6 +183,7 @@ describe("the addresses of Konto and Verwaltung", () => {
       "service-accounts",
       "general",
       "sharing",
+      "collaboration",
       "alerting",
       "reports",
       "ai",
@@ -202,6 +212,40 @@ describe("the addresses of Konto and Verwaltung", () => {
       }
     }
   });
+});
+
+describe("a section that is not in the product yet", () => {
+  const hidden = ALL_SECTIONS.filter((section) => section.hidden === true);
+  const still = hidden.some((section) => section.id === "collaboration");
+
+  it("has no place, and its address among the earlier ones leads to the settings' start", () => {
+    for (const section of hidden) {
+      expect(FRAME_SECTIONS.some((place) => place.settings === section.id)).toBe(false);
+      expect(legacyAddress(`/settings/${section.id}`)).toBe("/settings");
+    }
+  });
+
+  it.runIf(still)("opens like no section at all", async () => {
+    const shown: (string | null | undefined)[] = [];
+    for (const slug of ["collaboration", "no-such-section"]) {
+      await openAdmin(`/admin/server/${slug}`, { isServerAdmin: true });
+      await screen.findByRole("heading", { name: "No access" });
+      shown.push(document.querySelector("main")?.textContent);
+      cleanup();
+    }
+    expect(shown[0]).toBe(shown[1]);
+  });
+});
+
+// The UI sweep (e2e/sweep/pages.ts) opens the settings sections its person, the owner and server
+// admin, sees listed: none may drop out.
+it("gives a server admin who owns the organization every settings section", () => {
+  const owner = {
+    permissions: { has: () => true, isServerAdmin: true, loaded: true },
+    orgId: "o1",
+  };
+  const reached = FRAME_SECTIONS.filter((s) => s.settings !== undefined && s.visible(owner));
+  expect(reached.map(framePath).sort()).toEqual(Object.values(SETTINGS_ADDRESSES).sort());
 });
 
 describe("the frame", () => {
@@ -481,5 +525,23 @@ describe("Konto and Verwaltung on a phone (board SettingsRedesign2, frame 13)", 
     await openAdmin("/admin/org/teams/t1", { isServerAdmin: true });
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("link", { name: "Back to Analytical Engines" })).toBeNull();
+  });
+});
+
+describe("the width of the column", () => {
+  it("is the whole room for a list, the content width for one entry of it and for settings", () => {
+    for (const path of [
+      "/admin/org/members",
+      "/admin/org/audit",
+      "/admin/server/users",
+      "/admin/server/instances/",
+    ]) {
+      expect(columnWidth(path), path).toBe("full");
+    }
+    expect(columnWidth("/admin/org/teams/t1")).toBe("list");
+    expect(columnWidth("/admin/server/organizations/o1")).toBe("list");
+    expect(columnWidth("/admin/server/updates")).toBe("list");
+    expect(columnWidth("/admin/server/network")).toBe("settings");
+    expect(columnWidth("/admin")).toBe("settings");
   });
 });

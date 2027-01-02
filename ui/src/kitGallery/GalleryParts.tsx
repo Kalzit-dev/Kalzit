@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
@@ -37,9 +37,38 @@ import "./kitGallery.css";
  * Groups of their own, so the pictures of the first groups stay as they are.
  */
 
+/** The layout's own unit: a box is a whole number of these high. */
+const PER_PIXEL = 64;
+
+/**
+ * Keeps what follows a part of the gallery on whole pixels: the part's height is filled up to the
+ * next one by its margin. A text or a table is often a fraction of a pixel high; without this, a
+ * new case moved every group below it by a fraction, and the smoothing of their lines and corners
+ * changed in all their pictures. The margin leaves the part's own size alone, so measuring it
+ * again changes nothing.
+ */
+export const wholePixels: RefCallback<HTMLElement> = (part) => {
+  if (part === null || typeof ResizeObserver === "undefined") {
+    return undefined;
+  }
+  const fill = () => {
+    const over = Math.round(part.getBoundingClientRect().height * PER_PIXEL) % PER_PIXEL;
+    part.style.marginBlockEnd = `${((PER_PIXEL - over) % PER_PIXEL) / PER_PIXEL}px`;
+  };
+  const observer = new ResizeObserver(fill);
+  observer.observe(part);
+  fill();
+  return () => observer.disconnect();
+};
+
 export function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="kit-gallery__group" aria-labelledby={`${id}-title`}>
+    <section
+      ref={wholePixels}
+      id={id}
+      className="kit-gallery__group"
+      aria-labelledby={`${id}-title`}
+    >
       <h2 id={`${id}-title`} className="kit-gallery__title">
         {title}
       </h2>
@@ -291,6 +320,23 @@ export function Layout() {
             onChange={setSize}
           />
           <div className="kit-gallery__pane kit-gallery__pane--rest">{g("kitGallery.details")}</div>
+        </div>
+      </Case>
+      <Case name="Splitter: with a hairline, between panes without a frame">
+        <div className="kit-gallery__fill kit-gallery__split">
+          <div id={`${pane}-line`}>{g("kitGallery.list")}</div>
+          <Splitter
+            line
+            orientation="vertical"
+            label={g("kitGallery.resizeTheList")}
+            controls={`${pane}-line`}
+            value={size}
+            min={SPLIT_MIN}
+            max={SPLIT_MAX}
+            onPreview={() => undefined}
+            onChange={setSize}
+          />
+          <div>{g("kitGallery.details")}</div>
         </div>
       </Case>
       <Case name="FloatingTooltip: hover or focus the point; WithTooltip: hover the button">

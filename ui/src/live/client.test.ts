@@ -381,6 +381,62 @@ describe("LiveClient", () => {
     expect(sockets).toHaveLength(2);
   });
 
+  it("starts an attachment on every connection, hands it its messages, and ends it", () => {
+    const a = { onMessage: vi.fn(), onError: vi.fn() };
+    let state = "watching";
+    const one = client.attach(() => ({ type: "join", dashboardId: "d", state }), a);
+    last().open();
+    expect(last().sent).toEqual([{ type: "join", id: "a1", dashboardId: "d", state: "watching" }]);
+    last().receive({ type: "joined", id: "a1", idleAfterMs: 1 });
+    last().receive({ type: "joined", id: "a9", idleAfterMs: 1 });
+    expect(a.onMessage).toHaveBeenCalledTimes(1);
+    one.send({ type: "doing", state: "editing" });
+    expect(last().sent.at(-1)).toEqual({ type: "doing", id: "a1", state: "editing" });
+    state = "editing";
+    last().drop(1006);
+    one.send({ type: "doing", state: "watching" });
+    vi.advanceTimersByTime(RETRY_BASE_MS);
+    last().open();
+    expect(last().sent).toEqual([{ type: "join", id: "a1", dashboardId: "d", state: "editing" }]);
+    one.end();
+    expect(last().sent.at(-1)).toEqual({ type: "unsubscribe", id: "a1" });
+    vi.advanceTimersByTime(LINGER_MS);
+    expect(client.state.state).toBe("idle");
+  });
+
+  it("keeps a hidden tab connected for an attachment, without the subscriptions", () => {
+    const a = listener();
+    client.subscribe({ queries: [], lastMs: 1000, variables: {} }, a);
+    const joined = { onMessage: vi.fn(), onError: vi.fn() };
+    client.attach(() => ({ type: "join" }), joined, { whileHidden: true });
+    last().open();
+    last().receive({ type: "subscribed", id: "s1", feed: "f1" });
+    setVisibility("hidden");
+    vi.advanceTimersByTime(HIDDEN_GRACE_MS);
+    expect(last().closedWith).toBeUndefined();
+    expect(last().sent.at(-1)).toEqual({ type: "unsubscribe", id: "s1" });
+    last().receive({ type: "result", feed: "f1", at: 1, results: OUTCOME });
+    expect(a.onResult).not.toHaveBeenCalled();
+    // A connection lost meanwhile comes back for the attachment alone.
+    last().drop(1006);
+    vi.advanceTimersByTime(RETRY_BASE_MS);
+    expect(sockets).toHaveLength(2);
+    last().open();
+    expect(last().sent).toEqual([{ type: "join", id: "a2" }]);
+    setVisibility("visible");
+    expect(last().subscribes()).toEqual([expect.objectContaining({ id: "s1" })]);
+    // Without it the hidden tab pauses as before.
+    setVisibility("hidden");
+    vi.advanceTimersByTime(HIDDEN_GRACE_MS);
+    last().receive({
+      type: "error",
+      id: "a2",
+      error: { code: "forbidden", message: "off", reason: "live.presence_off" },
+    });
+    expect(joined.onError).toHaveBeenCalledTimes(1);
+    expect(client.state.state).toBe("paused");
+  });
+
   it("tells watchers when the connection state changes", () => {
     const seen: string[] = [];
     const stop = client.watch(() => seen.push(client.state.state));

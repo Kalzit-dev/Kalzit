@@ -1,4 +1,6 @@
 {
+  "access.ownPage.toLogin": "Zurück zur Anmeldung",
+  "access.ownPage.back": "Zurück zu {product}",
   "access.top.setupContext": "Einrichtung",
   "access.copy": "Kopieren",
   "access.copied": "Kopiert",

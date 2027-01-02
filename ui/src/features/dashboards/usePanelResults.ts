@@ -1,5 +1,10 @@
-import { type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import {
+  notifyManager,
+  type UseQueryResult,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useRef, useSyncExternalStore } from "react";
 import { graphStepsByQuery } from "../../analysis/panel";
 import { asSteps, stepFrames } from "../../analysis/steps";
 import type { TimeRange } from "../../api/generated/shapes";
@@ -293,8 +298,30 @@ export function panelRequest(
 }
 
 /** The `run` a panel query key (`panelRequest`) belongs to. */
-export function runOfKey(key: readonly unknown[]): unknown {
+function runOfKey(key: readonly unknown[]): unknown {
   return key[RUN_IN_KEY];
+}
+
+/**
+ * Whether panels of this run of the dashboard are still loading. A yes or no, not the count of
+ * `useIsFetching`: the count changes with every panel that finishes, and each change would draw
+ * the whole dashboard again.
+ */
+export function useRunLoading(orgId: string, dashboardId: string, run: number | null): boolean {
+  const client = useQueryClient();
+  return useSyncExternalStore(
+    (listener) => client.getQueryCache().subscribe(notifyManager.batchCalls(listener)),
+    () =>
+      run !== null &&
+      client.isFetching({
+        predicate: ({ queryKey }) =>
+          queryKey[0] === PANEL_DATA_KEY &&
+          queryKey[1] === orgId &&
+          queryKey[2] === dashboardId &&
+          runOfKey(queryKey) === run,
+      }) > 0,
+    () => false,
+  );
 }
 
 /** The place of `run` in the query key of `panelRequest`. */

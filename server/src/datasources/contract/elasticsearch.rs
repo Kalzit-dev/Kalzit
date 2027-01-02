@@ -6,7 +6,9 @@ use reqwest::header::{self, HeaderMap, HeaderValue};
 use reqwest::{Method, Url};
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin, documents, http};
+use super::{
+    Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Selected, Source, T, WrongLogin, documents, http,
+};
 use crate::shapes::Shape;
 
 pub(super) struct Elasticsearch;
@@ -175,6 +177,52 @@ impl Endpoint for Cluster {
             })
             .collect();
         vec![(self.asked("orte", json!({ "sort": [{ "lage.hoehe": "desc" }] })), json!(hits))]
+    }
+
+    fn selections(&self) -> Vec<Selected> {
+        let list = |operator: &str, values: Value| json!({ "operator": operator, "value": "", "values": values });
+        let hits = || self.asked("orte", json!({ "sort": [{ "lage.hoehe": "desc" }] }));
+        let highest = json!({ "ort": { "terms": { "field": "ort", "missing": "keiner" },
+                                       "aggs": { "hoehe": { "max": { "field": "lage.hoehe" } } } } });
+        vec![
+            Selected {
+                asked: hits(),
+                key: "_source.ort",
+                parameter: None,
+                checks: vec![
+                    (json!({ "operator": "=", "value": "Österreich" }), Ok(1)),
+                    (list("in", json!(["Österreich", "\"}},{\"match_all\":{}}"])), Ok(1)),
+                    (list("in", json!(["*", "Öster*", "x OR *"])), Ok(0)),
+                    (list("in", json!([null])), Ok(1)),
+                    (list("not_in", json!(["Österreich"])), Ok(1)),
+                ],
+            },
+            Selected {
+                asked: hits(),
+                key: "_source.lage.hoehe",
+                parameter: None,
+                checks: vec![
+                    (list("between", json!(["7.25", "12.5"])), Ok(1)),
+                    (
+                        json!({ "operator": "between", "value": "", "values": ["7.25", "12.5"], "upperIncluded": true }),
+                        Ok(2),
+                    ),
+                ],
+            },
+            // The highest value of a group, and a group for the documents without the field.
+            Selected {
+                asked: self.asked("orte", json!({ "aggs": highest })),
+                key: "hoehe",
+                parameter: None,
+                checks: vec![(list("between", json!(["1", "9"])), Err("elasticsearch.filter_not_plain"))],
+            },
+            Selected {
+                asked: self.asked("orte", json!({ "aggs": highest })),
+                key: "ort",
+                parameter: None,
+                checks: vec![(list("in", json!(["Österreich"])), Err("elasticsearch.filter_not_plain"))],
+            },
+        ]
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {

@@ -2,6 +2,7 @@ import { type RefObject, useId, useRef, useState } from "react";
 import { ActionTile } from "../../components/ActionTile";
 import { Button } from "../../components/Button";
 import { Icon, type IconName } from "../../components/Icon";
+import { IconButton } from "../../components/IconButton";
 import { ListSearch } from "../../components/ListToolbar";
 import { Popover } from "../../components/Popover";
 import { RowButton } from "../../components/RowButton";
@@ -46,12 +47,15 @@ export function AddButton({
   orgId,
   actions,
   openRequest = 0,
+  short = false,
 }: {
   /** The organization, whose copied panel the popover offers to paste. */
   orgId: string;
   actions: AddActions;
   /** Counts requests to open the popover from elsewhere on the page. */
   openRequest?: number;
+  /** The icon alone, where the row is narrow; the word is its name and its tooltip then. */
+  short?: boolean;
 }) {
   const { t } = useI18n();
   const popoverId = useId();
@@ -63,20 +67,23 @@ export function AddButton({
     setOpen(true);
   }
 
+  const toggle = {
+    ref: buttonRef,
+    "aria-haspopup": "dialog",
+    "aria-expanded": open,
+    "aria-controls": open ? popoverId : undefined,
+    onClick: () => setOpen((current) => !current),
+  } as const;
+
   return (
     <>
-      <Button
-        ref={buttonRef}
-        variant="secondary"
-        icon="plus"
-        iconEnd="chevronDown"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? popoverId : undefined}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {t("toolbar.add")}
-      </Button>
+      {short ? (
+        <IconButton framed icon="plus" label={t("toolbar.add")} {...toggle} />
+      ) : (
+        <Button variant="secondary" icon="plus" iconEnd="chevronDown" {...toggle}>
+          {t("toolbar.add")}
+        </Button>
+      )}
       {open ? (
         <AddPopover
           id={popoverId}

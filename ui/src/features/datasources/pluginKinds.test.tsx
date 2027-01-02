@@ -103,7 +103,7 @@ describe("data sources of plugin kinds", () => {
     const { server, user } = open("/explore");
     const picker = await screen.findByLabelText("Data source", {}, { timeout: 4000 });
     fireEvent.change(picker, { target: { value: "plug1" } });
-    const editor = await screen.findByLabelText("Query");
+    const editor = await screen.findByRole("textbox", { name: "Query" });
     fireEvent.change(editor, { target: { value: '{"do": "rows", "n": 5}' } });
     await user.click(screen.getByRole("button", { name: "Run query" }));
     await waitFor(() =>

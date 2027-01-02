@@ -558,6 +558,12 @@
     width: clamp(var(--size-sidebar-min), 24cqi, var(--size-preview));
   }
 
+  /* Over the whole width the person's column has its share of it; a long address is cut there. */
+  [data-list-room] > .admin-members .admin-person {
+    width: auto;
+    contain: inline-size;
+  }
+
   .admin-members__role {
     min-width: calc(var(--size-label) + var(--space-8));
   }

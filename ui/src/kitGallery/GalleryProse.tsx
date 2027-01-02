@@ -34,6 +34,9 @@ export function Texts() {
       <Case name="Prose: markup and links that leave stay text">
         <Prose text={g("kitGallery.unsafeAnswer")} />
       </Case>
+      <Case name="Prose: what people write, with a mention, a line break and a link">
+        <Prose text={g("kitGallery.comment")} mention={() => "Jonas Brandt"} />
+      </Case>
       <Case name="Prose: running, and before the first word">
         <div className="kit-gallery__fill">
           <Prose text={g("kitGallery.halfAnswer")} streaming />

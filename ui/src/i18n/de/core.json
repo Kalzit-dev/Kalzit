@@ -2,6 +2,10 @@
   "app.name": "Kalzit",
   "common.cell.binary": "(binär, {bytes} B)",
   "common.cell.unread": "(nicht gelesen: {type})",
+  "common.number.range": "Erlaubt: {min} bis {max}",
+  "common.number.atLeast": "Erlaubt: {min} oder mehr",
+  "common.number.atMost": "Erlaubt: {max} oder weniger",
+  "common.number.set": "Auf {value} gesetzt. {limits}",
   "common.composer.empty": "Schreib zuerst etwas.",
   "common.composer.busy": "Warte, bis das fertig ist.",
   "common.orgUnavailable.title": "Die Organisation antwortet gerade nicht",
@@ -109,6 +113,7 @@
   "common.code.less": "Weniger zeigen",
   "common.prose.writing": "schreibt…",
   "common.prose.code": "Code",
+  "common.prose.newTab": "öffnet sich in einem neuen Tab",
   "common.prose.table": "Tabelle",
   "common.leave.lostMany": "Deine {count} Änderungen sind noch nicht gespeichert und gehen verloren."
 }

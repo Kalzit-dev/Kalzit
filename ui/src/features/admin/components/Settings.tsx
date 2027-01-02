@@ -6,10 +6,10 @@ import { Dialog } from "../../../components/Dialog";
 import { useI18n } from "../../../i18n/i18n";
 import { rangeLabel } from "../../dashboards/rangeLabel";
 import type { TextRange } from "../../dashboards/timeRange";
+import { sourceToUndo } from "../../settings/api";
 import { isLockedSetting, isSetting, type Setting } from "../api";
-import { settingName } from "../catalog";
 import { errorText } from "../errors";
-import { SETTING_ERRORS } from "../errorTexts";
+import { SETTING_ERRORS, settingName } from "../settingTexts";
 import { formatValue } from "./format";
 import { useNotice } from "./Notice";
 import "../admin.css";
@@ -140,7 +140,7 @@ export function useSettingChanges({
         key: job.key,
         value: job.value,
         previous: setting.value,
-        previousSource: setting.source,
+        previousSource: sourceToUndo(setting.source, setting.value, setting.default),
         version: setting.version,
         ...(job.reset === undefined ? {} : { reset: job.reset }),
       };

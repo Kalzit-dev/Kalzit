@@ -44,6 +44,11 @@ export interface DrawerProps {
    */
   edge?: "end" | "bottom";
   /**
+   * From the bottom: at most 60 % of the window, so what it belongs to stays in sight above it (a
+   * span's detail under its bar).
+   */
+  low?: boolean;
+  /**
    * A column where it stands in the page, not modal: no dimmed page, Tab goes through it, and
    * Escape leaves it open. On a phone there is no room beside the page: there it is closed until
    * `open` is set, and then modal. Its content is built anew when this changes: keep what is typed
@@ -59,6 +64,8 @@ export interface DrawerProps {
   dockLabel?: string | undefined;
   /** Controls at the end of the title line, before the pin and the X. */
   headerEnd?: ReactNode;
+  /** A row under the title line that stays while the body scrolls (the tabs of its content). */
+  headerBelow?: ReactNode;
   /** Actions below the body, always in view. */
   footer?: ReactNode;
   /** The body, which scrolls on its own. */
@@ -78,11 +85,13 @@ export function Drawer({
   onClose,
   className,
   edge = "end",
+  low = false,
   docked = false,
   open = !docked,
   onDock,
   dockLabel,
   headerEnd,
+  headerBelow,
   footer,
   children,
 }: DrawerProps) {
@@ -191,6 +200,7 @@ export function Drawer({
           <IconButton icon="close" label={t("common.dialog.close")} onClick={close} />
         </div>
       </div>
+      {headerBelow === undefined ? null : <div className="drawer__below">{headerBelow}</div>}
       <div className="drawer__body">{children}</div>
       {footer === undefined || footer === null ? null : (
         <div className="drawer__footer">{footer}</div>
@@ -200,6 +210,7 @@ export function Drawer({
   const classes = [
     "drawer",
     modal ? (edge === "bottom" ? "drawer--bottom" : null) : "drawer--docked",
+    modal && edge === "bottom" && low ? "drawer--low" : null,
     className ?? null,
   ]
     .filter((part) => part !== null)

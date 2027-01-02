@@ -11,7 +11,7 @@ und Server führen dieselben Schritte mit denselben Regeln aus, daher stimmt ein
 
 ## Mit Schritten arbeiten
 
-Im Panel-Editor (Reiter **Schritte**) und in Explore (**Schritte und Aktionen**):
+Im Panel-Editor (Reiter **Schritte**) und in Explore (**Schritt hinzufügen** über dem Ergebnis):
 
 1. Drücke **Schritt hinzufügen**: Der Katalog zeigt die Schritte für die Form des Ergebnisses
    in sechs Gruppen (Felder, Zeilen, Zusammenführen, Umformen, Rechnen, Darstellung), die zuletzt

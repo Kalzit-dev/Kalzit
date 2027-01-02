@@ -4,6 +4,26 @@ import { describe, expect, it, vi } from "vitest";
 import { EmptyState } from "./EmptyState";
 
 describe("EmptyState", () => {
+  it("lists the steps to the first entry in their order, numbers only for the eyes", () => {
+    render(
+      <EmptyState
+        icon="file"
+        title="Noch keine Berichte"
+        steps={[
+          { title: "Dashboard wählen", text: "Das ganze oder einzelne Panels." },
+          { title: "Zeitplan setzen", text: "Täglich, wöchentlich oder monatlich." },
+        ]}
+      >
+        Berichte gehen von selbst hinaus.
+      </EmptyState>,
+    );
+    const steps = screen.getAllByRole("listitem");
+    expect(
+      steps.map((step) => step.querySelector(".empty-state__step-title")?.textContent),
+    ).toEqual(["Dashboard wählen", "Zeitplan setzen"]);
+    expect(steps[1]?.querySelector("[aria-hidden]")?.textContent).toBe("2");
+  });
+
   it("draws its action as the primary button by default", async () => {
     const onClick = vi.fn();
     render(

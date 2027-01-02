@@ -1,0 +1,60 @@
+/* The person's own picture in the account, and choosing its part (board Together092, 1 and 2). */
+@layer features {
+  .own-picture {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .own-picture__text {
+    display: grid;
+    flex: 1 1 var(--size-field);
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .own-picture__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .built-in-pictures {
+    margin-block-start: var(--space-4);
+  }
+
+  /* The click goes to the radio under the picture. */
+  .built-in-pictures__face {
+    pointer-events: none;
+    display: flex;
+    justify-content: center;
+  }
+
+  .crop-dialog {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  .crop-dialog__side {
+    display: grid;
+    flex: 1 1 var(--size-sidebar-min);
+    align-content: start;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .crop-dialog__previews {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+  }
+
+  /* On a line of its own, so it never breaks beside the pictures. */
+  .crop-dialog__caption {
+    flex: 1 0 100%;
+  }
+}

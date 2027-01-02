@@ -1,6 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useRef } from "react";
+import { useBranding } from "../appearance/api";
 import { BrandMark } from "../appearance/BrandMark";
+import { legalLabel, legalTarget } from "../appearance/LegalLinks";
 import { DialogTrigger } from "../components/DialogTrigger";
 import { Icon, type IconName } from "../components/Icon";
 import { NavToggle } from "../components/NavToggle";
@@ -8,6 +10,7 @@ import { ToolbarMenu, type ToolbarMenuEntry } from "../components/ToolbarMenu";
 import { REPOSITORY_URL } from "../help/docs";
 import { HANDBOOK_START, handbookLocation, useHandbookEnabled } from "../help/handbook";
 import { useI18n } from "../i18n/i18n";
+import { withBase } from "../lib/basePath";
 import { useOrgPermissions } from "../org/useOrg";
 import { Keys } from "../shortcuts/Keys";
 import { shortcutAria, shortcutText } from "../shortcuts/registry";
@@ -83,6 +86,36 @@ export function useHelpEntries(): HelpEntry[] {
 }
 
 /**
+ * "Legal" in the Help menu: the links of the sign-in page's footer (imprint, privacy, support), for
+ * people who are signed in. Pages open in a new window, so nothing half-done here is left.
+ */
+export function useLegalEntries(): HelpEntry[] {
+  const { t } = useI18n();
+  const links = useBranding().data?.signIn.design.links ?? [];
+  return links.flatMap((link): HelpEntry[] => {
+    const target = legalTarget(link.target);
+    if (target === null) {
+      return [];
+    }
+    const href = target.kind === "page" ? withBase(`/seite/${target.slug}`) : target.href;
+    return [
+      {
+        key: `legal ${link.kind} ${link.target}`,
+        label: legalLabel(t, link),
+        icon: target.kind === "mail" ? "mail" : "external",
+        onSelect: () => {
+          if (target.kind === "mail") {
+            window.open(href, "_self");
+          } else {
+            window.open(href, "_blank", "noopener,noreferrer");
+          }
+        },
+      },
+    ];
+  });
+}
+
+/**
  * The bar on top of every page: the sidebar toggle and the page's trail on the left; on the
  * right the search (it opens the command palette, also with / or Ctrl+K), a New menu with what
  * the person may create, and Help. On a narrow screen (board MobileNav) it is the slim bar: the
@@ -104,6 +137,11 @@ export function TopBar({
   const navigate = useNavigate();
   const permissions = useOrgPermissions();
   const help = useHelpEntries();
+  const legal = useLegalEntries();
+  const helpMenu: ToolbarMenuEntry[] =
+    legal.length === 0
+      ? help
+      : [...help, { kind: "heading", key: "legal", label: t("access.legal.label") }, ...legal];
   // The bar stays at the top while the page scrolls; what sticks below it starts at its height.
   const barRef = useRef<HTMLDivElement>(null);
   useHeightVar(barRef, "--top-bar-height");
@@ -204,7 +242,11 @@ export function TopBar({
             entries={create}
           />
         )}
-        {wide ? <ToolbarMenu label={t("shell.top.help")} icon="help" entries={help} /> : account}
+        {wide ? (
+          <ToolbarMenu label={t("shell.top.help")} icon="help" entries={helpMenu} />
+        ) : (
+          account
+        )}
       </div>
     </div>
   );

@@ -1026,6 +1026,8 @@ export interface LocalSignIn {
   localPassword: "on" | "off";
   passwordForm: PasswordFormMode;
   breakGlass: { userId: string; name: string; email: string } | null;
+  /** What a change names; it counts the methods of the sign-in page too. */
+  version: number;
   /** The environment or kalzit.toml sets one of the settings. */
   readOnly: boolean;
   checks: LocalChecks;
@@ -1038,6 +1040,7 @@ function isLocal(value: unknown): value is LocalSignIn {
     passwordForm: (form) => form === "expanded" || form === "collapsed" || form === "hidden",
     breakGlass: (user) =>
       user === null || has(user, { userId: isString, name: isString, email: isString }),
+    version: isNumber,
     readOnly: isBoolean,
     checks: (checks) =>
       has(checks, {
@@ -1053,14 +1056,16 @@ export interface LocalInput {
   localPassword: "on" | "off";
   passwordForm: PasswordFormMode;
   breakGlassUserId: string | null;
+  version: number;
 }
 
 export async function fetchLocalSignIn(): Promise<LocalSignIn> {
   return expectShape(await request("GET", "/api/admin/sign-in/local"), isLocal, "local sign-in");
 }
 
-export async function setLocalSignIn(input: LocalInput): Promise<void> {
-  await request("PUT", "/api/admin/sign-in/local", input);
+export async function setLocalSignIn(input: LocalInput): Promise<LocalSignIn> {
+  const saved = await request("PUT", "/api/admin/sign-in/local", input);
+  return expectShape(saved, isLocal, "local sign-in");
 }
 
 export const ssoKeys = {

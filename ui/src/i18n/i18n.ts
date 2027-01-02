@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { getBrand, subscribeBrand } from "../appearance/brand";
 import {
   type DateLocale,
@@ -343,6 +343,18 @@ function whenLoaded(
   );
 }
 
+/**
+ * The language of one part of the page, whatever the rest shows: the preview of the sign-in page.
+ * Its catalog has to be there first (`languageReady`).
+ */
+export const LanguageScope = createContext<Language | null>(null);
+
+/** Loads a language with every area asked for so far, for a `LanguageScope`. */
+export async function languageReady(language: Language): Promise<void> {
+  await loadLanguage(language);
+  await completeAreas(language);
+}
+
 /** Switches the UI language everywhere at once and remembers the choice; a preview ends. */
 export function setLanguage(language: Language): void {
   writePreference(LANGUAGE_STORAGE_KEY, language);
@@ -475,7 +487,8 @@ export function useI18n(): {
   /** For `dateTimeFormat`: the UI language in the regional format of dates and times. */
   dateLocale: DateLocale;
 } {
-  const language = useSyncExternalStore(subscribe, getLanguage, getLanguage);
+  const shown = useSyncExternalStore(subscribe, getLanguage, getLanguage);
+  const language = useContext(LanguageScope) ?? shown;
   const time = useSyncExternalStore(subscribeTimeSettings, getTimeSettings, getTimeSettings);
   const regional = useSyncExternalStore(
     subscribeRegionalFormat,

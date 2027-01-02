@@ -26,6 +26,7 @@ import { downloadJson } from "../dashboards/exportImport";
 import { errorMessage } from "../dashboards/ui/errors";
 import { openWithSource } from "../explore/lastSource";
 import {
+  BULK_MAX,
   bulkDatasources,
   DATASOURCES_KEY,
   type DatasourceAccess,
@@ -36,42 +37,89 @@ import {
 import { forgetHealth } from "./sourceStatus";
 import "./datasources.css";
 
-/** Moves sources to the trash (or back) and offers Undo; one request for any number. */
+/**
+ * Sends the sources in parts the server takes, one after the other, and stops at the first part
+ * that fails: each part goes through as a whole or not at all. Answers the ids that did.
+ */
+async function inParts(
+  orgId: string,
+  action: "delete" | "restore",
+  ids: readonly string[],
+): Promise<{ done: string[]; error: unknown }> {
+  const done: string[] = [];
+  for (let at = 0; at < ids.length; at += BULK_MAX) {
+    const part = ids.slice(at, at + BULK_MAX);
+    try {
+      await bulkDatasources(orgId, action, part);
+    } catch (error) {
+      return { done, error };
+    }
+    done.push(...part);
+  }
+  return { done, error: null };
+}
+
+/**
+ * Moves sources to the trash and offers Undo for all that were moved. Answers their ids: fewer
+ * than asked for when a part was refused, which the message says.
+ */
 export function useTrash(orgId: string) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: [DATASOURCES_KEY, orgId] });
-  return async (sources: readonly DatasourceSummary[]) => {
-    const ids = sources.map((source) => source.id);
-    const first = sources[0];
-    if (first === undefined) {
-      return false;
+
+  /** Says that `sources` are in the trash, one of them by name, with Undo. */
+  function offerUndo(sources: readonly DatasourceSummary[]) {
+    const [first] = sources;
+    showToast({
+      message:
+        first !== undefined && sources.length === 1
+          ? t("datasources.bulk.trashedOne", { name: first.name })
+          : t("datasources.bulk.trashed", { count: sources.length }),
+      undo: () => void restore(sources),
+    });
+  }
+
+  async function restore(sources: readonly DatasourceSummary[]) {
+    const { done, error } = await inParts(
+      orgId,
+      "restore",
+      sources.map((source) => source.id),
+    );
+    // Also when nothing was restored: a refusal means the list is not what it was.
+    await refresh();
+    if (error === null) {
+      showToast({ message: t("datasources.bulk.restored", { count: done.length }) });
+      return;
     }
-    try {
-      await bulkDatasources(orgId, "delete", ids);
-    } catch (error) {
-      showErrorToast(errorMessage(t, error));
-      return false;
+    showErrorToast(errorMessage(t, error));
+    // The others can still be brought back.
+    offerUndo(sources.slice(done.length));
+  }
+
+  return async (sources: readonly DatasourceSummary[]): Promise<readonly string[]> => {
+    const { done, error } = await inParts(
+      orgId,
+      "delete",
+      sources.map((source) => source.id),
+    );
+    if (error !== null) {
+      const reason = errorMessage(t, error);
+      showErrorToast(
+        done.length === 0
+          ? reason
+          : `${t("datasources.bulk.trashed", { count: done.length })} ${reason}`,
+      );
     }
-    for (const id of ids) {
+    if (done.length === 0) {
+      return done;
+    }
+    for (const id of done) {
       forgetHealth(queryClient, orgId, id);
     }
     await refresh();
-    showToast({
-      message:
-        sources.length === 1
-          ? t("datasources.bulk.trashedOne", { name: first.name })
-          : t("datasources.bulk.trashed", { count: sources.length }),
-      undo: () => {
-        bulkDatasources(orgId, "restore", ids)
-          .then(async () => {
-            await refresh();
-            showToast({ message: t("datasources.bulk.restored", { count: sources.length }) });
-          })
-          .catch((error: unknown) => showErrorToast(errorMessage(t, error)));
-      },
-    });
-    return true;
+    offerUndo(sources.slice(0, done.length));
+    return done;
   };
 }
 
@@ -236,6 +284,7 @@ export function BulkBar({
   accessOf,
   testing,
   onTest,
+  onTrashed,
   onClear,
 }: {
   orgId: string;
@@ -244,12 +293,15 @@ export function BulkBar({
   accessOf: (source: DatasourceSummary) => DatasourceAccess;
   testing: boolean;
   onTest: () => void;
+  /** The sources that were moved to the trash; those that were not stay selected. */
+  onTrashed: (ids: readonly string[]) => void;
   onClear: () => void;
 }) {
   const { t } = useI18n();
   const trash = useTrash(orgId);
   const [sharing, setSharing] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [trashing, setTrashing] = useState(false);
   const all = (allowed: (access: DatasourceAccess) => boolean) =>
     selected.every((source) => allowed(accessOf(source)));
   return (
@@ -296,12 +348,13 @@ export function BulkBar({
           <Button
             variant="ghost"
             size="small"
+            aria-busy={trashing || undefined}
+            disabled={trashing}
             onClick={() => {
-              void trash(selected).then((done) => {
-                if (done) {
-                  onClear();
-                }
-              });
+              setTrashing(true);
+              void trash(selected)
+                .then(onTrashed)
+                .finally(() => setTrashing(false));
             }}
           >
             <Icon name="trash" />

@@ -256,7 +256,7 @@ export function changeTime(
  * `justNow`.
  */
 export function relativeTime(
-  format: Intl.RelativeTimeFormat,
+  format: Pick<Intl.RelativeTimeFormat, "format">,
   at: number,
   now: number,
   justNow: string,

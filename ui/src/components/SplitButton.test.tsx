@@ -38,6 +38,32 @@ describe("SplitButton", () => {
     expect(document.activeElement).toBe(more);
   });
 
+  it("says why the button does nothing, and keeps its menu", async () => {
+    const user = userEvent.setup();
+    const save = vi.fn();
+    render(
+      <SplitButton
+        menuLabel="More ways to save"
+        entries={entries()}
+        disabledReason="Not yours to copy."
+        onClick={save}
+      >
+        Save as
+      </SplitButton>,
+    );
+    const main = screen.getByRole("button", { name: "Save as" });
+    expect(main.getAttribute("aria-disabled")).toBe("true");
+    const reason = document.getElementById(main.getAttribute("aria-describedby") ?? "");
+    expect(reason?.textContent).toBe("Not yours to copy.");
+    await user.tab();
+    expect(document.activeElement).toBe(main);
+    await user.keyboard("{Enter}");
+    await user.click(main);
+    expect(save).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "More ways to save" }));
+    expect(screen.getByRole("menu", { name: "More ways to save" })).toBeTruthy();
+  });
+
   it("keeps its menu while the button is disabled, with a line above the entries", async () => {
     const user = userEvent.setup();
     render(

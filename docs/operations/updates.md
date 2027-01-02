@@ -85,9 +85,22 @@ Automatic installation needs a restart Kalzit can do safely by itself:
   (docs/guide/installation.md, "Debian, Ubuntu, Fedora, RHEL"). A version that only adds tables
   of its own does not need that backup.
 
+  After going back to 0.9.1, a report set to "All queries in one CSV file" is sent with one CSV
+  file per query; the choice is there again after the next update.
+
   Going back from 0.9.2 to 0.9.1: the database stays as it is, with everything in it, and the stars
-  of analyses and the views of the start page are there again after the next update. 0.9.1 does not
-  show them, and its `kalzit db copy` refuses such a database; use the one of 0.9.2.
+  of analyses, the views of the start page, profile pictures, tasks and comments are there again after
+  the next update. 0.9.1 does not show them, and its `kalzit db copy` refuses such a database; use the
+  one of 0.9.2. 0.9.1 does not know the permission `comments:write`: saving a custom role there takes
+  it out of the role, and it does not come back with the next update; add it again then.
+  The design of the sign-in page is kept and back after the next update too. Check it before you go
+  back:
+  - 0.9.1 shows the standard page: without your picture, colors, layout, footer links, announcement,
+    own pages and button labels. Welcome text and notice stay, in one language.
+  - **Sign-in methods you took off the page are on it again.** Taking a method off the page never
+    turned it off; to end one, pause the provider or turn password sign-in off, which 0.9.1 keeps.
+  - 0.9.1 does not start while `KALZIT_SIGNIN_PAGE` is set, because it does not know the variable.
+    Remove it first.
 
 The Updates page says why a server does not install on its own (`mode`).
 

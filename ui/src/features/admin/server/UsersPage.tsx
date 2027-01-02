@@ -18,11 +18,15 @@ import { ContextMenu, useRowContextMenu, withTrigger } from "../../../components
 import { ConfirmDialog, DialogText, FormDialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
+import { ListArea } from "../../../components/ListArea";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../../components/ListToolbar";
 import { Select } from "../../../components/Select";
 import { TextField } from "../../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
+import { PersonAvatar } from "../../../people/PersonAvatar";
+import { RemovePictureDialog } from "../../../people/RemovePictureDialog";
+import { useWithPicture } from "../../../people/withPicture";
 import { resetUserSecondFactor } from "../../security/api";
 import { UserSignInsDialog } from "../../security/RecentSignIns";
 import { ResetSecondFactorDialog, SecondFactorBadge } from "../../security/ResetDialog";
@@ -181,6 +185,13 @@ export function UsersPage() {
   const [signIns, setSignIns] = useState<AdminUser | null>(null);
   const users = list.items ?? [];
   const keys = useRowKeys(users.length);
+  // Who has a picture, and whose is about to be taken away. Whatever the administrator's own
+  // organization shows: here it is about everyone, and the server names none while it has them off.
+  const pictured = useWithPicture(
+    users.map((user) => user.id),
+    true,
+  );
+  const [pictureOf, setPictureOf] = useState<{ id: string; name: string } | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeys.server });
 
@@ -277,6 +288,13 @@ export function UsersPage() {
         key: "reset",
         label: t("security.admin.reset"),
         onSelect: () => setResetting(user),
+      });
+    }
+    if (!self && pictured.has(user.id)) {
+      entries.push({
+        key: "picture",
+        label: t("people.picture.removeOfAsk"),
+        onSelect: () => setPictureOf({ id: user.id, name: user.name }),
       });
     }
     entries.push({ kind: "separator", key: "rights" });
@@ -380,7 +398,12 @@ export function UsersPage() {
           ),
         }}
       >
-        <ListSearch label={t("admin.users.search")} value={search} onChange={setSearch} />
+        <ListSearch
+          label={t("admin.users.search")}
+          placeholder={t("admin.users.searchShort")}
+          value={search}
+          onChange={setSearch}
+        />
       </ListToolbar>
       {list.items !== undefined &&
       users.length === 0 &&
@@ -390,60 +413,77 @@ export function UsersPage() {
       {list.items === undefined ? (
         <LoadState error={list.query.error} onRetry={() => void list.query.refetch()} />
       ) : (
-        <List label={t("admin.users.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
-          {users.map((user, index) => (
-            <Row
-              key={user.id}
-              entry
-              {...keys.rowProps(index)}
-              {...rowMenu.row(user.id)}
-              title={
-                <>
-                  <Link to="/admin/server/users/$userId" params={{ userId: user.id }}>
-                    {user.name}
-                  </Link>
-                  {user.id === me.id ? <span>{t("admin.users.you")}</span> : null}
-                  {user.isServerAdmin ? <Badge>{t("admin.users.serverAdmin")}</Badge> : null}
-                  {user.disabled ? <Badge>{t("admin.users.lockedLabel")}</Badge> : null}
-                  {user.technical === true ? (
-                    <Badge>{t("admin.users.technicalLabel")}</Badge>
-                  ) : null}
-                  {needsLook(user) ? <SecondFactorBadge summary={user.secondFactor} named /> : null}
-                </>
-              }
-              // A phone shows one line: what matters first, the address last.
-              facts={[
-                lacksSecondFactor(user)
-                  ? { text: t("security.admin.none"), strong: true }
-                  : undefined,
-                (user.orgs ?? []).length === 0
-                  ? t("admin.users.noOrg")
-                  : (user.orgs ?? [])
-                      .map((org) =>
-                        t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
-                      )
-                      .join(", "),
-                user.lastActiveAt == null
-                  ? t("admin.users.neverActive")
-                  : t("admin.users.lastActive", {
-                      date: formatDateTime(user.lastActiveAt, dateLocale, timeZone),
-                    }),
-                user.signInProvider == null
-                  ? t("admin.users.viaPassword")
-                  : t("admin.users.viaProvider", { provider: user.signInProvider }),
-                secondFactorFact(t, user),
-                user.email,
-              ].filter((fact) => fact !== undefined)}
-              actions={
-                <ToolbarMenu
-                  label={t("admin.users.moreFor", { name: user.name })}
-                  icon="more"
-                  entries={rowEntries(user)}
+        <ListArea>
+          <List
+            columns
+            label={t("admin.users.title")}
+            {...withTrigger(keys.listProps, rowMenu.trigger)}
+          >
+            {users.map((user, index) => {
+              const secondFactor = secondFactorFact(t, user);
+              return (
+                <Row
+                  key={user.id}
+                  entry
+                  {...keys.rowProps(index)}
+                  {...rowMenu.row(user.id)}
+                  leading={<PersonAvatar id={user.id} name={user.name} />}
+                  title={
+                    <>
+                      <Link to="/admin/server/users/$userId" params={{ userId: user.id }}>
+                        {user.name}
+                      </Link>
+                      {user.id === me.id ? <span>{t("admin.users.you")}</span> : null}
+                      {user.isServerAdmin ? <Badge>{t("admin.users.serverAdmin")}</Badge> : null}
+                      {user.disabled ? <Badge>{t("admin.users.lockedLabel")}</Badge> : null}
+                      {user.technical === true ? (
+                        <Badge>{t("admin.users.technicalLabel")}</Badge>
+                      ) : null}
+                      {needsLook(user) ? (
+                        <SecondFactorBadge summary={user.secondFactor} named />
+                      ) : null}
+                    </>
+                  }
+                  // A phone shows one line: what matters first, the address last.
+                  facts={[
+                    [
+                      ...(lacksSecondFactor(user)
+                        ? [{ text: t("security.admin.none"), strong: true }]
+                        : []),
+                      (user.orgs ?? []).length === 0
+                        ? t("admin.users.noOrg")
+                        : (user.orgs ?? [])
+                            .map((org) =>
+                              t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
+                            )
+                            .join(", "),
+                    ],
+                    user.lastActiveAt == null
+                      ? t("admin.users.neverActive")
+                      : t("admin.users.lastActive", {
+                          date: formatDateTime(user.lastActiveAt, dateLocale, timeZone),
+                        }),
+                    // How the person signs in, in one column: the address needs the room.
+                    [
+                      user.signInProvider == null
+                        ? t("admin.users.viaPassword")
+                        : t("admin.users.viaProvider", { provider: user.signInProvider }),
+                      ...(secondFactor === undefined ? [] : [secondFactor]),
+                    ],
+                    { text: user.email, wide: true },
+                  ]}
+                  actions={
+                    <ToolbarMenu
+                      label={t("admin.users.moreFor", { name: user.name })}
+                      icon="more"
+                      entries={rowEntries(user)}
+                    />
+                  }
                 />
-              }
-            />
-          ))}
-        </List>
+              );
+            })}
+          </List>
+        </ListArea>
       )}
       {list.hasMore ? <Button onClick={list.loadMore}>{t("admin.common.showMore")}</Button> : null}
       {creating ? (
@@ -481,6 +521,7 @@ export function UsersPage() {
           }}
         />
       )}
+      <RemovePictureDialog person={pictureOf} onClose={() => setPictureOf(null)} />
       <ConfirmDialog
         open={confirming !== null}
         title={t(CONFIRM_TEXT[confirming?.kind ?? "lock"].title)}

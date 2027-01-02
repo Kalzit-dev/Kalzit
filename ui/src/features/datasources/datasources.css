@@ -207,8 +207,8 @@
   }
 
   /*
-   * Once a kind is chosen the form takes the page; what the kind is and "Change kind" stand over
-   * it, on a wide window in a card beside it that ends where the steps above end.
+   * Once a kind is chosen the form takes the page; what the kind is and "Change kind" stand in a
+   * card over it, on a wide window beside it, where the card ends where the steps above end.
    */
   .ds-new.ds-new--chosen {
     grid-template-columns: minmax(0, 1fr);
@@ -218,10 +218,10 @@
     display: grid;
     gap: var(--space-2);
     min-width: 0;
-  }
-
-  .ds-new__kind > .ds-side__title {
-    display: none;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-raised);
   }
 
   @media (min-width: 72rem) {
@@ -232,14 +232,6 @@
     .ds-new__kind {
       grid-row: 1;
       grid-column: 2;
-      padding: var(--space-4);
-      border: var(--border-width) solid var(--border);
-      border-radius: var(--radius-lg);
-      background: var(--bg-raised);
-    }
-
-    .ds-new__kind > .ds-side__title {
-      display: block;
     }
   }
 
@@ -323,7 +315,14 @@
   /* The kinds as small cards: mark, name, one line on what it is, a check on the chosen one. */
   .ds-kinds__list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-field)), 1fr));
+    /* Two beside each other in a half page too, where a tile of the full least width would not. */
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(
+          min(100%, max(var(--size-field), min(var(--size-tile-min), 50% - var(--space-2)))),
+          1fr
+        )
+      );
     gap: var(--space-2);
     margin: 0;
     padding: 0;
@@ -483,6 +482,16 @@
 
   .ds-card--empty {
     padding: var(--space-4);
+  }
+
+  /* The empty page brings its own frame there (EmptyState); two would stand in each other. */
+  @media (width >= 48rem) {
+    .ds-card--empty {
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
   }
 
   .ds-card__head {
@@ -835,15 +844,6 @@
     font-size: var(--font-size-sm);
   }
 
-  /*
-   * With the side panel open the page takes the whole width, as before the content cap (final
-   * UI run FR-1): table and panel side by side need more than the capped page, and the table
-   * would scroll sideways on a wide screen.
-   */
-  .page:has(.ds-list .ds-layout--drawer) {
-    max-width: none;
-  }
-
   /* Beside the table only where both fit next to the sidebar; below it before. */
   @media (min-width: 80rem) {
     .ds-layout--drawer {
@@ -913,6 +913,24 @@
   }
 
   /*
+   * Over the whole width the columns share it (board FullWidth, frame 3): one share each, the
+   * name the two that are left; the check box and the actions keep their width.
+   */
+  [data-list-room]
+    > .ds-table
+    > colgroup
+    > col:is(
+      .ds-table__col-kind,
+      .ds-table__col-team,
+      .ds-table__col-status,
+      .ds-table__col-used,
+      .ds-table__col-changed,
+      .ds-table__col-step
+    ) {
+    width: calc(100% / var(--columns));
+  }
+
+  /*
    * The columns that give way by the room of the list: the dashboards and the teams, then the
    * last change. The side panel's overview says all three to everyone who sees the list. The
    * row's actions always stay.
@@ -967,6 +985,16 @@
   .ds-table__link {
     display: block;
     min-width: 0;
+  }
+
+  /* Where the mark and the name are alone in a cell, one focus ring lies around both. */
+  [data-list-room] .ds-table__name:has(.ds-table__link:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  [data-list-room] .ds-table__link {
+    --focus-outline: none;
   }
 
   /* A name takes a second and a third line before it is cut. */
@@ -1254,18 +1282,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-  }
-
-  .ds-grants__initials {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: var(--size-avatar);
-    height: var(--size-avatar);
-    border-radius: var(--radius-sm);
-    background: var(--bg-active);
-    font-size: var(--font-size-2xs);
-    font-weight: var(--font-weight-semibold);
   }
 
   .ds-grants__who {

@@ -91,6 +91,7 @@ export function TracePanel({ traces = [], frames, options, title }: PanelProps<T
     }
     return (
       <EmptyState
+        compact
         icon="search"
         title={t("traces.empty.title")}
         actions={
@@ -187,6 +188,7 @@ export function TracePanel({ traces = [], frames, options, title }: PanelProps<T
           collapseDepth={options.collapseDepth}
           events={options.events}
           actions={actions}
+          splitFor={host.traces?.splitDetail === true ? (host.userId ?? "") : undefined}
           onSpanClick={
             variable === null || options.variableSource === ""
               ? undefined

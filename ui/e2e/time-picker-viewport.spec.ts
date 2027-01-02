@@ -179,6 +179,11 @@ async function checkHeightChange(page: Page, language: Language) {
 async function checkShortWindow(page: Page, language: Language) {
   await page.setViewportSize({ width: 1024, height: 200 });
   const button = page.locator(".time-picker__button").first();
+  // The bar stands right under the page's header; this case needs its button further down.
+  await button.evaluate((one) => {
+    const bar = one.closest<HTMLElement>(".dash-toolbar, .toolbar-row");
+    if (bar !== null) bar.style.marginBlockStart = "3.5rem";
+  });
   const dialog = page.getByRole("dialog", { name: t("dashboards.time.title", {}, language) });
   await button.click();
   await expect(dialog).toBeVisible();

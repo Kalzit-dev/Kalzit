@@ -48,14 +48,22 @@ mod tests {
     /// The namespaces reason codes live in.
     const NAMESPACES: &[&str] = &[
         "request",
+        // The selection of a dashboard (docs/api/datasources.md).
+        "selection",
         // Views of the start page (docs/api/start.md).
         "start",
+        // Profile pictures (docs/api/profiles.md).
+        "pictures",
+        // Comments on dashboards (docs/api/comments.md).
+        "comments",
         // The quick actions of the graph canvas (docs/api/settings-dashboards.md).
         "graph_actions",
         // Reports (docs/api/reports.md).
         "reports",
         // The password sign-in (docs/api/access.md, "Sign-in rate limits").
         "sign_in",
+        // The freely designed sign-in page (docs/api/sign-in-page.md).
+        "sign_in_page",
         "datasource",
         "settings",
         "secrets",
@@ -327,6 +335,7 @@ mod tests {
         "sso.mapping_deleted",
         "sso.mapping_updated",
         "sso.memberships_changed",
+        "sso.methods_changed",
         "sso.provider_created",
         "sso.provider_deleted",
         "sso.provider_identities_removed",
@@ -526,6 +535,9 @@ mod tests {
             "explorations.md",
             "network.md",
             "start.md",
+            "sign-in-page.md",
+            "profiles.md",
+            "comments.md",
         ] {
             let doc = std::fs::read_to_string(root.join("../docs/api").join(file)).unwrap().replace("\r\n", "\n");
             docs.extend(reasons_in_docs(&doc));

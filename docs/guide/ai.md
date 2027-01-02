@@ -141,7 +141,7 @@ a new provider asks again.
 
 ## Explain and draft in Explore
 
-Above the query editor:
+At the head of the query editor; field and answer stand above the query:
 
 - **Explain** (Erklären) explains the query in the editor. The answer streams in; **Stop**
   (Anhalten, or Escape) ends it, **Copy** (Kopieren) copies it. The line under it says whether the
@@ -159,7 +159,7 @@ failed call says why and offers **Try again**; your query stays unchanged.
 
 ## Summarize
 
-- In Explore, **Summarize** (Zusammenfassen) next to the visualization runs the query again on the
+- In Explore, **Summarize** (Zusammenfassen) above the result runs the query again on the
   server, as you, and summarizes its result.
 - On a dashboard, **Summarize** in a panel's menu summarizes what the saved panel shows, with its
   title, its queries and the dashboard's variables. Viewers can summarize the panels they can see.

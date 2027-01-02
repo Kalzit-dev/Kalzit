@@ -4,6 +4,20 @@ import { describe, expect, it, vi } from "vitest";
 import { Tag } from "./Tag";
 
 describe("Tag", () => {
+  it("is a button, and no toggle, when it does something with its value", async () => {
+    const onPress = vi.fn();
+    render(
+      <Tag icon="clock" title="Show this time" onPress={onPress}>
+        13:04 – 14:04
+      </Tag>,
+    );
+    const tag = screen.getByRole("button", { name: "13:04 – 14:04" });
+    expect(tag.getAttribute("aria-pressed")).toBeNull();
+    expect(tag.querySelector("svg")).toBeTruthy();
+    await userEvent.setup().click(tag);
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
   it("is its text in a chip, read where it stands", () => {
     render(<Tag mono>region = eu</Tag>);
     const tag = screen.getByText("region = eu");

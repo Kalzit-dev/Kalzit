@@ -5,6 +5,7 @@ import { FloatingAction } from "../components/FloatingAction";
 import { Icon } from "../components/Icon";
 import { MultiSelect } from "../components/MultiSelect";
 import { Page, PageActions } from "../components/Page";
+import { Tag } from "../components/Tag";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -109,6 +110,7 @@ export function Reading() {
             docked
             onDock={none}
             dockLabel={g("kitGallery.unpinChats")}
+            headerBelow={<Tag>{g("kitGallery.envProd")}</Tag>}
             footer={<Button variant="ghost">{g("kitGallery.everyChat")}</Button>}
             onClose={none}
           >

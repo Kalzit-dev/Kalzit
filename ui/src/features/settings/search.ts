@@ -1,11 +1,10 @@
 import { type Catalog, catalogs, LANGUAGES, type Language, type MessageKey } from "../../i18n/i18n";
-import { isKnownSetting, settingMessage } from "../admin/catalog";
+import { isKnownSetting, settingMessage } from "../admin/adminTexts";
 import {
   LOGO_ROW,
   rowId,
   type SectionDef,
   type SettingsAccess,
-  SIGN_IN_ROW,
   UPDATES_PAGE_KEYS,
 } from "./sections";
 
@@ -49,10 +48,6 @@ function inAll(texts: Texts, keys: readonly MessageKey[]): string {
 
 const EXTRA_ROWS: Record<string, { label: MessageKey; description: MessageKey }> = {
   [LOGO_ROW]: { label: "settings.logo.label", description: "settings.logo.description" },
-  [SIGN_IN_ROW]: {
-    label: "settings.signInPage.label",
-    description: "settings.signInPage.description",
-  },
 };
 
 export function buildIndex(
@@ -87,7 +82,7 @@ export function buildIndex(
       seen.add(id);
       const extra = EXTRA_ROWS[id];
       if (extra !== undefined) {
-        rows.push({ ...extra, id, key: `${key} signin.welcome signin.notice` });
+        rows.push({ ...extra, id, key });
       } else if (isKnownSetting(key)) {
         rows.push({
           id,

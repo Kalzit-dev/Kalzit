@@ -78,8 +78,13 @@ function serverAudit() {
     }
     const text = readFileSync(file, "utf8").split(/#\[cfg\(test\)\]\s*mod \w+ \{/)[0] ?? "";
     add(actions, text, /\baction:\s*"([a-z_]+(?:\.[a-z_]+)+)"/g);
+    addKeys(text, /\bsummary\w*\s*=\s*summary\([^;]*?json!\(/g);
     addKeys(text, /\bsummary\w*(?::[^=;{}]*?=|:|\s*=)\s*(?:Some\()?(?:serde_json::)?json!\(/g);
-    addKeys(text, /\bfn \w*summary\w*\([^{]*\{\s*(?:serde_json::)?json!\(/g);
+    // A function that builds a summary may work something out before its `json!`.
+    for (const fn of text.matchAll(/\bfn \w*summary\w*\([^{]*->\s*(?:serde_json::)?Value\s*\{/g)) {
+      const open = fn.index + fn[0].length - 1;
+      addKeys(text.slice(open, closing(text, open)), /(?<=^ {4}|= )(?:serde_json::)?json!\(/gm);
+    }
     add(fields, text, /\bsummary\w*(?:\.insert\(\s*"|\[\s*")(\w+)"/g);
     add(fields, text, /\b(?:fields|changed|keys)\.push\(\s*"(\w+)"/g);
     for (const call of text.matchAll(/(?<!fn )\b\w*audit\w*\s*\(/g)) {
@@ -112,12 +117,30 @@ describe("audit texts", () => {
     expect(audit.actions.size).toBeGreaterThan(150);
     expect(audit.actions).toContain("datasource.ai_access_changed");
     expect(audit.actions).toContain("user.preferences_updated");
-    expect(missing("admin.auditAction", audit.actions)).toEqual([]);
+    // The sign-in page's actions, only ever in the server's log, have their texts in its area.
+    const own = [...audit.actions].filter((name) => `signInPage.audit.${name}` in en);
+    expect(own.length).toBe(8);
+    expect(missing("signInPage.audit", own)).toEqual([]);
+    expect(
+      missing(
+        "admin.auditAction",
+        [...audit.actions].filter((name) => !own.includes(name)),
+      ),
+    ).toEqual([]);
   });
 
   it("name every kind of resource and every recorded field, in both languages (SW-9)", () => {
     expect(audit.fields.size).toBeGreaterThan(200);
-    for (const field of ["seenTips", "contactPoints", "routing", "isServerAdmin"]) {
+    const known = [
+      "seenTips",
+      "contactPoints",
+      "routing",
+      "isServerAdmin",
+      "resolveByProxy",
+      "passwordChanged",
+      "escalations",
+    ];
+    for (const field of known) {
       expect(audit.fields).toContain(field);
     }
     expect(missing("serverAdmin.auditResource", audit.resources)).toEqual([]);

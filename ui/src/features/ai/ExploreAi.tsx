@@ -4,9 +4,14 @@ import type { TimeRange } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
 import { Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
+import { IconButton } from "../../components/IconButton";
+import type { MenuEntry } from "../../components/Menu";
+import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
+import { Keys } from "../../shortcuts/Keys";
 import { matchesShortcut, shortcutText } from "../../shortcuts/registry";
+import { QueryEditorFrame } from "../datasources/editors/EditorShell";
 import { AiAnswer } from "./AiAnswer";
 import { useAiNotice } from "./AiNotice";
 import { type AiCallMeta, aiLimitReason } from "./calls";
@@ -44,18 +49,7 @@ function schemaNote(
   return meta.schema === true ? t("ai.call.sentSchema") : t("ai.call.sentQueryOnly");
 }
 
-/**
- * "Explain" and "Draft" in the query header of Explore (board frame 8). Renders nothing unless
- * AI is usable (the caller wraps it in `AiGate`). A draft is only offered: "Apply" puts it into
- * the editor, where Run sends it through the same read-only checks as any query.
- */
-export function ExploreAiTools({
-  orgId,
-  source,
-  query,
-  hasQuery,
-  onApply,
-}: {
+export interface ExploreAiToolsProps {
   orgId: string;
   source: AiSource;
   query: unknown;
@@ -63,7 +57,24 @@ export function ExploreAiTools({
   hasQuery: boolean;
   /** Replaces the query in the editor with the draft. */
   onApply: (query: unknown) => void;
-}) {
+}
+
+/**
+ * "Explain" and "Draft" and what they open, each on its own, for the places the editor's frame
+ * has for them: its head and the part under it (board Explore091, frame 4b). A draft is only
+ * offered: "Apply" puts it into the editor, where Run sends it through the same read-only checks
+ * as any query.
+ */
+function useExploreAiTools({ orgId, source, query, hasQuery, onApply }: ExploreAiToolsProps): {
+  buttons: ReactNode;
+  /** Both as the entries of one icon, where a switch leaves no room for them (a phone). */
+  short: ReactNode;
+  /** Why both are blocked; the buttons point at it. */
+  limit: ReactNode;
+  /** The request and the answer; null while there is neither. */
+  panel: ReactNode;
+  dialog: ReactNode;
+} {
   const { t } = useI18n();
   const explain = useAiCall(orgId);
   const draft = useAiCall(orgId);
@@ -74,6 +85,9 @@ export function ExploreAiTools({
   const [asking, setAsking] = useState(false);
   const [request, setRequest] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const explainRef = useRef<HTMLButtonElement>(null);
+  const draftRef = useRef<HTMLButtonElement>(null);
+  const shortRef = useRef<HTMLSpanElement>(null);
   const blocked = limitText !== undefined;
 
   function runExplain() {
@@ -96,89 +110,139 @@ export function ExploreAiTools({
     });
   }
 
+  function closeExplanation() {
+    explain.reset();
+    (explainRef.current ?? shortRef.current?.querySelector("button"))?.focus();
+  }
+
+  function closeDraft() {
+    draft.reset();
+    (draftRef.current ?? shortRef.current?.querySelector("button"))?.focus();
+  }
+
+  function toggleAsking() {
+    setAsking(!asking);
+    if (!asking) {
+      window.setTimeout(() => inputRef.current?.focus(), 0);
+    }
+  }
+
   const drafted = draft.state.done?.draft;
   const draftText = draft.state.done?.draftText ?? draft.state.text;
 
-  return (
-    <div className="ai-tools">
-      <div className="ai-tools__bar">
-        <Button
-          variant="ghost"
-          size="small"
-          onClick={runExplain}
-          disabled={blocked || !hasQuery}
-          aria-describedby={blocked ? limitId : undefined}
-          title={limitText}
-        >
-          <Icon name="sparkle" />
-          {t("ai.call.explain")}
-        </Button>
-        <Button
-          variant="ghost"
-          size="small"
-          aria-expanded={asking}
-          aria-controls={asking ? requestId : undefined}
-          onClick={() => {
-            setAsking(!asking);
-            if (!asking) {
-              window.setTimeout(() => inputRef.current?.focus(), 0);
-            }
-          }}
-          disabled={blocked}
-          aria-describedby={blocked ? limitId : undefined}
-          title={limitText}
-        >
-          <Icon name="sparkle" />
-          {t("ai.call.draft")}
-        </Button>
-        {blocked ? (
-          <span className="ai-tools__limit" id={limitId}>
-            {limitText}
-          </span>
-        ) : null}
+  const buttons = (
+    <>
+      <Button
+        ref={explainRef}
+        variant="ghost"
+        size="small"
+        onClick={runExplain}
+        disabled={blocked || !hasQuery}
+        aria-describedby={blocked ? limitId : undefined}
+        title={limitText}
+      >
+        <Icon name="sparkle" />
+        {t("ai.call.explain")}
+      </Button>
+      <Button
+        ref={draftRef}
+        variant="ghost"
+        size="small"
+        // Held down while its field is open, as the board draws it.
+        pressed={asking}
+        aria-controls={asking ? requestId : undefined}
+        onClick={toggleAsking}
+        disabled={blocked}
+        aria-describedby={blocked ? limitId : undefined}
+        title={limitText}
+      >
+        <Icon name="sparkle" />
+        {t("ai.call.draft")}
+      </Button>
+    </>
+  );
+  const short = (
+    <span className="ai-tools__short" ref={shortRef}>
+      <ToolbarMenu
+        icon="sparkle"
+        size="small"
+        label={t("ai.call.tools")}
+        entries={[
+          {
+            key: "explain",
+            label: t("ai.call.explain"),
+            icon: "sparkle",
+            disabled: !hasQuery,
+            reason: limitText,
+            onSelect: runExplain,
+          },
+          {
+            kind: "checkbox",
+            key: "draft",
+            label: t("ai.call.draft"),
+            icon: "sparkle",
+            checked: asking,
+            reason: limitText,
+            onSelect: toggleAsking,
+          },
+        ]}
+      />
+    </span>
+  );
+  const limit = blocked ? (
+    <span className="ai-tools__limit" id={limitId}>
+      {limitText}
+    </span>
+  ) : null;
+  const form = asking ? (
+    <form className="ai-tools__ask" id={requestId} onSubmit={runDraft}>
+      <label className="visually-hidden" htmlFor={`${requestId}-text`}>
+        {t("ai.call.draftLabel")}
+      </label>
+      <Textarea
+        ref={inputRef}
+        id={`${requestId}-text`}
+        className="ai-tools__request"
+        rows={2}
+        maxLength={MAX_DRAFT_REQUEST}
+        placeholder={t("ai.call.draftPlaceholder")}
+        value={request}
+        onChange={(event) => setRequest(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (matchesShortcut("explore.aiDraft", event) && !isComposingKey(event)) {
+            runDraft(event);
+          }
+        }}
+      />
+      <div className="ai-tools__ask-actions">
+        {draft.state.phase === "waiting" || draft.state.phase === "streaming" ? (
+          <Button size="small" onClick={draft.stop}>
+            {t("ai.call.stop")}
+          </Button>
+        ) : (
+          <>
+            <Keys id="explore.aiDraft" />
+            <Button size="small" type="submit" disabled={blocked || request.trim() === ""}>
+              {t("ai.call.draftSend")}
+            </Button>
+          </>
+        )}
       </div>
-      {asking ? (
-        <form className="ai-tools__ask" id={requestId} onSubmit={runDraft}>
-          <label className="visually-hidden" htmlFor={`${requestId}-text`}>
-            {t("ai.call.draftLabel")}
-          </label>
-          <Textarea
-            ref={inputRef}
-            id={`${requestId}-text`}
-            className="ai-tools__request"
-            rows={2}
-            maxLength={MAX_DRAFT_REQUEST}
-            placeholder={t("ai.call.draftPlaceholder")}
-            value={request}
-            onChange={(event) => setRequest(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (matchesShortcut("explore.aiDraft", event) && !isComposingKey(event)) {
-                runDraft(event);
-              }
-            }}
-          />
-          <div className="ai-tools__ask-actions">
-            {draft.state.phase === "waiting" || draft.state.phase === "streaming" ? (
-              <Button size="small" onClick={draft.stop}>
-                {t("ai.call.stop")}
-              </Button>
-            ) : (
-              <Button size="small" type="submit" disabled={blocked || request.trim() === ""}>
-                {t("ai.call.draftSend")}
-              </Button>
-            )}
-          </div>
-        </form>
-      ) : null}
+    </form>
+  ) : null;
+  const answers = (
+    <>
       <AiAnswer
         title={t("ai.call.explanationTitle")}
         call={explain}
+        framed
         footnote={schemaNote(t, explain.state.meta)}
-        onClose={explain.reset}
+        onClose={closeExplanation}
       />
       <AiAnswer
         title={t("ai.call.draftTitle")}
         call={draft}
+        framed
         code
         body={
           <>
@@ -198,47 +262,105 @@ export function ExploreAiTools({
         actions={
           <>
             <Button
-              variant="primary"
+              // The page's one filled button is Run query.
+              variant="secondary"
               size="small"
               disabled={drafted === undefined || drafted === null}
               onClick={() => {
                 if (drafted !== undefined && drafted !== null) {
                   onApply(drafted);
-                  draft.reset();
+                  closeDraft();
                   setAsking(false);
                 }
               }}
             >
               {t("ai.call.apply")}
             </Button>
-            <Button variant="ghost" size="small" onClick={draft.reset}>
+            <Button variant="ghost" size="small" onClick={closeDraft}>
               {t("ai.call.discard")}
             </Button>
           </>
         }
       />
-      {notice.dialog}
-    </div>
+    </>
+  );
+  const answered = explain.state.phase !== "idle" || draft.state.phase !== "idle";
+  return {
+    buttons,
+    short,
+    limit,
+    panel:
+      asking || answered ? (
+        <>
+          {form}
+          {answers}
+        </>
+      ) : null,
+    dialog: notice.dialog,
+  };
+}
+
+/**
+ * The query editor of Explore in one frame, "Explain" and "Draft" in its head and what they open
+ * under it (board Explore091, frames 4 and 4b). Without usable AI the frame has neither.
+ */
+export function ExploreAiFrame({
+  children,
+  footStart,
+  ...props
+}: ExploreAiToolsProps & {
+  children: ReactNode;
+  /** What stands first in the frame's foot (on a phone, the time range). */
+  footStart?: ReactNode;
+}) {
+  const usable = featureUsable(useAiStatusFor(props.orgId).status, "explain");
+  const { buttons, short, limit, panel, dialog } = useExploreAiTools(props);
+  return (
+    <>
+      <QueryEditorFrame
+        headEnd={usable ? buttons : undefined}
+        headEndShort={usable ? short : undefined}
+        footStart={footStart}
+        assist={
+          usable && (limit !== null || panel !== null) ? (
+            <>
+              {limit}
+              {panel}
+            </>
+          ) : undefined
+        }
+      >
+        {children}
+      </QueryEditorFrame>
+      {dialog}
+    </>
   );
 }
 
 /**
- * "Summarize" at the result of Explore (board frame 9): the button for the result bar and the
- * summary below it. Both are empty unless AI is usable.
+ * "Summarize" at the result of Explore (board frame 9): what the row above the
+ * result needs for it, and the summary below. Both are empty unless AI is usable.
  */
 export function useExploreAiSummary(
   orgId: string,
   source: AiSource,
   /** The query that gave the result shown, and its range. */
   run: { query: unknown; timeRange: TimeRange; intervalMs?: number } | null,
-): { button: ReactNode; card: ReactNode } {
+): {
+  card: ReactNode;
+  /** For the row above the result: an icon, its entry in "More", and the first-use notice. */
+  tool?: {
+    button: ReactNode;
+    entry: Extract<MenuEntry, { kind?: "action" }>;
+    dialog: ReactNode;
+  };
+} {
   const { t } = useI18n();
   const usable = featureUsable(useAiStatusFor(orgId).status, "summarize");
   const call = useAiCall(orgId);
   const notice = useAiNotice(orgId);
   const limitText = useLimitText(orgId);
   const readable = useAiReadableSources(orgId).has(source.id);
-  const reasonId = useId();
   const reason =
     limitText ?? (readable ? undefined : t("ai.call.closedSource", { name: source.name }));
 
@@ -257,29 +379,8 @@ export function useExploreAiSummary(
   }
 
   if (!usable) {
-    return { button: null, card: null };
+    return { card: null };
   }
-  const button = (
-    <>
-      <Button
-        variant="ghost"
-        size="small"
-        onClick={summarize}
-        disabled={run === null || reason !== undefined}
-        aria-describedby={reason === undefined ? undefined : reasonId}
-        title={reason}
-      >
-        <Icon name="sparkle" />
-        {t("ai.call.summarize")}
-      </Button>
-      {reason === undefined ? null : (
-        <span className="visually-hidden" id={reasonId}>
-          {reason}
-        </span>
-      )}
-      {notice.dialog}
-    </>
-  );
   const card = (
     <SummaryCard
       call={call}
@@ -288,7 +389,17 @@ export function useExploreAiSummary(
       followUp={{ source: source.id, q: t("ai.chat.followUpExplore", { name: source.name }) }}
     />
   );
-  return { button, card };
+  const label = t("ai.call.summarize");
+  return {
+    card,
+    tool: {
+      button: (
+        <IconButton icon="sparkle" label={label} disabledReason={reason} onClick={summarize} />
+      ),
+      entry: { key: "summarize", label, icon: "sparkle", reason, onSelect: summarize },
+      dialog: notice.dialog,
+    },
+  };
 }
 
 /** What a summary sent, in one line: rows per query, cut or not, excluded values. */

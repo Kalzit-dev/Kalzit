@@ -370,6 +370,7 @@ pub async fn start_holding(
         Ok(sources) => tracing::info!(sources, "switched the cache on for the Jira data sources that had it off"),
         Err(e) => tracing::warn!("the cache of the Jira data sources stays off until the next start: {e}"),
     }
+    crate::sign_in_page::record_ignored(&state).await;
     db::spawn_session_cleanup(state.clone());
     crate::routes::audit::spawn_retention(state.clone());
     crate::routes::explore_history::spawn_retention(state.clone());
@@ -388,6 +389,7 @@ pub async fn start_holding(
     crate::backups::spawn(state.clone());
     crate::sharing::spawn_cleanup(state.clone());
     crate::sharing::spawn_views_flusher(state.clone());
+    crate::comments::spawn_cleanup(state.clone());
     crate::graph_hold::spawn_sweeper(state.clone());
     match listen(&config, &state).await {
         Ok(mut running) => {

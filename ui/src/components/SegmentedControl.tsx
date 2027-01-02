@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, use, useLayoutEffect, useRef, useState } from "react";
+import { sizeObserver } from "../lib/quietResizeObserver";
 import { PHONE_QUERY } from "../styles/breakpoints";
 import { describedBy, FieldContext } from "./Field";
 import { Icon, type IconName } from "./Icon";
@@ -254,7 +255,7 @@ function useStackWhenNarrow(
       setNarrow(!cut ? "row" : phone?.matches === true ? "phone" : "stacked");
     };
     check();
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(check);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : sizeObserver(check);
     observer?.observe(parent);
     const fonts = typeof document === "undefined" ? undefined : document.fonts;
     fonts?.addEventListener("loadingdone", check);

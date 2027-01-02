@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { brandingQuery } from "../appearance/api";
+import { useBranding } from "../appearance/api";
 import { Icon } from "../components/Icon";
 import { HANDBOOK_HOME, HANDBOOK_PAGES, type HandbookSlug } from "../handbook/catalog";
 import { useI18n } from "../i18n/i18n";
@@ -27,8 +26,7 @@ export interface HandbookTarget {
 
 /** Whether the server shows the handbook (`appearance.handbook`, on unless an admin turned it off). */
 export function useHandbookEnabled(): boolean {
-  const branding = useQuery(brandingQuery);
-  return branding.data?.handbook !== false;
+  return useBranding().data?.handbook !== false;
 }
 
 /** The page on GitHub as of this release, in a language: the handbook's secondary link. */

@@ -17,16 +17,18 @@ fn reason(code: &str, message: impl Into<String>) -> RunError {
     RunError { code: code.to_string(), message: message.into(), params: None }
 }
 
-/// The files a report made, or would have made: whether it has a PDF and CSV files.
+/// The files a report made, or would have made: whether it has a PDF and CSV files, and the name
+/// of the one CSV file that holds every query (`Report.csvOneFile`).
 #[derive(Clone, Copy, Debug)]
-pub struct Formats {
+pub struct Formats<'a> {
     pub pdf: bool,
     pub csv: bool,
+    pub csv_one: Option<&'a str>,
 }
 
 /// The panels of `g` in the report's order, for a report with `formats`.
-pub fn panels(g: &Gathered, formats: Formats) -> Vec<PanelOutcome> {
-    let (planned, left_out) = if formats.csv { csv::plan(g) } else { (Vec::new(), Vec::new()) };
+pub fn panels(g: &Gathered, formats: Formats<'_>) -> Vec<PanelOutcome> {
+    let (planned, left_out) = if formats.csv { csv::plan(g, formats.csv_one) } else { (Vec::new(), Vec::new()) };
     g.panels
         .iter()
         .enumerate()
@@ -49,7 +51,8 @@ pub fn panels(g: &Gathered, formats: Formats) -> Vec<PanelOutcome> {
             }
             let drawn_as = if formats.pdf { pdf::placeholder(panel) } else { None };
             let in_pdf = formats.pdf && drawn_as.is_none();
-            let names: Vec<String> = planned.iter().filter(|p| p.panel == index).map(|p| p.name.clone()).collect();
+            let mut names: Vec<String> = planned.iter().filter(|p| p.panel == index).map(|p| p.name.clone()).collect();
+            names.dedup();
             let csv_reason = if formats.csv && names.is_empty() {
                 match (&panel.content, left_out.iter().find(|l| l.panel_id == panel.id)) {
                     (_, Some(l)) => {
@@ -85,12 +88,12 @@ pub fn panels(g: &Gathered, formats: Formats) -> Vec<PanelOutcome> {
 }
 
 /// The outcome of files that were made, with their names.
-pub fn made(g: &Gathered, formats: Formats, pdf_file: Option<String>, csv_file: Option<String>) -> ReportOutcome {
+pub fn made(g: &Gathered, formats: Formats<'_>, pdf_file: Option<String>, csv_file: Option<String>) -> ReportOutcome {
     ReportOutcome { made: true, pdf_file, csv_file, panels: panels(g, formats) }
 }
 
 /// The outcome of a run that stopped before its files: what each panel would have been.
-pub fn not_made(g: &Gathered, formats: Formats) -> ReportOutcome {
+pub fn not_made(g: &Gathered, formats: Formats<'_>) -> ReportOutcome {
     let mut panels = panels(g, formats);
     for p in &mut panels {
         p.pdf = false;
@@ -125,7 +128,6 @@ mod tests {
             kind: kind.into(),
             options: Value::Null,
             field_config: Value::Null,
-            unit: None,
             content,
         }
     }
@@ -196,7 +198,7 @@ mod tests {
 
     #[test]
     fn each_panel_says_where_it_is_and_why_not() {
-        let out = panels(&sample(), Formats { pdf: true, csv: true });
+        let out = panels(&sample(), Formats { pdf: true, csv: true, csv_one: None });
         let got: Vec<_> = out.iter().map(short).collect();
         assert_eq!(
             got,
@@ -218,7 +220,7 @@ mod tests {
 
     #[test]
     fn a_pdf_only_report_leaves_no_csv_reasons() {
-        let out = panels(&sample(), Formats { pdf: true, csv: false });
+        let out = panels(&sample(), Formats { pdf: true, csv: false, csv_one: None });
         let got: Vec<_> = out.iter().map(short).collect();
         assert_eq!(got[1], ("p2", PanelResult::Included, true, 0, None));
         assert_eq!(got[2], ("p3", PanelResult::Included, true, 0, None));
@@ -226,7 +228,7 @@ mod tests {
 
     #[test]
     fn a_csv_only_report_names_panels_without_a_table() {
-        let out = panels(&sample(), Formats { pdf: false, csv: true });
+        let out = panels(&sample(), Formats { pdf: false, csv: true, csv_one: None });
         let got: Vec<_> = out.iter().map(short).collect();
         assert_eq!(got[0], ("p1", PanelResult::Included, false, 1, None));
         assert_eq!(got[1], ("p2", PanelResult::LeftOut, false, 0, Some("reports.csv_needs_projection")));
@@ -237,7 +239,9 @@ mod tests {
 
     #[test]
     fn a_run_stopped_by_a_panel_names_it_and_no_file() {
-        let out = not_made(&sample(), Formats { pdf: true, csv: true });
+        let out = panels(&sample(), Formats { pdf: true, csv: true, csv_one: Some("Lager.csv") });
+        assert_eq!(out[0].csv, ["Lager.csv"], "one file for every query");
+        let out = not_made(&sample(), Formats { pdf: true, csv: true, csv_one: None });
         assert!(!out.made && out.pdf_file.is_none() && out.csv_file.is_none());
         assert!(out.panels.iter().all(|p| !p.pdf && p.csv.is_empty()));
         assert_eq!(out.panels[5].result, PanelResult::Failed);

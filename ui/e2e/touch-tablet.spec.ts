@@ -31,9 +31,9 @@ for (const width of [768, 1024]) {
       ).toEqual({ touch: true, phone: false });
 
       await fillQuery(page, "SELECT 1");
-      const hint = page.locator(".explore__hint");
+      const hint = page.getByRole("region", { name: t("explore.notRun.title") });
       await expect(hint.locator(".touch-only")).toBeVisible();
-      await expect(hint.locator(".touch-only")).toHaveText(t("explore.hintTouch"));
+      await expect(hint.locator(".touch-only")).toHaveText(t("explore.notRun.textTouch"));
       await expect(hint.locator(".keyboard-only")).toBeHidden();
       await expect(page.locator("kbd:visible")).toHaveCount(0);
 
@@ -54,7 +54,7 @@ for (const width of [768, 1024]) {
       ).toBe(true);
 
       // The shortcut list opens from the help menu by a tap.
-      await page.getByRole("button", { name: t("shell.top.help") }).click();
+      await page.getByRole("button", { name: t("shell.top.help"), exact: true }).click();
       await page.getByRole("menuitem", { name: t("shell.top.shortcuts") }).click();
       await expect(page.getByRole("dialog", { name: t("shortcuts.title") })).toBeVisible();
     });

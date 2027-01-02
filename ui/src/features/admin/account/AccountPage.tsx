@@ -18,6 +18,7 @@ import { useI18n } from "../../../i18n/i18n";
 import { showToast } from "../../../lib/toasts";
 import { useTeamContext } from "../../../org/teamContext";
 import { useCurrentOrg, useOrgPermissions } from "../../../org/useOrg";
+import { personQuery } from "../../../people/people";
 import { PreferencesSection } from "../../../preferences/PreferencesSection";
 import { errorReason } from "../../datasources/reasons";
 import { fetchSecurity, securityKeys } from "../../security/api";
@@ -33,9 +34,14 @@ import {
   revokeOtherSessions,
   revokeSession,
   type Session,
-  updateMyName,
+  updateMe,
 } from "../api";
-import { membershipRoleLabel, PERMISSION_GROUPS, PERMISSION_TEXT } from "../catalog";
+import {
+  HIDDEN_PERMISSIONS,
+  membershipRoleLabel,
+  PERMISSION_GROUPS,
+  PERMISSION_TEXT,
+} from "../catalog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
@@ -109,7 +115,7 @@ export function ProfileCard() {
   }
   const save = useMutation({
     mutationFn: (input: { next: string; previous: string; undo: boolean }) =>
-      updateMyName(input.next),
+      updateMe({ name: input.next }),
     onSuccess: async (_, { next, previous, undo }) => {
       await queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
       // The shell reads the user from the route context, which the guard fills on navigation.
@@ -154,6 +160,7 @@ export function ProfileCard() {
           />
         </Form>
       </SettingRow>
+      <JobRow />
       <SettingRow
         label={t("admin.account.email")}
         help={t("admin.account.emailRowHint")}
@@ -166,6 +173,75 @@ export function ProfileCard() {
         )}
       </SettingRow>
     </SettingCard>
+  );
+}
+
+/** As long as the server takes (docs/api/access.md, "Self service"). */
+const MAX_JOB = 80;
+
+/**
+ * "Aufgabe" (board Together092, frame 1): one short line others see when they point at the
+ * person's picture. It applies when it is left or Enter is pressed, with Undo, as the name does.
+ */
+function JobRow() {
+  const { t } = useI18n();
+  const { me } = appRoute.useRouteContext();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const job = me.job ?? "";
+  const [draft, setDraft] = useState(job);
+  const [shown, setShown] = useState(job);
+  const [error, setError] = useState<string | undefined>(undefined);
+  // A change from elsewhere (undo, another tab) replaces the draft.
+  if (job !== shown) {
+    setShown(job);
+    setDraft(job);
+  }
+  const save = useMutation({
+    mutationFn: (input: { next: string; previous: string; undo: boolean }) =>
+      updateMe({ job: input.next }),
+    onSuccess: async (_, { next, previous, undo }) => {
+      await queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
+      await queryClient.invalidateQueries({ queryKey: personQuery(me.id).queryKey });
+      await router.invalidate();
+      const message = t("admin.account.jobSaved");
+      showToast(
+        undo
+          ? { message }
+          : { message, undo: () => save.mutate({ next: previous, previous: next, undo: true }) },
+      );
+    },
+    onError: (failure) => setError(errorText(t, failure)),
+  });
+
+  function commit() {
+    const next = trimWhitespace(draft);
+    if (next !== job && !save.isPending) {
+      save.mutate({ next, previous: job, undo: false });
+    }
+  }
+
+  return (
+    <SettingRow
+      label={t("admin.account.job")}
+      help={t("admin.account.jobHint")}
+      error={error}
+      announceError={false}
+      width="field"
+    >
+      <Form onSubmit={commit}>
+        <Input
+          autoComplete="organization-title"
+          maxLength={MAX_JOB}
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setError(undefined);
+          }}
+          onBlur={commit}
+        />
+      </Form>
+    </SettingRow>
   );
 }
 
@@ -558,7 +634,9 @@ function PermissionsSection() {
   if (org === undefined) {
     return null;
   }
-  const all = PERMISSION_GROUPS.flatMap((group) => group.permissions);
+  const all = PERMISSION_GROUPS.flatMap((group) => group.permissions).filter(
+    (permission) => !HIDDEN_PERMISSIONS.has(permission),
+  );
   const held = all.filter((permission) => permissions.has(permission));
   const missing = all.filter((permission) => !permissions.has(permission));
   return (

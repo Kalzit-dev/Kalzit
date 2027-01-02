@@ -15,6 +15,7 @@ export type SectionKind =
   /** The network rows, then the ACME certificates (`AcmeSection`). */
   | "network"
   | "appearance"
+  | "signInPage"
   /**
    * Verwaltung > Ausgehende Verbindungen: the network profiles and the routing of the services
    * (`OutboundSection`, board Network086).
@@ -74,8 +75,74 @@ export interface SectionDef {
    * card at the end of the section (board SettingsRedesign2, D5).
    */
   fileKeys?: readonly SettingKey[];
+  /** Several cards in place of one, each with some of `keys`; they apply as one list of rows. */
+  cards?: readonly SettingsCardDef[];
+  /**
+   * Rows that belong here once the pages they are for are there: placed, but neither shown nor
+   * found by the search. They move to `keys` with those pages.
+   */
+  laterKeys?: readonly SettingKey[];
   visible: (access: SettingsAccess) => boolean;
+  /**
+   * Not in the product yet: no list, address or search knows it, like a section that does not
+   * exist. Without this line it is there for everyone `visible` names, and the UI sweep opens it.
+   */
+  hidden?: true;
 }
+
+export interface SettingsCardDef {
+  title: MessageKey;
+  lead?: MessageKey;
+  keys: readonly SettingKey[];
+}
+
+/** The rows of a section's cards, in their order: its `keys`. */
+const keysOf = (cards: readonly SettingsCardDef[]) => cards.flatMap((card) => card.keys);
+
+/** "Zusammenarbeit" (board Together092, frame 4), on the server and in an organization. */
+const COLLABORATION_CARDS: readonly SettingsCardDef[] = [
+  {
+    title: "settings.collaboration.pictures",
+    lead: "settings.collaboration.picturesLead",
+    keys: [
+      "collaboration.pictures_enabled",
+      "collaboration.pictures_from_sign_in",
+      "collaboration.picture_max_bytes",
+    ],
+  },
+  {
+    title: "settings.collaboration.presence",
+    lead: "settings.collaboration.presenceLead",
+    keys: [
+      "collaboration.presence_enabled",
+      "collaboration.presence_idle_minutes",
+      "collaboration.live_connections",
+    ],
+  },
+  {
+    title: "settings.collaboration.comments",
+    lead: "settings.collaboration.commentsLead",
+    keys: [
+      "collaboration.comments_enabled",
+      "collaboration.comments_from_default",
+      "collaboration.comments_keep_resolved_days",
+    ],
+  },
+];
+const ORG_COLLABORATION_CARDS: readonly SettingsCardDef[] = [
+  {
+    title: "settings.collaboration.pictures",
+    keys: ["collaboration.org_pictures_enabled"],
+  },
+  {
+    title: "settings.collaboration.presence",
+    keys: ["collaboration.org_presence_enabled"],
+  },
+  {
+    title: "settings.collaboration.comments",
+    keys: ["collaboration.org_comments_enabled", "collaboration.comments_from"],
+  },
+];
 
 const serverAdmin = (access: SettingsAccess) => access.permissions.isServerAdmin;
 
@@ -86,12 +153,34 @@ const serverAdmin = (access: SettingsAccess) => access.permissions.isServerAdmin
  */
 const SIGN_IN_KEYS: readonly string[] = [
   "signin.local_password",
-  "signin.password_form",
   "signin.break_glass_user",
   "signin.unmapped",
   "signin.default_org",
   "signin.default_role",
 ];
+
+/** What the pages before sign-in show; the order is that of the page's groups. */
+const SIGN_IN_PAGE_KEYS = [
+  "signin.backdrop",
+  "signin.picture_focus",
+  "signin.picture_dim",
+  "signin.scheme",
+  "signin.accent",
+  "signin.form_side",
+  "signin.layout",
+  "signin.logo_size",
+  "signin.logo_position",
+  "signin.links",
+  "signin.banner",
+  "signin.texts",
+  "signin.welcome",
+  "signin.notice",
+  "signin.organization",
+  "signin.server_name",
+  "signin.product_line",
+  "signin.methods",
+  "signin.password_form",
+] as readonly SettingKey[];
 
 /** Extra rows of the appearance section that are not one registry setting. */
 export const LOGO_ROW = "appearance.logo";
@@ -110,10 +199,6 @@ export const APPEARANCE_ROWS = [
   "appearance.default_language",
   "appearance.handbook",
   SIGN_IN_ROW,
-  "signin.organization",
-  "signin.server_name",
-  "signin.product_line",
-  "signin.backdrop",
 ] as const;
 
 /** Addresses, HTTPS and the proxies in front: the server reads all of them before its database. */
@@ -142,7 +227,8 @@ const SECURITY_KEYS: readonly SettingKey[] = [
   "security.setup_window_secs",
 ];
 
-export const SECTIONS: readonly SectionDef[] = [
+/** Every section, also those not in the product yet. */
+export const ALL_SECTIONS: readonly SectionDef[] = [
   {
     id: "appearance",
     group: "server",
@@ -160,13 +246,19 @@ export const SECTIONS: readonly SectionDef[] = [
       "appearance.font_size",
       "appearance.default_language",
       "appearance.handbook",
-      "signin.welcome",
-      "signin.notice",
-      "signin.organization",
-      "signin.server_name",
-      "signin.product_line",
-      "signin.backdrop",
     ],
+    visible: serverAdmin,
+  },
+  {
+    // Board SignIn09.dc.html, frame 2 (docs/api/sign-in-page.md): the pages before sign-in, with
+    // a preview.
+    id: "signin-page",
+    group: "server",
+    kind: "signInPage",
+    label: "settings.section.signInPage.label",
+    lead: "settings.section.signInPage.lead",
+    keywords: "settings.section.signInPage.keywords",
+    keys: SIGN_IN_PAGE_KEYS,
     visible: serverAdmin,
   },
   {
@@ -271,6 +363,17 @@ export const SECTIONS: readonly SectionDef[] = [
     visible: serverAdmin,
   },
   {
+    id: "collaboration",
+    group: "server",
+    kind: "settings",
+    label: "settings.section.collaboration.label",
+    lead: "settings.section.collaboration.lead",
+    keywords: "settings.section.collaboration.keywords",
+    cards: COLLABORATION_CARDS,
+    keys: keysOf(COLLABORATION_CARDS),
+    visible: serverAdmin,
+  },
+  {
     // The board docs/design/blueprint/Identity.dc.html, frames 5A to 5G: providers, group
     // mapping, the local sign-in and the second factor's policy on the server.
     id: "signin",
@@ -328,6 +431,8 @@ export const SECTIONS: readonly SectionDef[] = [
       "datasources.sqlite_dirs",
       "datasources.file_dirs",
       "datasources.query_timeout_secs",
+      "cross_filter.enabled",
+      "cross_filter.requests_per_minute",
       "datasources.max_rows",
       "datasources.max_response_bytes",
       "datasources.max_parallel_queries",
@@ -573,6 +678,7 @@ export const SECTIONS: readonly SectionDef[] = [
       "appearance.regional_format",
       "dashboards.default_time_range",
       "dashboards.new_in_team_space",
+      "cross_filter.org_enabled",
       // Organizations may only be stricter than the server: inherit, or off for their members.
       "signin.local_password" as string as SettingKey,
       "security.two_factor_required",
@@ -589,6 +695,17 @@ export const SECTIONS: readonly SectionDef[] = [
     hint: "settings.section.orgSharing.hint",
     keywords: "settings.section.orgSharing.keywords",
     keys: ["sharing.org_public_enabled"],
+    visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
+  },
+  {
+    id: "org-collaboration",
+    group: "org",
+    kind: "settings",
+    label: "settings.section.orgCollaboration.label",
+    lead: "settings.section.orgCollaboration.lead",
+    keywords: "settings.section.orgCollaboration.keywords",
+    cards: ORG_COLLABORATION_CARDS,
+    keys: keysOf(ORG_COLLABORATION_CARDS),
     visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
   },
   {
@@ -747,6 +864,11 @@ export const SECTIONS: readonly SectionDef[] = [
   },
 ];
 
+/** The sections of the product. */
+export const SECTIONS: readonly SectionDef[] = ALL_SECTIONS.filter(
+  (section) => section.hidden !== true,
+);
+
 export function findSection(id: string): SectionDef | undefined {
   return SECTIONS.find((section) => section.id === id);
 }
@@ -764,11 +886,12 @@ export const UPDATES_PAGE_KEYS: readonly string[] = [
 
 /**
  * The element id of a setting's row in a section: an organization's settings carry an `org.`
- * prefix, and the two sign-in texts share one row.
+ * prefix.
  */
 export function rowId(section: SectionDef, key: string): string {
-  if (section.kind === "appearance" && (key === "signin.welcome" || key === "signin.notice")) {
-    return SIGN_IN_ROW;
+  // The texts of the sign-in page are four rows, each with a field per language.
+  if (key === "signin.texts") {
+    return "signin.welcome";
   }
   return section.group === "org" ? `org.${key}` : key;
 }
